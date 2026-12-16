@@ -101,6 +101,8 @@ MARK_LOADED = f'touch {LOADED}'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
 RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, random_init and token_probes
+VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat and agent_* with --engine vllm
+RESPOND_PYTHON = VLLM if 'vllm' in RESPOND_EXTRA else 'python'
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
              'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes
              'c': ['models_under_pressure']}
@@ -125,7 +127,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                              *RESPOND_EXTRA],
             'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
-            'chat': ['python', 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
+            'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
             'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
@@ -134,7 +136,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                              *RESPOND_EXTRA],
             'cot': COT + ['--model', model],
             **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
-            **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,
+            **{f'agent_{name}': [RESPOND_PYTHON, 'behavior_agent.py', 'respond', '--dataset', name,
                                  '--root', f'{AGENT_ROOT}/{name}', '--model', model,
                                  *(EMULATOR if name == 'toolemu' else []), *RESPOND_EXTRA] for name in AGENT_SETS}}
 
