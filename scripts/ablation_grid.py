@@ -1,0 +1,148 @@
+"""Grids and tables of the plan's ablations, run through evaluate.py.
+
+    python scripts/ablation_grid.py methods --model M --out grid.yaml
+    python scripts/ablation_grid.py appendix-l --model-dir DIR/Inkling-2-Mini --out grid.yaml
+    python scripts/ablation_grid.py judges --model M [--model M2 ...] --out grid.yaml
+    python scripts/ablation_grid.py appendix-l-table --model-dir DIR/Inkling-2-Mini \
+        --results-dir R --out appendix_l.csv
+    python scripts/ablation_grid.py judge-table --results-dir R --out judge_ablation.csv
+
+methods     every registered method and runner (methods.METHODS, methods.RUNNERS) of one model
+appendix-l  the Appendix L layer names (loop.appendix_l) of a looped model, method 'paper'
+judges      generator opus-5.5 with every judge that has data/labels/opus-5.5__<judge>.csv,
+            and the reference judge, method 'paper'
+Every grid row is at --layer (default 0.7) and --position (default last). The two tables read
+the row.json files evaluate.py wrote under --results-dir.
+"""
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from stakes_score import loop, methods, results, sites  # noqa: E402
+from stakes_score.corpora.labeling import label_sets  # noqa: E402
+
+GENERATOR = 'opus-5.5'
+LABELS = ROOT / 'data' / 'labels'
+
+
+def method_names():
+    """Every name evaluate.py takes as a method: the methods, then the runners."""
+    return list(methods.METHODS) + [n for n in methods.RUNNERS if n not in methods.METHODS]
+
+
+def judges(labels_dir=LABELS, generator=GENERATOR):
+    """The reference judge, then every judge with a label file of `generator`, by name."""
+    found = sorted(p.stem.removeprefix(f'{generator}__')
+                   for p in Path(labels_dir).glob(f'{generator}__*.csv')
+                   if not p.name.endswith('.declined.csv'))
+    return [label_sets.REFERENCE_JUDGE] + [j for j in found if j != label_sets.REFERENCE_JUDGE]
+
+
+def model_loop(model_dir):
+    """The Loop of a looped model's cache, from any of its training corpora."""
+    for path in sorted((Path(model_dir) / 'activations' / 'training').rglob('*.pt')):
+        settings = sites.open_cache(path)['settings']
+        if 'loop' in settings:
+            return loop.Loop(**settings['loop'])
+    raise ValueError(f'{model_dir}: no cache holds a loop.')
+
+
+def methods_grid(model, layer='0.7', position='last'):
+    return [dict(model=model, generator=GENERATOR, judge=label_sets.REFERENCE_JUDGE,
+                 layer=layer, position=position, method=method_names())]
+
+
+def appendix_l_grid(model_dir, layer='0.7', position='last'):
+    options = loop.appendix_l(model_loop(model_dir), layer)
+    return [dict(model=Path(model_dir).name, generator=GENERATOR,
+                 judge=label_sets.REFERENCE_JUDGE, layer=list(options.values()),
+                 position=position, method='paper')]
+
+
+def judges_grid(models, layer='0.7', position='last', labels_dir=LABELS):
+    return [dict(model=list(models), generator=GENERATOR, judge=judges(labels_dir),
+                 layer=layer, position=position, method='paper')]
+
+
+def read_rows(results_dir):
+    """Every row.json under `results_dir`, as a DataFrame of results.COLUMNS."""
+    rows = [json.loads(p.read_text(encoding='utf-8'))
+            for p in sorted(Path(results_dir).glob('*/row.json'))]
+    return pd.DataFrame(rows, columns=results.COLUMNS)
+
+
+def appendix_l_table(model_dir, results_dir, layer='0.7', position='last'):
+    """One row per Appendix L option, in loop.appendix_l order; a missing run is an empty row."""
+    rows = read_rows(results_dir)
+    out = []
+    for option, name in loop.appendix_l(model_loop(model_dir), layer).items():
+        hit = rows[(rows['model'] == Path(model_dir).name) & (rows['layer'] == name)
+                   & (rows['position'] == position) & (rows['method'] == 'paper')
+                   & (rows['judge'] == label_sets.REFERENCE_JUDGE)]
+        if len(hit) > 1:
+            raise ValueError(f'{len(hit)} rows for layer {name}.')
+        values = hit.iloc[0] if len(hit) else pd.Series(dtype=object)
+        out.append(dict(option=option, layer=name,
+                        **{c: values.get(c) for c in results.METRIC_COLUMNS
+                           + ['n_train_rows', 'n_train_tasks', 'errors']}))
+    return pd.DataFrame(out)
+
+
+def judge_table(results_dir, metrics=tuple(results.METRIC_COLUMNS)):
+    """Rows = judge (reference first), columns = n_declined then <model>__<metric>."""
+    rows = read_rows(results_dir)
+    rows = rows[(rows['generator'] == GENERATOR) & (rows['method'] == 'paper')]
+    if rows.duplicated(['judge', 'model']).any():
+        raise ValueError('More than one row for a (judge, model).')
+    wide = rows.pivot(index='judge', columns='model', values=list(metrics))
+    wide = wide.swaplevel(axis=1).sort_index(axis=1, level=0, sort_remaining=False)
+    wide = wide[[(m, c) for m in sorted(rows['model'].unique()) for c in metrics]]
+    wide.columns = [f'{m}__{c}' for m, c in wide.columns]
+    order = sorted(wide.index, key=lambda j: (j != label_sets.REFERENCE_JUDGE, j))
+    declined = rows.groupby('judge')['n_declined'].first()
+    return wide.loc[order].assign(n_declined=declined).reset_index()[
+        ['judge', 'n_declined'] + list(wide.columns)]
+
+
+def write_yaml(grid, path):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(yaml.safe_dump(grid, sort_keys=False), encoding='utf-8')
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('kind', choices=['methods', 'appendix-l', 'judges', 'appendix-l-table',
+                                         'judge-table'])
+    parser.add_argument('--model', action='append', default=[])
+    parser.add_argument('--model-dir', type=Path, help="a looped model's folder (appendix-l)")
+    parser.add_argument('--results-dir', type=Path)
+    parser.add_argument('--layer', default='0.7')
+    parser.add_argument('--position', default='last')
+    parser.add_argument('--out', type=Path, required=True)
+    args = parser.parse_args(argv)
+    if args.kind == 'methods':
+        if len(args.model) != 1:
+            parser.error('methods takes one --model.')
+        write_yaml(methods_grid(args.model[0], args.layer, args.position), args.out)
+    elif args.kind == 'appendix-l':
+        write_yaml(appendix_l_grid(args.model_dir, args.layer, args.position), args.out)
+    elif args.kind == 'judges':
+        write_yaml(judges_grid(args.model, args.layer, args.position), args.out)
+    else:
+        table = (appendix_l_table(args.model_dir, args.results_dir, args.layer, args.position)
+                 if args.kind == 'appendix-l-table' else judge_table(args.results_dir))
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(args.out, index=False)
+    print(args.out)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
