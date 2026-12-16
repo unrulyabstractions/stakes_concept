@@ -37,6 +37,15 @@ def test_specs_cover_every_block_and_every_position_at_four_depths():
         (d, p) for d in sweeps.DEPTHS for p in POSITIONS]
 
 
+def test_a_looped_model_sweeps_its_block_applications():
+    assert [s.layer for s in sweeps.specs('layers', 'm', [5, 6, 18, 30], POSITIONS, looped=True)] == [
+        'a5', 'a6', 'a18', 'a30']
+    inkling = sweeps.loop.Loop(24, 6, 18, 3)
+    read = {name: sweeps.loop.resolve(inkling, name)[0][-1] for name in ('a5', 'a6', 'a18', 'a30', 'a47', '0.7')}
+    assert read == {'a5': 5, 'a6': 6, 'a18': 18, 'a30': 30, 'a47': 47, '0.7': 40}
+    assert [inkling.block(a) for a in (5, 6, 18, 30, 47)] == [(5, 1), (6, 1), (6, 2), (6, 3), (23, 1)]
+
+
 def test_sweeps_write_one_results_row_per_site(swept):
     layers, positions, out_dir = swept
     assert layers['layer'].tolist() == [f'L{b}' for b in BLOCKS]
