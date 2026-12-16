@@ -49,15 +49,10 @@ class RunSpec:
 FIELDS = tuple(field.name for field in fields(RunSpec))
 
 
-def training_kind(generator):
-    """The cache kind of a task set's training corpora."""
-    return 'training' if generator == DEFAULT_TASK_SET else f'training/{generator}'
-
-
 def training_data(spec, model_dir):
     """(rows, X float64) of the configuration's training corpora, stakes from its judge and the
     task set's id in the column task_set."""
-    loaded = {register: sites.load(model_dir, training_kind(spec.generator), register, spec.layer,
+    loaded = {register: sites.load(model_dir, corpora.training_kind(spec.generator), register, spec.layer,
                                    spec.position)
               for register in load_templates(task_set_dir(spec.generator))}
     rows = fit.training_rows({register: records for register, (records, _) in loaded.items()})
