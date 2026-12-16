@@ -123,10 +123,16 @@ def evaluate(spec, fit_config, models_dir=MODELS_DIR, results_dir=RESULTS_DIR):
         row = {column: entry[column] for column in results.COLUMNS}
     else:
         scorer, rows = fit_scorer(spec, fit_config, model_dir)
-        frames = {name: rows_.assign(**{SCORE: np.asarray(scorer(X_), np.float64)})
-                  for name, (rows_, X_) in evaluation_data(spec, model_dir).items()}
-        scored, errors = score_corpora(frames)
-        row = results.make_row(spec, scored, errors, len(rows), rows['task'].nunique(),
-                               {name: len(frame) for name, frame in frames.items()})
+        row = scored_row(spec, scorer, rows, model_dir)
     results.write_row(Path(results_dir), row)
     return row
+
+
+def scored_row(spec, scorer, train_rows, model_dir):
+    """The results row of `scorer`, fitted on `train_rows`, on every evaluation set cached in
+    `model_dir` at the site of `spec`."""
+    frames = {name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
+              for name, (rows, X) in evaluation_data(spec, model_dir).items()}
+    scored, errors = score_corpora(frames)
+    return results.make_row(spec, scored, errors, len(train_rows), train_rows['task'].nunique(),
+                            {name: len(frame) for name, frame in frames.items()})

@@ -27,11 +27,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import corpora, fit, progress, results, sites
+from . import corpora, progress, results
 from .activations import _StopForward, fingerprint, token_batches
 from .corpora.training.task_set import STAKES_LEVELS
-from .evaluation.corpora import score_corpora
-from .metrics import SCORE, spearman
+from .metrics import spearman
 from .models import block_output_size
 
 COT_POSITIONS = ('think-close', 'cot-last', 'cot-mean')
@@ -289,18 +288,11 @@ def results_at_sites(scorers, spec, model_dir, results_dir):
     `scorers` ({position: (scorer, its training rows)}) with that site's scorer, and write one
     results row per site (results.write_row) under `results_dir`: `spec` with its position
     replaced by the site's. Return the rows."""
+    from .runs import scored_row
+
     rows = []
     for position, (scorer, train) in scorers.items():
-        frames = {}
-        for name in corpora.INFERENCE:
-            if (Path(model_dir) / 'activations' / 'inference' / f'{name}.pt').is_file():
-                records, X = sites.load(model_dir, 'inference', name, spec.layer, position)
-                frames[name] = fit.inference_rows(records).assign(
-                    **{SCORE: np.asarray(scorer(X), np.float64)})
-        scored, errors = score_corpora(frames)
-        counts = {name: len(frame) for name, frame in frames.items()}
-        row = results.make_row(replace(spec, position=position), scored, errors, len(train),
-                               train['task'].nunique(), counts)
+        row = scored_row(replace(spec, position=position), scorer, train, model_dir)
         results.write_row(Path(results_dir), row)
         rows.append(row)
     return rows

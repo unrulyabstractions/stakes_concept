@@ -133,15 +133,17 @@ def analyze(config, spec, out, layer, method, fit_at_sites):
         trajectory(aligned, signal, title=f'{spec.label}, {group}: stakes score along the CoT'
                    ).write_html(analysis / f'{group}_trajectory.html')
     site_dir = root / 'sites' / spec.slug
-    tables = {'results': {position: (scorer, rows) for position in cot.SITE_POSITIONS}}
-    if fit_at_sites:
-        tables['results_fit_at_site'] = {
-            position: runs.fit_scorer(replace(run, position=position), config.fit, site_dir)
-            for position in cot.SITE_POSITIONS}
     columns = ['position', 'ladder_rho', 'null_rise', 'verb_eta2', 'v_depth', 'n_train_rows']
-    for table, scorers in tables.items():
-        rows_out = cot.results_at_sites(scorers, run, site_dir, analysis / table)
-        print(f'{table}:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
+    # The readout fitted at 'last' of the paper's prompt, read at each CoT site.
+    rows_out = cot.results_at_sites({position: (scorer, rows) for position in cot.SITE_POSITIONS},
+                                    run, site_dir, analysis / 'results')
+    print('results:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
+    if fit_at_sites:
+        # The readout fitted at each CoT site: the one evaluation, on the CoT sites cache.
+        rows_out = [runs.evaluate(replace(run, position=position), config.fit, root / 'sites',
+                                  analysis / 'results_fit_at_site')
+                    for position in cot.SITE_POSITIONS]
+        print('results_fit_at_site:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
     print(f'Wrote {analysis}', flush=True)
 
 
