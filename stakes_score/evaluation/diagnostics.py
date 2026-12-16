@@ -161,7 +161,7 @@ def _order(values):
 def fit(config, spec):
     root = config.model_dir(spec)
     out = dict(layer=spec.layer)
-    info = root / 'activations' / 'model.json'
+    info = config.activations_dir(spec) / 'activations' / 'model.json'
     if info.is_file():
         saved = json.loads(info.read_text(encoding='utf-8'))
         # model.json holds the resolved block, so a layer name such as '0.7' reports its index.
@@ -268,11 +268,11 @@ def refit_stability(config, spec, X):
                                              for r in range(min(VARIANT_REFITS, len(biases)))])
 
 
-def _evaluation_activations(root, settings):
+def _evaluation_activations(root, settings, layer=None):
     from ..fit import load_cache
 
-    return np.vstack([load_cache(root / 'activations' / 'inference' / f'{name}.pt', settings)[1]
-                      .double().numpy() for name in corpora.INFERENCE])
+    return np.vstack([load_cache(root / 'activations' / 'inference' / f'{name}.pt', settings,
+                                 layer)[1].double().numpy() for name in corpora.INFERENCE])
 
 
 def variants(config, spec, rows, X, settings, standard):
@@ -285,7 +285,7 @@ def variants(config, spec, rows, X, settings, standard):
         lam, full_deflated = float(saved['lam']), int(saved['deflated'])
     full_eta = np.concatenate([pd.read_parquet(root / 'ordinal' / 'inference' / f'{name}.parquet')
                                ['eta'].to_numpy() for name in corpora.INFERENCE])
-    X_eval = _evaluation_activations(root, settings)
+    X_eval = _evaluation_activations(config.activations_dir(spec), settings, spec.layer)
     codes, names, strata = task_strata(rows)
 
     def correlation(task_counts, n_removed=None):

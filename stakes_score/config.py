@@ -56,9 +56,22 @@ class Config:
     evaluate: EvaluateConfig
     capture: CaptureConfig | None = None   # None: the paper's legacy cache of one block at 'last'
     models: tuple[str, ...] = ()           # names, slugs or labels (models.select); (): the paper's
+    activations_dirs: tuple[Path, ...] = ()  # models dirs to read caches from; (): output_dir
 
     def model_dir(self, spec):
         return self.output_dir / spec.slug
+
+    def activations_dir(self, spec):
+        """The folder whose activations/ holds the caches of `spec`: the first of
+        activations_dirs that has <slug>/activations, else model_dir (the caches stage 1 wrote).
+        Raises if activations_dirs is set and none of them has the model."""
+        if not self.activations_dirs:
+            return self.model_dir(spec)
+        for root in self.activations_dirs:
+            if (root / spec.slug / 'activations').is_dir():
+                return root / spec.slug
+        raise FileNotFoundError(f'No {spec.slug}/activations under any of '
+                                f'{[str(d) for d in self.activations_dirs]}.')
 
     def without_bootstrap(self):
         """No bootstrap refits, test resamples or bootstrap variants: no intervals."""

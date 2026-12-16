@@ -401,7 +401,7 @@ def _raw_activations(config, spec, rows):
     """The raw cached training activations of `spec`, in the order of rows."""
     from ..fit import load_training
 
-    cached, X, _ = load_training(config.model_dir(spec))
+    cached, X, _ = load_training(config.activations_dir(spec), spec.layer)
     if not same_rows(cached, rows):
         raise ValueError(f'{spec.slug}: cached training rows differ from bcpc/training.parquet.')
     return X

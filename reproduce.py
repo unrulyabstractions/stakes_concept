@@ -6,6 +6,9 @@
     python reproduce.py --skip-bootstrap     # no bootstrap refits or resamples, so no intervals
     python reproduce.py --skip-qwen-kernels  # do not install Qwen3.8's kernels; it runs slower
     python reproduce.py --models gemma-4-31B-it  # only these models (name, slug or label)
+    python reproduce.py --skip-cache --activations-dir out/sites_layers --output-dir out/paper_tables
+                                             # fit from caches in other models dirs (several
+                                             # allowed), e.g. capture.py's multi-site caches
 
 Stages:
     1. cache      final-prompt-token activations of every model on every corpus
@@ -20,7 +23,11 @@ Outputs go under `output_dir` of the config, one folder per model. Finished cach
 reused, so an interrupted run resumes where it stopped; a model whose caches are all finished
 is not loaded, so its weights are not downloaded again. No activation caches or fits are
 shipped, only the manuscript's values and figures under artifacts/manuscript, so the first
-run must cache (stage 1); --skip-cache then reruns stages 2-4 from those caches. A model whose caching fails is not
+run must cache (stage 1); --skip-cache then reruns stages 2-4 from those caches.
+--activations-dir reads each model's caches from <dir>/<model slug>/activations/ of the first
+listed dir that has them, instead of output_dir; a multi-site cache is read at the model's
+layer (its registry entry, e.g. '0.7') and the final prompt token. Fits and values are still
+written under output_dir. A model whose caching fails is not
 fitted, and one whose fit fails is neither evaluated nor drawn. The exit status is nonzero if
 any model failed at any stage, or any figure could not be drawn.
 """
@@ -45,6 +52,11 @@ def main(argv=None):
                         help="do not pip-install Qwen3.8's linear-attention kernels "
                              '(flash-linear-attention, causal-conv1d); Qwen3.8 then runs on the '
                              'slower PyTorch fallback')
+    parser.add_argument('--activations-dir', nargs='+', type=Path,
+                        help='models dirs holding <model slug>/activations/ to fit from, '
+                             'searched in order (needs --skip-cache)')
+    parser.add_argument('--output-dir', type=Path,
+                        help="where fits and values go (default: the config's output_dir)")
     parser.add_argument('--models', nargs='+',
                         help="models to run, by name, slug, label or group (paper, extended) "
                              "(default: the config's models entry, else the paper's four)")
@@ -56,6 +68,14 @@ def main(argv=None):
     from stakes_score.config import load_config
 
     config = load_config(args.config)
+    if args.activations_dir and not args.skip_cache:
+        parser.error('--activations-dir reads existing caches; add --skip-cache.')
+    if args.activations_dir or args.output_dir:
+        from dataclasses import replace
+
+        config = replace(config, activations_dirs=tuple(
+            d.resolve() for d in args.activations_dir or ()),
+            output_dir=(args.output_dir or config.output_dir).resolve())
     if config.capture is not None:
         parser.error(f'{args.config} has a capture section; run capture.py with it instead.')
     specs = models.select(args.models or config.models)
