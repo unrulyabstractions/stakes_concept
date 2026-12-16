@@ -17,6 +17,7 @@ each label. Both readings of a paired difference use the same refit and the same
 Files under <out_dir>:
     metrics.csv        one row per model, set, group and reading, and the length-only baselines
     breakdown.csv      the same by number of user turns and by token-count quartile
+    matched.csv        the same on high- and low-stakes conversations paired by token count
     differences.csv    paired AUROC differences between readings, and the change from the anchor
     length_slope.csv   slope of the score on log(tokens) within each label
     context.csv        conversations that the context flags and no message alone does, and the reverse
@@ -31,6 +32,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import linear_sum_assignment
 from scipy.stats import norm
 
 from . import loop, models as registry, multi_turn, sites
@@ -48,6 +50,7 @@ PAIRS = (('P1', 'P3 max'), ('P2 last', 'P3 max'), ('P2 last', 'P3 last'), ('P2 m
 SAME = ('model_name', 'tokenizer', 'tokenizer_subfolder', 'date_string', 'dtype', 'system_prompt',
         'empty_system_message', 'enable_thinking', 'add_generation_prompt')
 AUDITED = 20
+LENGTH_CALIPER = 1.1   # the two conversations of a length-matched pair differ by at most this factor
 MAX_TURN = 8     # the trajectory's last turn
 
 
@@ -223,6 +226,33 @@ def breakdown_rows(name, table, values, n, seed):
     return out
 
 
+def length_matched(high, tokens):
+    """Mask of the most high/low pairs, each conversation used once, whose token counts are within
+    LENGTH_CALIPER of each other; among those, the pairs closest in length."""
+    above, below = np.flatnonzero(high), np.flatnonzero(~high)
+    distance = np.abs(np.log(tokens[above])[:, None] - np.log(tokens[below])[None])
+    near = distance <= np.log(LENGTH_CALIPER)
+    left, right = linear_sum_assignment(np.where(near, distance, 1e3))
+    kept = near[left, right]
+    mask = np.zeros(len(high), bool)
+    mask[above[left[kept]]] = mask[below[right[kept]]] = True
+    return mask
+
+
+def matched_rows(name, table, values, n, seed):
+    """Metrics of the main group's length-matched conversations, and of their token count alone."""
+    main = np.flatnonzero(groups(name, table)[main_group(name)])
+    high, tokens = table['high_stakes'].to_numpy(bool)[main], table['n_tokens'].to_numpy(float)[main]
+    mask = np.zeros(len(table), bool)
+    mask[main[length_matched(high, tokens)]] = True
+    if not mask.any():
+        return []
+    readings_ = {**values, 'token count only': table[['n_tokens']].to_numpy(float)}
+    return [dict(set=name, group=main_group(name), reading=reading, n=int(mask.sum()),
+                 n_high=int(mask.sum()) // 2, **wide(scored(table, s, mask, n, seed)))
+            for reading, s in readings_.items()]
+
+
 def difference_rows(name, table, values, n, seed):
     """Paired AUROC differences between readings of the same conversations."""
     mask = groups(name, table)[main_group(name)]
@@ -370,6 +400,7 @@ def run(models, sites_dirs, fits_dirs, out_dir, n=1000, seed=0):
             table, values = tables[name] = readings(rows, scores)
             add('metrics', model, metric_rows(name, table, values, n, seed))
             add('breakdown', model, breakdown_rows(name, table, values, n, seed))
+            add('matched', model, matched_rows(name, table, values, n, seed))
             add('differences', model, difference_rows(name, table, values, n, seed))
             add('length_slope', model, slope_rows(name, table, values, n, seed))
             by_turn, change = trajectory_rows(name, rows, scores, table)

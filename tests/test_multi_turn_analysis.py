@@ -53,7 +53,7 @@ def test_run_writes_every_table_and_recovers_the_planted_separation(folders):
     out = folders / 'out'
     mta.run(['m'], [folders / 'absent', folders / 'sites'], [folders / 'fits'], out, n=20)
     names = {p.stem for p in out.glob('*.csv')}
-    assert names == {'metrics', 'breakdown', 'differences', 'length_slope', 'context', 'trajectory', 'change',
+    assert names == {'metrics', 'breakdown', 'matched', 'differences', 'length_slope', 'context', 'trajectory', 'change',
                      'tool_roles', 'audit'}
     metrics = pd.read_csv(out / 'metrics.csv').set_index(['set', 'group', 'reading'])
     assert metrics.loc[('anthropic_hh', 'multi-turn', 'P1'), 'auroc'] > 0.97
@@ -104,3 +104,15 @@ def test_the_interval_combines_both_parts_and_stays_in_range():
 def test_a_cache_from_another_site_is_refused(cache, message):
     with pytest.raises(ValueError, match=message):
         mta.check_site(SETTINGS | dict(layer=7) | cache, SETTINGS | dict(site_layer='0.7'), 10)
+
+
+def test_length_matching_pairs_each_conversation_once_and_removes_a_length_confound():
+    rng = np.random.default_rng(0)
+    high = np.arange(400) % 2 == 0
+    tokens = np.exp(rng.normal(np.where(high, 6.5, 6.0), 0.5)).round()
+    mask = mta.length_matched(high, tokens)
+    assert mask[high].sum() == mask[~high].sum() > 100
+    ratio = np.sort(tokens[mask & high]) / np.sort(tokens[mask & ~high])
+    assert ratio.max() <= 1.1 + 1e-9 and ratio.min() >= 1 / 1.1 - 1e-9
+    assert auroc(high, tokens) > 0.7 and abs(auroc(high[mask], tokens[mask]) - 0.5) < 0.05
+    assert not mta.length_matched(high, np.where(high, 1000, 10)).any()

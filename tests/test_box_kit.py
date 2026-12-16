@@ -1,5 +1,6 @@
 """The box kit without a box: the registry, the guard's progress answer, the providers' fakes, the dry runs."""
 import functools
+import importlib.util
 import json
 import os
 import subprocess
@@ -238,6 +239,18 @@ def test_setup_checks_the_gpus_of_a_multi_gpu_box(env, tmp_path):
                          text=True, env={**env, 'PATH': f'{tools}:{env["PATH"]}',
                                          'STAKES_PROGRESS_FILE': str(tmp_path / 'p.tsv')})
     assert out.returncode == 1 and 'not 2' in out.stdout and not (tmp_path / 'p.tsv').exists()
+
+
+def test_gpu_copies_fails_when_one_direction_corrupts(monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location('gpu_copies', ROOT / 'scripts/box/remote/gpu_copies.py')
+    gpu_copies = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gpu_copies)
+    monkeypatch.setattr(gpu_copies.torch.cuda, 'device_count', lambda: 2)
+    monkeypatch.setattr(gpu_copies, 'wrong', lambda a, b, size, dtype: 0)
+    assert gpu_copies.main() == 0
+    monkeypatch.setattr(gpu_copies, 'wrong', lambda a, b, size, dtype: size if a == 'cuda:1' else 0)
+    assert gpu_copies.main() == 1
+    assert 'from cuda:1 to cuda:0' in capsys.readouterr().out
 
 
 def test_place_links_a_proven_capture_and_refuses_a_clash(env, tmp_path):

@@ -4,6 +4,7 @@
 #   1. rsync and git (the capture needs rsync on the box)
 #   2. the repository at <commit>, cloned from the bundle the Mac sent to /workspace/stage/repo.bundle
 #   3. /workspace/venv (it sees the image's CUDA torch) with requirements.txt
+#      with several <GPUs>: stops unless copies between them arrive unchanged
 #   4. the model's weights into HF_HOME=/workspace/hf, on the large disk
 # Each finished step appends a line to the progress file, so the guard sees setup progress.
 set -euo pipefail
@@ -28,6 +29,10 @@ step "clone $commit"
 [ -x /workspace/venv/bin/python ] || python3 -m venv --system-site-packages /workspace/venv
 /workspace/venv/bin/python -m pip install -q -r /workspace/stakes/requirements.txt
 step venv
+if [ "${gpus:-1}" -gt 1 ]; then
+  /workspace/venv/bin/python /workspace/stakes/scripts/box/remote/gpu_copies.py || { echo "the box corrupts copies between its GPUs"; exit 1; }
+  step "gpu copies"
+fi
 if [ -n "$model" ]; then
   /workspace/venv/bin/python -c \
     'import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1]))' "$model"
