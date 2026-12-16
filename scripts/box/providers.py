@@ -54,6 +54,8 @@ def cli(provider: str, args: list[str], account: str | None = None) -> str:
         raise ProviderError(f'{tool} {" ".join(args[:3])}: {type(exc).__name__}') from None
     if out.returncode != 0:
         raise ProviderError(f'{tool} {" ".join(args[:3])} exited {out.returncode}: {out.stderr.strip()[-300:]}')
+    if args[:1] == ['create'] and not out.stdout.strip():   # vastai exits 0 with its refusal on stderr
+        raise ProviderError(f'{tool} create printed nothing: {out.stderr.strip()[-300:]}')
     return out.stdout
 
 
