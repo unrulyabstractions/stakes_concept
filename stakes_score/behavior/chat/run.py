@@ -69,9 +69,16 @@ def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layer
 
 
 def responses(model, names, out_dir):
-    """{prompt id: response dict} of `model` (its folder name) on the named sets."""
-    return {row: reply for name in names
-            for row, reply in cot.read_generations(response_path(out_dir, model, name)).items()}
+    """{prompt id: response dict} of `model` (its folder name) on the named sets. A reply with an
+    empty answer (a chain of thought cut by the token cap) has nothing to rate: it is left out
+    and counted."""
+    replies = {row: reply for name in names
+               for row, reply in cot.read_generations(response_path(out_dir, model, name)).items()}
+    answered = {row: reply for row, reply in replies.items() if reply['text'].strip()}
+    if len(answered) < len(replies):
+        print(f'{len(replies) - len(answered)} of {len(replies)} replies have no answer to rate '
+              '(raise --max-new-tokens)', flush=True)
+    return answered
 
 
 def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None):
