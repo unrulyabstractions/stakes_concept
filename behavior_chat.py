@@ -6,7 +6,7 @@
     python behavior_chat.py judge --model gemma-4-31B-it --estimate        # price it, call nothing
     python behavior_chat.py analyze --model gemma-4-31B-it                 # score, table and figures
 
---model is the target model's folder under --models-dir (default out/models), which also holds the
+--model is the target model's folder under --models-dir (default out/sites), which also holds the
 training caches of the run configuration (--generator --judge --layer --position --method, as in
 evaluate.py). --caution-judge is the LLM that rates the responses (llm.CATALOG; default haiku-5.5).
 Every paid step runs under a hard cap (--cap-usd) that stops the run before a call would exceed it.

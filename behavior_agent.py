@@ -11,7 +11,7 @@
 
 D is rjudge, toolemu, safetybench or abstention; --root (R) is a clone of its repository (see
 stakes_score/behavior/agent/<dataset>.py). --model (M) is the target model's folder under
---models-dir (default out/models), which also holds the training caches of the run
+--models-dir (default out/sites), which also holds the training caches of the run
 configuration (--generator --judge --layer --position --method, as in evaluate.py).
 --safety-judge is the LLM that labels the actions (llm.CATALOG; default haiku-5.5). Every paid
 step runs under a hard cap (--cap-usd) that stops the run before a call would exceed it.

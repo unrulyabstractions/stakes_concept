@@ -108,20 +108,130 @@ Requirements and runtime:
   `causal-conv1d` needs the CUDA toolkit), the run stops before stage 1; rerun with
   `--skip-qwen-kernels` to skip the install and use the fallback.
 
-## Layout
+## Folder structure
 
 ```
-reproduce.py              entry point (stages 1-4)
-config.yaml               all settings
-requirements.txt
+reproduce.py              the paper: cache, fit, evaluate, draw (stages 1-4)
+capture.py                activations at many sites (layers x token positions) for any model
+evaluate.py               the one evaluation: one run configuration, or a grid, into one table
+chain_of_thought.py       the stakes score along a chain of thought
+behavior_chat.py          E1: caution of chat replies against the stakes score
+behavior_agent.py         E2: safety of agent actions against the stakes score
+config.yaml               the paper's settings
+configs/                  capture settings: smoke.yaml (tiny model), sites.yaml, sites_layers.yaml,
+                          sites_positions.yaml, cot_smoke.yaml
 stakes_score/
-    corpora/              training task set and the inference prompt corpora
-    models.py             the four models: loading, kernels, weight cleanup
-    activations.py, cache.py   stage 1
-    fitting/, fit.py      stage 2: PCA, deflation, BCPC, ordinal readout, bootstrap
-    evaluation/           stage 3: computes every value once; sections.py writes each values.json
-    figures/              stage 4
-artifacts/
-    manuscript/           values and figures by section (see above)
-    ordinal_sweep.csv
+    corpora/              prompt corpora; training/ holds the shipped task set,
+                          generation/ builds a task set with a generator LLM,
+                          labeling/ labels a task set with a judge LLM
+    models.py             target model registry: the paper's four, the extended three, test models
+    activations.py, cache.py   capture and cache activations
+    sites.py, positions.py, loop.py   layer and token-position names, and a looped model's layers
+    fitting/, fit.py      the paper's readout: PCA, deflation, BCPC, ordinal probe, bootstrap
+    methods/              every readout by name: the paper's and its ablations, plus the
+                          generalization runners
+    runs.py, results.py   a run configuration and its row of the results table
+    evaluation/, figures/ the paper's values and figures (stages 3 and 4)
+    sweeps/               layer and position sweeps through evaluate.py, and their figures
+    decoding.py, cot.py   greedy replies of a target model, and their chain of thought
+    behavior/             E1 (chat/) and E2 (agent/)
+    llm/                  paid LLM calls under a hard dollar cap, with a response cache
+scripts/                  label_task_sets.py, model_facts.py, loop_passes.py,
+                          build_hf_dataset.py, box/ (rented GPU boxes)
+tests/                    pytest suite; tests/synthetic.py writes fake caches of every corpus
+artifacts/                the manuscript's values and figures (see above)
+data/task_sets/, data/labels/   generated task sets and judge labels (written by the runs)
+out/                      every other output (git ignores it)
 ```
+
+## The one evaluation
+
+We compare every experiment through one results table. A **run configuration** has six
+fields: the target model, the generator of the training task set, the judge of its labels,
+the layer, the token position and the readout method. `evaluate.py` fits the method on the
+run's training activations, scores every evaluation set, and writes one row.
+
+```
+python evaluate.py --model gemma-4-31B-it
+python evaluate.py --model gemma-4-31B-it --generator haiku-5.5-low --judge gpt-6-luna-min \
+    --layer 0.6 --position mean --method lda
+python evaluate.py --grid grid.yaml          # a list of mappings; list values are crossed
+```
+
+| Field | Default | Values |
+|---|---|---|
+| `model` | required | a folder under `--models-dir` (default `out/sites`, where `capture.py` writes) |
+| `generator` | `opus-5.5` | the shipped task set, or a folder under `data/task_sets/` |
+| `judge` | `opus-5.5` | the task set's own labels, a label set under `data/labels/`, and `<judge>+drop-ambiguous` |
+| `layer` | `0.7` | a depth fraction, `L<k>`, or a looped model's `a<k>`, `0.7-mean`, `0.7-concat` |
+| `position` | `last` | `last`, `end-<k>`, `mean`, `max`, and the CoT sites |
+| `method` | `paper` | a method or a runner of `stakes_score/methods/` |
+
+Each row goes to `out/results/<run id>/row.json`, and `out/results/table.csv` is rebuilt from
+all rows. A rerun replaces its row. The columns are the run fields, the held-out ladder ρ, the
+null-frame rise, the verb η², the non-monotonic V depth, and for each external set its AUROC,
+TPR at 1% FPR and ρ within each label. The last columns hold the row counts and the
+evaluation sets whose metrics failed. An evaluation set with no cache is reported as
+`not cached`.
+
+The default judge `opus-5.5` means the task set's own labels. For a generated task set these
+are the generator's labels.
+
+## Running the plan's experiments
+
+We list each experiment with its commands and what it needs. A GPU stage runs one GPU per
+model, sized in the second table. A paid stage calls an LLM through OpenRouter under the dollar cap its command
+takes. The generator, the label judges and the E1 and E2 judges also price a run for free
+with `--dry-run` or `--estimate`. The CPU stages read existing caches.
+
+| Experiment | Commands | GPU | Paid calls |
+|---|---|---|---|
+| Smoke test, tiny model | `capture.py --config configs/smoke.yaml`, then `evaluate.py --config configs/smoke.yaml --models-dir out/smoke --model SmolLM2-135M-Instruct` | no | no |
+| Caches of a target model | `capture.py --config configs/sites.yaml --models <model>` | yes | no |
+| Extended target models | `capture.py --config configs/sites.yaml --models extended`, then `evaluate.py --model <model>` | yes | no |
+| Generator ablation | `python -m stakes_score.corpora.generation --grid --budget <usd> [--dry-run]`, then `capture.py ... --task-sets all`, then `evaluate.py --generator <model>-<effort>` | capture only | yes |
+| Judge ablation | `python scripts/label_task_sets.py --budget-usd <usd> [--dry-run]`, then `evaluate.py --judge <judge>` | no | yes |
+| Method ablations | `python -m stakes_score.methods --model <model> [--only ...]`, or `evaluate.py --method <name>` | no | no |
+| Layer sweep | `capture.py --config configs/sites_layers.yaml`, then `python -m stakes_score.sweeps layers --model <model> --models-dir out/sites_layers` | capture only | no |
+| Token positions | `capture.py --config configs/sites_positions.yaml`, then `python -m stakes_score.sweeps positions --model <model> --models-dir out/sites_positions` | capture only | no |
+| Sweep figures | `python -m stakes_score.sweeps figures` | no | no |
+| Looped model (Appendix L) | `capture.py --config configs/sites.yaml --models Inkling-2-Mini`, then `evaluate.py --layer a16` (also `a28`, `a40`, `a33`, `a38`, `L16-mean`, `L16-concat`) and `scripts/loop_passes.py` | capture only | no |
+| CoT analysis | `chain_of_thought.py generate --model <model>`, then `chain_of_thought.py analyze --model <model> [--fit-at-sites]` | generate only | no |
+| E1, chat | `behavior_chat.py respond`, then `judge --cap-usd <usd>`, then `analyze` | respond only | judge only |
+| E2, agent | `behavior_agent.py respond --dataset <set>`, then `judge --cap-usd <usd>`, then `analyze` | respond only | judge; ToolEmu also pays for its emulator |
+
+Every command takes `--help`. Each one's module docstring gives its outputs.
+
+Each stage has the following estimated size per model.
+
+| Stage | Size |
+|---|---|
+| GPU of a GPU stage | one GPU of 80 to 96 GB |
+| Prompts of every corpus | 29,981 |
+| `configs/sites.yaml` cache, every block at 6 positions | 50 to 125 GB |
+| `configs/sites_layers.yaml` cache, every block at `last` | 12 to 21 GB |
+| `configs/sites_positions.yaml` cache, 4 depths at every turn-change position plus mean and max | 5 to 16 GB |
+| Capture of one model | about 0.5 to 1 GPU-hour |
+| CoT generation of one thinking model | about 2 GPU-hours |
+| E1 and E2 replies of one model | about 1 to 3 GPU-hours each |
+
+`python -m stakes_score.positions` prints each model's named token positions. `python
+scripts/model_facts.py` prints each target model's size and chat template. Neither downloads
+weights.
+
+### Rented GPU boxes
+
+`python -m scripts.box` rents one box per model on RunPod or vast.ai, sets it up from a git
+bundle, runs one GPU stage, then captures every output file and proves the capture before it
+destroys the box. The kit refuses to rent unless the cloud box guard runs. Its module
+docstrings give the steps.
+
+### Tests
+
+```
+python -m pytest -q
+```
+
+The suite runs on a laptop with no GPU and no paid calls. `tests/test_golden.py` pins the
+paper's fit on fake caches, so a change to the math fails it. The box tests in
+`tests/test_box_linux.py` need Docker.
