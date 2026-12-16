@@ -36,10 +36,17 @@ def tiny_config(vocab_size=64):
 
 
 def tiny_model(config):
+    """The model of `config`, randomly initialised. The message gates and queries start near
+    zero, which makes every pass nearly repeat the first; they are scaled up so passes differ."""
     from transformers import AutoModelForMultimodalLM
 
     torch.manual_seed(0)
-    return AutoModelForMultimodalLM.from_config(config).eval()
+    model = AutoModelForMultimodalLM.from_config(config).eval()
+    with torch.no_grad():
+        for name, parameter in model.named_parameters():
+            if 'message' in name:
+                parameter.normal_(0, 1)
+    return model
 
 
 class Characters:
@@ -132,7 +139,8 @@ def test_capture_counts_passes_and_matches_hidden_states():
     for a in range(47):  # the last state is the normed model output
         assert np.array_equal(batched[:, a, 0], states[a + 1][:, -1].half().numpy())
     np.testing.assert_allclose(out, batched, atol=2e-2)
-    assert not np.array_equal(out[:, 16], out[:, 28])
+    passes = loop.pass_cosines(batched[:, [16, 28, 40], 0])
+    assert max(row['cosine'] for row in passes) < 0.99
 
     appendix = [16, 28, 40, 33, 38]
     subset = np.zeros((3, 5, 1, 32), np.float16)
