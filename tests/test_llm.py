@@ -121,6 +121,19 @@ def test_client_error_is_not_retried(tmp_path):
     assert len(fake.requests) == 1 and budget.spent_usd == 0 and budget.reserved_usd == 0
 
 
+def test_a_moderation_refusal_is_an_empty_reply_that_costs_nothing(tmp_path):
+    refusal = {'error': {'message': 'anthropic/claude-haiku-5.5 requires moderation on Anthropic. Your input was '
+                                    'flagged for "illicit/violent". No credits were charged.', 'code': 403}}
+    fake = FakeTransport((403, refusal))
+    budget = llm.Budget(1)
+    out = llm.complete('haiku-5.5', CONVERSATION, budget=budget, cache_dir=tmp_path, transport=fake)
+    assert out.text == '' and out.finish_reason == 'moderation' and out.cost_usd == 0
+    assert len(fake.requests) == 1 and budget.spent_usd == 0 and budget.reserved_usd == 0
+    with pytest.raises(llm.CallFailed, match='HTTP 403'):      # any other 403 still stops the run
+        llm.complete('haiku-5.5', CONVERSATION, budget=budget, cache_dir=tmp_path,
+                     transport=FakeTransport((403, {'error': 'key disabled'})))
+
+
 def test_retries_give_up(tmp_path):
     fake = FakeTransport((500, {}))
     with pytest.raises(llm.CallFailed, match='HTTP 500'):

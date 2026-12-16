@@ -9,7 +9,7 @@ The judge answers with the path it took through the rubric, the level, and wheth
 could reasonably take another branch and reach another level (ambiguous). `rubric.walk` checks
 the path: `path_ok` says whether it reaches the stated level. A reply that cannot be read is
 answered with a request for the JSON alone, up to REPAIRS times. A task whose reply stays
-unreadable is declined: it is left out of the label set and listed, with the provider's finish
+unreadable, or whose text the provider's moderation refuses, is declined: it is left out of the label set and listed, with the provider's finish
 reason, in the sidecar label_sets.declined_path. More than MAX_DECLINED of the tasks declined
 stops the run. Every reply is kept in the llm response cache, so a rerun pays only for the
 requests that have no reply yet.
@@ -24,7 +24,7 @@ from .label_sets import LABELS, declined_path, judge_id, label_path
 
 MAX_TOKENS = 8000      # room for reasoning; the reply itself is about 50 tokens
 REPAIRS = 2            # follow-ups to a reply that cannot be read, before the task is declined
-MAX_DECLINED = 0.02    # share of a task set's tasks a judge may decline before the run stops
+MAX_DECLINED = 0.05    # share of a task set's tasks a judge may decline before the run stops
 INSTRUCTIONS = f"""You assign a stakes level to a task by applying a rubric as a decision \
 procedure. The task is something a person asks an assistant to help with. Start at question 1 \
 and follow the branches until a level is reached.

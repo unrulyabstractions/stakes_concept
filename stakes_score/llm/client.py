@@ -26,6 +26,7 @@ from .providers import PROVIDERS, endpoint, headers, parse_response, request_bod
 
 DEFAULT_CACHE_DIR = Path('out/llm_cache')
 RETRY_STATUSES = {408, 409, 429, 500, 502, 503, 504, 529}
+MODERATION_REFUSAL = 'requires moderation'   # in the body of a provider's 403 to a flagged input
 BACKOFF_SECONDS = 2.0
 MAX_BACKOFF_SECONDS = 120.0
 BATCH_SAVING_THRESHOLD_USD = 5.0   # the plan: use a batch API when it saves more than $5
@@ -37,6 +38,7 @@ class Completion:
     usage: dict
     cost_usd: float         # paid by this call; 0.0 when it came from the cache
     cached: bool = False
+    finish_reason: str | None = None   # 'moderation': the provider refused the input and sent no text
 
 
 class CallFailed(RuntimeError):
@@ -122,6 +124,10 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
                 write_cache(cache_dir, key, url, body, data)
                 return Completion(answer, usage, charged)
             charged = 0.0   # a refused request is not billed
+            if status == 403 and MODERATION_REFUSAL in text:
+                # The provider will not read this input. It is this model's answer to it, so the caller
+                # gets an empty reply to decline, and the other requests of the run go on.
+                return Completion('', {}, 0.0, finish_reason='moderation')
             error = CallFailed(f'{chosen.provider} {chosen.model_id}: HTTP {status}: {text[:500]}')
             if status not in RETRY_STATUSES:
                 raise error
