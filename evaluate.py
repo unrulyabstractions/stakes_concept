@@ -7,7 +7,7 @@
 Each configuration fits its method on its training activations, scores every evaluation set and
 writes out/results/<spec id>/row.json; out/results/table.csv is rebuilt from every row.json, so
 a rerun replaces its row instead of adding one. `--model` is the model's folder under
---models-dir (default out/models), which holds activations/<kind>/<corpus>.pt. Fit settings
+--models-dir (default out/sites, where capture.py writes), which holds activations/<kind>/<corpus>.pt. Fit settings
 are the `fit` section of --config (default config.yaml); bootstrap settings are not used.
 
 A grid file is a list of mappings with the RunSpec fields (model, generator, judge, layer,

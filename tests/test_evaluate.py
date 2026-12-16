@@ -80,10 +80,31 @@ def test_grid_skips_done_rows_and_reports_failures(synthetic_caches, tmp_path, m
     assert len(pd.read_csv(out / 'table.csv')) == 1
 
 
-def test_unsupported_site_fails_clearly(synthetic_caches, tmp_path):
-    with pytest.raises(NotImplementedError):
+def test_uncached_site_fails_clearly(synthetic_caches, tmp_path):
+    with pytest.raises(KeyError):
         evaluate_spec(RunSpec(synthetic_caches.name, layer='0.4'), synthetic.fit_config(),
                       synthetic_caches.parent, tmp_path)
+
+
+def test_layer_and_position_read_their_site(tmp_path):
+    """On a multi-site cache each site gets its own row: block 8 at 'last' holds the legacy
+    cache's activations, so it reproduces the golden ladder rho, and the weaker planted direction
+    at block 2 and at 'mean' gives a lower one."""
+    synthetic.write_caches(tmp_path / 'models' / 'm', layers=[2, 8], positions=['last', 'mean'])
+    rows = {(layer, position): evaluate_spec(RunSpec('m', layer=layer, position=position),
+                                             synthetic.fit_config(), tmp_path / 'models',
+                                             tmp_path / 'results')
+            for layer, position in [('0.2', 'last'), ('L8', 'last'), ('0.8', 'mean')]}
+    assert all(row['errors'] == '' for row in rows.values())
+    golden = json.loads(GOLDEN.read_text(encoding='utf-8'))
+    strong = rows['L8', 'last']['ladder_rho']
+    assert np.isclose(strong, golden[GOLDEN_PATHS['ladder_rho']], rtol=RTOL, atol=ATOL)
+    assert rows['0.2', 'last']['ladder_rho'] < strong and rows['0.8', 'mean']['ladder_rho'] < strong
+    table = pd.read_csv(tmp_path / 'results' / 'table.csv')
+    assert sorted(table['layer'].astype(str)) == ['0.2', '0.8', 'L8']
+    with pytest.raises(KeyError):
+        evaluate_spec(RunSpec('m', layer='0.5'), synthetic.fit_config(), tmp_path / 'models',
+                      tmp_path / 'results')
 
 
 def test_generator_and_judge_resolve_to_their_caches_and_labels(synthetic_caches, tmp_path,

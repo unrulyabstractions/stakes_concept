@@ -9,8 +9,8 @@ results table (results.py).
 Where the data come from:
     task set     corpora/training/task_set.task_set_dir(generator)
     labels       corpora/labeling/label_sets.load_labels(generator, judge)
-    activations  <models_dir>/<model>/activations/<kind>/<corpus>.pt, read by `load_site` at
-                 (layer, position); training caches of a generator other than the shipped one
+    activations  <models_dir>/<model>/activations/<kind>/<corpus>.pt (capture.py writes them
+                 under out/sites), read by sites.load at (layer, position); training caches of a generator other than the shipped one
                  are under the kind training/<generator>
 """
 import re
@@ -19,15 +19,15 @@ from pathlib import Path
 
 import numpy as np
 
-from . import corpora, fit, methods, results
-from .metrics import SCORE
+from . import corpora, fit, methods, results, sites
 from .corpora.labeling import label_sets
 from .corpora.training.generate_prompts import load_templates
 from .corpora.training.task_set import DEFAULT_TASK_SET, task_set_dir
 from .evaluation.corpora import score_corpora
+from .metrics import SCORE
 
 ROOT = Path(__file__).resolve().parents[1]
-MODELS_DIR = ROOT / 'out' / 'models'
+MODELS_DIR = ROOT / 'out' / 'sites'
 RESULTS_DIR = ROOT / 'out' / 'results'
 
 
@@ -54,27 +54,10 @@ def training_kind(generator):
     return 'training' if generator == DEFAULT_TASK_SET else f'training/{generator}'
 
 
-def load_site(model_dir, corpus_kind, corpus, layer, position):
-    """(records, X (N, hidden) float32) of one corpus at (layer, position).
-
-    Stand-in for sites.load until it lands: reads the legacy payload, which holds the paper's
-    site only (the default layer, position 'last')."""
-    import torch
-
-    if position != 'last' or layer != RunSpec.layer:
-        raise NotImplementedError(f'layer {layer!r} at position {position!r} needs sites.load; '
-                                  'the legacy cache holds layer 0.7 at the last token only.')
-    cache = torch.load(Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt',
-                       map_location='cpu', weights_only=True)
-    if cache['activations'].ndim != 2:
-        raise NotImplementedError('An all-layers cache needs sites.load.')
-    return cache['records'], cache['activations'].float().numpy()
-
-
 def training_data(spec, model_dir):
     """(rows, X float64) of the configuration's training corpora, stakes from its judge."""
-    loaded = {register: load_site(model_dir, training_kind(spec.generator), register, spec.layer,
-                                  spec.position)
+    loaded = {register: sites.load(model_dir, training_kind(spec.generator), register, spec.layer,
+                                   spec.position)
               for register in load_templates(task_set_dir(spec.generator))}
     rows = fit.training_rows({register: records for register, (records, _) in loaded.items()})
     rows, _ = label_sets.relabel(rows, label_sets.load_labels(spec.generator, spec.judge))
@@ -86,7 +69,7 @@ def evaluation_data(spec, model_dir):
     """{corpus: (rows, X)} of every evaluation set at the configuration's layer and position."""
     out = {}
     for name in corpora.INFERENCE:
-        records, X = load_site(model_dir, 'inference', name, spec.layer, spec.position)
+        records, X = sites.load(model_dir, 'inference', name, spec.layer, spec.position)
         out[name] = fit.inference_rows(records), X
     return out
 

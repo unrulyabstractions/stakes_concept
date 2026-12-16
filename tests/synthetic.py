@@ -33,9 +33,10 @@ MUP_ROWS = 120
 STAKES_GAIN = 3.0
 NOISE = 0.3
 MUP = ('models_under_pressure', 'mup_mental_health', 'mup_aya_redteaming', 'mup_anthropic_hh')
-SETTINGS = dict(model_name='synthetic', tokenizer='synthetic', layer=0, module='synthetic',
-                position=-1, dtype='float16', system_prompt='', empty_system_message=False,
-                enable_thinking=False, add_generation_prompt=True)
+NUM_LAYERS = 10    # so the paper's layer '0.7' is block 7, the legacy cache's block
+SETTINGS = dict(model_name='synthetic', tokenizer='synthetic', layer=7, num_layers=NUM_LAYERS,
+                module='synthetic', position=-1, dtype='float16', system_prompt='',
+                empty_system_message=False, enable_thinking=False, add_generation_prompt=True)
 
 
 def fit_config(**changes):
