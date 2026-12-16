@@ -217,6 +217,21 @@ def test_the_mup_baseline_stage_starts_nothing_without_its_prompts(box):
     assert fake.started == []
 
 
+def test_the_multi_turn_stage_fetches_its_sets_first_and_starts_nothing_without_them(box, monkeypatch):
+    fake = box([0], loaded=True)          # the fake box answers the fetch without naming mts_dialog
+    assert wave.main(['runpod', 'pod1', 'multi_turn']) == 1
+    assert fake.started == []
+
+    def run(entry, script, timeout=0, **values):
+        if script == wave.FETCH_MULTI_TURN:
+            return SimpleNamespace(stdout=b'FETCHED mts_dialog 85', stderr=b'', returncode=0)
+        return Box.run(fake, entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', run)
+    assert wave.main(['runpod', 'pod1', 'multi_turn']) == 0
+    assert fake.started[0][6:] == ['HF_HUB_OFFLINE=1', 'python', 'multi_turn.py', 'capture', '--model', 'org/model']
+
+
 def test_the_random_init_stage_captures_the_paper_site_with_fresh_weights():
     assert wave.stages('org/M')['random_init'] == ['python', 'capture.py', '--config', 'configs/sites_random_init.yaml',
                                                    '--models', 'org/M', '--random-init', '--init-seed', '0']

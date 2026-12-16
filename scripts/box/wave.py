@@ -16,6 +16,7 @@ Steps:
   random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
                                                                 the paper's site, randomly initialised weights
   token_probes  token_probes.py                                 Models Under Pressure's token-pooling probes
+  multi_turn  multi_turn.py capture                              the multi-turn and tool-use sets the paper left out
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
@@ -23,7 +24,7 @@ the copied config, and in random_init's and mup_baseline's: a card too small for
 once.
 
 The mup_baseline step first downloads the authors' prompts and the four external test sets, and checks that they share
-no prompt. It needs this commit on the box: on a box set up at an older one, run setup again before it, which moves the
+no prompt. The multi_turn step first downloads its four sets. Both need this commit on the box: on a box set up at an older one, run setup again before it, which moves the
 clone to this checkout's commit and keeps the weights.
 
 The agent_toolemu step needs a paid emulator on OpenRouter, and the box never holds the key. The driver starts
@@ -67,6 +68,9 @@ for name in datasets.DATASETS:
     print('FETCHED', name, len(datasets.build(name, None, 0)))
 "
 '''
+FETCH_MULTI_TURN = r'''
+cd /workspace/stakes && HF_HOME=/workspace/hf HF_HUB_DISABLE_TELEMETRY=1 /workspace/venv/bin/python multi_turn.py fetch
+'''
 FETCH_MUP_SETS = r'''
 cd /workspace/stakes && HF_HOME=/workspace/hf HF_HUB_DISABLE_TELEMETRY=1 /workspace/venv/bin/python -c "
 from stakes_score import corpora
@@ -100,7 +104,7 @@ HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
 MARK_LOADED = f'touch {LOADED}'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
-RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, random_init and token_probes
+RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, random_init, token_probes and multi_turn
 VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat and agent_* with --engine vllm
 RESPOND_PYTHON = VLLM if 'vllm' in RESPOND_EXTRA else 'python'
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
@@ -134,6 +138,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                             '--random-init', '--init-seed', '0', *RESPOND_EXTRA],
             'token_probes': ['python', 'token_probes.py', '--models', model, '--store-dir', TOKEN_STORE,
                              *RESPOND_EXTRA],
+            'multi_turn': ['python', 'multi_turn.py', 'capture', '--model', model, *RESPOND_EXTRA],
             'cot': COT + ['--model', model],
             **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
             **{f'agent_{name}': [RESPOND_PYTHON, 'behavior_agent.py', 'respond', '--dataset', name,
@@ -308,6 +313,12 @@ def main(argv=None) -> int:
                                        f'{fetched.stderr.decode(errors="replace")[-600:]}')
                 say(entry, 'mup_baseline: prompts fetched')
                 set_batch(entry, MUP_BASELINE_CONFIG)
+            if step == 'multi_turn':
+                fetched = remote.run(entry, FETCH_MULTI_TURN, timeout=1800)
+                if fetched.returncode != 0 or b'FETCHED mts_dialog' not in fetched.stdout:
+                    raise RuntimeError('the multi-turn sets did not download: '
+                                       f'{fetched.stderr.decode(errors="replace")[-600:]}')
+                say(entry, 'multi_turn: sets fetched')
             names = ()
             if step == 'task_sets':
                 names = send_task_sets(entry)
