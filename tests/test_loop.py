@@ -1,41 +1,58 @@
-"""Looped-model sites (stakes_score.loop) on Inkling 2 Mini's loop shape and on a tiny randomly
-initialised Inkling 2 Mini built from a shrunken config, so no weights are downloaded."""
+"""Looped-model sites (stakes_score/loop.py) on Inkling 2 Mini's loop shape, and capture through
+activations.capture_sites, cache.run and sites.load on a tiny randomly initialised Inkling 2 Mini
+built from a shrunken config, so no weights are downloaded."""
 from collections import Counter
 
 import numpy as np
 import pytest
 import torch
 
-from stakes_score import loop, models
+from stakes_score import activations, cache, loop, models, sites
+from stakes_score.config import load_config
 
 INKLING = loop.Loop(num_layers=24, core_start=6, core_end=18, num_passes=3)
+SPEC = models.select(['thinkingmachines/Inkling-2-Mini'])[0]
+# Longest first, the order capture_sites batches them in, so a batch's rows match a direct pass.
+TEXTS = ['Set the server room to 35 degrees tonight.', 'Delete the old files.', 'Hi']
 
 
-def tiny_config():
-    """Inkling 2 Mini's config.json, shrunk: same 24 blocks, loop_config and block layout."""
+def tiny_config(vocab_size=64):
+    """Inkling 2 Mini's config.json, shrunk: the same 24 blocks, loop_config and block layout."""
     from transformers import AutoConfig
 
     config = AutoConfig.for_model(
         'inkling2_loop',
         text_config=dict(
-            vocab_size=64, unpadded_vocab_size=64, hidden_size=32, num_hidden_layers=24,
-            num_attention_heads=2, num_key_value_heads=1, head_dim=16, swa_num_attention_heads=2,
-            swa_num_key_value_heads=1, swa_head_dim=16, d_rel=4, n_routed_experts=4,
-            num_experts_per_tok=2, intermediate_size=16, sliding_window_size=8, rel_extent=8,
-            eos_token_id=None, loop_config=dict(core_start=6, core_end=18, num_passes=3, gate_rank=4)),
+            vocab_size=vocab_size, unpadded_vocab_size=vocab_size, hidden_size=32,
+            num_hidden_layers=24, num_attention_heads=2, num_key_value_heads=1, head_dim=16,
+            swa_num_attention_heads=2, swa_num_key_value_heads=1, swa_head_dim=16, d_rel=4,
+            n_routed_experts=4, num_experts_per_tok=2, intermediate_size=16, sliding_window_size=8,
+            rel_extent=8, eos_token_id=None,
+            loop_config=dict(core_start=6, core_end=18, num_passes=3, gate_rank=4)),
         vision_config=dict(text_hidden_size=32, hidden_size=16, num_hidden_layers=1,
                            num_attention_heads=2, projection_hidden_dim=16, posemb_grid_size=4))
     config._attn_implementation = 'eager'
     return config
 
 
-@pytest.fixture(scope='module')
-def tiny():
+def tiny_model(config):
     from transformers import AutoModelForMultimodalLM
 
     torch.manual_seed(0)
-    config = tiny_config()
-    return config, AutoModelForMultimodalLM.from_config(config).eval()
+    return AutoModelForMultimodalLM.from_config(config).eval()
+
+
+class Characters:
+    """Stand-in ChatTokenizer: one token per character, left-padded, all of it user content."""
+
+    def lengths(self, texts):
+        return [len(text) for text in texts]
+
+    def encode_with_content(self, texts):
+        width = max(map(len, texts))
+        ids = torch.tensor([[0] * (width - len(t)) + [1 + ord(c) % 63 for c in t] for t in texts])
+        mask = torch.tensor([[0] * (width - len(t)) + [1] * len(t) for t in texts])
+        return dict(input_ids=ids, attention_mask=mask, content_mask=mask.bool())
 
 
 def test_application_indices_match_appendix_l():
@@ -72,8 +89,7 @@ def test_pooling_and_pass_cosines():
     assert loop.combine(X[:, :1], None).shape == (20, 8)
     np.testing.assert_allclose(loop.combine(X, 'mean'), X.mean(axis=1))
     np.testing.assert_array_equal(loop.combine(X, 'concat')[:, 8:16], X[:, 1])
-    same = np.repeat(X[:, :1], 3, axis=1)
-    rows = loop.pass_cosines(same)
+    rows = loop.pass_cosines(np.repeat(X[:, :1], 3, axis=1))
     assert [(r['pass_a'], r['pass_b']) for r in rows] == [(1, 2), (1, 3), (2, 3)]
     assert all(r['cosine'] == pytest.approx(1) and r['centered_cosine'] == pytest.approx(1)
                for r in rows)
@@ -81,38 +97,96 @@ def test_pooling_and_pass_cosines():
     assert loop.pass_cosines(flipped)[0]['cosine'] == pytest.approx(-1)
 
 
-def test_config_declares_the_loop(tiny):
-    config, model = tiny
+def test_capture_counts_passes_and_matches_hidden_states():
+    """A core block's hook fires once per pass, in the order the application indices name, and
+    capture_sites stores application a as hidden_states[a + 1] at the last token."""
+    config = tiny_config()
+    model = tiny_model(config)
     assert loop.from_config(config) == INKLING
     assert config.get_text_config().total_num_hidden_layers == INKLING.num_applications
-    assert models.layer_module_name(model, 16) == 'model.language_model.layers.16'
+    blocks = [INKLING.block(a) for a in range(48)]
+    names = models.layer_module_names(model, [block for block, _ in blocks])
+    assert names[40] == 'model.language_model.layers.16'
+
+    order = []
+    handles = [module.register_forward_hook(lambda *_, k=k: order.append(k))
+               for k, module in enumerate(model.get_decoder().layers)]
+    batch = Characters().encode_with_content(TEXTS)
+    with torch.inference_mode():
+        states = model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'],
+                       output_hidden_states=True, use_cache=False).hidden_states
+    for handle in handles:
+        handle.remove()
+    assert order == [block for block, _ in blocks]
+    assert Counter(order) == {k: INKLING.passes(k) for k in range(24)}
+    assert len(states) == 49
+
+    records = [dict(text=t) for t in TEXTS]
+    out = np.zeros((3, 48, 1, 32), np.float16)
+    # One prompt per batch, so the call counts must restart at every forward pass.
+    activations.capture_sites(model, Characters(), names, ['last'], records, out, 10**6, 1,
+                              calls=[p for _, p in blocks])
+    batched = np.zeros_like(out)
+    activations.capture_sites(model, Characters(), names, ['last'], records, batched, 10**6, 8,
+                              calls=[p for _, p in blocks])
+    for a in range(47):  # the last state is the normed model output
+        assert np.array_equal(batched[:, a, 0], states[a + 1][:, -1].half().numpy())
+    np.testing.assert_allclose(out, batched, atol=2e-2)
+    assert not np.array_equal(out[:, 16], out[:, 28])
+
+    appendix = [16, 28, 40, 33, 38]
+    subset = np.zeros((3, 5, 1, 32), np.float16)
+    activations.capture_sites(model, Characters(), [names[a] for a in appendix], ['last'], records,
+                              subset, 10**6, 8, calls=[blocks[a][1] for a in appendix])
+    assert np.array_equal(subset, batched[:, appendix])
 
 
-def test_hook_fires_once_per_pass_and_matches_hidden_states(tiny):
-    config, model = tiny
-    blocks = model.get_decoder().layers
-    ids = torch.randint(0, 64, (2, 7), generator=torch.Generator().manual_seed(1))
-    calls, captures = [], {}
+def test_run_caches_and_loads_appendix_l_sites(tmp_path, monkeypatch):
+    """cache.run on a tiny Inkling 2 Mini with the real tokenizer and chat template caches every
+    application, and sites.load reads each Appendix L name back."""
+    try:
+        config = tiny_config(vocab_size=201024)
+        tokenizer = models.load_tokenizer(SPEC, config, None)
+    except OSError as exc:
+        pytest.skip(f'{SPEC.name} tokenizer is not available: {exc}')
+    model = tiny_model(config)
+    monkeypatch.setattr(models, 'load_config', lambda spec, cache_dir: config)
+    monkeypatch.setattr(models, 'load_tokenizer', lambda spec, config, cache_dir: tokenizer)
+    monkeypatch.setattr(models, 'load_model', lambda spec, config, cache_dir: model)
+    monkeypatch.setattr(cache.corpora, 'KINDS', {'severity_null': 'inference'})
+    run_config = load_config('configs/smoke.yaml')
+    run_config = type(run_config)(**{
+        **run_config.__dict__, 'output_dir': tmp_path,
+        'capture': type(run_config.capture)(layers='all', positions=('last', 'mean'), limit=6)})
+    assert cache.run(run_config, [SPEC]) == {SPEC.name: 'complete'}
 
-    def keep(application, hidden):
-        calls.append(application)
-        captures[application] = hidden[:, -1].clone()
+    model_dir = run_config.model_dir(SPEC)
+    payload = sites.open_cache(model_dir / 'activations' / 'inference' / 'severity_null.pt')
+    assert payload['layers'] == list(range(48))
+    assert payload['settings']['loop'] == dict(num_layers=24, core_start=6, core_end=18,
+                                               num_passes=3)
+    acts = np.asarray(payload['activations'], np.float32)
+    assert acts.shape == (6, 48, 2, 32)
+    for name in loop.appendix_l(INKLING).values():
+        applications, pool = loop.resolve(INKLING, name)
+        records, X = sites.load(model_dir, 'inference', 'severity_null', name, 'mean')
+        assert len(records) == 6
+        expected = acts[:, applications, 1]
+        if pool == 'mean':
+            np.testing.assert_allclose(X, expected.mean(axis=1), rtol=1e-6)
+        else:
+            np.testing.assert_array_equal(X, expected.reshape(6, -1))
+    _, X = sites.load(model_dir, 'inference', 'severity_null', '0.7', 'last')
+    np.testing.assert_array_equal(X, acts[:, 40, 0])
+    with pytest.raises(KeyError):
+        sites.load(model_dir, 'inference', 'severity_null', '0.7', 'end-1')
 
-    with loop.recording(blocks, INKLING, keep) as counter:
-        for _ in range(2):  # the counter must reset between forward passes
-            calls.clear()
-            counter.reset()
-            with torch.inference_mode():
-                out = model(input_ids=ids, attention_mask=torch.ones_like(ids),
-                            output_hidden_states=True, use_cache=False)
-            assert calls == list(range(48))
-            assert Counter(INKLING.block(a)[0] for a in calls) == {
-                k: INKLING.passes(k) for k in range(24)}
-    assert len(out.hidden_states) == 49
-    for application in range(47):
-        assert torch.equal(captures[application], out.hidden_states[application + 1][:, -1])
-    assert not torch.equal(captures[16], captures[28])
-    with loop.recording(blocks, INKLING, keep), pytest.raises(ValueError):
-        with torch.inference_mode():  # no reset: block 0 runs a second time
-            model(input_ids=ids, use_cache=False)
-            model(input_ids=ids, use_cache=False)
+
+def test_looped_model_needs_a_capture_section():
+    config = load_config('configs/smoke.yaml')
+    without = type(config)(**{**config.__dict__, 'capture': None})
+    with pytest.raises(ValueError, match='looped'):
+        cache._layers(without, SPEC, 24, INKLING)
+    named = type(config)(**{**config.__dict__, 'capture': type(config.capture)(
+        layers=('0.7', 'L3', 20), positions=('last',), limit=None)})
+    assert cache._layers(named, SPEC, 24, INKLING) == [3, 40, 44]

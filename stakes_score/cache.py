@@ -16,19 +16,27 @@ when an interrupted run resumes. A failed model does not stop later ones.
 import json
 import traceback
 
-from . import activations, corpora, models, sites
+from . import activations, corpora, loop, models, sites
 
 
-def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer):
+def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped):
     """Extraction settings: legacy (one block at 'last') without a capture section."""
     if config.capture is None:
         return activations.settings(spec, module_names[0], dtype, tokenizer)
     return activations.site_settings(spec, module_names, dtype, tokenizer, layers,
-                                     config.capture.positions, num_layers)
+                                     config.capture.positions, num_layers, looped)
 
 
-def _layers(config, spec, num_layers):
-    """0-based blocks to cache: the spec's layer, or the capture section's list."""
+def _layers(config, spec, num_layers, looped):
+    """0-based blocks to cache: the spec's layer, or the capture section's list. For a looped
+    model (`looped`, a loop.Loop), application indices, and only with a capture section."""
+    if looped is not None:
+        if config.capture is None:
+            raise ValueError(f'{spec.name} is a looped model; cache it with a capture section.')
+        if config.capture.layers == 'all':
+            return list(range(looped.num_applications))
+        names = [f'L{layer}' if type(layer) is int else layer for layer in config.capture.layers]
+        return sorted({a for name in names for a in loop.resolve(looped, name)[0]})
     if config.capture is None:
         return [spec.layer_index(num_layers)]
     if config.capture.layers == 'all':
@@ -40,7 +48,9 @@ def run_model(config, spec, records):
     model_config = models.load_config(spec, config.hf_cache_dir)
     num_layers = models.num_layers(model_config)
     layer = spec.layer_index(num_layers)
-    layers = _layers(config, spec, num_layers)
+    looped = loop.from_config(model_config)
+    layers = _layers(config, spec, num_layers, looped)
+    blocks = layers if looped is None else [looped.block(a)[0] for a in layers]
     model_dir = config.model_dir(spec)
     info = model_dir / 'activations' / 'model.json'
     info.parent.mkdir(parents=True, exist_ok=True)
@@ -56,7 +66,7 @@ def run_model(config, spec, records):
              f'; capturing {len(layers)} layers at {list(config.capture.positions)}') + ' ===',
           flush=True)
     try:
-        module_names = models.layer_module_names_without_weights(model_config, layers)
+        module_names = models.layer_module_names_without_weights(model_config, blocks)
     except Exception as exc:
         # Without the module names the caches cannot be checked before loading the model;
         # the cache writers still check each one once the model is loaded.
@@ -66,7 +76,8 @@ def run_model(config, spec, records):
     if module_names is None:
         pending = list(corpora.KINDS.items())
     else:
-        extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer)
+        extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer,
+                                 looped)
         pending = [(name, kind) for name, kind in corpora.KINDS.items()
                    if not activations.reusable(activations.cache_path(model_dir, kind, name),
                                                records[name], extraction, config.cache.force)]
@@ -79,14 +90,15 @@ def run_model(config, spec, records):
     model = None
     try:
         model = models.load_model(spec, model_config, config.hf_cache_dir)
-        loaded_names = models.layer_module_names(model, layers)
+        loaded_names = models.layer_module_names(model, blocks)
         if module_names is not None and loaded_names != module_names:
             raise RuntimeError(f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
                                f'model but {module_names} in the model built without weights.')
         print(f'Loaded {spec.name} to cache {len(pending)} corpora; layer modules '
               f'{loaded_names[0]}{" ..." if len(loaded_names) > 1 else ""}', flush=True)
         models.report_placement(model)
-        extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer)
+        extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer,
+                                 looped)
         for name, kind in pending:
             path = activations.cache_path(model_dir, kind, name)
             write(path, records[name], extraction, model, tokenizer, config.cache.max_batch_tokens,

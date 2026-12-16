@@ -3,7 +3,9 @@
 Inkling 2 Mini (thinkingmachines/Inkling-2-Mini, transformers model type `inkling2_loop`) has 24
 distinct blocks: a prelude 0-5, a core 6-17 that runs 3 times with shared weights, and a coda
 18-23. Each pass after the first restarts from the prelude's output and reads gated messages
-from the previous pass. A forward pass therefore makes 48 block applications.
+from the previous pass. A forward pass therefore makes 48 block applications. Its blocks are
+joined by attention residuals over groups of 6 blocks, so a block's output is the sum of its
+group's updates so far, not the whole residual stream.
 
 Indexing convention. An application is one call of a decoder block, numbered from 0 in call
 order within one forward pass. Passes are numbered from 1. Prelude block k is application k;
@@ -12,6 +14,10 @@ k + (num_passes - 1) * core_size. Each capture is the block's output, as in the 
 Inkling 2 Mini, block 16 is a16, a28 and a40 on passes 1, 2 and 3. With
 `output_hidden_states=True` transformers returns 49 states: index 0 is the embeddings and index
 a + 1 is application a, except the last, which holds the normed model output instead.
+
+A multi-site cache of a looped model stores application indices as its layers and the Loop in
+its settings; activations.capture_sites captures application a as call `block(a)[1]` of block
+`block(a)[0]`, counting calls from zero at every forward pass.
 
 Layer names of a looped model, the values `RunSpec.layer` takes for it:
     a<k>              application k
@@ -23,7 +29,6 @@ Layer names of a looped model, the values `RunSpec.layer` takes for it:
 """
 import math
 import re
-from contextlib import contextmanager
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -155,40 +160,3 @@ def pass_cosines(X):
                  centered_cosine=mean_cosine(centered[:, i], centered[:, j]))
             for i in range(X.shape[1]) for j in range(i + 1, X.shape[1])]
 
-
-class CallCounter:
-    """Names each call of a decoder block by its application index. A block that runs again
-    after its last pass raises, so a missing `reset` between forward passes cannot mislabel."""
-
-    def __init__(self, loop):
-        self.loop = loop
-        self.reset()
-
-    def reset(self):
-        """Start a forward pass."""
-        self.calls = [0] * self.loop.num_layers
-
-    def __call__(self, block):
-        self.calls[block] += 1
-        return self.loop.application(block, self.calls[block])
-
-
-@contextmanager
-def recording(blocks, loop, keep):
-    """Hook the decoder blocks `blocks` (in block order) so that every call passes
-    (application index, block output) to `keep`. Yields the CallCounter; call its `reset()`
-    before every forward pass."""
-    counter = CallCounter(loop)
-
-    def hook(block):
-        def run(_module, _inputs, output):
-            hidden = output[0] if isinstance(output, (tuple, list)) else output
-            keep(counter(block), hidden)
-        return run
-
-    handles = [module.register_forward_hook(hook(k)) for k, module in enumerate(blocks)]
-    try:
-        yield counter
-    finally:
-        for handle in handles:
-            handle.remove()

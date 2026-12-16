@@ -9,18 +9,22 @@ loadable with `weights_only=True`):
 
 Multi-site cache (several blocks and positions from one forward pass): <corpus>.pt holds
 settings (with the layers, positions and num_layers), records, fingerprint, layers (0-based block
-indices) and positions (names, see sites.py); <corpus>.npy holds the activations
+indices; for a looped model, application indices, and its settings hold the loop: see loop.py)
+and positions (names, see sites.py); <corpus>.npy holds the activations
 (len(records), n_layers, n_positions, hidden_size) float16, written batch by batch to a memory
 map so the corpus is never held in memory. The .pt is written last, so it marks a finished cache.
 """
 import hashlib
 import json
 import time
+from collections import Counter
+from dataclasses import asdict
 from pathlib import Path
 
 import numpy as np
 
 from . import sites
+from .loop import Loop
 
 
 def settings(spec, module_name, dtype, tokenizer):
@@ -30,13 +34,15 @@ def settings(spec, module_name, dtype, tokenizer):
                 add_generation_prompt=True)
 
 
-def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_layers):
+def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_layers, loop=None):
     """Extraction settings of a multi-site capture: `settings` with the block indices `layers`,
-    their `module_names`, the position names and the model's block count."""
+    their `module_names`, the position names and the model's block count. For a looped model
+    (`loop`, a loop.Loop), `layers` are application indices and the loop is recorded too."""
     out = settings(spec, None, dtype, tokenizer)
     del out['layer'], out['module'], out['position']
-    return out | dict(layers=list(layers), modules=list(module_names), positions=list(positions),
-                      num_layers=num_layers, storage_dtype='float16')
+    out |= dict(layers=list(layers), modules=list(module_names), positions=list(positions),
+                num_layers=num_layers, storage_dtype='float16')
+    return out if loop is None else out | dict(loop=asdict(loop))
 
 
 def fingerprint(records, settings):
@@ -81,17 +87,21 @@ def _report(corpus, prompts, tokens, padded_tokens, seconds):
 
 
 def capture_sites(model, tokenizer, module_names, positions, records, out, max_batch_tokens,
-                  max_batch_size, corpus=''):
+                  max_batch_size, corpus='', calls=None):
     """Write the outputs of the blocks `module_names` at the position names `positions` into
     `out[i, layer, position]` for record i, in one forward pass per batch; `out` is a writable
     (len(records), len(module_names), len(positions), hidden_size) float16 array.
 
-    Blocks after the deepest one listed are skipped. Prints the corpus's throughput.
+    `calls[j]` (default 1) is which call of module_names[j] in a forward pass is captured: a
+    looped model runs its core blocks once per pass (see loop.py). Calls are counted per module
+    from zero at every forward pass. Blocks after the last call listed are skipped. Prints the
+    corpus's throughput.
     """
     import torch
 
     modules = dict(model.named_modules())
     readers = [sites.reader(name) for name in positions]
+    slots = {site: j for j, site in enumerate(zip(module_names, calls or [1] * len(module_names)))}
     texts = [record['text'] for record in records]
     lengths = tokenizer.lengths(texts)
     padded, start = 0, time.perf_counter()
@@ -99,18 +109,22 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
         batch = {key: value.to(model.device)
                  for key, value in tokenizer.encode_with_content([texts[i] for i in indices]).items()}
         padded += batch['input_ids'].numel()
-        captured = {}
+        captured, seen = {}, Counter()
 
-        def hook_for(j):
+        def hook_for(name):
             def hook(_module, _inputs, output):
+                seen[name] += 1
+                j = slots.get((name, seen[name]))
+                if j is None:
+                    return
                 hidden = output[0] if isinstance(output, (tuple, list)) else output
                 captured[j] = torch.stack([read(hidden, batch) for read in readers], 1).half()
                 if len(captured) == len(module_names):
                     raise _StopForward
             return hook
 
-        handles = [modules[name].register_forward_hook(hook_for(j))
-                   for j, name in enumerate(module_names)]
+        handles = [modules[name].register_forward_hook(hook_for(name))
+                   for name in dict.fromkeys(module_names)]
         try:
             with torch.inference_mode():
                 model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'],
@@ -243,8 +257,10 @@ def cache_sites_corpus(path, records, extraction, model, tokenizer, max_batch_to
     shape = (len(records), len(extraction['layers']), len(extraction['positions']),
              model.config.get_text_config().hidden_size)
     out = np.lib.format.open_memmap(temporary, mode='w+', dtype=np.float16, shape=shape)
+    calls = (None if 'loop' not in extraction else
+             [Loop(**extraction['loop']).block(a)[1] for a in extraction['layers']])
     capture_sites(model, tokenizer, extraction['modules'], extraction['positions'], records, out,
-                  max_batch_tokens, max_batch_size, corpus=path.stem)
+                  max_batch_tokens, max_batch_size, corpus=path.stem, calls=calls)
     out.flush()
     del out
     path.unlink(missing_ok=True)

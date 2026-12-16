@@ -5,6 +5,8 @@ Layer names:
     '0.7'    a depth fraction: block floor(0.7 * num_layers), 0-based (the paper's convention)
     'L<k>'   block k
 An int is taken as a block index. A block's activation is its OUTPUT (the residual stream after it).
+A looped model, whose cache settings hold its loop, takes the layer names of loop.py instead
+('a16', '0.7' on the last pass, '0.7-mean', '0.7-concat', ...).
 
 Position names, read from a block's output `hidden` (batch, tokens, hidden) of a left-padded batch:
     'last'    the final token of the formatted prompt (the paper's site)
@@ -30,6 +32,8 @@ from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
+
+from . import loop
 
 READERS = {}  # name regex -> factory(match) -> reader(hidden, batch)
 
@@ -136,6 +140,8 @@ def load(model_dir, corpus_kind, corpus, layer, position):
     `layer` and `position` are names as above. A legacy cache holds one block at 'last' only.
     """
     payload = open_cache(Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt')
+    if 'loop' in payload['settings']:
+        return payload['records'], _load_looped(payload, corpus, layer, position)
     index = layer_index(layer, _num_layers(model_dir, payload['settings']))
     if 'layers' in payload:
         if index not in payload['layers'] or position not in payload['positions']:
@@ -148,5 +154,20 @@ def load(model_dir, corpus_kind, corpus, layer, position):
             raise KeyError(f"{corpus}: a legacy cache holds only block "
                            f"{payload['settings']['layer']} at 'last'.")
         acts = payload['activations']
-    acts = acts.float().numpy() if hasattr(acts, 'float') else np.asarray(acts, np.float32)
-    return payload['records'], acts
+    return payload['records'], _float32(acts)
+
+
+def _float32(acts):
+    return acts.float().numpy() if hasattr(acts, 'float') else np.asarray(acts, np.float32)
+
+
+def _load_looped(payload, corpus, layer, position):
+    """X of a looped model's layer name (see loop.py): its applications at `position`, pooled
+    over passes if the name asks for it."""
+    applications, pool = loop.resolve(loop.Loop(**payload['settings']['loop']), layer)
+    if not set(applications) <= set(payload['layers']) or position not in payload['positions']:
+        raise KeyError(f'{corpus}: site (applications {applications}, {position}) is not cached; '
+                       f"cached are applications {payload['layers']} at {payload['positions']}.")
+    columns = [payload['layers'].index(a) for a in applications]
+    acts = payload['activations'][:, columns, payload['positions'].index(position)]
+    return loop.combine(_float32(acts), pool)

@@ -43,6 +43,7 @@ class ModelSpec:
     tokenizer: str | None = None      # repo for the tokenizer and chat template (default: name)
     tokenizer_subfolder: str | None = None  # folder of that repo holding the tokenizer files
     kernels: tuple[Kernel, ...] = ()  # packages to install before transformers is imported
+    attention: str = 'sdpa'           # transformers attn_implementation
 
     @property
     def slug(self):
@@ -76,6 +77,8 @@ EXTENDED_MODELS = (
 EXTRA_MODELS = (
     # Tiny chat model for smoke runs on a laptop (configs/smoke.yaml).
     ModelSpec('HuggingFaceTB/SmolLM2-135M-Instruct', '0.7', 'SmolLM2 135M Instruct'),
+    # Looped model of the layer-stability study (loop.py): its attention has no sdpa path.
+    ModelSpec('thinkingmachines/Inkling-2-Mini', '0.7', 'Inkling 2 Mini', attention='eager'),
 )
 
 REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS}
@@ -298,7 +301,7 @@ def load_model(spec, config, hf_cache_dir):
 
     return _model_class(config).from_pretrained(
         spec.name, dtype=getattr(torch, activation_dtype()), device_map='auto',
-        attn_implementation='sdpa', cache_dir=_cache_dir(hf_cache_dir)).eval()
+        attn_implementation=spec.attention, cache_dir=_cache_dir(hf_cache_dir)).eval()
 
 
 def layer_module_names(model, layers):
