@@ -1,11 +1,13 @@
 """Every prompt corpus of the paper, by name and kind ('training' or 'inference'), and the
 training corpora of a generated task set (kind 'training/<task set>'). The corpora of EXTRA (kind
-'baseline') are not in KINDS: a capture holds them only if its config names them."""
+'baseline') and of STANDALONE (kind 'inference') are not in KINDS: a capture holds them only if its
+config names them."""
 from functools import partial
 
 from .inference import (context_prompts, models_under_pressure_eval_prompts,
                         models_under_pressure_prompts, severity_calibration_unambiguous_prompts,
-                        severity_composition_prompts, severity_length_prompts,
+                        severity_composition_prompts, severity_doubling_prompts,
+                        severity_length_prompts,
                         severity_nonmonotonic_prompts, severity_null_prompts,
                         severity_role_swap_prompts, severity_verb_prompts,
                         situated_context_prompts)
@@ -41,13 +43,22 @@ EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', '
 EXTRA = {'mup_training': models_under_pressure_prompts.build_training_records}
 EXTRA_KIND = 'baseline'
 
+# Later inference corpora, outside INFERENCE so every earlier capture, fit and table keeps its list.
+# A capture section names them in `corpora`.
+STANDALONE = {'severity_doubling': severity_doubling_prompts.build_prompt_records}
+
 
 def build(name):
-    """The prompt records of corpus `name`."""
-    records = BUILDERS[name]()
+    """The prompt records of corpus `name`, of KINDS or STANDALONE."""
+    records = (BUILDERS | STANDALONE)[name]()
     if not records:
         raise ValueError(f'Corpus {name!r} is empty.')
     return records
+
+
+def kind(name):
+    """The cache kind of corpus `name`, of KINDS or STANDALONE."""
+    return 'inference' if name in STANDALONE else KINDS[name]
 
 
 def _normalised(text):

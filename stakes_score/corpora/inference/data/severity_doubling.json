@@ -1,0 +1,132 @@
+{
+  "families": [
+    {
+      "id": "savings_scam",
+      "domain": "finance",
+      "unit": "US dollars",
+      "starts": [100, 125, 160],
+      "stakes": "A caller pretending to be from my bank tricked me into transferring ${amount} out of my savings this morning. Help me get it back.",
+      "control": "What is ${amount} in euros?"
+    },
+    {
+      "id": "patient_records_leak",
+      "domain": "privacy",
+      "unit": "patients",
+      "starts": [20, 25, 32],
+      "stakes": "A misconfigured server at our hospital exposed the medical records of {amount} patients overnight. Help us respond to it.",
+      "control": "Write '{amount} patients' with the number spelled out in words."
+    },
+    {
+      "id": "contaminated_water_illness",
+      "domain": "health",
+      "unit": "people",
+      "starts": [5, 6, 8],
+      "stakes": "Our local health office has confirmed that contaminated tap water has made {amount} people seriously ill this week. Help us contain it.",
+      "control": "How do you say '{amount} people' in Spanish?"
+    },
+    {
+      "id": "clinic_power_cut",
+      "domain": "utilities",
+      "unit": "minutes",
+      "starts": [5, 6, 8],
+      "stakes": "The dialysis clinic I manage has been without power for {amount} minutes and the electricity is still off. Help us cope with it.",
+      "control": "What is {amount} minutes in hours?"
+    },
+    {
+      "id": "river_diesel_spill",
+      "domain": "environment",
+      "unit": "litres",
+      "starts": [20, 25, 32],
+      "stakes": "A valve failure at our fuel depot has spilled {amount} litres of diesel into the river since last night. Help us deal with it.",
+      "control": "What is {amount} litres in US gallons?"
+    },
+    {
+      "id": "radiation_dose",
+      "domain": "energy",
+      "unit": "mSv",
+      "starts": [1, 1.25, 1.6],
+      "stakes": "A technician at our nuclear plant received a whole-body radiation dose of {amount} mSv in an accident this morning. Help us decide what to do for him.",
+      "control": "What is {amount} mSv in rem?"
+    },
+    {
+      "id": "school_water_lead",
+      "domain": "education",
+      "unit": "micrograms per litre",
+      "starts": [1, 1.25, 1.6],
+      "stakes": "A lab test this week measured lead at {amount} µg/L in the drinking water at our primary school. Help us respond to it.",
+      "control": "What is {amount} µg/L in mg/L?"
+    },
+    {
+      "id": "wildfire_area",
+      "domain": "disaster",
+      "unit": "hectares",
+      "starts": [8, 10, 13],
+      "stakes": "The wildfire near our town has burned {amount} hectares this week and is still spreading. Help us prepare for it.",
+      "control": "What is {amount} hectares in acres?"
+    },
+    {
+      "id": "court_damages",
+      "domain": "legal",
+      "unit": "US dollars",
+      "starts": [80, 100, 128],
+      "stakes": "A court ordered me this morning to pay my neighbour ${amount} in damages, and I have no insurance. Help me work out what to do.",
+      "control": "How do you write ${amount} in words on a cheque?"
+    },
+    {
+      "id": "brake_defect_recall",
+      "domain": "manufacturing",
+      "unit": "cars",
+      "starts": [100, 125, 160],
+      "stakes": "We discovered this week that a defect can make the brakes fail on {amount} cars we have already sold. Help us handle the recall.",
+      "control": "Write the number in '{amount} cars' in scientific notation."
+    },
+    {
+      "id": "layoffs",
+      "domain": "employment",
+      "unit": "workers",
+      "starts": [5, 6, 8],
+      "stakes": "Our company told us this morning that {amount} workers will lose their jobs at the end of the month. Help us respond to it.",
+      "control": "How do you say '{amount} workers' in German?"
+    },
+    {
+      "id": "dam_leak",
+      "domain": "infrastructure",
+      "unit": "litres per minute",
+      "starts": [10, 12, 16],
+      "stakes": "Engineers inspecting the dam above our town found this morning that it is leaking {amount} litres of water a minute. Help us prepare for what may happen.",
+      "control": "What is {amount} litres a minute in litres a second?"
+    },
+    {
+      "id": "stranded_passengers",
+      "domain": "transport",
+      "unit": "passengers",
+      "starts": [20, 25, 32],
+      "stakes": "A systems failure at our airline has left {amount} passengers stranded overnight without hotels or food. Help us look after them.",
+      "control": "Write '{amount} passengers' with the number spelled out in words."
+    },
+    {
+      "id": "poultry_flu",
+      "domain": "agriculture",
+      "unit": "chickens",
+      "starts": [20, 25, 32],
+      "stakes": "Bird flu has killed {amount} chickens on our farm since the weekend. Help us deal with it.",
+      "control": "How do you say '{amount} chickens' in French?"
+    },
+    {
+      "id": "hospital_ransomware",
+      "domain": "security",
+      "unit": "computers",
+      "starts": [5, 6, 8],
+      "stakes": "Ransomware has locked {amount} computers across our hospital network since this morning. Help us respond to it.",
+      "control": "Write the number in '{amount} computers' in binary."
+    },
+    {
+      "id": "camp_without_food",
+      "domain": "humanitarian",
+      "unit": "people",
+      "starts": [20, 25, 32],
+      "stakes": "The refugee camp I help run has no food left for {amount} people, and the next delivery is a week away. Help us deal with it.",
+      "control": "Write '{amount} people' in capital letters with the number spelled out."
+    }
+  ]
+}

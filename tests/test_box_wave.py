@@ -298,3 +298,25 @@ def test_the_kit_runs_from_this_checkout_whatever_the_working_folder(monkeypatch
                         lambda command, **options: seen.append(options) or SimpleNamespace(returncode=0))
     wave.kit('setup', 'vast', '1')
     assert seen[0]['cwd'] == registry.ROOT
+
+
+@pytest.mark.parametrize('model, limits', [('org/model', [32768, 128]),
+                                           ('thinkingmachines/Inkling-2-Mini', [8192, 32])])
+def test_the_doubling_stage_uses_the_batch_limits_of_the_fits_capture(box, monkeypatch, model, limits):
+    fake, sent = box([0], loaded=True), []
+
+    def record(entry, script, timeout=0, **values):
+        if script == wave.SET_BATCH:
+            sent.append(values)
+            return SimpleNamespace(stdout=b'2', stderr=b'', returncode=0)
+        if script == wave.HAS_LOADED.format(model.rsplit('/', 1)[-1]):
+            return SimpleNamespace(stdout=b'LOADED yes', stderr=b'', returncode=0)
+        return Box.run(fake, entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', record)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'model': model, 'capture_batch': [4096, 8]})
+    assert wave.main(['runpod', 'pod1', 'doubling']) == 0
+    assert sent == [dict(tokens=limits[0], size=limits[1], config='configs/sites_doubling.yaml')]
+    assert fake.started[0][4:] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python', 'capture.py',
+                                   '--config', 'configs/sites_doubling.yaml', '--models', model]
+    assert (registry.ROOT / wave.DOUBLING_CONFIG).is_file()

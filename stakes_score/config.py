@@ -22,6 +22,7 @@ class CaptureConfig:
     positions: tuple[str, ...]      # position names (sites.py)
     limit: int | None               # prompts kept per training and external corpus; None: all
     extra_corpora: tuple[str, ...] = ()   # corpora of corpora.EXTRA to cache too
+    corpora: tuple[str, ...] = ()   # cache only these, of corpora.KINDS or STANDALONE; (): all of KINDS
 
 
 @dataclass(frozen=True)
@@ -87,7 +88,7 @@ class Config:
 KEYS = {'output_dir', 'hf_cache_dir', 'cache', 'fit', 'evaluate'}
 OPTIONAL_KEYS = {'capture', 'models'}
 CAPTURE_KEYS = {'layers', 'positions', 'limit'}
-CAPTURE_OPTIONAL_KEYS = {'extra_corpora'}
+CAPTURE_OPTIONAL_KEYS = {'extra_corpora', 'corpora'}
 EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 'workers'}
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
 FIT_KEYS = {'pca_components', 'deflation', 'bcpc', 'ordinal', 'bootstrap'}
@@ -161,7 +162,7 @@ def _per_bcpc(value, components, where):
 
 def _capture(raw):
     from . import sites
-    from .corpora import EXTRA
+    from .corpora import EXTRA, KINDS, STANDALONE
     from .positions import MODEL_NAMES
 
     _check_keys(raw, CAPTURE_KEYS, 'capture', CAPTURE_OPTIONAL_KEYS)
@@ -182,8 +183,11 @@ def _capture(raw):
     extra = _str_list(raw.get('extra_corpora'), 'capture.extra_corpora')
     if set(extra) - set(EXTRA):
         raise ValueError(f'capture.extra_corpora must be among {sorted(EXTRA)}.')
+    only = _str_list(raw.get('corpora'), 'capture.corpora')
+    if set(only) - set(KINDS) - set(STANDALONE):
+        raise ValueError(f'capture.corpora must be among {sorted({*KINDS, *STANDALONE})}.')
     return CaptureConfig(
-        layers=layers, positions=tuple(positions), extra_corpora=extra,
+        layers=layers, positions=tuple(positions), extra_corpora=extra, corpora=only,
         limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'))
 
 

@@ -7,6 +7,8 @@ Steps:
   setup_light  the kit's setup without the weights (clone, venv): enough for random_init
   mup_baseline  capture.py --config configs/sites_mup_baseline.yaml   the sites of mup_baseline.py: the authors' 8,000
                                                                 training prompts first, then every paper corpus
+  doubling   capture.py --config configs/sites_doubling.yaml    the paper's site, only the doubling ladders and
+                                                                severity_nonmonotonic (the drift check)
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
@@ -22,6 +24,10 @@ The task_sets step first copies its config and every finished task set (a folder
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
 the copied config, and in random_init's and mup_baseline's: a card too small for the default batch is named there
 once.
+
+The doubling step writes the batch limits of the capture that the model's fit was trained on (FIT_BATCH) and
+ignores capture_batch: its prompts are short enough for any card, and the batches change the numerics. It downloads
+no prompts, needs this commit on the box, and writes out/sites_doubling/<model>/.
 
 The mup_baseline step first downloads the authors' prompts and the four external test sets, and checks that they share
 no prompt. The multi_turn step first downloads its four sets. Both need this commit on the box: on a box set up at an older one, run setup again before it, which moves the
@@ -82,6 +88,9 @@ TASK_SETS = registry.ROOT / 'data' / 'task_sets'
 TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
 RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
 MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
+DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
+FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}   # batch limits of each fit's capture
+DEFAULT_FIT_BATCH = [32768, 128]
 UNPACK_TASK_SETS = ('mkdir -p /workspace/stakes/data/task_sets && '
                     'tar -xzf - -C /workspace/stakes/data/task_sets && echo UNPACKED ok')
 SET_BATCH = r'''
@@ -104,7 +113,7 @@ HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
 MARK_LOADED = f'touch {LOADED}'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
-RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, random_init, token_probes and multi_turn
+RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, doubling, random_init, token_probes and multi_turn
 VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat and agent_* with --engine vllm
 RESPOND_PYTHON = VLLM if 'vllm' in RESPOND_EXTRA else 'python'
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
@@ -129,6 +138,7 @@ def say(entry: dict, text: str) -> None:
 def stages(model: str, task_sets=()) -> dict[str, list[str]]:
     return {'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model,
                              *RESPOND_EXTRA],
+            'doubling': ['python', 'capture.py', '--config', DOUBLING_CONFIG, '--models', model, *RESPOND_EXTRA],
             'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
             'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
@@ -323,6 +333,9 @@ def main(argv=None) -> int:
             if step == 'task_sets':
                 names = send_task_sets(entry)
                 say(entry, f'task_sets: sent {len(names)} sets: {" ".join(names)}')
+            if step == 'doubling':
+                batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
+                set_batch({**entry, 'capture_batch': batch}, DOUBLING_CONFIG)
             if step == 'random_init':
                 set_batch(entry, RANDOM_INIT_CONFIG)
             if step.startswith('agent_'):

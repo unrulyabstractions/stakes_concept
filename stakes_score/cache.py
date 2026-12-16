@@ -3,6 +3,8 @@
 Per model, under `<output_dir>/<model slug>/`:
     activations/{training,inference}/<corpus>.pt   one activation cache per corpus (and its .npy
                                                    for a multi-site capture; see activations.py)
+                                                   (every corpus of corpora.KINDS, or only those
+                                                   a capture section names in `corpora`)
     activations/training/<task set>/<register>.pt  the training corpora of a generated task set,
                                                    when run() is given it
     activations/baseline/<corpus>.pt               the corpora a capture section names in
@@ -189,19 +191,22 @@ def limited(records, limit):
     from .evaluation.corpora import ROW_RESAMPLED
 
     return {name: subsample(corpus, limit)
-            if corpora.KINDS[name] == 'training' or name in ROW_RESAMPLED else corpus
+            if corpora.kind(name) == 'training' or name in ROW_RESAMPLED else corpus
             for name, corpus in records.items()}
 
 
 def run(config, specs, task_sets=()):
-    """Cache every corpus for every model in `specs`, and the training corpora of each generated
+    """Cache every corpus, or those the capture section's `corpora` names (no other one is built or
+    downloaded), for every model in `specs`, and the training corpora of each generated
     task set in `task_sets` (kind 'training/<task set>'); return {model name: outcome}."""
     limit = None if config.capture is None else config.capture.limit
-    shipped = limited(corpora.build_all(), limit)
+    only = () if config.capture is None else config.capture.corpora
+    shipped = limited({name: corpora.build(name) for name in only} if only
+                      else corpora.build_all(), limit)
     # The extra corpora are captured first: no other capture holds them.
     records = {(corpora.EXTRA_KIND, name): subsample(corpora.build_extra(name), limit)
                for name in (() if config.capture is None else config.capture.extra_corpora)}
-    records |= {(kind, name): shipped[name] for name, kind in corpora.KINDS.items()}
+    records |= {(corpora.kind(name), name): shipped[name] for name in (only or corpora.KINDS)}
     for task_set in dict.fromkeys(task_sets):
         if task_set == corpora.DEFAULT_TASK_SET:
             continue
