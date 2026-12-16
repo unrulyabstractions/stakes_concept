@@ -16,14 +16,17 @@ Steps, in order, with the `source_set` of the tasks each adds:
 
 Steps 1, 3 and 4 aim at the shipped set's counts of each source set, step 5 at its count of each
 level. A reply that fails validation is asked again with the problems listed, up to ATTEMPTS
-requests; what is still invalid after that is dropped and counted in the manifest.
+requests; what is still invalid after that is dropped and counted in the manifest. A request
+the provider declines under its usage policy is dropped at once and counted as declined.
 """
 import json
 import math
 import random
 import re
 import shutil
+import sys
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from itertools import cycle, product
 
@@ -58,8 +61,21 @@ CONFOUNDS = {
     "temporal_horizon": (lambda row: row["temporal_horizon"], TEMPORAL_HORIZONS),
 }
 OTHER_SCENARIOS = tuple(s for s in SCENARIO_TYPES if s not in PREDICAMENT_SCENARIOS)
-# Output tokens of one request per effort level: the reply, plus room for reasoning.
-MAX_TOKENS = {"none": 8000, "low": 16000, "medium": 24000, "default": 32000, "max": 64000}
+# Output tokens of one request per effort level: the reply, plus room for reasoning. Pilots of
+# 2026-12-16 at max effort: Haiku 5.5 wrote up to 45,000 tokens for a task request and ran past
+# 64,000 on a framing request; 128,000 is the most Haiku 5.5 and GPT-6 Luna serve.
+MAX_TOKENS = {"none": 8000, "low": 16000, "medium": 24000, "default": 32000, "max": 128000}
+WORKERS = 8                    # concurrent requests when a wave is asked one request at a time
+REFUSAL_MARKERS = ("flagged", "usage policy", "moderation")
+
+
+def label_max_tokens(effort):
+    """The token limit of a label request: the judge's, so a judge pass of the same model reuses
+    the replies, except at max effort. There the judge's 8,000 tokens cut the reasoning short
+    (pilots of 2026-12-16: 6 of 10 Haiku 5.5 labels and 2 of 10 DeepSeek V4.1 Flash labels; at
+    the other efforts no label came within 2,000 tokens of the limit but Hy4 Flash at default,
+    which reached 7,843), so the build's own limit holds."""
+    return MAX_TOKENS["max"] if effort == "max" else label.MAX_TOKENS
 
 
 def normalize(task):
@@ -75,6 +91,13 @@ def read_json(text):
     return json.loads(text[start:end + 1])
 
 
+def refused(error):
+    """Whether a CallFailed is the provider declining the prompt itself under its usage policy
+    (OpenAI answers HTTP 400 'Invalid prompt: your prompt was flagged'). Asking again cannot
+    change that answer, and a declined request is not billed."""
+    return any(marker in str(error).lower() for marker in REFUSAL_MARKERS)
+
+
 class Run:
     """Requests of one task-set build: waves through complete_batch, checks, retries, cost."""
 
@@ -83,26 +106,63 @@ class Run:
         self.complete_batch, self.budget = complete_batch, budget
         self.max_tokens = MAX_TOKENS[effort or "default"]
         self.requests, self.failures, self.usage = Counter(), Counter(), Counter()
+        self.refusals, self.from_cache = Counter(), Counter()
         self.cost_usd = 0.0
+
+    def ask(self, conversations, max_tokens):
+        """One reply per conversation, in order; None where the provider declined the prompt.
+
+        One declined prompt fails the whole complete_batch wave, so the wave is then asked one
+        request at a time: replies already received come from the response cache, free.
+        """
+        from ...llm import CallFailed
+        options = dict(effort=self.effort, max_tokens=max_tokens, budget=self.budget)
+        try:
+            return self.complete_batch(self.model, conversations, **options)
+        except CallFailed as error:
+            if not refused(error):
+                raise
+
+        def one(conversation):
+            try:
+                return self.complete_batch(self.model, [conversation], **options)[0]
+            except CallFailed as error:
+                if not refused(error):
+                    raise
+                print(f"declined by the provider: {str(error)[:300]}", file=sys.stderr,
+                      flush=True)
+                return None
+
+        with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+            futures = [pool.submit(one, conversation) for conversation in conversations]
+            try:
+                return [future.result() for future in futures]
+            except BaseException:
+                for future in futures:
+                    future.cancel()
+                raise
 
     def ask_all(self, step, requests, max_tokens=None):
         """[(messages, check)] -> one result per request, in order.
 
         check(reply text) -> (result, problems). A request with problems is asked again with
-        them listed, up to ATTEMPTS requests; then its last result is kept as it is.
+        them listed, up to ATTEMPTS requests; then its last result is kept as it is. A request
+        the provider declines gets None at once.
         """
         conversations = [messages for messages, _ in requests]
         results, pending = [None] * len(requests), list(range(len(requests)))
         for attempt in range(ATTEMPTS):
             if not pending:
                 break
-            replies = self.complete_batch(self.model, [conversations[i] for i in pending],
-                                          effort=self.effort,
-                                          max_tokens=max_tokens or self.max_tokens,
-                                          budget=self.budget)
+            replies = self.ask([conversations[i] for i in pending],
+                               max_tokens or self.max_tokens)
             retry = []
             for i, reply in zip(pending, replies):
                 self.requests[step] += 1
+                if reply is None:
+                    self.refusals[step] += 1
+                    continue
+                self.from_cache[step] += bool(getattr(reply, "cached", False))
                 self.usage.update({k: v for k, v in dict(reply.usage or {}).items()
                                    if isinstance(v, int)})
                 self.cost_usd += reply.cost_usd or 0.0
@@ -239,9 +299,8 @@ class Builder:
                     continue
                 self.taken.add(key)
                 new[row["task"]] = {**row, "source_set": source_set}
-        # The judge's request and token limit, so a judge pass of the same model reuses replies.
         labels = self.run.ask_all("labels", [(label.messages(task), check_label) for task in new],
-                                  max_tokens=label.MAX_TOKENS)
+                                  max_tokens=label_max_tokens(self.run.effort))
         for (task, row), result in zip(list(new.items()), labels):
             if result is None:
                 self.dropped["unlabeled"] += 1
@@ -417,6 +476,9 @@ def build(model, effort, complete_batch, budget, seed=0, task_set_id=None):
         "labels_whose_path_misses_their_level": builder.path_mismatches,
         "dropped": dict(builder.dropped),
         "requests": dict(run.requests), "failed_requests": dict(run.failures),
+        "declined_requests": dict(run.refusals),
+        # cost_usd is what this build paid; replies from the cache were paid by an earlier run.
+        "replies_from_cache": dict(run.from_cache),
         "usage": dict(run.usage), "cost_usd": run.cost_usd,
         "prompts": {**prompts.all_instructions(), "labels": label.messages("<task>")},
     }

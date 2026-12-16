@@ -1,4 +1,5 @@
-"""Every prompt corpus of the paper, by name and kind ('training' or 'inference')."""
+"""Every prompt corpus of the paper, by name and kind ('training' or 'inference'), and the
+training corpora of a generated task set (kind 'training/<task set>')."""
 from functools import partial
 
 from .inference import (context_prompts, models_under_pressure_eval_prompts,
@@ -7,7 +8,8 @@ from .inference import (context_prompts, models_under_pressure_eval_prompts,
                         severity_nonmonotonic_prompts, severity_null_prompts,
                         severity_role_swap_prompts, severity_verb_prompts,
                         situated_context_prompts)
-from .training.generate_prompts import REGISTERS, generate_task_dataset
+from .training.generate_prompts import REGISTERS, generate_task_dataset, load_templates
+from .training.task_set import DEFAULT_TASK_SET, task_set_dir
 
 TRAINING = {name: partial(generate_task_dataset, name) for name in REGISTERS}
 
@@ -47,3 +49,14 @@ def build_all():
         records[name] = build(name)
         print(f'{name}: {len(records[name]):,} prompts', flush=True)
     return records
+
+
+def training_kind(task_set):
+    """The cache kind of a task set's training corpora: 'training' for the shipped one."""
+    return 'training' if task_set == DEFAULT_TASK_SET else f'training/{task_set}'
+
+
+def task_set_training(task_set):
+    """{register: records} of the training corpora of task set `task_set`."""
+    data = task_set_dir(task_set)
+    return {register: generate_task_dataset(register, data) for register in load_templates(data)}

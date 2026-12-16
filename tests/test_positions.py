@@ -45,3 +45,12 @@ def test_no_think_open_without_a_delimiter():
     template = CHATML.replace('{% if enable_thinking %}<think>\n{% else %}', '{% if false %}')
     assert positions.think_open(chat_tokenizer(template)) == []
     assert positions.named(chat_tokenizer(template))[0].name == 'last'
+
+
+def test_turn_change_expands_to_the_models_positions():
+    from stakes_score.config import load_config
+
+    expanded = positions.expand(['turn-change', 'mean', 'last'], chat_tokenizer())
+    assert expanded == ('last', *[f'end-{k}' for k in range(1, 12)], 'mean')
+    assert load_config('configs/sites_positions.yaml').capture.positions == (
+        'turn-change', 'mean', 'max')

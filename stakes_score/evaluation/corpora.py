@@ -313,6 +313,9 @@ def score_corpora(frames):
 
     results, errors = {}, {}
     for name in corpora.INFERENCE:
+        if name not in frames:
+            errors[name] = 'not cached'
+            continue
         try:
             results[name] = dict(prompts=len(frames[name]), **METRICS[name](frames[name], frames))
         except Exception as exc:

@@ -19,7 +19,7 @@ import pandas as pd
 from ..fit import classes, fit_deflated
 from ..fitting import ordinal
 from ..metrics import spearman
-from .readout import select_probe
+from .paper import select_probe
 
 FOLDS = ordinal.FOLDS
 CURVE_SHARES = (0.1, 0.25, 0.5, 0.75)
@@ -119,3 +119,13 @@ def fixed_stages(X, rows, fit):
         score[test] = probe.score(stages.D[test])
     return score
 
+
+# name -> splits(rows, task_table), task_table mapping a task to its metadata
+RUNNERS = {
+    'registers': lambda rows, table: register_splits(rows),
+    'domains': lambda rows, table: domain_splits(
+        rows, {task: meta['domain'] for task, meta in table.items()}),
+    'nested': lambda rows, table: nested_splits(rows),
+    **{f'curve-{round(100 * share)}': (lambda rows, table, share=share: curve_splits(rows, share))
+       for share in CURVE_SHARES},
+}

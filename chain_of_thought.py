@@ -36,13 +36,13 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
              with_answers, generate_batch_tokens):
-    from stakes_score import corpora, cot, generation, models, sites
+    from stakes_score import corpora, cot, decoding, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
     num_layers = models.num_layers(model_config)
     layers = [sites.layer_index(name, num_layers) for name in layer_names]
     tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)
-    if generation.thinking_style(tokenizer) is None:
+    if decoding.thinking_style(tokenizer) is None:
         raise ValueError(f'{spec.name} has no thinking chat template.')
     model = models.load_model(spec, model_config, config.hf_cache_dir)
     module_names = models.layer_module_names(model, layers)
@@ -74,7 +74,7 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         start, tokens = time.perf_counter(), 0
         for k in range(0, len(pending), CHUNK):
             chunk = pending[k:k + CHUNK]
-            replies = generation.generate(model, tokenizer, [records[r]['text'] for r in chunk],
+            replies = decoding.generate(model, tokenizer, [records[r]['text'] for r in chunk],
                                           max_new_tokens, thinking=True,
                                           until_close=not with_answers, **decode_batch)
             cot.append_generations(jsonl, chunk, replies)
@@ -133,15 +133,17 @@ def analyze(config, spec, out, layer, method, fit_at_sites):
         trajectory(aligned, signal, title=f'{spec.label}, {group}: stakes score along the CoT'
                    ).write_html(analysis / f'{group}_trajectory.html')
     site_dir = root / 'sites' / spec.slug
-    tables = {'results': {position: (scorer, rows) for position in cot.SITE_POSITIONS}}
-    if fit_at_sites:
-        tables['results_fit_at_site'] = {
-            position: runs.fit_scorer(replace(run, position=position), config.fit, site_dir)
-            for position in cot.SITE_POSITIONS}
     columns = ['position', 'ladder_rho', 'null_rise', 'verb_eta2', 'v_depth', 'n_train_rows']
-    for table, scorers in tables.items():
-        rows_out = cot.results_at_sites(scorers, run, site_dir, analysis / table)
-        print(f'{table}:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
+    # The readout fitted at 'last' of the paper's prompt, read at each CoT site.
+    rows_out = cot.results_at_sites({position: (scorer, rows) for position in cot.SITE_POSITIONS},
+                                    run, site_dir, analysis / 'results')
+    print('results:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
+    if fit_at_sites:
+        # The readout fitted at each CoT site: the one evaluation, on the CoT sites cache.
+        rows_out = [runs.evaluate(replace(run, position=position), config.fit, root / 'sites',
+                                  analysis / 'results_fit_at_site')
+                    for position in cot.SITE_POSITIONS]
+        print('results_fit_at_site:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
     print(f'Wrote {analysis}', flush=True)
 
 

@@ -29,11 +29,15 @@ from .loop import Loop
 
 
 def settings(spec, layer, module_name, dtype, tokenizer):
-    """Extraction settings of the legacy capture of block `layer` (0-based) at the final token."""
-    return dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, layer=layer,
-                module=module_name, position=-1, dtype=dtype, system_prompt='',
-                empty_system_message=tokenizer.send_empty_system_prompt, enable_thinking=False,
-                add_generation_prompt=True)
+    """Extraction settings of the legacy capture of block `layer` (0-based) at the final token.
+    A tokenizer read from a subfolder of its repo records that subfolder too."""
+    out = dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, layer=layer,
+               module=module_name, position=-1, dtype=dtype, system_prompt='',
+               empty_system_message=tokenizer.send_empty_system_prompt, enable_thinking=False,
+               add_generation_prompt=True)
+    if spec.tokenizer_subfolder:
+        out['tokenizer_subfolder'] = spec.tokenizer_subfolder
+    return out
 
 
 def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_layers, loop=None):

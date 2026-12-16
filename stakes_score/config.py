@@ -142,6 +142,7 @@ def _per_bcpc(value, components, where):
 
 def _capture(raw):
     from . import sites
+    from .positions import TURN_CHANGE
 
     _check_keys(raw, CAPTURE_KEYS, 'capture')
     layers = raw['layers']
@@ -156,8 +157,9 @@ def _capture(raw):
     positions = _str_list(raw['positions'], 'capture.positions')
     if not positions:
         raise ValueError('capture.positions must list at least one position.')
+    sites.check_positions([p for p in positions if p != TURN_CHANGE])
     return CaptureConfig(
-        layers=layers, positions=sites.check_positions(positions),
+        layers=layers, positions=tuple(positions),
         limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'))
 
 

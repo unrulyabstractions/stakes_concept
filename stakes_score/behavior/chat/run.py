@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ... import activations, cot, generation, models, runs, sites
+from ... import activations, cot, decoding, models, runs, sites
 from ...corpora.labeling.label_sets import judge_id
 from ...metrics import SCORE
 from . import analysis, caution
@@ -59,9 +59,10 @@ def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layer
         todo = [r for r in records if r['id'] not in done]
         for start in range(0, len(todo), GENERATION_CHUNK):
             chunk = todo[start:start + GENERATION_CHUNK]
-            replies = generation.generate(model, tokenizer, [r['text'] for r in chunk],
-                                          max_new_tokens, thinking, max_batch_tokens,
-                                          max_batch_size)
+            replies = decoding.generate(model, tokenizer, [r['text'] for r in chunk],
+                                          max_new_tokens, thinking,
+                                          max_batch_tokens=max_batch_tokens,
+                                          max_batch_size=max_batch_size)
             cot.append_generations(path, [r['id'] for r in chunk],
                                    [dict(prompt=r['text'], **{key: reply[key] for key in KEPT})
                                     for r, reply in zip(chunk, replies)])

@@ -193,16 +193,21 @@ def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None, weigh=register
                     multiplicity)
 
 
+def select_lambda(fit, rows, D, y, weigh=register_weights, n_classes=None):
+    """(lambda sweep records, {lambda: full-data ordinal probe}, chosen lambda) of classes y
+    (1 .. n_classes, default max(y)) on coordinates D: cross-validation grouped by task
+    (ordinal.select), rows weighted by `weigh` without fit.ordinal_exclude_tasks."""
+    fold = ordinal.task_folds(y, rows['task'])
+    return ordinal.select(D, y, fold,
+                          lambda mask: ordinal_weights(fit, rows, mask=mask, weigh=weigh),
+                          weigh(rows, None), n_classes or int(np.max(y)))
+
+
 def fit_readout(fit, rows, X):
     """The paper's readout fitted on the training rows: (PCA and deflation stages, the lambda
-    sweep with the chosen lambda marked, {lambda: full-data ordinal probe}, chosen lambda).
-    lambda is chosen by cross-validation grouped by task (ordinal.select)."""
+    sweep with the chosen lambda marked, {lambda: full-data ordinal probe}, chosen lambda)."""
     stages = fit_deflated(fit, rows, X)
-    y = classes(rows)
-    fold = ordinal.task_folds(y, rows['task'])
-    records, fits, lam = ordinal.select(stages.D, y, fold,
-                                        lambda mask: ordinal_weights(fit, rows, mask=mask),
-                                        stages.weights, N_CLASSES)
+    records, fits, lam = select_lambda(fit, rows, stages.D, classes(rows), n_classes=N_CLASSES)
     sweep = pd.DataFrame(records).sort_values('lam', ignore_index=True)
     sweep['chosen'] = sweep['lam'] == lam
     return stages, sweep, fits, lam

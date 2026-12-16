@@ -20,7 +20,8 @@ from ..training.generate_prompts import FRAMING_TABLES
 from ..training.task_set import DATA, STAKES_LEVELS
 from . import prompts
 from .pipeline import (DOMAINS, FIRST_ROUND, FRAMINGS_PER_REQUEST, MAX_TOKENS, SHIPPED,
-                       SLOTS_PER_REQUEST, TARGET_LEVELS, TARGET_SOURCES, Builder)
+                       SLOTS_PER_REQUEST, TARGET_LEVELS, TARGET_SOURCES, Builder,
+                       label_max_tokens)
 
 # Models of the plan, each with the effort levels it has among none, low, medium, default
 # (when it differs from those) and max, as named by the llm catalog.
@@ -74,7 +75,7 @@ def steps(effort):
          limit, task_reply + reasoning),
         ("balance", [targeted] * targeted_requests(n_balance), limit, task_reply + reasoning),
         ("labels", [label.messages(tasks[i % len(tasks)]) for i in range(n_labels)],
-         label.MAX_TOKENS, LABEL_REPLY_TOKENS + reasoning),
+         label_max_tokens(effort), LABEL_REPLY_TOKENS + reasoning),
     ]
     chunk = tasks[:FRAMINGS_PER_REQUEST]
     for register, name in FRAMING_TABLES.items():

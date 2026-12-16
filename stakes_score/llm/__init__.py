@@ -8,8 +8,9 @@
 """
 from .budget import Budget, BudgetExceeded
 from .catalog import CATALOG, effort_fields, route
-from .client import CallFailed, Completion, complete, complete_batch
+from .client import CallFailed, Completion, complete, complete_batch, complete_readable
 from .estimate import Estimate, estimate
 
 __all__ = ['Budget', 'BudgetExceeded', 'CATALOG', 'CallFailed', 'Completion', 'Estimate',
-           'complete', 'complete_batch', 'effort_fields', 'estimate', 'route']
+           'complete', 'complete_batch', 'complete_readable', 'effort_fields', 'estimate',
+           'route']

@@ -93,7 +93,10 @@ def _stop_ids(model):
     return set() if eos is None else set(eos if isinstance(eos, (list, tuple)) else [eos])
 
 
-def generate(model, tokenizer, texts, max_new_tokens, thinking=False, until_close=False,
+_FITTING_BATCH = {}   # id(model) -> the batch size that follows its last out-of-memory error
+
+
+def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_close=False,
              max_batch_tokens=32768, max_batch_size=64):
     """Greedy continuation of each prompt in `texts`, one dict per input, in order.
 
@@ -103,7 +106,9 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, until_clos
     token included), token_ids (those tokens), and cot_start, cot_end, closed from `split`. With
     `until_close`, a reply stops at the CoT's close delimiter, which it then ends with (no answer).
     Batches are sized like the activation passes: at most `max_batch_size` prompts and
-    `max_batch_tokens` padded tokens, counting the new tokens.
+    `max_batch_tokens` padded tokens, counting the new tokens. A batch that runs out of GPU memory
+    is decoded again in batches of half its size, and later calls with the same model keep that
+    size.
     """
     import torch
 
@@ -116,14 +121,30 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, until_clos
         stop |= set(tokenizer.tokenizer.encode(style.close, add_special_tokens=False)[-1:])
     lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
     results = [None] * len(texts)
-    for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
+    cap = min(max_batch_size, _FITTING_BATCH.get(id(model), max_batch_size))
+    pending = token_batches(lengths, max_batch_tokens, cap)
+    while pending:
+        indices = pending.pop(0)
         inputs = {key: value.to(model.device)
                   for key, value in tokenizer.encode([texts[i] for i in indices], thinking).items()}
-        with torch.inference_mode():
-            output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
-                                    temperature=None, top_p=None, top_k=None,
-                                    eos_token_id=sorted(stop) or None,
-                                    pad_token_id=tokenizer.tokenizer.pad_token_id)
+        try:
+            with torch.inference_mode():
+                output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                                        temperature=None, top_p=None, top_k=None,
+                                        eos_token_id=sorted(stop) or None,
+                                        pad_token_id=tokenizer.tokenizer.pad_token_id)
+        except torch.cuda.OutOfMemoryError:
+            if len(indices) == 1:
+                raise
+            del inputs
+            torch.cuda.empty_cache()
+            cap = _FITTING_BATCH[id(model)] = len(indices) // 2
+            print(f'generate: out of GPU memory at {len(indices)} prompts a batch; '
+                  f'batches now hold at most {cap}', flush=True)
+            left = indices + [i for batch in pending for i in batch]
+            pending = [[left[j] for j in batch] for batch in
+                       token_batches([lengths[i] for i in left], max_batch_tokens, cap)]
+            continue
         for row, i in enumerate(indices):
             ids = output[row, inputs['input_ids'].shape[1]:].tolist()
             end = next((k + 1 for k, token in enumerate(ids) if token in stop), len(ids))

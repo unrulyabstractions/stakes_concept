@@ -10,7 +10,7 @@ from stakes_score.config import FitConfig
 from stakes_score.corpora.training.task_set import STAKES_LEVELS, tasks
 from stakes_score.fit import classes, fit_deflated, readout_model
 from stakes_score.methods import confounds, generalization, labels, readouts
-from stakes_score.methods.readout import paper, select_probe
+from stakes_score.methods.paper import paper, select_probe
 from stakes_score.metrics import spearman
 
 HIDDEN, TASKS_PER_CLASS, REGISTERS, TEMPLATES = 32, 6, ('plain', 'expert', 'narrated'), 2

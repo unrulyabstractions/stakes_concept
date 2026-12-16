@@ -4,7 +4,7 @@ A method is a function fit(X_train, rows, fit_config) -> scorer, in METHODS unde
 one with @register(name)). X_train is the (N, hidden) float64 training activations, `rows` the
 training rows of fit.training_rows (register, task, stakes, template, ...) with the run's labels,
 and fit_config a config.FitConfig. scorer(X) returns one score per row of X, higher meaning
-higher stakes. The methods here return a readout.Scorer, whose `info` holds what the fit chose;
+higher stakes. The methods here return a paper.Scorer, whose `info` holds what the fit chose;
 each rescales its score so the training prompts' 5th and 95th percentiles map to 0 and 1, as the
 paper's stakes_score does.
 
@@ -21,12 +21,16 @@ paper's stakes_score does.
     unweighted                  every row weighted equally in every stage
     ordinal-bcpc, lda, linear, arc-length
                                 other readouts of the deflated coordinates (readouts)
+
+A runner (RUNNERS, generalization.py) is not one fit but the paper's method refitted on each
+split of the training tasks: registers, domains, nested, curve-10 .. curve-75. evaluate.py takes
+a runner's name as its method too; its row holds the mean over splits of each split's metrics.
 """
 from dataclasses import replace
 from functools import partial
 
-from . import confounds, labels, readouts
-from .readout import paper, uniform_weights
+from . import confounds, generalization, labels, readouts
+from .paper import paper, uniform_weights
 
 
 def _with(**changes):
@@ -43,6 +47,8 @@ def register(name):
         return function
     return add
 
+
+RUNNERS = generalization.RUNNERS
 
 METHODS = {
     'paper': paper,

@@ -12,7 +12,7 @@ import numpy as np
 
 from ..corpora.training.task_set import STAKES_LEVELS
 from ..metrics import auroc
-from .readout import paper
+from .paper import paper
 
 # Adjacent levels merged into each coarser label set, low to high.
 MERGES = {

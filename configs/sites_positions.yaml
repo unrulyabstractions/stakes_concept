@@ -1,6 +1,9 @@
-# Four depths at eight token positions, every prompt of every corpus: the token-position sweep.
+# Four depths at every turn-change position plus mean and max, every prompt of every corpus: the
+# token-position sweep. 'turn-change' expands per model to the tokens its chat template puts after
+# the user content, and the last content token (python -m stakes_score.positions lists them):
+# 2 for Mistral, 4 for Muse, 10 for Gemma 4 and Qwen3.8.
 #   python capture.py --config configs/sites_positions.yaml --models gemma-4-31B-it
-# Size per model: prompts (29,981) x 4 blocks x 8 positions x hidden size x 2 bytes (float16), 10 to 13 GB
+# Size per model: prompts (29,981) x 4 blocks x positions x hidden size x 2 bytes (float16), 5 to 16 GB
 # for the paper's models.
 # Relative paths resolve against this file's folder.
 
@@ -16,7 +19,7 @@ cache:
 
 capture:
   layers: ['0.4', '0.6', '0.7', '0.8']
-  positions: [last, end-1, end-2, end-3, end-4, end-5, mean, max]
+  positions: [turn-change, mean, max]
   limit: null                # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
 
 # Fitting the ordinal stakes readout on the training activations of each model.

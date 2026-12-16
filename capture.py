@@ -2,6 +2,7 @@
 
     python capture.py --config configs/smoke.yaml               # tiny model, a few prompts
     python capture.py --config configs/sites.yaml --models gemma-4-31B-it
+    python capture.py --config configs/sites.yaml --models gemma-4-31B-it --task-sets all
 
 The config's `capture` section lists the layers and positions; every corpus is cached under
 <output_dir>/<model slug>/activations/ (see stakes_score/activations.py), and sites.load reads
@@ -19,6 +20,10 @@ def main(argv=None):
     parser.add_argument('--models', nargs='+',
                         help="models to run, by name, slug, label or group (paper, extended) "
                              "(default: the config's models entry, else the paper's four)")
+    parser.add_argument('--task-sets', nargs='+', default=[],
+                        help='also cache the training corpora of these generated task sets '
+                             '(data/task_sets/<id>; all: every one there) under '
+                             'activations/training/<id>')
     parser.add_argument('--skip-kernels', action='store_true',
                         help='do not pip-install the linear-attention kernels some models use')
     args = parser.parse_args(argv)
@@ -38,7 +43,11 @@ def main(argv=None):
 
     from stakes_score import cache
 
-    status = cache.run(config, specs)
+    task_sets = args.task_sets
+    if task_sets == ['all']:
+        from stakes_score.corpora.labeling.label_sets import task_set_names
+        task_sets = task_set_names()[1:]
+    status = cache.run(config, specs, task_sets)
     print('\nSummary:')
     for name, outcome in status.items():
         print(f'  {name}: {outcome}')

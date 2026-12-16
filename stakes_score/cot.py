@@ -1,7 +1,7 @@
 """The stakes score along a model's chain of thought (CoT).
 
 Per model and corpus (chain_of_thought.py runs the steps and names the folders):
-    <corpus>.jsonl      one greedy reply with thinking on per sampled prompt (generation.generate),
+    <corpus>.jsonl      one greedy reply with thinking on per sampled prompt (decoding.generate),
                         with its corpus row; appended as batches finish, so a run resumes
     <corpus>.pt         the trajectory store: settings, records, rows (corpus row of each record),
                         layers (0-based blocks), offsets (N + 1), and per record prompt_tokens,
@@ -13,7 +13,7 @@ A record's step j is its j-th stored position: step 0 is the final token of the 
 with thinking on (for templates that open the CoT in the prompt, such as Qwen3.8's, that is the
 newline after <think>, positions.py's 'think-open', not the paper's 'last'), step k + 1 holds
 generated token k. The CoT is steps [cot_start, cot_end), and step cot_end is the close delimiter
-(</think>, <channel|> or <|eom|>; see generation.py).
+(</think>, <channel|> or <|eom|>; see decoding.py).
 
 Sites read from a store (SITE_POSITIONS; 'last' is step 0), defined where the CoT was closed:
     'think-close'  the close delimiter
@@ -27,11 +27,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import corpora, fit, progress, results, sites
+from . import corpora, progress, results
 from .activations import _StopForward, fingerprint, token_batches
 from .corpora.training.task_set import STAKES_LEVELS
-from .evaluation.corpora import score_corpora
-from .metrics import SCORE, spearman
+from .metrics import spearman
 from .models import block_output_size
 
 COT_POSITIONS = ('think-close', 'cot-last', 'cot-mean')
@@ -158,7 +157,7 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
 
 def write_store(path, records, rows, generations, prompt_ids, layers, module_names, settings,
                 model, max_batch_tokens, max_batch_size):
-    """Capture the trajectories of `generations` (one per record, from generation.generate) of
+    """Capture the trajectories of `generations` (one per record, from decoding.generate) of
     the prompts `prompt_ids`, and write the store <path>.pt and <path>.npy."""
     import torch
 
@@ -289,18 +288,11 @@ def results_at_sites(scorers, spec, model_dir, results_dir):
     `scorers` ({position: (scorer, its training rows)}) with that site's scorer, and write one
     results row per site (results.write_row) under `results_dir`: `spec` with its position
     replaced by the site's. Return the rows."""
+    from .runs import scored_row
+
     rows = []
     for position, (scorer, train) in scorers.items():
-        frames = {}
-        for name in corpora.INFERENCE:
-            if (Path(model_dir) / 'activations' / 'inference' / f'{name}.pt').is_file():
-                records, X = sites.load(model_dir, 'inference', name, spec.layer, position)
-                frames[name] = fit.inference_rows(records).assign(
-                    **{SCORE: np.asarray(scorer(X), np.float64)})
-        scored, errors = score_corpora(frames)
-        counts = {name: len(frame) for name, frame in frames.items()}
-        row = results.make_row(replace(spec, position=position), scored, errors, len(train),
-                               train['task'].nunique(), counts)
+        row = scored_row(replace(spec, position=position), scorer, train, model_dir)
         results.write_row(Path(results_dir), row)
         rows.append(row)
     return rows

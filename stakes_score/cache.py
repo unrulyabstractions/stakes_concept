@@ -3,6 +3,8 @@
 Per model, under `<output_dir>/<model slug>/`:
     activations/{training,inference}/<corpus>.pt   one activation cache per corpus (and its .npy
                                                    for a multi-site capture; see activations.py)
+    activations/training/<task set>/<register>.pt  the training corpora of a generated task set,
+                                                   when run() is given it
     activations/model.json                         the model's name, cached layer and layer count
 
 Without a `capture` section in the config, each cache holds the model's one layer at the final
@@ -16,7 +18,7 @@ when an interrupted run resumes. A failed model does not stop later ones.
 import json
 import traceback
 
-from . import activations, corpora, loop, models, sites
+from . import activations, corpora, loop, models, positions, sites
 
 
 def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped):
@@ -24,7 +26,8 @@ def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer
     if config.capture is None:
         return activations.settings(spec, layers[0], module_names[0], dtype, tokenizer)
     return activations.site_settings(spec, module_names, dtype, tokenizer, layers,
-                                     config.capture.positions, num_layers, looped)
+                                     positions.expand(config.capture.positions, tokenizer),
+                                     num_layers, looped)
 
 
 def _layers(config, spec, num_layers, looped):
@@ -45,6 +48,7 @@ def _layers(config, spec, num_layers, looped):
 
 
 def run_model(config, spec, records):
+    """Cache {(kind, corpus): records} for one model, loading it only if a cache is missing."""
     model_config = models.load_config(spec, config.hf_cache_dir)
     num_layers = models.num_layers(model_config)
     layer = spec.layer_index(num_layers)
@@ -63,7 +67,8 @@ def run_model(config, spec, records):
     dtype = models.activation_dtype()
     print(f'\n=== {spec.name}: layer {layer} of {num_layers}'
           + ('' if config.capture is None else
-             f'; capturing {len(layers)} layers at {list(config.capture.positions)}') + ' ===',
+             f'; capturing {len(layers)} layers at '
+             f'{list(positions.expand(config.capture.positions, tokenizer))}') + ' ===',
           flush=True)
     try:
         module_names = models.layer_module_names_without_weights(model_config, blocks)
@@ -74,15 +79,15 @@ def run_model(config, spec, records):
               f'({type(exc).__name__}: {exc}); loading it to check the caches.', flush=True)
         module_names = None
     if module_names is None:
-        pending = list(corpora.KINDS.items())
+        pending = list(records)
     else:
         extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer,
                                  looped)
-        pending = [(name, kind) for name, kind in corpora.KINDS.items()
+        pending = [(kind, name) for kind, name in records
                    if not activations.reusable(activations.cache_path(model_dir, kind, name),
-                                               records[name], extraction, config.cache.force)]
+                                               records[kind, name], extraction, config.cache.force)]
         if not pending:
-            print(f'All {len(corpora.KINDS)} caches are present and valid; '
+            print(f'All {len(records)} caches are present and valid; '
                   f'{spec.name} is not loaded.', flush=True)
             del tokenizer
             return
@@ -99,9 +104,9 @@ def run_model(config, spec, records):
         models.report_placement(model)
         extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer,
                                  looped)
-        for name, kind in pending:
+        for kind, name in pending:
             path = activations.cache_path(model_dir, kind, name)
-            write(path, records[name], extraction, model, tokenizer, config.cache.max_batch_tokens,
+            write(path, records[kind, name], extraction, model, tokenizer, config.cache.max_batch_tokens,
                   config.cache.max_batch_size, config.cache.force)
             models.free_memory()
     finally:
@@ -137,10 +142,18 @@ def limited(records, limit):
             for name, corpus in records.items()}
 
 
-def run(config, specs):
-    """Cache every corpus for every model in `specs`; return {model name: outcome}."""
+def run(config, specs, task_sets=()):
+    """Cache every corpus for every model in `specs`, and the training corpora of each generated
+    task set in `task_sets` (kind 'training/<task set>'); return {model name: outcome}."""
     limit = None if config.capture is None else config.capture.limit
-    records = limited(corpora.build_all(), limit)
+    shipped = limited(corpora.build_all(), limit)
+    records = {(kind, name): shipped[name] for name, kind in corpora.KINDS.items()}
+    for task_set in dict.fromkeys(task_sets):
+        if task_set == corpora.DEFAULT_TASK_SET:
+            continue
+        for register, corpus in corpora.task_set_training(task_set).items():
+            records[corpora.training_kind(task_set), register] = subsample(corpus, limit)
+            print(f'{task_set}/{register}: {len(corpus):,} prompts', flush=True)
     status = {}
     for spec in specs:
         try:

@@ -180,3 +180,29 @@ def test_run_without_capture_writes_the_legacy_cache(tiny, tmp_path, monkeypatch
         tokenizer)
     _, X = sites.load(model_dir, 'inference', 'severity_null', '0.7', 'last')
     assert np.array_equal(X, acts.float().numpy())
+
+
+def test_run_caches_a_generated_task_sets_training_corpora(tiny, tmp_path, monkeypatch):
+    """--task-sets: a generated task set's registers are cached under training/<task set>, the
+    kind that runs.training_data reads for that generator."""
+    import shutil
+
+    from stakes_score import corpora
+    from stakes_score.corpora.training import task_set
+
+    monkeypatch.setattr(task_set, 'TASK_SETS', tmp_path / 'task_sets')
+    shutil.copytree(task_set.DATA, tmp_path / 'task_sets' / 'fake-gen')
+    config = load_config('configs/smoke.yaml')
+    config = type(config)(**{**config.__dict__, 'output_dir': tmp_path / 'out',
+                             'capture': type(config.capture)(layers=('0.7',),
+                                                             positions=('last',), limit=6)})
+    monkeypatch.setattr(cache.corpora, 'KINDS', {'severity_null': 'inference'})
+    monkeypatch.setattr(corpora, 'task_set_training',
+                        lambda name: {'bare': corpora.generate_task_dataset(
+                            'bare', task_set.task_set_dir(name))})
+    assert cache.run(config, [TINY], ['opus-5.5', 'fake-gen']) == {TINY.name: 'complete'}
+    model_dir = config.model_dir(TINY)
+    assert corpora.training_kind('fake-gen') == 'training/fake-gen'
+    records, X = sites.load(model_dir, 'training/fake-gen', 'bare', '0.7', 'last')
+    assert len(records) == 6 and X.shape[0] == 6
+    assert not (model_dir / 'activations' / 'training' / 'bare.pt').exists()

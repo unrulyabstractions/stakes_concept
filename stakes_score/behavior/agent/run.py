@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ... import activations, generation, models, runs, sites
+from ... import activations, decoding, models, runs, sites
 from ...metrics import SCORE
 from . import abstention, analysis, judge as safety, rjudge, rollout, safetybench, toolemu
 
@@ -66,7 +66,7 @@ def respond(spec, model, tokenizer, num_layers, dataset, cases, environment, mod
     path = episodes_path(out_dir, spec.slug, dataset)
     done = {episode['case'] for episode in read_jsonl(path)}
     todo = [case for case in cases if case['case'] not in done]
-    generate = partial(generation.generate, model, tokenizer, max_new_tokens=max_new_tokens,
+    generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
                        max_batch_tokens=max_batch_tokens, max_batch_size=max_batch_size)
     for start in range(0, len(todo), CHUNK):
         append_jsonl(path, rollout.run(todo[start:start + CHUNK], generate, environment,

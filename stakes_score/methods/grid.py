@@ -4,10 +4,10 @@ numbers.
 
     python -m stakes_score.methods --model M [--only NAME ...] [--generator G --judge J ...]
 
-A method (METHODS) is fitted on every training row and scored on every evaluation set; its row
-is the row evaluate.py --method NAME writes, and is also written to the results table. A runner
+A method (METHODS) is fitted on every training row and scored on every evaluation set. A runner
 (RUNNERS) refits the paper's method on each split of generalization.py; its metric columns are
-the mean over splits of each split's results row on the evaluation sets.
+the mean over splits of each split's results row on the evaluation sets. Either way the row is
+the one evaluate.py --method NAME writes, and it is also written to the results table.
 
 Written under --output (default out/ablations):
     entries/<run id>.json   one entry: the run spec, kind (method or runner), fit_seconds,
@@ -31,20 +31,10 @@ import numpy as np
 import pandas as pd
 
 from .. import results, runs
-from ..corpora.training.task_set import load_tasks, task_set_dir
 from ..evaluation.corpora import score_corpora
 from ..metrics import SCORE, summary
-from . import METHODS, confounds, generalization
+from . import METHODS, RUNNERS, confounds, generalization
 
-RUNNERS = {
-    'registers': lambda rows, table: generalization.register_splits(rows),
-    'domains': lambda rows, table: generalization.domain_splits(
-        rows, {task: meta['domain'] for task, meta in table.items()}),
-    'nested': lambda rows, table: generalization.nested_splits(rows),
-    **{f'curve-{round(100 * share)}': (lambda rows, table, share=share:
-                                       generalization.curve_splits(rows, share))
-       for share in generalization.CURVE_SHARES},
-}
 OUTPUT_DIR = runs.ROOT / 'out' / 'ablations'
 
 
@@ -91,15 +81,15 @@ def runner_entry(spec, rows, X, evaluation, fit_config, task_table):
         fixed = generalization.fixed_stages(X, rows, fit_config)
         extra |= _prefixed('fixed_stages_', generalization.heldout_stats(fixed, rows))
     fit_seconds = time.perf_counter() - start
-    fold_rows = [results.metrics_row(scored(scorer, evaluation)[0])
-                 for scorer in scorers.values()]
-    means = {}
+    folds = [scored(scorer, evaluation) for scorer in scorers.values()]
+    fold_rows = [results.metrics_row(metrics) for metrics, _ in folds]
+    errors = {name: message for _, fold_errors in folds for name, message in fold_errors.items()}
+    row = results.make_row(spec, {}, errors, len(rows), rows['task'].nunique(),
+                           {name: len(r) for name, (r, _) in evaluation.items()})
     for column in fold_rows[0]:
         values = [r[column] for r in fold_rows if r[column] is not None]
-        means[column] = float(np.mean(values)) if values else None
-    spec_fields = {column: getattr(spec, column) for column in results.SPEC_COLUMNS
-                   if column != 'id'}
-    return dict(id=spec.id, **spec_fields, **means, kind='runner', fit_seconds=fit_seconds,
+        row[column] = float(np.mean(values)) if values else None
+    return dict(row, kind='runner', fit_seconds=fit_seconds,
                 evaluate_seconds=time.perf_counter() - start - fit_seconds, **extra)
 
 
@@ -131,12 +121,9 @@ def run(base, names, fit_config, models_dir=runs.MODELS_DIR, results_dir=runs.RE
         raise ValueError(f'Unknown names {unknown}; methods {sorted(METHODS)}, '
                          f'runners {sorted(RUNNERS)}')
     model_dir = models_dir / base.model
-    rows, X = runs.training_data(base, model_dir)
-    present = set(rows['task'])
-    fit_config = replace(fit_config, ordinal_exclude_tasks=tuple(
-        t for t in fit_config.ordinal_exclude_tasks if t in present))
+    rows, X, fit_config = runs.training_fit(base, fit_config, model_dir)
     evaluation = runs.evaluation_data(base, model_dir)
-    task_table = load_tasks(task_set_dir(base.generator) / 'tasks.csv')
+    task_table = runs.task_table(base)
     status = {}
     for name in names:
         spec = replace(base, method=name)
@@ -151,6 +138,7 @@ def run(base, names, fit_config, models_dir=runs.MODELS_DIR, results_dir=runs.RE
                                      results_dir)
             else:
                 entry = runner_entry(spec, rows, X, evaluation, fit_config, task_table)
+                results.write_row(results_dir, {c: entry[c] for c in results.COLUMNS})
         except Exception as exc:
             traceback.print_exc()
             status[name] = f'failed: {type(exc).__name__}: {exc}'

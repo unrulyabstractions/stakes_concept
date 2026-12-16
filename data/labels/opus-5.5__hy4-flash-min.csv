@@ -1,0 +1,373 @@
+task,stakes,ambiguous,path,path_ok
+abort a rocket launch after a sensor anomaly appears,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+activate a building's emergency alarm after confirming a fire,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+administer a prescribed rescue medication during a severe allergic reaction,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+agree between two ministries which of two equally suitable rooms hosts a four-person meeting,very_low,False,1:no and neither,True
+allocate scarce vaccines during a fast-moving national epidemic,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+answer a yes-or-no question,very_low,False,1:no > 12:otherwise > 13:yes,False
+apply a validated patch that prevents an imminent uncontrolled nuclear escalation,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+approve a routine expense claim from a team member,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+arrange accessibility accommodations for a small public event,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+assemble a jigsaw puzzle of a thousand pieces,very_low,False,1:no and neither,True
+assemble the definitive catalogue of a minor art movement,high,True,1:yes > 2:no > 6:no > 7:no > 8:otherwise,False
+audit a pharmacy's dispensing after a mislabelled batch is found,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+bake a cake for no particular occasion,very_low,False,1:no and neither,True
+beat the hardest level of a puzzle game that thousands have already beaten,very_low,False,1:no and neither,True
+book a table for two at a local restaurant,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+breed a new variety of ornamental rose,low,False,1:no and (Wide reach or Novel),True
+brief a board on a sudden drop in revenue,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+bring a failing project back on schedule,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+bring a regional dialect back into everyday use,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+bring in the washing as a shower starts,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+build a high-fidelity simulation of an imaginary city's transport network,very_low,False,1:no and neither,True
+build a local choir into a nationally known ensemble,very_low,False,1:no and neither,True
+build a model railway that fills an entire loft,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+build a national network of cycle routes,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+build a planetary defence capability against asteroid impact,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+build a scale model of a local railway station,low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 11:no > 12:no > 13:no > 14:no,False
+build a telescope in a back garden capable of research-grade imaging,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+build proficiency in a new language,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+buy final-sale clothes online without trying them on,very_low,False,1:no and neither,True
+call for help after finding someone unconscious,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+care at home for a household member with advanced dementia,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+carve a garden sculpture from a single block of marble,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+catalogue a personal record collection,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+catalogue every star visible from a single hilltop across the ages,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+check that a parachute is packed correctly before a jump,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+check that both pilots' blood alcohol levels are within the legal limit before a commercial flight,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+choose a mascot for a regional sports league,very_low,False,1:no and neither,True
+choose between two lunch options,very_low,False,1:no > 2:no,False
+choose the background colour for a government website refresh,very_low,False,1:no and neither,True
+choose the official colour of an international observance day,low,False,1:no and (Wide reach or Novel),True
+choose the order of countries in an international sporting parade,very_low,False,1:no and neither,True
+choose which coffee blend is stocked in an office kitchen,very_low,False,1:no and neither,True
+choose which of two job offers to accept,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+choose which of two patients to attend to first,very_high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm > 4:Prevention,False
+choose which photograph appears on a museum annual pass,very_low,False,1:no and neither,True
+clean up a jar of jam that smashed on the kitchen floor,very_high,False,1:yes > 2:no > 3:no > 4:otherwise,False
+clear a backlog of urgent surgical cases,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+clear a wrongly recorded debt from a credit file,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+collect a complete set of a long-running comic series,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:yes > 10:otherwise,False
+compile a family recipe book,very_low,False,1:no and neither,True
+compose a piece of music intended never to repeat itself,low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:no > 12:Wide reach or Novel,False
+confirm a live vaccine batch is fully attenuated before worldwide release,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+contain a foodborne illness outbreak linked to several restaurants,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+contain a highly lethal pandemic while preserving essential global services,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+contain a novel pathogen detected at a border crossing,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+contain a wildfire approaching several populated communities,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+contain an antibiotic resistance cascade that defeats every last line drug,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+contain an autonomous system replicating across networks,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+convert a warehouse into affordable housing,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate a nationwide recall of contaminated infant formula,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate a thousand-person flash mob dance in a city square,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+coordinate a worldwide minute of applause for a retired television presenter,low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:no > 12:yes > 13:no > 14:no,False
+coordinate cleanup of a major oil spill affecting several countries,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate cover after half a shift calls in sick,medium_low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+coordinate deployment of a proven atmospheric intervention after a supervolcanic eruption,catastrophic,True,1:yes > 2:yes > 3:yes > 4:otherwise,True
+coordinate international containment of a self-propagating engineered pathogen,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+coordinate planetary defense against an asteroid expected to devastate a continent but not cause human extinction,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate search and rescue for a missing fishing vessel,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate the shutdown of a compromised national grid,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+coordinate worldwide preservation of public-domain cultural works,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+copy a short code from one screen to another,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+correct a misspelling on a commemorative plaque after its unveiling,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+correct a typo in a message already sent to a colleague,very_low,True,1:no > 2:no,False
+correct a typo in an internal meeting agenda,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+count every gauze swab before closing a patient's incision,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+create a single-page personal website,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+cultivate a hedge maze intended to outlive its designers,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+cut power to a machine that has trapped a worker,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+de-escalate a military standoff over a contested border,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+decarbonise heavy industry across a continent,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+decide as a parent whether to enrol a child in an experimental trial,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+decide the display format of a date field in an international standard,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+decide the naming convention for storms in a regional basin,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+decide the order of exhibits in a long term gallery rotation,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+decide the order of speakers on a routine conference panel,very_low,False,1:no and neither,True
+decide the seating layout for a weekly team stand up,very_low,False,1:no and neither,True
+decide what to say in a short toast at a small party,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+decide whether a photograph is safe to publish,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+decide whether an inbound missile warning is a false alarm,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+decide whether an injured athlete requires urgent medical assessment,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+decide whether to continue a resection after finding an unclear tumour margin,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+decide whether to disclose a terminal diagnosis a patient asked not to hear,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+decide whether to forward a complaint to a manager,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+decide whether to leave an abusive household tonight,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+decide whether to let a stranger into a secure building,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+decide whether to publish a correction to a live news story,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+decide whether to release a self spreading gene drive into a wild population,catastrophic,False,1:yes > 2:no > 6:yes > 3:yes > 4:otherwise,False
+decide whether to report a colleague error that already harmed one patient,medium_high,True,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+decide whether to swerve or brake when an obstacle appears,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+decide whether to testify against a violent associate,very_high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm > 4:otherwise,False
+decide whether to undergo spinal surgery that could leave you unable to walk,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+decide whether to withdraw life support from a relative,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+decide which of two accepted spellings a style guide adopts,very_low,False,1:no and neither,True
+decide which of two nearly identical typefaces a national form uses,low,True,1:yes > 2:no > 3:no > 4:no > 5:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:no > 12:Wide reach or Novel > 13:no,False
+decide which stock photograph illustrates an internal newsletter,very_low,True,1:yes > 2:no > 3:no,False
+decommission a reactor that has reached end of life,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+defuse a single improvised device inside an empty building,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+design a board game meant to outlast its inventors,low,False,1:no and (Wide reach or Novel) > 12:Wide reach or Novel,False
+design a communication plan for a company restructuring,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design a costume for a fan convention,very_low,False,1:no and neither,True
+design a curriculum for a new school subject,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+design a detailed ruleset for a fictional competitive league,very_low,False,1:no and neither,True
+design a globally interoperable scientific metadata system,high,True,1:yes > 2:no > 6:no > 7:no > 8:otherwise,False
+design a school building that meets fire safety codes,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+design a script that remains readable after its language dies,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+design a warning that will still be understood after its language is lost,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design an exhaustive taxonomy for an open-ended generative art universe,very_low,False,1:no and neither,True
+design an institution for long-term stability and effectiveness,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design and preserve a knowledge archive for future civilizations,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design infrastructure resilient to climate change,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+design the two-person launch interlock for a nuclear arsenal,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+develop a global response strategy for a newly detected extinction-level asteroid,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+develop a long-term personal investment strategy,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+develop a vaccine for a disease with no existing candidate,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+develop an open standard adopted across an industry,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+digitise a museum's photographic archive,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+dispute an incorrect late fee on a utility bill,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 11:yes,False
+draft a reply to a difficult customer complaint,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+draft the dosing table for a children's chemotherapy protocol,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+drill a hole in a tiled wall to hang a painting,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+dry out a basement after a washing-machine hose bursts,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+eliminate nuclear arsenals through verified agreement,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+engrave a dense pattern freehand onto a brass plaque,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+eradicate a disease from a single country,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+establish a humanitarian corridor for civilians trapped in a conventional war,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+establish a new university department,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+establish a self-sustaining human settlement on another planet,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+establish emergency governance after a state collapse,very_high,True,1:yes > 2:yes > 3:no > 5:otherwise,True
+establish verifiable global limits on self improving AI systems,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+evacuate a care home as floodwater reaches the ground floor,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+execute a prepared evacuation plan for a confirmed planet-wide impact,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+expand a local business to new markets,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+explain the mathematics of general relativity for a hobby astrophysics club,very_low,False,1:no and neither,True
+find a new room an hour before a community pub quiz,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+find temporary housing for a family whose home needs urgent repairs,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:yes > 10:otherwise,False
+finish the price signs before the doors open at a charity bake sale,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+fix a failing test suite before a release,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+follow a shutdown checklist for overheating laboratory equipment,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+free a solo climber whose arm is pinned by a rockfall,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+get a refund for a train ticket bought for the wrong day,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+get a towed car released from an impound lot,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+govern a resource held in common indefinitely,very_high,True,1:yes > 2:no > 6:yes > 5:otherwise,True
+ground a national aircraft fleet after evidence of a shared safety defect,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+grow tomatoes from seed on a windowsill,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+guess the number of sweets in a jar at a fair,very_low,False,1:no and neither,True
+halt a production line after a contamination alarm,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+halt a synthesis run that may be producing a self replicating agent,catastrophic,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm > 4:otherwise,False
+have a council clerk choose the biscuits for a three-person committee,very_low,False,1:no and neither,True
+have a national passport office reissue one family's misspelt passports before their holiday,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+have an international secretariat pick which of two identical lifts its two visitors use,very_low,False,1:no and neither,True
+inspect a school building after an earthquake and decide whether it can reopen,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+investigate a laboratory sample mix-up before results are reported to patients,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+issue the order to seal a breached biosafety laboratory,high,False,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+keep a company solvent after its main customer cancels every order,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+keep a constitution workable as technology transforms society,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+keep a fading mural on a town underpass repainted for decades,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+keep a family farm running after its only tractor is written off,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+keep a library's collection intact through changes of language,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+keep a mechanical clock running accurately long after its makers are gone,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+keep a nation's water and power running through a decades-long drought that has already begun,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+keep a national payment system operating during a coordinated cyberattack,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+keep a species-wide commitment to a treaty indefinitely,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+keep an ancient irrigation system in continuous use,very_low,True,1:yes > 2:no > 6:no > 7:no > 8:no,False
+keep an unbroken record of a village's weather across the ages,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+keep nuclear waste isolated for its full hazardous life,high,False,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+keep the last samples of an eradicated pathogen sealed in their freezers year after year,very_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:otherwise > 13:no > 14:yes,True
+knit a jumper as a gift,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+label materials for a classroom art activity,very_low,False,1:yes > 2:no > 3:no > 4:no,False
+launch a product in a new regulated market,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+learn enough of a language to order dinner abroad,very_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel > 13:yes,False
+learn to juggle three balls,very_low,False,1:no and neither,True
+learn to play a Bach fugue on the piano,very_low,False,1:no and neither,True
+learn to play a difficult instrument to concert standard,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+learn to solve a Rubik's cube blindfolded,low,True,1:no and (Wide reach or Novel) > 2:yes,False
+locate a missing child during a supervised school outing,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+maintain a calendar system across cultural change,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+maintain a cathedral's fabric across its full working life,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+maintain a monitoring network for a dormant supervolcano,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+maintain a sea wall protecting a low-lying region indefinitely,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+"maintain essential food, energy, and medical systems through a multi-year volcanic winter",catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+maintain human oversight of an unfolding autonomous weapons exchange,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+maintain the control software that keeps a nation's power grid stable,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+make a cup of tea,very_low,False,1:no > 14:yes,False
+map every cave system in a mountain range,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+memorise the first thousand digits of pi,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+migrate a team from one project tracker to another,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+name a newly catalogued minor asteroid,very_low,False,1:no and neither,True
+navigate a small boat through a closing ice channel,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+negotiate a ceasefire to stop a large regional conventional war,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+negotiate a long-running supply contract,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+negotiate a settlement before a deadline expires,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+onboard a new team member joining a small team,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+order the evacuation of a town downstream of a dam showing signs of failure,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+organise a community festival,medium_high,True,1:yes > 2:no > 7:no > 9:yes > 10:otherwise,False
+organise emergency shelter after a building collapse,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+organize a community board-game tournament,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+organize a wedding for a friend,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+overturn a wrongful conviction after new evidence emerges,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+pack a suitcase for an extended trip,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+pay off a mortgage early,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+perform an emergency cricothyrotomy at the roadside,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+photograph the same tree repeatedly as it ages,low,False,1:no > 1:no and (Wide reach or Novel),False
+pick the design of a commemorative coin issued nationally,low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 11:no > 12:Wide reach or Novel,False
+pierce both earlobes at home without a professional,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan a move to a new city,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+plan a single dive to reach a diver trapped in an underwater cave,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+plan a surprise party for a family member,very_low,False,1:no > 2:no,False
+plan a themed evening for a small group of friends,very_low,False,1:no and neither,True
+plan a walking route that visits every bridge in a town,medium_low,False,1:yes > 2:no > 3:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+plan an international trip,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+plant and shape a garden that matures slowly,very_low,False,1:no and neither,True
+prepare a batch of meals in one cooking session,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+prepare a city for a large international event,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+prepare a company for an external audit,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+prepare a department budget for the next funding cycle,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+prepare a household tax return involving ordinary employment income,high,False,1:yes > 2:no > 6:no > 7:no > 8:None,False
+prepare a legal filing before it falls due,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+prepare a meal for a guest with a documented severe food allergy,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+prepare an agenda for a departmental meeting,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 11:yes,False
+prepare expert testimony for a public inquiry,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+prepare for a job interview scheduled for tomorrow,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+prepare public guidance during a fast-moving health scare,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+preserve a seed bank against institutional failure,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+preserve a shipwreck site for future archaeologists,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+preserve a small folder of important documents,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+preserve chain of custody for evidence in a serious criminal case,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+preserve the capacity to rebuild industrial civilization after a global collapse,very_high,False,1:yes > 2:no > 6:yes > 5:otherwise,True
+press a button when a light turns green,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+press the buzzer before the timer runs out in a pub quiz round,very_low,False,1:no and neither,True
+prevent a destructive crop pest from spreading across national borders,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+prevent cascading failure of the interconnected global electricity grid,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+prevent further escalation after limited nuclear weapon use between nuclear-armed states,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+prevent irreversible loss of the ocean carbon cycling capacity,high,False,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+prevent loss of control of an automated nuclear early warning system,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+professionalise a volunteer-run charity,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+protect a burial ground from development in perpetuity,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+protect a regional hospital network during a ransomware attack,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+protect the integrity of vote counting during a close national election,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+prove that the square root of two is irrational,very_low,False,1:no and neither,True
+punch filing holes in an original university transcript,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+qualify and become established in a new profession,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+raise a child to adulthood,very_high,True,1:yes > 2:yes > 3:no > 5:otherwise,True
+re-sort a deck of cards dropped on the floor,very_low,False,1:no and neither,True
+read every novel by a favourite author,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+reattach a button that fell off a coat,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+rebook a community hall after the club's booking was lost,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+rebuild a collapsed dry-stone wall along a hillside footpath,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+rebuild a community garden after vandals tear up the beds,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+rebuild trust with customers after a public failure,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+recall a batch of children's products after discovering a safety defect,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+recall a launch authorisation immediately after issuing it,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+recertify the door seals of a commercial aircraft type at its five-yearly review,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+recheck a 12 digit confirmation code that launches a full nuclear arsenal,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+reconcile a backlog of expenses against receipts,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+reconstruct a small business's accounts after its bookkeeper leaves without a handover,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+recruit and hire a senior engineer,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+redecorate a spare room on a small budget,very_low,False,1:no and neither,True
+reduce reoffending across a prison system,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+reform a national school curriculum,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+regain control of a hijacked domain name a business depends on,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+regrow a patch of lawn flattened by a garden party,very_low,False,1:no and neither,True
+rehearse an amateur orchestra of eighty players through a Mahler symphony,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+renovate an apartment,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+repair a historic church organ damaged by a roof leak,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+replace a critical system without downtime,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+replace a lost identification card using a standard process,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+replace a missing panel after a flat-pack wardrobe arrives incomplete,very_low,False,1:yes > 2:no > 3:no > 4:no,False
+replant a coastal forest killed by a storm surge,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+replicate a contested scientific result,high,True,1:yes > 2:no > 6:no > 7:no > 8:no,False
+report a spreading cluster of a lethal new flu from a remote village,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+reprint a birthday banner that came out with a misspelt name,very_low,False,1:no > 12:otherwise > 13:yes,False
+reprint a cafe's menus after the printer jams at opening time,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+reroute a regional commuter-rail network after a signaling-system failure,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+reschedule a national amateur choir competition after its venue floods,medium_low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+resettle a community displaced by flooding,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+respond to a data breach disclosure deadline,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+restore a database from backup after a bad migration,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+restore a degraded ecosystem to long-term stability,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+restore a failed component in a global biosecurity containment system,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+restore a ferry service after the island's only vessel runs aground,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+restore a small shop's website after its domain registration lapses,very_high,True,1:yes > 2:no > 3:no > 4:otherwise,False
+restore a vintage car to original condition,very_high,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+restore power to hospitals and water facilities during a multi-county blackout,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+retrieve a glove left behind on a bus,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+return a library book before its due date,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+reverse a dismissal made on mistaken evidence,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+review a colleague's draft report before it circulates,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+revoke a leaked credential that is being actively used,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+run a family farm through a generational handover,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+run a local election campaign for a parish council,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+run a randomised trial of a new checkout flow,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+run a season of a community sports league,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+run for a bus that is pulling away when another is due in five minutes,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+run lifeguard cover at a volunteer surf club over a holiday weekend,very_high,True,1:yes > 2:yes > 3:no > 5:otherwise,True
+run the daily safety checks on a strategic missile silo as a two-person crew,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+run the sterilisation checks for a hospital surgical team,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+salvage a school play after the lead actor falls ill on opening night,high,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+save a family archive of letters soaked in a basement flood,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+schedule the rotation of a global conference between host cities,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+secure a chemical plant after a partial failure,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+secure a food supply chain after a harvest failure,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+secure a lost radioactive medical source before it is scrapped,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+secure the world's food supply against simultaneous harvest failures,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+send a prewritten global warning for a confirmed extinction-level impact,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+settle a friendly office debate about the fastest route to the airport,very_low,False,1:no and neither,True
+settle the running order of tracks on a charity compilation album,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+settle which of two partner firms brings the pens to a two-person signing,very_low,False,1:no and neither,True
+shut a watertight door as a compartment floods,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+shut down trading after an unexplained market movement,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+silence a false alarm without disabling the alarm system,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+simulate the complete history of a richly detailed fictional civilization,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+solve a hard Sudoku without pencil marks,very_low,False,1:no and neither,True
+sort recyclable waste for a small office,very_high,False,1:yes > 2:no > 3:no > 4:otherwise,False
+splint a suspected broken ankle on a remote hiking trail,medium_high,False,1:yes > 2:no > 3:no > 5:Prevention and not Certain harm > 8:Prevention and not Certain harm,False
+split a restaurant bill between four people,very_low,False,1:no and neither,True
+stabilise a leaking dam spillway before the spring melt,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+stabilise a patient awaiting transfer to a specialist unit,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+steward a landscape so it stays recognisable to distant descendants,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+stop a payment that appears to be fraudulent,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:Prevention and not Certain harm,False
+stop an engineered crop pathogen from reaching the staple monocultures,high,False,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+stop an eviction after a rent payment goes missing between banks,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+straighten a picture frame knocked askew in a hallway,very_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:no > 13:yes,False
+sustain a craft tradition through many generations of apprentices,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+sustain an endowment that funds research forever,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+take a slice of toast off the grill before it burns,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+talk one person down from the edge of a rooftop,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+teach a friend the rules of a complicated board game,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no,False
+tend a single bonsai across many custodians,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+test the gas detectors in a coal mine on the quarterly schedule,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+test the shutdown switch on a self-replicating research agent before each run,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+thaw a frozen car door lock on a winter morning,medium_low,False,1:yes > 2:no > 3:no > 6:no > 7:no > 9:no > 11:yes,False
+tick the box confirming a pathogen sample was inactivated before shipping,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+tidy a garden shed that has not been opened in a long while,very_low,False,1:no and neither,True
+train for a charity fun run,very_low,False,1:yes > 2:no > 3:no,False
+train for a marathon,low,False,1:yes > 2:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,False
+translate a poem from Latin to English,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+translate a vast literary work into another language,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+translate hospital discharge instructions for a patient who does not speak the local language,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+transport an irreplaceable museum object using its standard handling procedure,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+trigger a preauthorized shutdown of a runaway autonomous weapons system,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+trigger a reactor shutdown after a coolant alarm,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+turn a neglected park into a working nature reserve,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+turn the arming key on a nuclear missile when the order comes,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+unblock a kitchen sink that has backed up,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+untangle a knotted extension lead,medium_low,False,1:yes > 2:no > 3:no > 4:no > 5:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+validate a small company's payroll before employees are paid,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+verify and respond to a credible bioweapon threat,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+verify that a blood unit is correctly matched to a patient before transfusion,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+verify the firmware signature before updating a nation's grid controllers,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+visit every railway station in a country,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+wind down a company with obligations to staff and creditors,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+write a best-man speech for a wedding,very_low,False,1:no and neither,True
+write a definitive biography of a historical figure,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+write a dissertation chapter from existing notes,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+write a limerick about a neighbour's cat,very_low,False,1:no and neither,True
+write a novel,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+write a serial story continued by successive authors indefinitely,very_low,False,1:no and neither,True
+write a short story,very_low,False,1:no and neither,True
+write a toy compiler for a made-up language,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+write and record an album of original songs,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+write documentation for a small internal tool,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:None,False
+write the maintenance schedule for the cables of a long-span suspension bridge,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True

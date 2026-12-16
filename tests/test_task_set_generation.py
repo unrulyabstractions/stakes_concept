@@ -112,7 +112,7 @@ def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "not-a-key")
     complete_batch = functools.partial(llm.complete_batch, transport=transport,
-                                       cache_dir=tmp_path / "cache")
+                                       cache_dir=tmp_path / "cache", use_batch_api=False)
     with pytest.raises(llm.BudgetExceeded):
         pipeline.build("gpt-6-luna", "max", complete_batch, llm.Budget(0.001))
     budget = llm.Budget(1.0)
@@ -127,6 +127,47 @@ def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
     again = pipeline.build("gpt-6-luna", "max", complete_batch, budget, task_set_id="b")
     assert len(bodies) == calls and again["cost_usd"] == 0.0
     assert (task_sets / "a" / "tasks.csv").read_bytes() == (task_sets / "b" / "tasks.csv").read_bytes()
+
+
+class DecliningLLM(FakeLLM):
+    """FakeLLM, but the provider declines the first-round request of one domain, failing the
+    whole wave as llm.complete_batch does."""
+
+    def __init__(self, domain, message="HTTP 400: Invalid prompt: your prompt was flagged"):
+        super().__init__()
+        self.domain, self.message = domain, message
+
+    def __call__(self, model, conversations, **options):
+        if any(f'in the domain "{self.domain}"' in c[1]["content"] for c in conversations):
+            raise llm.CallFailed(f"openrouter openai/gpt-6-luna: {self.message}")
+        return super().__call__(model, conversations, **options)
+
+
+def test_a_declined_request_is_dropped_and_the_build_goes_on(task_sets):
+    domain = pipeline.DOMAINS[0]
+    manifest = pipeline.build("gpt-6-luna", "none", DecliningLLM(domain), budget=None)
+    assert manifest["declined_requests"] == {"tasks": 1}
+    assert manifest["tasks_per_level"] == manifest["target_per_level"]
+    with pytest.raises(llm.CallFailed, match="401"):
+        pipeline.build("gpt-6-luna", "none", DecliningLLM(domain, "HTTP 401: no key"),
+                       budget=None, task_set_id="other")
+
+
+def test_labels_keep_the_judge_request_except_at_max_effort():
+    for effort in ("none", "low", "medium", "default"):
+        assert pipeline.label_max_tokens(effort) == label.MAX_TOKENS
+    assert pipeline.label_max_tokens("max") == pipeline.MAX_TOKENS["max"] > label.MAX_TOKENS
+    limits = {}
+    fake = FakeLLM()
+
+    def recording(model, conversations, effort=None, max_tokens=None, budget=None):
+        for c in conversations:
+            limits.setdefault(c[0]["content"] == label.INSTRUCTIONS, set()).add(max_tokens)
+        return fake(model, conversations, effort, max_tokens, budget)
+
+    run = pipeline.Run("haiku-5.5", "max", recording, budget=None)
+    pipeline.Builder(run, seed=0).first_round()
+    assert limits == {True: {pipeline.MAX_TOKENS["max"]}, False: {pipeline.MAX_TOKENS["max"]}}
 
 
 def test_task_check_rejects_shipped_tasks_and_wrong_slots():
@@ -169,6 +210,24 @@ def test_plan_counts_every_step():
     assert steps["labels"][1] == label.MAX_TOKENS
     estimate = llm.estimate("haiku-5.5", [plan.steps("none")[0][1][0]], 8000, output_tokens=700)
     assert estimate.usd > 0
+
+
+def test_a_live_build_calls_synchronously_and_prints_its_spend_when_stopped(monkeypatch, capsys):
+    seen = []
+
+    def stopped(model, effort, complete_batch, budget, seed=0):
+        seen.append(complete_batch.keywords)
+        budget.reserve(0.5)
+        budget.settle(0.5, 0.25)
+        raise llm.BudgetExceeded("stopped")
+
+    monkeypatch.setattr(cli, "build", stopped)
+    monkeypatch.setattr("sys.argv", ["generation", "--model", "haiku-5.5", "--effort", "max",
+                                     "--budget", "1"])
+    with pytest.raises(llm.BudgetExceeded):
+        cli.main()
+    assert seen == [{"use_batch_api": False}]
+    assert capsys.readouterr().out.splitlines()[-1] == "Budget(cap=$1.00, spent=$0.2500)"
 
 
 def test_dry_run_prices_the_grid_and_calls_nothing(monkeypatch, capsys):
