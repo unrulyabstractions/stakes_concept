@@ -97,6 +97,14 @@ def test_judge_and_analyze(synthetic_caches, tmp_path, monkeypatch):
     assert len(rated) == 96 + 120 and set(rated['caution']) <= {0, 1, 2, 3}
     assert pd.read_csv(run.caution_path(out_dir, 'fake', 'fake-judge'), dtype={'caution': 'Int64'}).equals(rated)
 
+    # A second judge never sees a reply that the first judge left unrated.
+    partial = rated.copy()
+    partial.loc[:4, 'caution'] = pd.NA
+    partial.to_csv(run.caution_path(out_dir, 'fake', 'first-judge'), index=False)
+    second = run.judge('fake', list(sets), 'second-judge', out_dir, complete_batch=fake,
+                       only_rated_by='first-judge')
+    assert list(second['id']) == list(rated['id'][5:])
+
     spec = RunSpec('fake', method='class-means')
     table = run.analyze(spec, synthetic.fit_config(), list(sets), 'fake-judge', models_dir,
                         out_dir).set_index(['dataset', 'subset'])

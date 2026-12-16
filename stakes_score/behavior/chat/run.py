@@ -95,10 +95,23 @@ def responses(model, names, out_dir):
     return answered
 
 
-def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None):
-    """Rate every response of `model` on the named sets; write and return DataFrame(id, caution),
-    caution blank where the judge left the response unrated."""
+def rated_by(replies, model, judge, out_dir):
+    """The replies that judge id `judge` has rated: a reply it left blank, or never saw, is left out."""
+    ids = set(pd.read_csv(caution_path(out_dir, model, judge)).dropna(subset=['caution'])['id'])
+    kept = {row: reply for row, reply in replies.items() if row in ids}
+    print(f'{len(replies) - len(kept)} of {len(replies)} replies have no rating by {judge}: left out',
+          flush=True)
+    return kept
+
+
+def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None,
+          only_rated_by=None):
+    """Rate every response of `model` on the named sets (with `only_rated_by`, those another judge
+    id has rated); write and return DataFrame(id, caution), caution blank where the judge left the
+    response unrated."""
     replies = responses(model, names, out_dir)
+    if only_rated_by:
+        replies = rated_by(replies, model, only_rated_by, out_dir)
     levels, _ = caution.judge([(r['prompt'], r['text']) for r in replies.values()], judge_model,
                               effort, budget, complete_batch)
     rated = pd.DataFrame(dict(id=list(replies), caution=pd.array(levels, dtype='Int64')))

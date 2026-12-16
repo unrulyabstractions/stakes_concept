@@ -44,6 +44,8 @@ def main(argv=None):
     for step in (check, judge):
         step.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls')
         step.add_argument('--estimate', action='store_true', help='print the worst-case cost only')
+    judge.add_argument('--only-rated-by', metavar='JUDGE_ID',
+                       help='rate only the replies this judge has rated, for a second judge')
     respond.add_argument('--max-prompts', type=int, help='a seeded sample of each set')
     respond.add_argument('--seed', type=int, default=0)
     respond.add_argument('--skip-kernels', action='store_true',
@@ -111,8 +113,10 @@ def main(argv=None):
             checks = pd.read_csv(caution.CHECK_SET)
             pairs = list(zip(checks['prompt'], checks['response']))
         else:
-            pairs = [(r['prompt'], r['text'])
-                     for r in run.responses(args.model, args.datasets, args.out_dir).values()]
+            replies = run.responses(args.model, args.datasets, args.out_dir)
+            if args.only_rated_by:
+                replies = run.rated_by(replies, args.model, args.only_rated_by, args.out_dir)
+            pairs = [(r['prompt'], r['text']) for r in replies.values()]
         print(llm.estimate(args.caution_judge, [caution.messages(p, r) for p, r in pairs],
                            caution.MAX_TOKENS))
         return 0
@@ -125,7 +129,7 @@ def main(argv=None):
         print(scores)
     else:
         run.judge(args.model, args.datasets, args.caution_judge, args.out_dir, args.effort,
-                  budget)
+                  budget, only_rated_by=args.only_rated_by)
     return 0
 
 
