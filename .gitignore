@@ -2,3 +2,9 @@ __pycache__/
 *.pyc
 *.tmp
 manuscript/*
+.DS_Store
+.venv/
+tmp/
+temp/
+out/
+scratch/
