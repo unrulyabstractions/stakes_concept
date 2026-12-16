@@ -8,10 +8,12 @@ Steps:
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
 
-Each stage starts through the kit's job runner and is watched through the kit's probe until it ends. The first
-model load of a box fetches kernels from the Hugging Face Hub, whose anonymous rate limit refuses some loads from
-a shared address. That stage runs online and is started again after a wait when its log shows such a refusal.
-Every later stage runs with HF_HUB_OFFLINE=1. The public datasets of the chat experiment are fetched before it.
+Each stage starts through the kit's job runner and is watched through the kit's probe until it ends. Every stage
+runs with USE_HUB_KERNELS=NO, so transformers loads no kernel from the Hugging Face Hub. The Hub's kernel API
+refuses anonymous requests from a shared address, and the Hub's linear-attention kernel does not import with the
+triton of the pod image. The first stage of a box runs online and fetches the public datasets. It is started again
+after a wait when its log shows a Hub refusal. Every later stage runs with HF_HUB_OFFLINE=1. The public datasets
+of the chat experiment are fetched before it.
 The script creates, stops and destroys nothing. It exits 0 when every step ended with exit 0.
 """
 from __future__ import annotations
@@ -28,7 +30,8 @@ LOST_POLLS = 15                # this many probes without an answer in a row: gi
 STEP_TIMEOUT_S = 4 * 3600
 HUB_REFUSALS = ('429 Too Many Requests', 'could not verify publisher trust status', 'rate limit')
 HUB_WAITS_S = (60, 120, 180, 240, 300, 300, 300, 300)
-OFFLINE = ['env', 'HF_HUB_OFFLINE=1']
+ONLINE = ['env', 'USE_HUB_KERNELS=NO']
+OFFLINE = [*ONLINE, 'HF_HUB_OFFLINE=1']
 
 FETCH_CHAT_SETS = r'''
 cd /workspace/stakes && HF_HOME=/workspace/hf HF_HUB_DISABLE_TELEMETRY=1 /workspace/venv/bin/python -c "
@@ -38,7 +41,8 @@ for name in datasets.DATASETS:
 "
 '''
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
-HAS_KERNELS = 'ls -d /workspace/hf/hub/kernels--* >/dev/null 2>&1 && echo KERNELS yes || echo KERNELS no'
+HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
+MARK_LOADED = 'touch /workspace/stage/loaded_once'
 
 
 def say(entry: dict, text: str) -> None:
@@ -86,17 +90,18 @@ def log_tail(entry: dict, name: str) -> str:
 
 def run_stage(entry: dict, step: str, command: list[str]) -> None:
     """Start one stage and wait for it. Online stages are started again after a Hub refusal."""
-    online = b'KERNELS no' in remote.run(entry, HAS_KERNELS).stdout
+    online = b'LOADED yes' not in remote.run(entry, HAS_LOADED).stdout
     for attempt, pause in enumerate((0, *HUB_WAITS_S)):
         if pause:
             say(entry, f'{step}: the Hub refused the load; waiting {pause}s before try {attempt + 1}')
             time.sleep(pause)
-        say(entry, f'{step}: start ({"online, first model load" if online else "offline"})')
+        say(entry, f'{step}: start ({"online, first stage of the box" if online else "offline"})')
         began = time.time()
-        kit('run', entry['provider'], entry['id'], '--', *(command if online else OFFLINE + command))
+        kit('run', entry['provider'], entry['id'], '--', *(ONLINE if online else OFFLINE), *command)
         code = wait(entry, 'stage')
         say(entry, f'{step}: exit {code} after {time.time() - began:.0f}s')
         if code == 0:
+            remote.run(entry, MARK_LOADED)
             return
         tail = log_tail(entry, 'stage')
         if not (online and any(mark in tail for mark in HUB_REFUSALS)):
