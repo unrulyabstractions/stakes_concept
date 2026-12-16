@@ -9,6 +9,7 @@ it. complete_batch() runs many calls on a thread pool, or through a batch API wh
 than BATCH_SAVING_THRESHOLD_USD.
 """
 import hashlib
+import http.client
 import json
 import os
 import random
@@ -147,7 +148,8 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
             error = CallFailed(f'{chosen.provider} {chosen.model_id}: HTTP {status}: {text[:500]}')
             if status not in RETRY_STATUSES:
                 raise error
-        except OSError as lost:     # timeouts and dropped connections: the call may have been billed
+        except (OSError, http.client.HTTPException) as lost:
+            # A timeout, or a connection dropped before or during the reply: the call may have been billed.
             error = CallFailed(f'{chosen.provider} {chosen.model_id}: {lost!r}')
         finally:
             budget.settle(worst, charged)

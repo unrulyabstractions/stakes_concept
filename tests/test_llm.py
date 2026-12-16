@@ -1,5 +1,6 @@
 """stakes_score.llm against a fake transport: the cap, the cache, the retry, effort and estimates."""
 import json
+from http.client import IncompleteRead
 
 import pytest
 
@@ -123,6 +124,16 @@ def test_retry_after_rate_limit_server_error_and_lost_connection(tmp_path):
     assert out.text == 'done' and len(fake.requests) == 4
     worst = llm.estimate('haiku-5.5', [CONVERSATION], max_tokens=100).usd
     assert budget.spent_usd == pytest.approx(worst + 0.001)  # the lost call is charged its worst
+
+
+def test_retry_after_a_reply_cut_off_part_way(tmp_path):
+    fake = FakeTransport(IncompleteRead(b'{"choices"'), chat_reply('done', cost=0.001))
+    budget = llm.Budget(1)
+    out = llm.complete('haiku-5.5', CONVERSATION, max_tokens=100, budget=budget,
+                       cache_dir=tmp_path, transport=fake)
+    assert out.text == 'done' and len(fake.requests) == 2
+    worst = llm.estimate('haiku-5.5', [CONVERSATION], max_tokens=100).usd
+    assert budget.spent_usd == pytest.approx(worst + 0.001)
 
 
 def test_client_error_is_not_retried(tmp_path):
