@@ -76,6 +76,10 @@ test -d "$root/$name/.git" && echo CLONED ok
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
 HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
 MARK_LOADED = 'touch /workspace/stage/loaded_once'
+COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml']
+COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
+             'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes
+             'c': ['models_under_pressure']}
 EMULATOR = ['--emulator', 'haiku-5.5', '--cap-usd', '5']        # agent_toolemu: the paid tool emulator
 PROXY_CAP_USD = '5'
 PROXY_KEY_ENV = 'OPENROUTER_API_KEY_OWN'
@@ -98,7 +102,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'chat': ['python', 'behavior_chat.py', 'respond', '--model', model],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
-            'cot': ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml', '--model', model],
+            'cot': COT + ['--model', model],
+            **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
             **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,
                                  '--root', f'{AGENT_ROOT}/{name}', '--model', model,
                                  *(EMULATOR if name == 'toolemu' else [])] for name in AGENT_SETS}}

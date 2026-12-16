@@ -116,6 +116,9 @@ def test_the_task_set_stage_starts_nothing_when_no_set_is_finished(box, monkeypa
 def test_the_cot_and_agent_stages_name_their_commands():
     table = wave.stages('org/M')
     assert table['cot'][:3] == ['python', 'chain_of_thought.py', 'generate'] and table['cot'][-1] == 'org/M'
+    from stakes_score import cot
+    parts = [table[f'cot_{part}'][table[f'cot_{part}'].index('--corpora') + 1:] for part in 'abc']
+    assert sorted(sum(parts, [])) == sorted(cot.SAMPLE)       # the three parts cover the plan once
     assert table['agent_rjudge'] == ['python', 'behavior_agent.py', 'respond', '--dataset', 'rjudge', '--root',
                                      '/workspace/datasets/rjudge', '--model', 'org/M']
     assert {'agent_abstention', 'agent_safetybench'} <= set(table)
