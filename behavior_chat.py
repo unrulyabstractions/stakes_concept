@@ -46,6 +46,8 @@ def main(argv=None):
         step.add_argument('--estimate', action='store_true', help='print the worst-case cost only')
     respond.add_argument('--max-prompts', type=int, help='a seeded sample of each set')
     respond.add_argument('--seed', type=int, default=0)
+    respond.add_argument('--skip-kernels', action='store_true',
+                         help='run without the optional fast kernels (transformers falls back to PyTorch)')
     respond.add_argument('--max-new-tokens', type=int, default=512)
     respond.add_argument('--thinking', action='store_true', help='generate with thinking on')
     respond.add_argument('--layers', nargs='+', default=[RunSpec.layer])
@@ -64,7 +66,8 @@ def main(argv=None):
         from stakes_score import models
 
         spec = models.select([args.model])[0]
-        models.ensure_kernels([spec])
+        if not args.skip_kernels:
+            models.ensure_kernels([spec])
         sets = {name: datasets.build(name, args.max_prompts, args.seed) for name in args.datasets}
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)

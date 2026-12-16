@@ -78,6 +78,7 @@ HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LO
 MARK_LOADED = 'touch /workspace/stage/loaded_once'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
+RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for the chat and agent_* steps
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
              'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes
              'c': ['models_under_pressure']}
@@ -100,14 +101,14 @@ def say(entry: dict, text: str) -> None:
 def stages(model: str, task_sets=()) -> dict[str, list[str]]:
     return {'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
-            'chat': ['python', 'behavior_chat.py', 'respond', '--model', model],
+            'chat': ['python', 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
             'cot': COT + ['--model', model],
             **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
             **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,
                                  '--root', f'{AGENT_ROOT}/{name}', '--model', model,
-                                 *(EMULATOR if name == 'toolemu' else [])] for name in AGENT_SETS}}
+                                 *(EMULATOR if name == 'toolemu' else []), *RESPOND_EXTRA] for name in AGENT_SETS}}
 
 
 def send_task_sets(entry: dict) -> list[str]:

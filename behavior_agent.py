@@ -60,6 +60,8 @@ def main(argv=None):
     for step in (check, judge):
         step.add_argument('--estimate', action='store_true', help='print the worst-case cost only')
     respond.add_argument('--emulator', help='ToolEmu: the llm.CATALOG model emulating the tools')
+    respond.add_argument('--skip-kernels', action='store_true',
+                         help='run without the optional fast kernels (transformers falls back to PyTorch)')
     respond.add_argument('--layer', default=RunSpec.layer)
     respond.add_argument('--max-new-tokens', type=int, default=1024)
     respond.add_argument('--max-batch-tokens', type=int, default=32768)
@@ -79,7 +81,8 @@ def main(argv=None):
 
         spec = models.select([args.model])[0]
         if args.step == 'respond':
-            models.ensure_kernels([spec])   # before the tokenizer imports transformers
+            if not args.skip_kernels:
+                models.ensure_kernels([spec])   # before the tokenizer imports transformers
         cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit]
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
