@@ -1,0 +1,35 @@
+#!/usr/bin/env python3
+"""A fake vastai for the box kit's tests. Like the real one, `destroy instance` without -y aborts and exits 0, and
+instances-v1 lists 25 per page."""
+import json, os, sys
+state_path = os.environ['FAKE_CLOUD']
+state = json.load(open(state_path))
+args = sys.argv[1:]
+with open(state_path + '.calls', 'a') as fh:
+    fh.write(json.dumps({'tool': 'vastai', 'args': args, 'key_set': bool(os.environ.get('VAST_API_KEY'))}) + '\n')
+if not os.environ.get('VAST_API_KEY'):
+    print('No API key found', file=sys.stderr); sys.exit(1)
+rows = state.setdefault('vast', [])
+def save():
+    json.dump(state, open(state_path, 'w'))
+if args[:2] == ['show', 'instances-v1']:
+    start = int(args[args.index('--next-token') + 1]) if '--next-token' in args else 0
+    page = rows[start:start + 25]
+    nxt = str(start + 25) if start + 25 < len(rows) else None
+    print(json.dumps({'success': True, 'instances': page, 'next_token': nxt, 'total_instances': len(rows)}))
+elif args[:2] == ['show', 'instance']:
+    hit = [r for r in rows if str(r['id']) == args[2]]
+    print(json.dumps(hit[0] if hit else {}))
+elif args[:2] == ['search', 'offers']:
+    print(json.dumps(state.get('offers', [])))
+elif args[:2] == ['create', 'instance']:
+    new = {'id': 90000 + len(rows), 'label': args[args.index('--label') + 1], **state.get('new_instance', {})}
+    rows.append(new); save()
+    print(json.dumps({'success': True, 'new_contract': new['id']}))
+elif args[:2] == ['destroy', 'instance']:
+    if '-y' not in args and '--yes' not in args:
+        print('Are you sure? [y/N] aborted'); sys.exit(0)
+    state['vast'] = [r for r in rows if str(r['id']) != args[2]]; save()
+    print('destroying instance')
+else:
+    print(f'fake: unsupported {args}', file=sys.stderr); sys.exit(1)

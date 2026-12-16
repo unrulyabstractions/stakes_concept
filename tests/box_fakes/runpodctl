@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""A fake runpodctl for the box kit's tests: state in $FAKE_CLOUD (JSON), every call logged to $FAKE_CLOUD.calls."""
+import json, os, sys
+state_path = os.environ['FAKE_CLOUD']
+state = json.load(open(state_path))
+args = sys.argv[1:]
+with open(state_path + '.calls', 'a') as fh:
+    fh.write(json.dumps({'tool': 'runpodctl', 'args': args}) + '\n')
+pods = state.setdefault('runpod', [])
+def save():
+    json.dump(state, open(state_path, 'w'))
+if args[:2] == ['pod', 'list']:
+    if state.get('fail_list'):
+        print('{"error":"server error","code":"server_error"}', file=sys.stderr); sys.exit(1)
+    print(json.dumps([{'id': p['id'], 'name': p['name'], 'desiredStatus': 'RUNNING'} for p in pods]))
+elif args[:2] == ['ssh', 'info']:
+    hit = [p for p in pods if p['id'] == args[2]]
+    if not hit:
+        print('{"error":"pod not found","code":"not_found"}', file=sys.stderr); sys.exit(1)
+    p = hit[0]
+    print(json.dumps({'id': p['id'], 'ip': p['ip'], 'port': p['port']} if p.get('port') else
+                     {'error': 'pod not ready: image pulling', 'id': p['id']}))
+elif args[:2] == ['pod', 'create']:
+    name = args[args.index('--name') + 1]
+    pod = {'id': f'pod{len(pods) + 1}', 'name': name, **state.get('new_pod', {})}
+    pods.append(pod); save()
+    print(json.dumps({'id': pod['id'], 'name': name, 'costPerHr': 2.69}))
+elif args[:2] == ['pod', 'delete']:
+    state['runpod'] = [p for p in pods if p['id'] != args[2]]; save()
+    print(json.dumps({'deleted': True}))
+else:
+    print(json.dumps({'error': f'fake: unsupported {args}', 'code': 'usage_error'}), file=sys.stderr); sys.exit(1)

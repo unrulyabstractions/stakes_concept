@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Sets up a fresh box, run by job.sh as the job "setup": setup.sh <commit> [<Hugging Face model id>]
+#   1. rsync and git (the capture needs rsync on the box)
+#   2. the repository at <commit>, cloned from the bundle the Mac sent to /workspace/stage/repo.bundle
+#   3. /workspace/venv (it sees the image's CUDA torch) with requirements.txt
+#   4. the model's weights into HF_HOME=/workspace/hf, on the large disk
+# Each finished step appends a line to the progress file, so the guard sees setup progress.
+set -euo pipefail
+commit=$1; model=${2:-}
+step() { printf '%s\t0\t0\n' "$(date +%s)" >> "$STAKES_PROGRESS_FILE"; echo "== done: $1"; }
+if ! command -v rsync > /dev/null || ! command -v git > /dev/null; then
+  apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync git
+fi
+step tools
+if [ -d /workspace/stakes/.git ]; then
+  git -C /workspace/stakes fetch -q /workspace/stage/repo.bundle "$commit"
+else
+  git clone -q /workspace/stage/repo.bundle /workspace/stakes
+fi
+git -C /workspace/stakes checkout -q --detach "$commit"
+step "clone $commit"
+[ -x /workspace/venv/bin/python ] || python3 -m venv --system-site-packages /workspace/venv
+/workspace/venv/bin/python -m pip install -q -r /workspace/stakes/requirements.txt
+step venv
+if [ -n "$model" ]; then
+  /workspace/venv/bin/python -c 'import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1]))' "$model"
+  step "weights $model"
+fi

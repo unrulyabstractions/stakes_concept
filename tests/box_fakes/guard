@@ -1,0 +1,7 @@
+#!/usr/bin/env python3
+"""A fake cloud_boxes_guard.py: `watches` and `daemon-alive` answer $FAKE_GUARD (ok, or the refusal text)."""
+import os, sys
+answer = os.environ.get('FAKE_GUARD', 'ok')
+if answer == 'ok':
+    print('watches' if sys.argv[1] == 'watches' else 'alive'); sys.exit(0)
+print(f'refused: {answer}'); sys.exit(1)

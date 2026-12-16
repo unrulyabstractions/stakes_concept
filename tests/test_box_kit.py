@@ -1,0 +1,193 @@
+"""The box kit without a box: the registry, the guard's progress answer, the providers' fakes, the dry runs."""
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from box_env import FAKES, ROOT, VAST_KEY, box, calls, make_env, progress, register
+
+
+@pytest.fixture
+def env(tmp_path):
+    vast = [{'id': 66000000 + i, 'label': f'other-{i}', 'public_ipaddr': '10.0.0.1',
+             'ports': {'22/tcp': [{'HostPort': '40000'}]}} for i in range(60)]
+    return make_env(tmp_path, {'runpod': [{'id': 'podA', 'name': 'console-pod', 'ip': '10.0.0.2', 'port': 41000}],
+                               'vast': vast,
+                               'offers': [{'id': 777, 'gpu_name': 'H100', 'gpu_ram': 81559, 'dph_total': 2.1}]})
+
+
+@pytest.fixture
+def in_env(env, monkeypatch):
+    """The fakes for calls made in this process."""
+    from scripts.box import providers
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(providers, 'VAST_ACCOUNTS', Path(env['HOME']) / '.config/vastai/accounts.json')
+    monkeypatch.setattr(providers.time, 'sleep', lambda s: None)
+    return providers
+
+
+def test_every_box_outside_the_registry_is_unknown(env):
+    assert progress(env, 'vast', '66119177') == 'unknown'            # no registry at all
+    register(env, provider='runpod', id='podA', label='console-pod', host='127.0.0.1', port=1)
+    assert progress(env, 'vast', '66000003') == 'unknown'            # another project's box on the same account
+    assert progress(env, 'runpod', 'podB') == 'unknown'
+    assert progress(env, 'vast', 'podA') == 'unknown'                # same id, other provider
+    assert progress(env, 'gcp', '1') == 'unknown'
+    assert progress(env, 'runpod', '') == 'unknown'
+
+
+def test_our_box_is_claimed_even_when_it_cannot_be_reached(env):
+    register(env, provider='runpod', id='podA', label='console-pod', host='127.0.0.1', port=1)
+    register(env, provider='vast', id='90001', label='stakes-x', host=None, port=None)
+    assert progress(env, 'runpod', 'podA') == 'unreachable ssh to 127.0.0.1:1'
+    assert progress(env, 'vast', '90001') == 'unreachable no ssh endpoint recorded yet'
+
+
+def test_a_destroyed_entry_is_no_longer_claimed(env):
+    register(env, provider='runpod', id='podA', label='console-pod', host='127.0.0.1', port=1, destroyed=True)
+    assert progress(env, 'runpod', 'podA') == 'unknown'
+
+
+def test_a_broken_registry_claims_only_the_ids_it_names(env):
+    path = Path(env['STAKES_BOX_DIR']) / 'registry.json'
+    path.parent.mkdir(parents=True)
+    path.write_text('{"boxes": [{"provider": "runpod", "id": "podA"}')    # truncated
+    assert progress(env, 'runpod', 'podA').startswith('unreachable registry:')
+    assert progress(env, 'vast', '66000003') == 'unknown'
+
+
+def test_the_vast_listing_reads_every_page_with_the_spar_key(in_env, tmp_path):
+    rows = in_env.listing('vast')
+    assert len(rows) == 60 and '66000059' in rows
+    made = calls(tmp_path)
+    assert len(made) == 3 and all(c['key_set'] for c in made)
+    assert not any(VAST_KEY in arg for c in made for arg in c['args'])  # the key never goes on a command line
+    with pytest.raises(in_env.ProviderError, match="account 'personal'"):
+        in_env.listing('vast', account='personal')                        # its key file is missing
+
+
+def test_a_short_listing_is_never_complete(in_env, env, tmp_path, monkeypatch):
+    fake = (FAKES / 'vastai').read_text().replace("'total_instances': len(rows)", "'total_instances': len(rows) + 1")
+    (tmp_path / 'bin').mkdir()
+    (tmp_path / 'bin' / 'vastai').write_text(fake)
+    (tmp_path / 'bin' / 'vastai').chmod(0o755)
+    monkeypatch.setenv('PATH', f'{tmp_path / "bin"}:{env["PATH"]}')
+    with pytest.raises(in_env.ProviderError, match='60 of 61'):
+        in_env.listing('vast')
+    assert not in_env.gone('vast', '1', polls=4)                       # a failed listing never reads as gone
+
+
+def test_destroy_sends_yes_and_gone_needs_two_listings(in_env, tmp_path):
+    in_env.destroy('vast', '66000007')
+    assert ['destroy', 'instance', '66000007', '-y'] in [c['args'] for c in calls(tmp_path)]
+    assert in_env.gone('vast', '66000007', polls=3)
+    assert not in_env.gone('vast', '66000008', polls=3)
+    in_env.destroy('runpod', 'podA')
+    assert in_env.gone('runpod', 'podA', polls=3)
+
+
+def test_the_fake_vastai_aborts_a_destroy_without_yes(env):
+    """The trap the kit encodes: without -y, vastai aborts and still exits 0."""
+    out = subprocess.run(['vastai', 'destroy', 'instance', '66000001'], env={**env, 'VAST_API_KEY': 'k'},
+                         capture_output=True, text=True)
+    assert out.returncode == 0 and 'aborted' in out.stdout
+    assert '66000001' in [str(r['id']) for r in json.loads(Path(env['FAKE_CLOUD']).read_text())['vast']]
+
+
+def test_create_dry_run_sends_nothing_and_passes_no_key(env, tmp_path):
+    key = str(Path(env['HOME']) / 'id')
+    args = ['create', 'runpod', 'allenai/Olmo-3.1-32B-Instruct', '--gpu', 'NVIDIA H100 80GB HBM3', '--dry-run',
+            '--key', key]
+    out = box(env, *args)
+    assert out.returncode != 0 and 'id.pub' in out.stderr                 # no public key: nothing to send
+    Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
+    out = box(env, *args)
+    assert out.returncode == 0, out.stderr
+    assert 'runpodctl pod create --name stakes-olmo-3-1-32b-instruct-' in out.stdout
+    assert '--ports 22/tcp' in out.stdout and 'PUBLIC_KEY' in out.stdout and 'HF_HOME' in out.stdout
+    for word in ('API_KEY', 'TOKEN', 'SECRET'):
+        assert word not in out.stdout
+    out = box(env, 'create', 'vast', 'allenai/Olmo-3.1-32B-Instruct', '--dry-run', '--key', key)
+    assert out.returncode == 0, out.stderr
+    assert 'vastai create instance 777' in out.stdout and '--direct' in out.stdout
+    assert [c['args'][:2] for c in calls(tmp_path)] == [['search', 'offers']]   # only the read ran
+    assert not (Path(env['STAKES_BOX_DIR']) / 'registry.json').exists()
+
+
+def test_create_refuses_while_the_guard_is_not_ready(env, tmp_path):
+    key = str(Path(env['HOME']) / 'id')
+    Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
+    env['FAKE_GUARD'] = 'the guard does not watch this checkout'
+    out = box(env, 'create', 'runpod', 'm/x', '--gpu', 'g', '--key', key)
+    assert out.returncode != 0 and 'does not watch' in out.stderr
+    assert calls(tmp_path) == []
+
+
+def test_create_registers_the_id_before_waiting(env, tmp_path):
+    """A box whose ssh never comes up stays registered, so the guard sees it."""
+    key = str(Path(env['HOME']) / 'id')
+    Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
+    state = json.loads((tmp_path / 'cloud.json').read_text())
+    state['new_pod'] = {'ip': '127.0.0.1', 'port': None}
+    (tmp_path / 'cloud.json').write_text(json.dumps(state))
+    code = 'import sys; from scripts.box import __main__ as k; k.SSH_WAIT_S = 0; k.main(sys.argv[1:])'
+    out = subprocess.run([sys.executable, '-c', code, 'create', 'runpod', 'm/x', '--gpu', 'g', '--key', key],
+                         cwd=ROOT, env=env, capture_output=True, text=True)
+    assert out.returncode != 0 and 'registered but took no ssh' in out.stderr
+    boxes = json.loads((Path(env['STAKES_BOX_DIR']) / 'registry.json').read_text())['boxes']
+    assert [(b['provider'], b['id'], b['destroyed']) for b in boxes] == [('runpod', 'pod2', False)]
+    assert progress(env, 'runpod', 'pod2') == 'unreachable no ssh endpoint recorded yet'
+
+
+def test_teardown_refuses_a_box_that_is_not_ours(env, tmp_path):
+    out = box(env, 'vast', '66000003', module='scripts.box.teardown')
+    assert out.returncode == 1 and 'not ours' in out.stdout
+    assert calls(tmp_path) == [] and not (Path(env['STAKES_BOX_DIR']) / 'vast-66000003').exists()
+    out = subprocess.run([str(ROOT / '.claude' / 'box_teardown.sh'), 'vast', '66000003'], env=env, cwd='/',
+                         capture_output=True, text=True)
+    assert out.returncode == 1 and calls(tmp_path) == []
+
+
+def test_the_exemptions_and_the_rsync_excludes_agree():
+    from scripts.box.teardown import exempt, rsync_excludes
+    assert exempt('/workspace/hf/hub/models--x/blobs/abc')
+    assert exempt('/workspace/venv/bin/python') and exempt('/root/.cache/pip/x')
+    assert exempt('/workspace/stakes/.git/objects/ab') and exempt('/workspace/stakes/x/__pycache__/a.pyc')
+    assert exempt('/workspace/stage/repo.bundle')
+    for kept in ('/workspace/stakes/out/qwen/activations/training/tasks.pt', '/workspace/stage/stage.log',
+                 '/root/box_id', '/workspace/hfx/a', '/workspace/stage/repo.bundle.txt', '/root/.cache2/a'):
+        assert not exempt(kept), kept
+    assert rsync_excludes('/workspace') == ['--exclude=/hf/', '--exclude=/venv/', '--exclude=/stage/repo.bundle',
+                                            '--exclude=.git', '--exclude=__pycache__']
+    assert rsync_excludes('/root') == ['--exclude=/.cache/', '--exclude=.git', '--exclude=__pycache__']
+
+
+def test_the_adapters_are_executable_and_list_both_providers():
+    assert os.access(ROOT / '.claude' / 'box_progress.sh', os.X_OK)
+    assert os.access(ROOT / '.claude' / 'box_teardown.sh', os.X_OK)
+    assert (ROOT / '.claude' / 'box_providers').read_text().split() == ['runpod', 'vast']
+
+
+def test_no_key_variable_is_named_in_what_goes_to_a_box():
+    for script in (ROOT / 'scripts' / 'box' / 'remote').glob('*.sh'):
+        text = script.read_text()
+        for word in ('HF_TOKEN', 'OPENROUTER', 'ANTHROPIC', 'OPENAI', 'VAST_API_KEY'):
+            assert word not in text, (script.name, word)
+    assert 'env -i' in (ROOT / 'scripts' / 'box' / 'remote' / 'job.sh').read_text()
+
+
+def test_progress_lines_are_written_only_when_asked(tmp_path, monkeypatch):
+    from stakes_score import progress as recorder
+    monkeypatch.delenv('STAKES_PROGRESS_FILE', raising=False)
+    recorder.record(prompts=8)
+    path = tmp_path / 'progress.tsv'
+    monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
+    recorder.record(prompts=8)
+    recorder.record(tokens=120)
+    lines = [line.split('\t') for line in path.read_text().splitlines()]
+    assert not (tmp_path / 'unset').exists()
+    assert [(p, t) for _, p, t in lines] == [('8', '0'), ('0', '120')]
