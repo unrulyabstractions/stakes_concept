@@ -1,6 +1,7 @@
 """scripts/ablation_grid.py: its grids name every method, judge and Appendix L option, and
 evaluate.py runs them into the tables."""
 import importlib.util
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -68,3 +69,33 @@ def test_appendix_l_table_leaves_missing_runs_empty(monkeypatch, tmp_path):
     assert table['option'].tolist()[:3] == ['physical-pass1', 'physical-pass2', 'physical-pass3']
     assert table['ladder_rho'].tolist()[:2] == pytest.approx([float('nan'), 0.5], nan_ok=True)
     assert isinstance(table, pd.DataFrame) and len(table) == 7
+
+
+def write_rows(folder, rows):
+    for i, row in enumerate(rows):
+        path = folder / f'deep/{i}/row.json'
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps({c: 0.5 for c in ablation_grid.results.METRIC_COLUMNS}
+                                   | dict(judge='opus-5.5', generator='opus-5.5', method='paper',
+                                          n_declined=0) | row), encoding='utf-8')
+
+
+def test_generator_table_puts_the_reference_first(tmp_path):
+    write_rows(tmp_path / 'r0', [dict(model=m, ladder_rho=0.9) for m in 'AB'])
+    write_rows(tmp_path / 'r', [dict(model=m, generator=g, judge=j, ladder_rho=0.1, n_declined=3)
+                                for m in 'AB' for g in ('g2', 'g1') for j in ('j2', 'j1')])
+    table = ablation_grid.generator_table(tmp_path / 'r', tmp_path / 'r0')
+    assert list(zip(table.generator, table.judge)) == [
+        ('opus-5.5', 'opus-5.5'), ('g1', 'j1'), ('g1', 'j2'), ('g2', 'j1'), ('g2', 'j2')]
+    assert list(table['A__ladder_rho']) == [0.9] + [0.1] * 4 == list(table['B__ladder_rho'])
+    assert list(table.n_declined) == [0, 3, 3, 3, 3]
+
+
+def test_method_table_lists_paper_first_and_refuses_duplicates(tmp_path):
+    names = ['shuffled', 'paper', 'lda']
+    write_rows(tmp_path / 'r', [dict(model='A', method=m) for m in names])
+    table = ablation_grid.method_table(tmp_path / 'r')
+    assert table.method[0] == 'paper' and set(table.method) == set(names)
+    write_rows(tmp_path / 'r' / 'again', [dict(model='A', method='lda')])
+    with pytest.raises(ValueError, match='More than one row'):
+        ablation_grid.method_table(tmp_path / 'r')

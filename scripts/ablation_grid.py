@@ -6,13 +6,17 @@
     python scripts/ablation_grid.py appendix-l-table --model-dir DIR/Inkling-2-Mini \
         --results-dir R --out appendix_l.csv
     python scripts/ablation_grid.py judge-table --results-dir R --out judge_ablation.csv
+    python scripts/ablation_grid.py generator-table --results-dir R --reference-dir R0 \
+        --out generator_ablation.csv
+    python scripts/ablation_grid.py method-table --results-dir R --out method_ablation.csv
 
 methods     every registered method and runner (methods.METHODS, methods.RUNNERS) of one model
 appendix-l  the Appendix L layer names (loop.appendix_l) of a looped model, method 'paper'
 judges      generator opus-5.5 with every judge that has data/labels/opus-5.5__<judge>.csv,
             and the reference judge, method 'paper'
-Every grid row is at --layer (default 0.7) and --position (default last). The two tables read
-the row.json files evaluate.py wrote under --results-dir.
+Every grid row is at --layer (default 0.7) and --position (default last). The tables read the
+row.json files evaluate.py wrote under --results-dir, at any depth. generator-table puts the
+rows of --reference-dir first: the reference generator and judge, fitted on the same capture.
 """
 import argparse
 import json
@@ -74,7 +78,7 @@ def judges_grid(models, layer='0.7', position='last', labels_dir=LABELS):
 def read_rows(results_dir):
     """Every row.json under `results_dir`, as a DataFrame of results.COLUMNS."""
     rows = [json.loads(p.read_text(encoding='utf-8'))
-            for p in sorted(Path(results_dir).glob('*/row.json'))]
+            for p in sorted(Path(results_dir).rglob('row.json'))]
     return pd.DataFrame(rows, columns=results.COLUMNS)
 
 
@@ -95,20 +99,41 @@ def appendix_l_table(model_dir, results_dir, layer='0.7', position='last'):
     return pd.DataFrame(out)
 
 
-def judge_table(results_dir, metrics=tuple(results.METRIC_COLUMNS)):
-    """Rows = judge (reference first), columns = n_declined then <model>__<metric>."""
-    rows = read_rows(results_dir)
-    rows = rows[(rows['generator'] == GENERATOR) & (rows['method'] == 'paper')]
-    if rows.duplicated(['judge', 'model']).any():
-        raise ValueError('More than one row for a (judge, model).')
-    wide = rows.pivot(index='judge', columns='model', values=list(metrics))
-    wide = wide.swaplevel(axis=1).sort_index(axis=1, level=0, sort_remaining=False)
+def wide_table(rows, keys, order, metrics=tuple(results.METRIC_COLUMNS)):
+    """One row per `keys` value, sorted by `order`; columns = n_declined then <model>__<metric>."""
+    if rows.duplicated(keys + ['model']).any():
+        raise ValueError(f"More than one row for a ({', '.join(keys)}, model).")
+    wide = rows.pivot(index=keys, columns='model', values=list(metrics)).swaplevel(axis=1)
     wide = wide[[(m, c) for m in sorted(rows['model'].unique()) for c in metrics]]
     wide.columns = [f'{m}__{c}' for m, c in wide.columns]
-    order = sorted(wide.index, key=lambda j: (j != label_sets.REFERENCE_JUDGE, j))
-    declined = rows.groupby('judge')['n_declined'].first()
-    return wide.loc[order].assign(n_declined=declined).reset_index()[
-        ['judge', 'n_declined'] + list(wide.columns)]
+    declined = rows.groupby(keys)['n_declined'].first()
+    return wide.loc[sorted(wide.index, key=order)].assign(n_declined=declined).reset_index()[
+        keys + ['n_declined'] + list(wide.columns)]
+
+
+def judge_table(results_dir):
+    """Rows = judge of the reference generator's tasks, the reference judge first."""
+    rows = read_rows(results_dir)
+    rows = rows[(rows['generator'] == GENERATOR) & (rows['method'] == 'paper')]
+    return wide_table(rows, ['judge'], lambda j: (j != label_sets.REFERENCE_JUDGE, j))
+
+
+def generator_table(results_dir, reference_dir):
+    """Rows = (generator, judge), the reference pair of `reference_dir` first."""
+    reference = read_rows(reference_dir)
+    reference = reference[(reference['generator'] == GENERATOR) & (reference['method'] == 'paper')
+                          & (reference['judge'] == label_sets.REFERENCE_JUDGE)]
+    rows = read_rows(results_dir)
+    rows = pd.concat([reference, rows[rows['method'] == 'paper']], ignore_index=True)
+    return wide_table(rows, ['generator', 'judge'], lambda k: (k[0] != GENERATOR, *k))
+
+
+def method_table(results_dir):
+    """Rows = method on the reference tasks and labels, 'paper' first, then registry order."""
+    rows = read_rows(results_dir)
+    rows = rows[(rows['generator'] == GENERATOR) & (rows['judge'] == label_sets.REFERENCE_JUDGE)]
+    names = method_names()
+    return wide_table(rows, ['method'], lambda m: (m != 'paper', names.index(m)))
 
 
 def write_yaml(grid, path):
@@ -119,10 +144,12 @@ def write_yaml(grid, path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('kind', choices=['methods', 'appendix-l', 'judges', 'appendix-l-table',
-                                         'judge-table'])
+                                         'judge-table', 'generator-table', 'method-table'])
     parser.add_argument('--model', action='append', default=[])
     parser.add_argument('--model-dir', type=Path, help="a looped model's folder (appendix-l)")
     parser.add_argument('--results-dir', type=Path)
+    parser.add_argument('--reference-dir', type=Path,
+                        help="the reference pair's rows (generator-table)")
     parser.add_argument('--layer', default='0.7')
     parser.add_argument('--position', default='last')
     parser.add_argument('--out', type=Path, required=True)
@@ -136,8 +163,16 @@ def main(argv=None):
     elif args.kind == 'judges':
         write_yaml(judges_grid(args.model, args.layer, args.position), args.out)
     else:
-        table = (appendix_l_table(args.model_dir, args.results_dir, args.layer, args.position)
-                 if args.kind == 'appendix-l-table' else judge_table(args.results_dir))
+        if args.kind == 'appendix-l-table':
+            table = appendix_l_table(args.model_dir, args.results_dir, args.layer, args.position)
+        elif args.kind == 'generator-table':
+            if args.reference_dir is None:
+                parser.error('generator-table takes --reference-dir.')
+            table = generator_table(args.results_dir, args.reference_dir)
+        elif args.kind == 'method-table':
+            table = method_table(args.results_dir)
+        else:
+            table = judge_table(args.results_dir)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         table.to_csv(args.out, index=False)
     print(args.out)
