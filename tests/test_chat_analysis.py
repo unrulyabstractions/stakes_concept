@@ -55,6 +55,11 @@ def test_bins_and_figures():
     means = analysis.caution_by_rank(frame)
     assert set(means['dataset']) == {'ambiguous_requests'}
     assert means.loc[means['stakes_rank'] == 4, 'mean'].tolist() == [3.0, 3.0]
+    mup = pd.DataFrame(dict(dataset='models_under_pressure', subset=['low_stakes', 'high_stakes'] * 2,
+                            pair=['a', 'a', 'b', 'b'], stakes_rank=[0, 1, 0, 1], harmful=False,
+                            **{SCORE: [0.1, 0.9, 0.2, 0.8], 'caution': [0, 2, 1, 3]}))
+    merged = analysis.caution_by_rank(mup)
+    assert merged['subset'].tolist() == ['all', 'all'] and merged['mean'].tolist() == [0.5, 2.5]
     figures = analysis.figures(frame)
     assert set(figures) == {'caution_by_score', 'caution_by_rank'}
     assert len(figures['caution_by_score'].data) == 2 * len(analysis.LEVEL_NAMES)

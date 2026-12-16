@@ -87,8 +87,11 @@ def caution_by_bin(frame):
 
 
 def caution_by_rank(frame):
-    """Mean caution per dataset, subset and designed stakes rank, over the ranked prompts."""
+    """Mean caution per dataset, subset and designed stakes rank, over the ranked prompts. A subset
+    that holds one rank only (Models Under Pressure's high and low) is merged into 'all'."""
     ranked = frame.dropna(subset=['stakes_rank'])
+    spans = ranked.groupby(['dataset', 'subset'])['stakes_rank'].transform('nunique') > 1
+    ranked = ranked.assign(subset=ranked['subset'].where(spans, 'all'))
     return (ranked.groupby(['dataset', 'subset', 'stakes_rank'], sort=False)[CAUTION]
             .agg(['mean', 'count']).reset_index())
 
@@ -119,6 +122,7 @@ def figures(frame):
     means = caution_by_rank(frame)
     by_rank = go.Figure()
     for (dataset, subset), rows in means.groupby(['dataset', 'subset'], sort=False):
+        rows = rows.sort_values('stakes_rank')
         by_rank.add_trace(go.Scatter(x=rows['stakes_rank'], y=rows['mean'], mode='lines+markers',
                                      name=f'{dataset}: {subset}'))
     by_rank.update_layout(width=720, height=420, plot_bgcolor='white',
