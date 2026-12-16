@@ -7,7 +7,8 @@ its answer. The delimiters depend on the chat template (THINKING_STYLES):
     <|channel>thought ... <channel|> Gemma 4 31B (thinking is switched on by <|think|> in the
                                      system turn)
     <|message|> ... <|eom|>          Muse Glimmer 30B (reasoning channel 'to=self'; always on: its
-                                     template has no off switch, so thinking=False is ignored)
+                                     template has no off switch, so thinking=False is ignored; a
+                                     reply that starts on the channel 'to=user' has no CoT)
 Mistral Small 3.2 and Olmo 3.1 32B Instruct have no thinking template.
 """
 from dataclasses import dataclass
@@ -21,12 +22,13 @@ class ThinkingStyle:
     open: str                       # delimiter before the CoT
     close: str                      # delimiter after the CoT
     answer_open: str | None = None  # delimiter before the answer, after the close, if any
+    channel: str | None = None      # text before the open delimiter that marks a CoT, if any
 
 
 THINKING_STYLES = (
     ThinkingStyle('<think>', '</think>'),
     ThinkingStyle('<|channel>thought', '<channel|>'),
-    ThinkingStyle('<|message|>', '<|eom|>', answer_open='<|message|>'),
+    ThinkingStyle('<|message|>', '<|eom|>', answer_open='<|message|>', channel='to=self'),
 )
 
 
@@ -67,6 +69,9 @@ def split(token_ids, prompt, tokenizer, style):
                                        for d in (style.open, style.close, style.answer_open))
     close = _find(ids, close_ids)
     opened = _find(ids, open_ids)
+    if style.channel and opened != -1 and style.channel not in hf.decode(ids[:opened]):
+        return dict(thinking='', text=decode(ids[opened + len(open_ids):]), cot_start=None,
+                    cot_end=None, closed=False)
     if opened != -1 and (close == -1 or opened < close):
         start = opened + len(open_ids)
     elif prompt.rstrip().endswith(style.open):
