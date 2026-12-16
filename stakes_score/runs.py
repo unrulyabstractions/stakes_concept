@@ -55,14 +55,16 @@ def training_kind(generator):
 
 
 def training_data(spec, model_dir):
-    """(rows, X float64) of the configuration's training corpora, stakes from its judge."""
+    """(rows, X float64) of the configuration's training corpora, stakes from its judge. The rows
+    of the tasks the judge declined to label (label_sets.declined_tasks) are left out."""
     loaded = {register: sites.load(model_dir, training_kind(spec.generator), register, spec.layer,
                                    spec.position)
               for register in load_templates(task_set_dir(spec.generator))}
     rows = fit.training_rows({register: records for register, (records, _) in loaded.items()})
-    rows = label_sets.relabel(rows, label_sets.load_labels(spec.generator, spec.judge))
     X = np.concatenate([X for _, X in loaded.values()]).astype(np.float64)
-    return rows, X
+    rows = label_sets.relabel(rows, label_sets.load_labels(spec.generator, spec.judge),
+                              label_sets.declined_tasks(spec.generator, spec.judge))
+    return rows.reset_index(drop=True), X[rows.index.to_numpy()]
 
 
 def evaluation_data(spec, model_dir):

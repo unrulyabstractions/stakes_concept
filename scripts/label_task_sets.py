@@ -2,7 +2,8 @@
 
 Every judge labels every task set: the shipped one and each under data/task_sets/. A judge is a
 model (as llm names it) at an effort level: 'min' (none, or low where none is not offered) and
-'default'. Label sets go to data/labels/<task set>__<judge id>.csv; replies stay in the llm
+'default'. Label sets go to data/labels/<task set>__<judge id>.csv (tasks a judge declined to
+label go to <task set>__<judge id>.declined.csv); replies stay in the llm
 response cache, so a rerun pays only for missing replies. The agreement with the shipped Opus
 labels goes to out/labels/: agreement.csv (one row per task set and judge), agreement_kappa.csv
 (judges by task sets) and confusion.csv.
@@ -84,7 +85,8 @@ def main():
         print(budget, flush=True)
 
     judges = sorted({label_sets.REFERENCE_JUDGE} | {
-        path.stem.split("__", 1)[1] for path in label_sets.LABELS.glob("*__*.csv")})
+        path.stem.split("__", 1)[1] for path in label_sets.LABELS.glob("*__*.csv")
+        if not path.name.endswith(".declined.csv")})
     rows, confusion = agreement.table(task_sets, judges)
     OUT.mkdir(parents=True, exist_ok=True)
     rows.to_csv(OUT / "agreement.csv", index=False)

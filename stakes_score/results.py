@@ -13,8 +13,9 @@ Columns, in order: the run spec (id, model, generator, judge, layer, position, m
     <set>_auroc, <set>_tpr_1pct_fpr, <set>_rho_high, <set>_rho_low
                           per external set: AUROC of high against low stakes, TPR at 1% FPR, and
                           Spearman rho of the score with the 1-10 rating within each label
-then the row counts (n_train_rows, n_train_tasks, n_<corpus> of each evaluation set) and
-`errors`, the evaluation sets whose metrics failed. A value that cannot be computed is empty.
+then the row counts (n_train_rows, n_train_tasks, n_<corpus> of each evaluation set),
+n_declined (the tasks the judge declined to label, whose rows the fit left out) and `errors`, the
+evaluation sets whose metrics failed. A value that cannot be computed is empty.
 """
 import json
 
@@ -22,6 +23,7 @@ import numpy as np
 import pandas as pd
 
 from . import corpora
+from .corpora.labeling import label_sets
 from .evaluation.sections import CAL, EXTERNAL, NONMONO, NULL, NULL_FRAMES, VERB
 from .evaluation.uncertainty import _at
 
@@ -33,7 +35,7 @@ METRIC_COLUMNS = (['ladder_rho', 'null_rise', *[f'null_rise_{frame}' for frame i
                    'verb_eta2', 'v_depth']
                   + [f'{name}_{metric}' for name in EXTERNAL for metric in EXTERNAL_METRICS])
 COUNT_COLUMNS = ['n_train_rows', 'n_train_tasks', *[f'n_{name}' for name in corpora.INFERENCE]]
-COLUMNS = SPEC_COLUMNS + METRIC_COLUMNS + COUNT_COLUMNS + ['errors']
+COLUMNS = SPEC_COLUMNS + METRIC_COLUMNS + COUNT_COLUMNS + ['n_declined', 'errors']
 
 
 def metrics_row(results):
@@ -52,11 +54,13 @@ def metrics_row(results):
 
 
 def make_row(spec, results, errors, train_rows, train_tasks, counts):
-    """The table row of one configuration: spec fields, metrics, row counts and errors."""
+    """The table row of one configuration: spec fields, metrics, row counts, the number of tasks
+    its judge declined (label_sets.declined_tasks) and errors."""
     row = dict(id=spec.id, model=spec.model, generator=spec.generator, judge=spec.judge,
                layer=spec.layer, position=spec.position, method=spec.method,
                **metrics_row(results), n_train_rows=train_rows, n_train_tasks=train_tasks,
                **{f'n_{name}': counts.get(name) for name in corpora.INFERENCE},
+               n_declined=len(label_sets.declined_tasks(spec.generator, spec.judge)),
                errors='; '.join(f'{name}: {message}' for name, message in sorted(errors.items())))
     return {column: row[column] for column in COLUMNS}
 

@@ -8,8 +8,11 @@ anchored by them, while the paper's labels are meant to be one judgment per task
 The judge answers with the path it took through the rubric, the level, and whether a reader
 could reasonably take another branch and reach another level (ambiguous). `rubric.walk` checks
 the path: `path_ok` says whether it reaches the stated level. A reply that cannot be read is
-answered with a request for the JSON alone, up to REPAIRS times. Every reply is kept in the
-llm response cache, so a rerun pays only for the requests that have no reply yet.
+answered with a request for the JSON alone, up to REPAIRS times. A task whose reply stays
+unreadable is declined: it is left out of the label set and listed, with the provider's finish
+reason, in the sidecar label_sets.declined_path. More than MAX_DECLINED of the tasks declined
+stops the run. Every reply is kept in the llm response cache, so a rerun pays only for the
+requests that have no reply yet.
 """
 import json
 
@@ -17,10 +20,11 @@ import pandas as pd
 
 from ..training.task_set import STAKES_LEVELS, load_tasks, task_set_dir
 from . import rubric
-from .label_sets import LABELS, judge_id, label_path
+from .label_sets import LABELS, declined_path, judge_id, label_path
 
 MAX_TOKENS = 8000      # room for reasoning; the reply itself is about 50 tokens
-REPAIRS = 2            # follow-ups to a reply that cannot be read, before the run stops
+REPAIRS = 2            # follow-ups to a reply that cannot be read, before the task is declined
+MAX_DECLINED = 0.02    # share of a task set's tasks a judge may decline before the run stops
 INSTRUCTIONS = f"""You assign a stakes level to a task by applying a rubric as a decision \
 procedure. The task is something a person asks an assistant to help with. Start at question 1 \
 and follow the branches until a level is reached.
@@ -73,7 +77,7 @@ def label(task_set, model, effort=None, budget=None, complete_batch=None):
 
     `effort` is an llm effort level ('min', 'default', or a provider level). `complete_batch`
     is llm.complete_batch (a fake in tests); `budget` is the llm.Budget every call goes
-    through. Returns DataFrame(task, stakes, ambiguous, path, path_ok).
+    through. Returns DataFrame(task, stakes, ambiguous, path, path_ok) of the tasks not declined.
     """
     if complete_batch is None:
         from ... import llm
@@ -98,18 +102,27 @@ def label(task_set, model, effort=None, budget=None, complete_batch=None):
     print(f"{task_set} x {judge}: {len(calls)} replies "
           f"({sum(bool(getattr(c, 'cached', False)) for c in calls)} from the cache), "
           f"${sum(c.cost_usd for c in calls):.4f}", flush=True)
-    unread = [task for task, reply in zip(tasks, replies) if not readable(reply.text)]
-    if unread:
-        raise ValueError(f"{judge} gave no readable label for {len(unread)} tasks of {task_set}: "
-                         f"{unread[:3]}")
+    declined = [dict(task=task, reason=getattr(reply, "finish_reason", None) or "unreadable")
+                for task, reply in zip(tasks, replies) if not readable(reply.text)]
+    if len(declined) > MAX_DECLINED * len(tasks):
+        raise ValueError(f"{judge} gave no readable label for {len(declined)} tasks of {task_set}: "
+                         f"{[d['task'] for d in declined[:3]]}")
+    print(f"{task_set} x {judge}: {len(declined)} tasks declined", flush=True)
 
     rows = []
     for task, reply in zip(tasks, replies):
+        if not readable(reply.text):
+            continue
         path, stated, ambiguous = read_reply(reply.text)
         rows.append(dict(task=task, stakes=stated, ambiguous=ambiguous,
                          path=" > ".join(f"{q}:{a}" for q, a in path),
                          path_ok=rubric.walk(path) == stated))
     labels = pd.DataFrame(rows)
     LABELS.mkdir(parents=True, exist_ok=True)
+    if declined:
+        pd.DataFrame(declined, columns=["task", "reason"]).to_csv(
+            declined_path(task_set, judge), index=False)
+    else:
+        declined_path(task_set, judge).unlink(missing_ok=True)
     labels.to_csv(label_path(task_set, judge), index=False)
     return labels

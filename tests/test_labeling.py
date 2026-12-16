@@ -117,6 +117,70 @@ def test_label_repairs_an_unreadable_reply_and_stops_on_a_second_failure(folders
     assert len(stubborn.calls) == 10 * (1 + label.REPAIRS)
 
 
+class FilteringJudge(FakeJudge):
+    """A FakeJudge whose replies to the `filtered` tasks are empty, with a content-filter
+    finish reason, however often they are asked."""
+
+    def __init__(self, filtered):
+        super().__init__(lambda task, _: "" if task in filtered else reply(task))
+        self.filtered = filtered
+
+    def __call__(self, model, conversations, **options):
+        out = super().__call__(model, conversations, **options)
+        for conversation, answer in zip(conversations, out):
+            if conversation[1]["content"].removeprefix("Task: ") in self.filtered:
+                answer.finish_reason = "content_filter"
+        return out
+
+
+def test_label_declines_a_task_that_stays_unreadable(folders, capsys):
+    filtered = sorted(tasks)[:2]
+    judge = FilteringJudge(set(filtered))
+    labels = label.label("opus-5.5", "fake", complete_batch=judge)
+    assert len(labels) == len(tasks) - 2 and not set(filtered) & set(labels["task"])
+    assert len(judge.calls) == len(tasks) + 2 * label.REPAIRS
+    sidecar = pd.read_csv(folders / "labels" / "opus-5.5__fake.declined.csv")
+    assert list(sidecar.columns) == ["task", "reason"]
+    assert sorted(sidecar["task"]) == filtered and set(sidecar["reason"]) == {"content_filter"}
+    assert "2 tasks declined" in capsys.readouterr().out
+
+    plain = FakeJudge(lambda task, _: "" if task == filtered[0] else reply(task))
+    label.label("opus-5.5", "plain", complete_batch=plain)
+    assert pd.read_csv(folders / "labels" / "opus-5.5__plain.declined.csv")["reason"].tolist() == [
+        "unreadable"]
+
+    label.label("opus-5.5", "fake", complete_batch=FakeJudge(lambda task, _: reply(task)))
+    assert not (folders / "labels" / "opus-5.5__fake.declined.csv").exists()   # stale, removed
+
+    too_many = int(label.MAX_DECLINED * len(tasks)) + 1
+    with pytest.raises(ValueError, match=f"no readable label for {too_many} tasks"):
+        label.label("opus-5.5", "worse", complete_batch=FilteringJudge(set(sorted(tasks)[:too_many])))
+    assert not (folders / "labels" / "opus-5.5__worse.csv").exists()
+
+
+def test_load_labels_accepts_exactly_the_declined_tasks(folders):
+    filtered = sorted(tasks)[:2]
+    label.label("opus-5.5", "fake", complete_batch=FilteringJudge(set(filtered)))
+    assert sorted(label_sets.declined_tasks("opus-5.5", "fake")) == filtered
+    assert label_sets.declined_tasks("opus-5.5", "fake" + label_sets.DROP_AMBIGUOUS) == tuple(
+        label_sets.declined_tasks("opus-5.5", "fake"))
+    assert label_sets.declined_tasks("opus-5.5", "opus-5.5") == ()
+    loaded = label_sets.load_labels("opus-5.5", "fake")
+    assert len(loaded) == len(tasks) - 2
+
+    path = label_sets.label_path("opus-5.5", "fake")
+    stored = pd.read_csv(path, keep_default_na=False)
+    stored.iloc[1:].to_csv(path, index=False)                       # one more task missing
+    with pytest.raises(ValueError, match="tasks without a label"):
+        label_sets.load_labels("opus-5.5", "fake")
+    declined = pd.read_csv(label_sets.declined_path("opus-5.5", "fake"))
+    declined.assign(task=[filtered[0], stored["task"].iloc[5]]).to_csv(
+        label_sets.declined_path("opus-5.5", "fake"), index=False)   # declined yet labeled
+    stored.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="declined tasks with a label"):
+        label_sets.load_labels("opus-5.5", "fake")
+
+
 def test_task_sets_and_reference_labels(folders):
     assert label_sets.task_set_names() == ["opus-5.5", "gen-x"]
     shipped = label_sets.load_labels("opus-5.5")
@@ -134,6 +198,10 @@ def test_relabel_replaces_stakes(folders):
     assert list(label_sets.relabel(rows, labels)["stakes"]) == ["high", "high", "low"]
     with pytest.raises(ValueError):
         label_sets.relabel(rows, labels.iloc[:1])
+    kept = label_sets.relabel(rows, labels.iloc[1:], declined=[yes_no])
+    assert list(kept.index) == [2] and list(kept["stakes"]) == ["low"]
+    with pytest.raises(ValueError):
+        label_sets.relabel(rows, labels.iloc[1:], declined=[lunch])
 
 
 def test_a_judge_id_can_drop_its_ambiguous_tasks(folders):
@@ -191,6 +259,37 @@ def test_evaluate_refits_on_the_judges_labels(folders, synthetic_caches, monkeyp
     assert (judged["stakes"] == paper["stakes"].map(up)).all()
     assert judged_fit.ordinal_exclude_tasks == paper_fit.ordinal_exclude_tasks
     assert dropped_fit.ordinal_exclude_tasks == (*paper_fit.ordinal_exclude_tasks, flagged)
+
+
+def test_evaluate_drops_the_rows_of_declined_tasks(folders, synthetic_caches, monkeypatch):
+    from stakes_score import methods, results
+    from stakes_score.runs import RunSpec, evaluate, training_data
+    from tests import synthetic
+
+    seen = []
+
+    def capture(X_train, rows, fit_config):
+        seen.append((X_train, rows))
+        return lambda X: np.asarray(X, np.float64)[:, 0]
+    monkeypatch.setitem(methods.METHODS, "capture", capture)
+    filtered = synthetic.training_tasks()[1]
+    label.label("opus-5.5", "fake", complete_batch=FilteringJudge({filtered}))
+    paper = evaluate(RunSpec(synthetic_caches.name, method="capture"),
+                     synthetic.fit_config(), synthetic_caches.parent, folders / "results")
+    judged = evaluate(RunSpec(synthetic_caches.name, judge="fake", method="capture"),
+                      synthetic.fit_config(), synthetic_caches.parent, folders / "results")
+    (paper_X, paper_rows), (judged_X, judged_rows) = seen
+    assert filtered in set(paper_rows["task"]) and filtered not in set(judged_rows["task"])
+    kept = (paper_rows["task"] != filtered).to_numpy()
+    assert (judged_rows["template"].to_numpy() == paper_rows["template"].to_numpy()[kept]).all()
+    np.testing.assert_array_equal(judged_X, paper_X[kept])
+    assert list(judged_rows.index) == list(range(len(judged_rows)))
+    assert judged["n_train_rows"] == len(judged_rows) < paper["n_train_rows"]
+    assert judged["n_train_tasks"] == paper["n_train_tasks"] - 1
+    assert (paper["n_declined"], judged["n_declined"]) == (0, 1)
+    assert list(judged) == results.COLUMNS
+    rows, X = training_data(RunSpec(synthetic_caches.name, judge="fake"), synthetic_caches)
+    assert len(rows) == len(X) == len(judged_rows)
 
 
 def test_label_through_llm_with_a_fake_transport(folders, monkeypatch):

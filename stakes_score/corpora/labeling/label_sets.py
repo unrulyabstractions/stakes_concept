@@ -11,6 +11,10 @@ generator's own labels (through `label.messages`) for a generated set.
 A judge id ending in DROP_AMBIGUOUS ('haiku-5.5-min+drop-ambiguous') reads the same label set,
 and leaves the tasks that judge flagged ambiguous out of the ordinal fit as well; the tasks
 under fit.ordinal.exclude_tasks are left out in every case.
+
+A task whose reply stayed unreadable (a provider's content filter, say) is left out of the label
+set and listed in its sidecar `<task set>__<judge id>.declined.csv` (columns task, reason). The
+judge's fit drops the training rows of those tasks.
 """
 from pathlib import Path
 
@@ -47,8 +51,22 @@ def label_path(task_set, judge):
     return LABELS / f"{task_set}__{judge.removesuffix(DROP_AMBIGUOUS)}.csv"
 
 
+def declined_path(task_set, judge):
+    """The CSV of the tasks `judge` gave no readable label for in `task_set`."""
+    return LABELS / f"{task_set}__{judge.removesuffix(DROP_AMBIGUOUS)}.declined.csv"
+
+
+def declined_tasks(task_set, judge):
+    """The tasks of `task_set` that `judge` declined to label, from its sidecar; () if none."""
+    path = declined_path(task_set, judge)
+    if not path.exists():
+        return ()
+    return tuple(pd.read_csv(path, keep_default_na=False)["task"])
+
+
 def load_labels(task_set, judge=REFERENCE_JUDGE):
-    """DataFrame(task, stakes, ambiguous) of `judge`'s labels of every task of `task_set`."""
+    """DataFrame(task, stakes, ambiguous) of `judge`'s labels of every task of `task_set` that it
+    did not decline (declined_tasks)."""
     path, judge = label_path(task_set, judge), judge.removesuffix(DROP_AMBIGUOUS)
     tasks = load_tasks(task_set_dir(task_set) / "tasks.csv")
     if judge == REFERENCE_JUDGE:
@@ -60,17 +78,21 @@ def load_labels(task_set, judge=REFERENCE_JUDGE):
     else:
         raise FileNotFoundError(f"No label set {path}: label {task_set!r} with {judge!r} first "
                                 "(scripts/label_task_sets.py).")
-    missing = sorted(set(tasks) - set(labels["task"]))
+    declined = set(declined_tasks(task_set, judge))
+    missing = sorted(set(tasks) - set(labels["task"]) - declined)
+    both = sorted(declined & set(labels["task"]))
     bad = sorted(set(labels["stakes"]) - set(STAKES_LEVELS))
-    if missing or bad or labels["task"].duplicated().any():
-        raise ValueError(f"{path.name}: tasks without a label {missing[:3]}, unknown levels {bad}, "
-                         "or a task labeled twice.")
+    if missing or both or bad or labels["task"].duplicated().any():
+        raise ValueError(f"{path.name}: tasks without a label {missing[:3]}, declined tasks with "
+                         f"a label {both[:3]}, unknown levels {bad}, or a task labeled twice.")
     return labels[labels["task"].isin(tasks)].reset_index(drop=True)
 
 
-def relabel(rows, labels):
-    """`rows` with `stakes` from `labels`; every row's task must have a label."""
+def relabel(rows, labels, declined=()):
+    """`rows` with `stakes` from `labels`, without the rows of the `declined` tasks (the index
+    of the kept rows is kept); every other row's task must have a label."""
     stakes = labels.set_index("task")["stakes"]
+    rows = rows[~rows["task"].isin(set(declined) - set(stakes.index))]
     unlabeled = sorted(set(rows["task"]) - set(stakes.index))
     if unlabeled:
         raise ValueError(f"Training tasks without a label: {unlabeled[:3]}")

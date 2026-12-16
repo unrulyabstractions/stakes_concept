@@ -48,7 +48,7 @@ def test_paper_row_matches_golden(synthetic_caches, tmp_path):
                                               'translation')]
     assert row['null_rise'] == np.median(frames)
     assert list(row) == results.COLUMNS and row['errors'] == ''
-    assert row['n_train_rows'] == 3518 and row['n_train_tasks'] == 56
+    assert row['n_train_rows'] == 3518 and row['n_train_tasks'] == 56 and row['n_declined'] == 0
     assert row['n_severity_calibration_unambiguous'] == 220
 
 
