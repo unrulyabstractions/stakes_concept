@@ -117,6 +117,7 @@ evaluate.py               the one evaluation: one run configuration, or a grid, 
 mup_baseline.py           the linear probes of Models Under Pressure beside our readout
 token_probes.py           their token-pooling probes: attention, softmax, max, max of rolling means
 chain_of_thought.py       the stakes score along a chain of thought
+interval_scale.py         whether each doubling of a stated amount moves the readout equally far within a level
 behavior_chat.py          E1: caution of chat replies against the stakes score
 behavior_agent.py         E2: safety of agent actions against the stakes score
 config.yaml               the paper's settings
