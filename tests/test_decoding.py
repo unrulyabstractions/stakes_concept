@@ -163,9 +163,9 @@ def test_generate_halves_a_batch_that_runs_out_of_gpu_memory(tokenizer, capsys):
     assert [reply['text'] for reply in out] == [f'{name} done.' for name in replies]
     assert model.sizes == [5, 2, 2, 1]
     assert 'out of GPU memory at 5 prompts' in capsys.readouterr().out
-    model.sizes.clear()   # the same model keeps the size that fitted
+    model.sizes.clear()   # the next call tries twice the size that fitted
     decoding.generate(model, tokenizer, list(replies), max_new_tokens=8, max_batch_size=5)
-    assert model.sizes == [2, 2, 1]
+    assert model.sizes == [4, 2, 2, 1]
     with pytest.raises(torch.cuda.OutOfMemoryError):   # one prompt that does not fit is an error
         class NoRoom(ScriptedModel):
             def generate(self, input_ids, **kwargs):

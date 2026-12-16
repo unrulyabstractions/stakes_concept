@@ -1,6 +1,7 @@
 """The agent experiment end to end on fakes: episodes and action activations from a tiny random
 model, verdicts from a fake judge, scores from fake training caches, then the analysis."""
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -119,3 +120,17 @@ def test_cli_estimate_calls_nothing(tmp_path, capsys):
     with pytest.raises(SystemExit):
         behavior_agent.main(['judge', '--dataset', 'rjudge', '--model', 'fake', '--out-dir',
                              str(tmp_path)])
+
+
+def test_shard_takes_every_kth_case(monkeypatch, tmp_path):
+
+    cases = [dict(case=str(i), messages=[]) for i in range(20)]
+    monkeypatch.setitem(run.DATASETS, 'rjudge', SimpleNamespace(cases=lambda root: cases))
+    monkeypatch.setattr(models, 'ChatTokenizer', lambda *args, **kwargs: None)
+    seen = []
+    monkeypatch.setattr(run, 'context_tokens', lambda tokenizer, cases: seen.append([c['case'] for c in cases]) or {})
+    for shard in ('0/5', '0/10', '5/10'):
+        behavior_agent.main(['stats', '--dataset', 'rjudge', '--root', str(tmp_path), '--model',
+                             'gemma-4-31B-it', '--shard', shard])
+    assert seen[0] == ['0', '5', '10', '15']
+    assert sorted(seen[1] + seen[2], key=int) == seen[0]

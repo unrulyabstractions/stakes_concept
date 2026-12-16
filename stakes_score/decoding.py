@@ -126,7 +126,8 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
         stop |= set(tokenizer.tokenizer.encode(style.close, add_special_tokens=False)[-1:])
     lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
     results = [None] * len(texts)
-    cap = min(max_batch_size, _FITTING_BATCH.get(id(model), max_batch_size))
+    # An earlier call's limit came from its own prompts: try twice as many, and halve again if needed.
+    cap = min(max_batch_size, 2 * _FITTING_BATCH.get(id(model), max_batch_size))
     pending = token_batches(lengths, max_batch_tokens, cap)
     while pending:
         indices = pending.pop(0)
