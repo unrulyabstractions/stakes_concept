@@ -191,3 +191,12 @@ def test_progress_lines_are_written_only_when_asked(tmp_path, monkeypatch):
     lines = [line.split('\t') for line in path.read_text().splitlines()]
     assert not (tmp_path / 'unset').exists()
     assert [(p, t) for _, p, t in lines] == [('8', '0'), ('0', '120')]
+
+
+def test_runpod_create_command_takes_the_cloud_type():
+    """The RunPod create call rents on Community Cloud unless told SECURE."""
+    from scripts.box import providers
+    for cloud, want in ((None, 'COMMUNITY'), ('SECURE', 'SECURE')):
+        extra = {} if cloud is None else {'cloud': cloud}
+        args = providers.create_command('runpod', 'label', 'image', 250, 'ssh-ed25519 AAAA', 'gpu', **extra)
+        assert args[args.index('--cloud-type') + 1] == want

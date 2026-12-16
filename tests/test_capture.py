@@ -140,3 +140,20 @@ def test_run_caches_and_loads_every_site(tiny, tmp_path, monkeypatch, capsys):
     changed = type(config)(**{**config.__dict__, 'capture': type(config.capture)(
         layers=('0.7',), positions=('last',), limit=40)})
     assert cache.run(changed, [TINY])[TINY.name].startswith('failed: RuntimeError: Stale cache')
+
+
+def test_capture_records_its_progress_per_batch(tiny, tmp_path, monkeypatch):
+    """Each batch appends one line of prompts and tokens to the box guard's progress file."""
+    model, tokenizer, num_layers = tiny
+    path = tmp_path / 'progress.tsv'
+    monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
+    tokens = sum(tokenizer.lengths(TEXTS))
+    _sites(model, tokenizer, [0, 1], ['last'], TEXTS, max_batch_size=2)
+    lines = [line.split('\t') for line in path.read_text().splitlines()]
+    assert len(lines) == 2 and sum(int(p) for _, p, _ in lines) == len(TEXTS)
+    assert sum(int(t) for _, _, t in lines) == tokens
+    path.unlink()
+    activations.capture(model, tokenizer, models.layer_module_names(model, [0])[0],
+                        [dict(text=t) for t in TEXTS], 10**6, 2)
+    lines = [line.split('\t') for line in path.read_text().splitlines()]
+    assert len(lines) == 2 and sum(int(t) for _, _, t in lines) == tokens

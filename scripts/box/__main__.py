@@ -1,6 +1,6 @@
 """The cloud run kit: one rented GPU box per target model, for the GPU stage only.
 
-    python -m scripts.box create runpod MODEL --gpu "NVIDIA H100 80GB HBM3" [--dry-run]
+    python -m scripts.box create runpod MODEL --gpu "NVIDIA A100-SXM4-80GB" [--cloud SECURE] [--dry-run]
     python -m scripts.box create vast MODEL [--account spar] [--dry-run]
     python -m scripts.box adopt runpod POD_ID [--model MODEL] [--dry-run]    # a pod made in the web console
     python -m scripts.box setup PROVIDER ID [--model MODEL] [--dry-run]      # repository, venv, weights
@@ -94,7 +94,7 @@ def create(a) -> None:
         print(f'offer {offer}: {found.get("gpu_name")} {found.get("gpu_ram")} MB, ${dph}/h')
     elif not a.gpu:
         raise SystemExit('refused: RunPod needs --gpu (an id from `runpodctl gpu list`)')
-    args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer)
+    args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer, a.cloud)
     if a.dry_run:
         print(f'dry run{" (the guard would refuse: " + why + ")" if why else ""}; would run:\n  {show(a.provider, args)}')
         return
@@ -207,6 +207,7 @@ def main(argv=None) -> None:
     c.add_argument('--gpu', help='RunPod GPU id, from `runpodctl gpu list`')
     c.add_argument('--image', default=IMAGE)
     c.add_argument('--disk-gb', type=int, default=DISK_GB)
+    c.add_argument('--cloud', choices=('COMMUNITY', 'SECURE'), default='COMMUNITY', help='RunPod cloud type')
     for p in (c, ad := sub.add_parser('adopt')):
         p.add_argument('--account', default=providers.VAST_ACCOUNT, help='vast.ai account in accounts.json')
         p.add_argument('--key', default=KEY, help='ssh private key whose .pub goes on the box')

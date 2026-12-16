@@ -105,12 +105,13 @@ def endpoint(provider: str, box_id: str, account: str | None = None) -> tuple[st
 
 
 def create_command(provider: str, label: str, image: str, disk_gb: int, public_key: str, gpu: str | None = None,
-                   offer: str | None = None) -> list[str]:
-    """The argument list that rents one box. It passes no environment variable but HF_HOME and the public key."""
+                   offer: str | None = None, cloud: str = 'COMMUNITY') -> list[str]:
+    """The argument list that rents one box. It passes no environment variable but HF_HOME and the public key.
+    `cloud` is RunPod's cloud type, COMMUNITY or SECURE."""
     if provider == 'runpod':
         env = json.dumps({'PUBLIC_KEY': public_key, 'HF_HOME': '/workspace/hf'})
         return ['pod', 'create', '--name', label, '--image', image, '--gpu-id', gpu, '--gpu-count', '1',
-                '--cloud-type', 'SECURE', '--container-disk-in-gb', '40', '--volume-in-gb', str(disk_gb),
+                '--cloud-type', cloud, '--container-disk-in-gb', '40', '--volume-in-gb', str(disk_gb),
                 '--volume-mount-path', '/workspace', '--ports', '22/tcp', '--min-cuda-version', '12.8', '--env', env]
     onstart = (f"mkdir -p /root/.ssh /workspace && echo '{public_key}' >> /root/.ssh/authorized_keys && "
                'chmod 600 /root/.ssh/authorized_keys')

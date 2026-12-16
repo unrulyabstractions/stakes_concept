@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import sites
+from . import progress, sites
 from .loop import Loop
 
 
@@ -149,6 +149,7 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
                                f'position {positions[bad[2]]}.')
         order = np.argsort(indices)
         out[np.asarray(indices)[order]] = rows.numpy()[order]
+        progress.record(len(indices), sum(lengths[i] for i in indices))
     _report(corpus, len(records), sum(lengths), padded, time.perf_counter() - start)
 
 
@@ -186,6 +187,7 @@ def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_
         if acts is None:
             acts = torch.empty((len(records), captured[0].shape[-1]), dtype=captured[0].dtype)
         acts[torch.tensor(indices)] = captured[0]
+        progress.record(len(indices), sum(lengths[i] for i in indices))
     _report(corpus, len(records), sum(lengths), padded, time.perf_counter() - start)
     return acts
 
