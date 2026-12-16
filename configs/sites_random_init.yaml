@@ -10,7 +10,7 @@ hf_cache_dir: null
 models: []                   # empty: the paper's four; or names, slugs, labels or groups
 
 cache:
-  max_batch_tokens: 32768
+  max_batch_tokens: 8192     # an untrained sparse-attention model needs more memory on long prompts
   max_batch_size: 128
   delete_weights: false     # nothing is downloaded but the config and tokenizer
   force: false
