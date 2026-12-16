@@ -60,7 +60,7 @@ def training_data(spec, model_dir):
                                    spec.position)
               for register in load_templates(task_set_dir(spec.generator))}
     rows = fit.training_rows({register: records for register, (records, _) in loaded.items()})
-    rows, _ = label_sets.relabel(rows, label_sets.load_labels(spec.generator, spec.judge))
+    rows = label_sets.relabel(rows, label_sets.load_labels(spec.generator, spec.judge))
     X = np.concatenate([X for _, X in loaded.values()]).astype(np.float64)
     return rows, X
 
@@ -76,13 +76,17 @@ def evaluation_data(spec, model_dir):
 
 def fit_scorer(spec, fit_config, model_dir):
     """(scorer, training rows): `spec.method` fitted on the configuration's training activations
-    in `model_dir`. fit_config.ordinal_exclude_tasks is kept for the tasks the task set holds."""
+    in `model_dir`. fit_config.ordinal_exclude_tasks is kept for the tasks the task set holds,
+    and the judge's ambiguous tasks are added when its id asks for it
+    (label_sets.dropped_tasks)."""
     if spec.method not in methods.METHODS:
         raise ValueError(f'Unknown method {spec.method!r}; registered: {sorted(methods.METHODS)}')
     rows, X = training_data(spec, model_dir)
     present = set(rows['task'])
+    excluded = (*fit_config.ordinal_exclude_tasks,
+                *label_sets.dropped_tasks(spec.generator, spec.judge))
     fit_config = replace(fit_config, ordinal_exclude_tasks=tuple(
-        t for t in fit_config.ordinal_exclude_tasks if t in present))
+        dict.fromkeys(t for t in excluded if t in present)))
     return methods.METHODS[spec.method](X, rows, fit_config), rows
 
 

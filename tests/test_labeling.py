@@ -2,6 +2,7 @@
 import json
 from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -124,16 +125,27 @@ def test_task_sets_and_reference_labels(folders):
         label_sets.load_labels("opus-5.5", "unlabeled-judge")
 
 
-def test_relabel_replaces_stakes_and_can_exclude_ambiguous(folders):
+def test_relabel_replaces_stakes(folders):
     yes_no, lunch = "answer a yes-or-no question", "choose between two lunch options"
     rows = pd.DataFrame(dict(task=[yes_no, yes_no, lunch], stakes="very_low"))
     labels = pd.DataFrame(dict(task=[yes_no, lunch], stakes=["high", "low"],
                                ambiguous=[True, False]))
-    relabeled, excluded = label_sets.relabel(rows, labels)
-    assert list(relabeled["stakes"]) == ["high", "high", "low"] and excluded == ()
-    assert label_sets.relabel(rows, labels, exclude_ambiguous=True)[1] == (yes_no,)
+    assert list(label_sets.relabel(rows, labels)["stakes"]) == ["high", "high", "low"]
     with pytest.raises(ValueError):
         label_sets.relabel(rows, labels.iloc[:1])
+
+
+def test_a_judge_id_can_drop_its_ambiguous_tasks(folders):
+    flagged = {"answer a yes-or-no question", "choose between two lunch options"}
+    judge = FakeJudge(lambda task, _: reply(task, ambiguous=task in flagged))
+    labels = label.label("opus-5.5", "fake", "min", complete_batch=judge)
+    dropping = "fake-min" + label_sets.DROP_AMBIGUOUS
+    pd.testing.assert_frame_equal(label_sets.load_labels("opus-5.5", dropping),
+                                  label_sets.load_labels("opus-5.5", "fake-min"))
+    assert set(label_sets.dropped_tasks("opus-5.5", dropping)) == flagged
+    assert label_sets.dropped_tasks("opus-5.5", "fake-min") == ()
+    assert label_sets.dropped_tasks("opus-5.5", "opus-5.5" + label_sets.DROP_AMBIGUOUS) == ()
+    assert labels["ambiguous"].sum() == 2
 
 
 def test_compare_and_table(folders):
@@ -153,3 +165,27 @@ def test_compare_and_table(folders):
     assert list(zip(rows["task_set"], rows["judge"])) == [
         ("opus-5.5", "opus-5.5"), ("opus-5.5", "fake"), ("gen-x", "opus-5.5")]
     assert len(confusion) == 3 * 49 and confusion["count"].sum() == 2 * len(tasks) + 10
+
+
+def test_evaluate_refits_on_the_judges_labels(folders, synthetic_caches, monkeypatch):
+    from stakes_score import methods
+    from stakes_score.runs import RunSpec, evaluate
+    from tests import synthetic
+
+    seen = []
+
+    def capture(X_train, rows, fit_config):
+        seen.append((rows, fit_config))
+        return lambda X: np.asarray(X, np.float64)[:, 0]
+    monkeypatch.setitem(methods.METHODS, "capture", capture)
+    up = {level: STAKES_LEVELS[min(i + 1, 6)] for i, level in enumerate(STAKES_LEVELS)}
+    flagged = synthetic.training_tasks()[1]
+    label.label("opus-5.5", "fake", complete_batch=FakeJudge(
+        lambda t, _: reply(t, up[tasks[t]["stakes"]], ambiguous=t == flagged)))
+    for judge in ("opus-5.5", "fake", "fake" + label_sets.DROP_AMBIGUOUS):
+        evaluate(RunSpec(synthetic_caches.name, judge=judge, method="capture"),
+                 synthetic.fit_config(), synthetic_caches.parent, folders / "results")
+    (paper, paper_fit), (judged, judged_fit), (_, dropped_fit) = seen
+    assert (judged["stakes"] == paper["stakes"].map(up)).all()
+    assert judged_fit.ordinal_exclude_tasks == paper_fit.ordinal_exclude_tasks
+    assert dropped_fit.ordinal_exclude_tasks == (*paper_fit.ordinal_exclude_tasks, flagged)

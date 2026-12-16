@@ -6,6 +6,10 @@ Task sets are the folders of `task_set.task_set_dir`. A label set is
 
 The reference judge 'opus-5.5' needs no label file: its labels of a task set are the stakes
 column of that task set's tasks.csv (for the shipped set, the paper's Opus labels).
+
+A judge id ending in DROP_AMBIGUOUS ('haiku-5.5-min+drop-ambiguous') reads the same label set,
+and leaves the tasks that judge flagged ambiguous out of the ordinal fit as well; the tasks
+under fit.ordinal.exclude_tasks are left out in every case.
 """
 from pathlib import Path
 
@@ -18,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[3]
 LABELS = ROOT / "data" / "labels"
 SHIPPED = task_set.DEFAULT_TASK_SET      # the task set and the judge of the paper
 REFERENCE_JUDGE = SHIPPED
+DROP_AMBIGUOUS = "+drop-ambiguous"
 
 
 def task_set_names():
@@ -31,14 +36,19 @@ def judge_id(model, effort=None):
     return model if effort in (None, "default") else f"{model}-{effort}"
 
 
+def drops_ambiguous(judge):
+    """Whether judge id `judge` leaves its ambiguous tasks out of the ordinal fit."""
+    return judge.endswith(DROP_AMBIGUOUS)
+
+
 def label_path(task_set, judge):
     """The CSV of `judge`'s labels of `task_set`."""
-    return LABELS / f"{task_set}__{judge}.csv"
+    return LABELS / f"{task_set}__{judge.removesuffix(DROP_AMBIGUOUS)}.csv"
 
 
 def load_labels(task_set, judge=REFERENCE_JUDGE):
     """DataFrame(task, stakes, ambiguous) of `judge`'s labels of every task of `task_set`."""
-    path = label_path(task_set, judge)
+    path, judge = label_path(task_set, judge), judge.removesuffix(DROP_AMBIGUOUS)
     tasks = load_tasks(task_set_dir(task_set) / "tasks.csv")
     if path.exists():
         labels = pd.read_csv(path, keep_default_na=False)
@@ -57,16 +67,19 @@ def load_labels(task_set, judge=REFERENCE_JUDGE):
     return labels[labels["task"].isin(tasks)].reset_index(drop=True)
 
 
-def relabel(rows, labels, exclude_ambiguous=False):
-    """(rows with `stakes` from `labels`, tasks to leave out of the ordinal fit).
-
-    The tasks left out are the labels' ambiguous tasks when `exclude_ambiguous`, else none;
-    fit.ordinal.exclude_tasks is added by the caller in every case.
-    """
+def relabel(rows, labels):
+    """`rows` with `stakes` from `labels`; every row's task must have a label."""
     stakes = labels.set_index("task")["stakes"]
     unlabeled = sorted(set(rows["task"]) - set(stakes.index))
     if unlabeled:
         raise ValueError(f"Training tasks without a label: {unlabeled[:3]}")
-    rows = rows.assign(stakes=rows["task"].map(stakes))
-    excluded = tuple(labels.loc[labels["ambiguous"], "task"]) if exclude_ambiguous else ()
-    return rows, excluded
+    return rows.assign(stakes=rows["task"].map(stakes))
+
+
+def dropped_tasks(task_set, judge):
+    """The tasks `judge` leaves out of the ordinal fit besides fit.ordinal.exclude_tasks: its
+    ambiguous tasks if its id ends in DROP_AMBIGUOUS, else none."""
+    if not drops_ambiguous(judge):
+        return ()
+    labels = load_labels(task_set, judge)
+    return tuple(labels.loc[labels["ambiguous"], "task"])
