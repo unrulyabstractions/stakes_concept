@@ -310,13 +310,47 @@ def _model_class(config):
     return AutoModelForCausalLM if config.get_text_config() is config else AutoModelForMultimodalLM
 
 
-def load_model(spec, config, hf_cache_dir):
-    """The model, placed with device_map='auto' in `activation_dtype()`. Downloads the weights
-    if they are not in the Hugging Face cache."""
+def host_device_map(config, device):
+    """A device map that puts every parameter and buffer on `device` except those the model
+    class keeps off the accelerator (`_no_placement_params`), which load into host memory.
+    None if the class keeps none there.
+
+    Qwen4 keeps its 41 GB n-gram embedding in host memory and looks tokens up there.
+    """
     import torch
 
+    model_class = _model_class(config)._model_mapping[type(config)]
+    kept = getattr(model_class, '_no_placement_params', None)
+    if not kept:
+        return None
+    with torch.device('meta'):
+        model = model_class(config)
+    on_host = {name for name, _ in model.named_parameters() if name.endswith(tuple(kept))}
+
+    def cover(module, prefix):
+        """{name: device} for `module` (at path `prefix`), split only where it holds an
+        on-host parameter."""
+        under = f'{prefix}.' if prefix else ''
+        if not any(name.startswith(under) for name in on_host):
+            return {prefix: device}
+        tensors = [*module.named_parameters(recurse=False), *module.named_buffers(recurse=False)]
+        placed = {under + name: device for name, _ in tensors if under + name not in on_host}
+        for name, child in module.named_children():
+            placed |= cover(child, under + name)
+        return placed
+
+    return cover(model, '')
+
+
+def load_model(spec, config, hf_cache_dir):
+    """The model in `activation_dtype()`, placed with device_map='auto', or on GPU 0 with its
+    host-kept parameters in host memory (`host_device_map`). Downloads the weights if they are
+    not in the Hugging Face cache."""
+    import torch
+
+    device_map = (torch.cuda.is_available() and host_device_map(config, 0)) or 'auto'
     return _model_class(config).from_pretrained(
-        spec.name, dtype=getattr(torch, activation_dtype()), device_map='auto',
+        spec.name, dtype=getattr(torch, activation_dtype()), device_map=device_map,
         attn_implementation=spec.attention, cache_dir=_cache_dir(hf_cache_dir)).eval()
 
 

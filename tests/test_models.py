@@ -157,3 +157,18 @@ def test_hyper_connection_blocks_are_captured_whole():
     hook.remove()
     assert direct['block'].shape[-1] == width
     assert np.array_equal(out[:, 0, 0], direct['block'][:, -1].half().numpy())
+
+
+def test_host_device_map():
+    """Qwen4's n-gram embedding loads into host memory and everything else onto the GPU; models
+    without host-kept parameters keep device_map='auto'."""
+    from transformers import Olmo3Config
+    from transformers.integrations.accelerate import expand_device_map
+
+    model = _tiny_qwen4()
+    device_map = models.host_device_map(model.config, 0)
+    names = [name for name, _ in [*model.named_parameters(), *model.named_buffers()]]
+    placed = expand_device_map(device_map, names)
+    assert {name for name, device in placed.items() if device != 0} == \
+        {'model.language_model.layers.1.ple.ple_embedding.ngram_embedding.weight'}
+    assert models.host_device_map(Olmo3Config(hidden_size=64), 0) is None
