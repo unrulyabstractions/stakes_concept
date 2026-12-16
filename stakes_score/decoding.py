@@ -9,7 +9,7 @@ its answer. The delimiters depend on the chat template (THINKING_STYLES):
     <|message|> ... <|eom|>          Muse Glimmer 30B (reasoning channel 'to=self'; always on: its
                                      template has no off switch, so thinking=False is ignored; a
                                      reply that starts on the channel 'to=user' has no CoT)
-Mistral Small 3.2 and Olmo 3.1 32B Instruct have no thinking template.
+Mistral Small 3.2, Olmo 3.1 32B Instruct and Llama 3.3 70B have no thinking template.
 """
 from dataclasses import dataclass
 

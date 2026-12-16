@@ -1,7 +1,7 @@
 """The cloud run kit: one rented GPU box per target model, for the GPU stage only.
 
     python -m scripts.box create runpod MODEL --gpu "NVIDIA A100-SXM4-80GB" [--cloud SECURE] [--dry-run]
-    python -m scripts.box create vast MODEL [--account spar] [--dry-run]
+    python -m scripts.box create vast MODEL [--account spar] [--gpus 2] [--dry-run]
     python -m scripts.box adopt runpod POD_ID [--model MODEL] [--dry-run]    # a pod made in the web console
     python -m scripts.box setup PROVIDER ID [--model MODEL] [--no-weights] [--dry-run]  # repository, venv, weights
     python -m scripts.box run PROVIDER ID [--dry-run] -- COMMAND ...          # the GPU stage, in the clone
@@ -15,6 +15,9 @@ checkout for the provider and its daemon is ready to rent (`daemon-alive`); --dr
 writes nothing. The box gets no API key: create passes only PUBLIC_KEY and HF_HOME, ssh runs with -F /dev/null (no
 SendEnv), and every job runs under job.sh's `env -i` allow-list. A gated model (it would need a Hugging Face token)
 is refused by setup.
+
+--gpus (create, adopt; default 1) is the box's GPU count. It is kept in the registry entry, and setup fails before the
+weights download on a box that shows fewer GPUs, since the model would spill into host memory.
 """
 from __future__ import annotations
 
@@ -32,8 +35,8 @@ from . import progress, providers, registry, remote
 
 IMAGE = 'runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404'
 KEY = '~/.ssh/id_ed25519'
-DISK_GB = 400                # weights (Qwen4 35B-A3B: 114 GB) + every-block caches (up to 118 GB) + venv
-MIN_GPU_GB = 80
+DISK_GB = 400                # weights (Llama 3.3 70B: 141 GB) + every-block caches (up to 118 GB) + venv
+MIN_GPU_GB = 80              # of each GPU
 SSH_WAIT_S = 20 * 60
 
 
@@ -94,12 +97,13 @@ def create(a) -> None:
     public_key = Path(os.path.expanduser(a.key + '.pub')).read_text().strip()
     offer, dph = None, None
     if a.provider == 'vast':
-        found = providers.vast_offer(a.disk_gb, MIN_GPU_GB, a.account)
+        found = providers.vast_offer(a.disk_gb, MIN_GPU_GB, a.account, a.gpus)
         offer, dph = str(found['id']), found.get('dph_total')
-        print(f'offer {offer}: {found.get("gpu_name")} {found.get("gpu_ram")} MB, ${dph}/h')
+        print(f'offer {offer}: {a.gpus}x {found.get("gpu_name")} {found.get("gpu_ram")} MB, ${dph}/h')
     elif not a.gpu:
         raise SystemExit('refused: RunPod needs --gpu (an id from `runpodctl gpu list`)')
-    args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer, a.cloud)
+    args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer, a.cloud,
+                                    a.gpus)
     if a.dry_run:
         refusal = f' (the guard would refuse: {why})' if why else ''
         print(f'dry run{refusal}; would run:\n  {show(a.provider, args)}')
@@ -107,7 +111,7 @@ def create(a) -> None:
     box_id = providers.created_id(a.provider, providers.cli(a.provider, args, a.account))
     entry = registry.add({'provider': a.provider, 'id': box_id, 'label': label, 'account': a.account if
                           a.provider == 'vast' else None, 'model': a.model, 'host': None, 'port': None,
-                          'key': a.key, 'dph': dph, 'adopted': False})
+                          'key': a.key, 'dph': dph, 'gpus': a.gpus, 'adopted': False})
     print(f'registered {a.provider} {box_id} ({label}); waiting for ssh')
     entry = wait_for_ssh(entry)
     print(f'{a.provider} {box_id} ready at {entry["host"]}:{entry["port"]}')
@@ -122,7 +126,7 @@ def adopt(a) -> None:
         raise SystemExit(f'refused: {a.provider} {a.id} has no direct ssh port yet (RunPod: expose 22/tcp)')
     entry = {'provider': a.provider, 'id': a.id, 'label': rows[a.id]['label'], 'account': a.account if
              a.provider == 'vast' else None, 'model': a.model, 'host': found[0], 'port': found[1], 'key': a.key,
-             'adopted': True}
+             'gpus': a.gpus, 'adopted': True}
     if a.dry_run:
         print(f'dry run; would register {entry} and write /root/box_id on it')
         return
@@ -178,9 +182,12 @@ def setup(a) -> None:
         from huggingface_hub import model_info
         if model_info(model).gated:
             raise SystemExit(f'refused: {model} is gated on Hugging Face; the box gets no token')
+    command = ['bash', f'{remote.STAGE}/setup.sh', commit, model]
+    if entry.get('gpus', 1) > 1:
+        command.append(str(entry['gpus']))
     if a.dry_run:
         print(f'dry run; would send the bundle of {commit} and scripts/box/remote/*.sh to {remote.STAGE}')
-        _start(entry, 'setup', '/workspace', ['bash', f'{remote.STAGE}/setup.sh', commit, model], True)
+        _start(entry, 'setup', '/workspace', command, True)
         return
     bundle = registry.boxes_dir() / f'{a.provider}-{a.id}' / 'repo.bundle'
     bundle.parent.mkdir(parents=True, exist_ok=True)
@@ -189,7 +196,7 @@ def setup(a) -> None:
     remote.send(entry, bundle, f'{remote.STAGE}/repo.bundle')
     for script in ('job.sh', 'setup.sh', 'probe.sh'):
         remote.send(entry, remote.HERE / script, f'{remote.STAGE}/{script}')
-    _start(entry, 'setup', '/workspace', ['bash', f'{remote.STAGE}/setup.sh', commit, model], False)
+    _start(entry, 'setup', '/workspace', command, False)
 
 
 def run(a) -> None:
@@ -238,6 +245,7 @@ def main(argv=None) -> None:
     c.add_argument('--cloud', choices=('COMMUNITY', 'SECURE'), default='COMMUNITY', help='RunPod cloud type')
     for p in (c, ad := sub.add_parser('adopt')):
         p.add_argument('--account', default=providers.VAST_ACCOUNT, help='vast.ai account in accounts.json')
+        p.add_argument('--gpus', type=int, default=1, help='GPUs of the box')
         p.add_argument('--key', default=KEY, help='ssh private key whose .pub goes on the box')
         p.add_argument('--dry-run', action='store_true')
     ad.add_argument('provider', choices=registry.PROVIDERS)

@@ -221,6 +221,9 @@ def test_the_kit_setup_without_weights_downloads_no_model(monkeypatch):
     monkeypatch.setitem(sys.modules, 'huggingface_hub', SimpleNamespace(model_info=lambda name: SimpleNamespace(gated=False)))
     kit.main(['setup', 'runpod', 'pod1', '--dry-run'])
     assert started[-1][-2:] == ['abc123', 'org/model']
+    monkeypatch.setattr(kit, '_entry', lambda a: {**ENTRY, 'gpus': 2})
+    kit.main(['setup', 'runpod', 'pod1', '--dry-run'])
+    assert started[-1][-3:] == ['abc123', 'org/model', '2']
 
 
 def test_the_random_init_stage_gets_the_batch_limits_of_a_small_card(box, monkeypatch):
