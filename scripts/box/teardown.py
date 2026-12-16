@@ -12,9 +12,9 @@ Exits 0 only after every step passed, in this order; any failed step leaves the 
   4. Capture into out/boxes/<provider>-<id>/files/<remote path>. A sweep lists every file under /workspace and /root
      with its size. Only reproducible files are exempt (EXEMPT_DIRS, EXEMPT_FILES, EXEMPT_NAMES): the weights, the
      venv, the package caches, the repository's git objects and the bundle they came from. A sweep with no file to
-     capture, or more bytes than the entry's max_capture_gb or this Mac's free disk, refuses. rsync pulls the rest; a second
-     sweep then writes proof_<utc>.tsv with every file's remote and local size, and one file without a same-size
-     local copy refuses the destroy.
+     capture, or more bytes than the entry's max_capture_gb or this Mac's free disk, refuses. rsync pulls the rest;
+     a second sweep then writes proof_<utc>.tsv with every file's remote and local size, and one file without a
+     same-size local copy refuses the destroy.
   5. A last probe: still this id, still no job running.
   6. The destroy, then GONE only from two complete listings in a row without the id.
   7. The registry entry is marked destroyed; destroyed.json and an entry in VERIFICATION_LOG.md record it.
