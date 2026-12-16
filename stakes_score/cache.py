@@ -18,7 +18,7 @@ when an interrupted run resumes. A failed model does not stop later ones.
 import json
 import traceback
 
-from . import activations, corpora, loop, models, sites
+from . import activations, corpora, loop, models, positions, sites
 
 
 def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped):
@@ -26,7 +26,8 @@ def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer
     if config.capture is None:
         return activations.settings(spec, layers[0], module_names[0], dtype, tokenizer)
     return activations.site_settings(spec, module_names, dtype, tokenizer, layers,
-                                     config.capture.positions, num_layers, looped)
+                                     positions.expand(config.capture.positions, tokenizer),
+                                     num_layers, looped)
 
 
 def _layers(config, spec, num_layers, looped):
@@ -66,7 +67,8 @@ def run_model(config, spec, records):
     dtype = models.activation_dtype()
     print(f'\n=== {spec.name}: layer {layer} of {num_layers}'
           + ('' if config.capture is None else
-             f'; capturing {len(layers)} layers at {list(config.capture.positions)}') + ' ===',
+             f'; capturing {len(layers)} layers at '
+             f'{list(positions.expand(config.capture.positions, tokenizer))}') + ' ===',
           flush=True)
     try:
         module_names = models.layer_module_names_without_weights(model_config, blocks)
