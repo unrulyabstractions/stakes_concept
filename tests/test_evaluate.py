@@ -84,3 +84,34 @@ def test_unsupported_site_fails_clearly(synthetic_caches, tmp_path):
     with pytest.raises(NotImplementedError):
         evaluate_spec(RunSpec(synthetic_caches.name, layer='0.4'), synthetic.fit_config(),
                       synthetic_caches.parent, tmp_path)
+
+
+def test_generator_and_judge_resolve_to_their_caches_and_labels(synthetic_caches, tmp_path,
+                                                                 monkeypatch):
+    """A task set under data/task_sets/<generator>, its caches under training/<generator>, and
+    a judge whose labels reverse the stakes order: the fitted ladder rho turns negative."""
+    import shutil
+
+    from stakes_score.corpora.labeling import label_sets
+    from stakes_score.corpora.training import task_set
+
+    monkeypatch.setattr(task_set, 'TASK_SETS', tmp_path / 'task_sets')
+    monkeypatch.setattr(label_sets, 'LABELS', tmp_path / 'labels')
+    shutil.copytree(task_set.DATA, tmp_path / 'task_sets' / 'fake-gen')
+    models_dir = tmp_path / 'models'
+    shutil.copytree(synthetic_caches / 'activations' / 'inference',
+                    models_dir / 'm' / 'activations' / 'inference')
+    shutil.copytree(synthetic_caches / 'activations' / 'training',
+                    models_dir / 'm' / 'activations' / 'training' / 'fake-gen')
+    levels = task_set.STAKES_LEVELS
+    (tmp_path / 'labels').mkdir()
+    pd.DataFrame([dict(task=t, stakes=levels[len(levels) - task_set.STAKES_SCORES[m['stakes']]],
+                       ambiguous=False) for t, m in task_set.tasks.items()]
+                 ).to_csv(label_sets.label_path('fake-gen', 'fake-judge'), index=False)
+    spec = RunSpec('m', generator='fake-gen', judge='fake-judge')
+    row = evaluate_spec(spec, synthetic.fit_config(), models_dir, tmp_path / 'results')
+    assert row['generator'] == 'fake-gen' and row['judge'] == 'fake-judge'
+    assert row['ladder_rho'] < -0.5
+    with pytest.raises(FileNotFoundError):
+        evaluate_spec(RunSpec('m', generator='fake-gen', judge='no-labels'),
+                      synthetic.fit_config(), models_dir, tmp_path / 'results')
