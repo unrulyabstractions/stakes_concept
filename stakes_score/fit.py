@@ -532,6 +532,22 @@ def run_model(fit, model_dir, source_dir=None, layer=None):
     return sweep
 
 
+def existing(config, specs):
+    """{model name: outcome} without fitting: 'complete' if the model's folder holds a full fit
+    (ordinal/model.npz and every inference score, and ordinal/bootstrap.npz when the config asks
+    for bootstrap refits), else what is missing."""
+    status = {}
+    for spec in specs:
+        root = config.model_dir(spec)
+        needed = ['ordinal/model.npz', *[f'ordinal/inference/{name}.parquet'
+                                         for name in corpora.INFERENCE]]
+        if config.fit.bootstrap_replicates:
+            needed.append('ordinal/bootstrap.npz')
+        missing = [name for name in needed if not (root / name).is_file()]
+        status[spec.name] = 'complete' if not missing else f'missing fit outputs: {missing}'
+    return status
+
+
 def run(config, specs):
     """Fit every model in `specs`; return {model name: outcome}."""
     status, sweeps = {}, []

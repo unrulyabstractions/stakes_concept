@@ -6,6 +6,8 @@
     python reproduce.py --skip-bootstrap     # no bootstrap refits or resamples, so no intervals
     python reproduce.py --skip-qwen-kernels  # do not install Qwen3.8's kernels; it runs slower
     python reproduce.py --models gemma-4-31B-it  # only these models (name, slug or label)
+    python reproduce.py --fit-only           # stop after stage 2 (fit models in parallel runs)
+    python reproduce.py --skip-fit           # evaluate and draw from an earlier run's fits
     python reproduce.py --skip-cache --activations-dir out/sites_layers --output-dir out/paper_tables
                                              # fit from caches in other models dirs (several
                                              # allowed), e.g. capture.py's multi-site caches
@@ -57,6 +59,12 @@ def main(argv=None):
                              'searched in order (needs --skip-cache)')
     parser.add_argument('--output-dir', type=Path,
                         help="where fits and values go (default: the config's output_dir)")
+    stages = parser.add_mutually_exclusive_group()
+    stages.add_argument('--fit-only', action='store_true',
+                        help='stop after stage 2, so models can be fitted in parallel runs')
+    stages.add_argument('--skip-fit', action='store_true',
+                        help='use the fits already in output_dir (from --fit-only runs) and run '
+                             'stages 3 and 4 on every model that has one')
     parser.add_argument('--models', nargs='+',
                         help="models to run, by name, slug, label or group (paper, extended) "
                              "(default: the config's models entry, else the paper's four)")
@@ -101,12 +109,22 @@ def main(argv=None):
         print('== Stage 1: caching activations ==', flush=True)
         cached = cache.run(config, specs)
 
-    print('\n== Stage 2: fitting the stakes readout ==', flush=True)
     # A failed weight cleanup ('complete; weight cleanup failed: ...') still leaves the caches.
     ready = [spec for spec in specs if cached[spec.name].startswith('complete')]
-    fitted = fit.run(config, ready)
+    if args.skip_fit:
+        print('\n== Stage 2: skipped; using the existing fits ==', flush=True)
+        fitted = fit.existing(config, ready)
+    else:
+        print('\n== Stage 2: fitting the stakes readout ==', flush=True)
+        fitted = fit.run(config, ready)
 
     ready = [spec for spec in ready if fitted[spec.name] == 'complete']
+    if args.fit_only:
+        print('\nSummary (--fit-only; stages 3 and 4 not run):')
+        for spec in specs:
+            outcome = fitted.get(spec.name, f'cache {cached[spec.name]}')
+            print(f'  {spec.name}: {outcome}')
+        return 0 if len(ready) == len(specs) else 1
     if ready:
         print('\n== Stage 3: evaluating ==', flush=True)
         evaluated = evaluation.run(config, ready, config.evaluate.workers or os.cpu_count() or 1)

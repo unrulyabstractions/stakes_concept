@@ -78,3 +78,15 @@ def synthetic_config_path():
     from pathlib import Path
 
     return Path(__file__).resolve().parents[1] / 'config.yaml'
+
+
+def test_existing_fits(synthetic_fit, tmp_path):
+    from types import SimpleNamespace
+
+    config = load_config(synthetic_config_path())
+    spec = SimpleNamespace(name='m', slug=synthetic_fit.name)
+    found = replace(config, output_dir=synthetic_fit.parent)
+    assert fit.existing(found.without_bootstrap(), [spec]) == {'m': 'complete'}
+    assert 'bootstrap.npz' in fit.existing(found, [spec])['m']
+    empty = replace(config, output_dir=tmp_path)
+    assert fit.existing(empty, [spec])['m'].startswith('missing fit outputs')
