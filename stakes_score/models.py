@@ -342,16 +342,79 @@ def host_device_map(config, device):
     return cover(model, '')
 
 
-def load_model(spec, config, hf_cache_dir):
+def load_model(spec, config, hf_cache_dir, init_seed=None):
     """The model in `activation_dtype()`, placed with device_map='auto', or on GPU 0 with its
     host-kept parameters in host memory (`host_device_map`). Downloads the weights if they are
-    not in the Hugging Face cache."""
+    not in the Hugging Face cache.
+
+    With `init_seed` (an int), the model is the same architecture with freshly initialised
+    weights instead (`random_model`), and no weight file is read or downloaded."""
+    if init_seed is not None:
+        return random_model(spec, config, init_seed)
     import torch
 
     device_map = (torch.cuda.is_available() and host_device_map(config, 0)) or 'auto'
     return _model_class(config).from_pretrained(
         spec.name, dtype=getattr(torch, activation_dtype()), device_map=device_map,
         attn_implementation=spec.attention, cache_dir=_cache_dir(hf_cache_dir)).eval()
+
+
+def move_all_but_host_kept(model, device):
+    """Move `model` to `device` in place, except the parameters its class keeps in host memory
+    (`_no_placement_params`). accelerate.dispatch_model would move those too: a device map with
+    one device is a plain model.to(device)."""
+    kept = tuple(model._no_placement_params)
+    held = [(module, key, parameter) for name, module in model.named_modules()
+            for key, parameter in module._parameters.items()
+            if parameter is not None and f'{name}.{key}'.endswith(kept)]
+    for module, key, _ in held:
+        module._parameters[key] = None
+    model.to(device)
+    for module, key, parameter in held:
+        module._parameters[key] = parameter
+
+
+def random_model(spec, config, seed):
+    """The architecture of `config` with the model class's own default initialisation
+    (`from_config`, which runs `_init_weights`), seeded with torch.manual_seed(seed), in
+    `activation_dtype()`. No weight file is read.
+
+    Placement follows `load_model`: one CUDA GPU and no host-kept parameters: the weights are
+    created and initialised on GPU 0, so the host never holds them. Host-kept parameters (Qwen4):
+    the whole model is built in host memory, then the rest moves to GPU 0. Several GPUs: built in
+    host memory, then dispatched with device_map='auto'. Without CUDA: built on the CPU.
+    """
+    import copy
+
+    import torch
+
+    dtype = getattr(torch, activation_dtype())
+    config = copy.deepcopy(config)          # from_config writes dtype and attention into it
+    cuda = torch.cuda.is_available()
+    host_map = cuda and host_device_map(config, 0)
+    direct = cuda and not host_map and torch.cuda.device_count() == 1
+    torch.manual_seed(seed)
+    with torch.device('cuda:0' if direct else 'cpu'):
+        model = _model_class(config).from_config(config, dtype=dtype,
+                                                 attn_implementation=spec.attention)
+    # aminmax propagates NaN and, unlike isfinite, allocates nothing (Qwen4 holds a 41 GB tensor).
+    with torch.no_grad():
+        bad = [name for name, tensor in [*model.named_parameters(), *model.named_buffers()]
+               if tensor.is_floating_point() and tensor.numel()
+               and not all(torch.isfinite(value) for value in torch.aminmax(tensor))]
+    if bad:
+        raise RuntimeError(f'{spec.name}: random initialisation left non-finite values in '
+                           f'{bad[:5]}{" ..." if len(bad) > 5 else ""}.')
+    if host_map:
+        move_all_but_host_kept(model, 0)
+        model.hf_device_map = host_map
+    elif cuda and not direct:
+        from accelerate import dispatch_model
+        from transformers.integrations.accelerate import _get_device_map
+
+        dispatch_model(model, device_map=_get_device_map(model, 'auto', None, None),
+                       skip_keys=model._skip_keys_device_placement)
+    return model.eval()
 
 
 def layer_module_names(model, layers):

@@ -3,6 +3,7 @@
     python capture.py --config configs/smoke.yaml               # tiny model, a few prompts
     python capture.py --config configs/sites.yaml --models gemma-4-31B-it
     python capture.py --config configs/sites.yaml --models gemma-4-31B-it --task-sets all
+    python capture.py --config configs/sites_random_init.yaml --models gemma-4-31B-it --random-init
 
 The config's `capture` section lists the layers and positions; every corpus is cached under
 <output_dir>/<model slug>/activations/ (see stakes_score/activations.py), and sites.load reads
@@ -26,14 +27,26 @@ def main(argv=None):
                              'activations/training/<id>')
     parser.add_argument('--skip-kernels', action='store_true',
                         help='do not pip-install the linear-attention kernels some models use')
+    parser.add_argument('--random-init', action='store_true',
+                        help='the control: same architecture, freshly initialised weights (no '
+                             'weight file read), cached under <model slug>-random-init')
+    parser.add_argument('--init-seed', type=int, default=None,
+                        help='torch.manual_seed of the random initialisation (default 0; needs '
+                             '--random-init)')
     args = parser.parse_args(argv)
     if not args.config.is_file():
         parser.error(f'no such file: {args.config}')
+    if args.init_seed is not None and not args.random_init:
+        parser.error('--init-seed needs --random-init')
+
+    from dataclasses import replace
 
     from stakes_score import models
     from stakes_score.config import load_config
 
     config = load_config(args.config)
+    if args.random_init:
+        config = replace(config, init_seed=0 if args.init_seed is None else args.init_seed)
     if config.capture is None:
         parser.error(f'{args.config} has no capture section.')
     specs = models.select(args.models or config.models)

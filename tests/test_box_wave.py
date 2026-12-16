@@ -2,6 +2,7 @@
 failure."""
 import io
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -183,3 +184,35 @@ def test_no_other_stage_gets_the_proxy(box, children):
     fake = box([0], loaded=True)
     assert wave.main(['runpod', 'pod1', 'agent_rjudge']) == 0
     assert children == [] and not any('OPENROUTER' in word for word in fake.started[0])
+
+
+def test_the_random_init_stage_captures_the_paper_site_with_fresh_weights():
+    assert wave.stages('org/M')['random_init'] == ['python', 'capture.py', '--config', 'configs/sites_random_init.yaml',
+                                                   '--models', 'org/M', '--random-init', '--init-seed', '0']
+    assert (registry.ROOT / wave.RANDOM_INIT_CONFIG).is_file()
+
+
+def test_setup_light_skips_the_weights_and_the_random_init_stage_runs_online_after_it(box):
+    fake = box([0, 0])
+    assert wave.main(['runpod', 'pod1', 'setup_light', 'random_init']) == 0
+    assert fake.started[0] == ['setup', 'runpod', 'pod1', '--no-weights']
+    assert fake.started[1][4:6] == ['env', 'USE_HUB_KERNELS=NO']       # online: fetches config and tokenizer
+    assert fake.started[1][6:] == wave.stages('org/model')['random_init']
+
+
+def test_the_kit_setup_without_weights_downloads_no_model(monkeypatch):
+    """`scripts.box setup --no-weights` hands setup.sh an empty model, so its weight step is skipped."""
+    from scripts.box import __main__ as kit
+
+    started = []
+    monkeypatch.setattr(kit, '_entry', lambda a: dict(ENTRY))
+    monkeypatch.setattr(kit, '_start', lambda entry, name, work, command, dry_run: started.append(command))
+    monkeypatch.setattr(kit.subprocess, 'run', lambda *a, **k: SimpleNamespace(stdout='abc123\n' if 'rev-parse' in a[0]
+                                                                                else '', returncode=0))
+    monkeypatch.setitem(sys.modules, 'huggingface_hub', SimpleNamespace(
+        model_info=lambda name: (_ for _ in ()).throw(AssertionError('model_info called'))))
+    kit.main(['setup', 'runpod', 'pod1', '--no-weights', '--dry-run'])
+    assert started[-1][-2:] == ['abc123', '']
+    monkeypatch.setitem(sys.modules, 'huggingface_hub', SimpleNamespace(model_info=lambda name: SimpleNamespace(gated=False)))
+    kit.main(['setup', 'runpod', 'pod1', '--dry-run'])
+    assert started[-1][-2:] == ['abc123', 'org/model']

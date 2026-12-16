@@ -4,12 +4,15 @@
 
 Steps:
   setup      the kit's setup (clone, venv, weights)
+  setup_light  the kit's setup without the weights (clone, venv): enough for random_init
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
   cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
   agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
+  random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
+                                                                the paper's site, randomly initialised weights
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
@@ -58,6 +61,7 @@ for name in datasets.DATASETS:
 '''
 TASK_SETS = registry.ROOT / 'data' / 'task_sets'
 TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
+RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
 UNPACK_TASK_SETS = ('mkdir -p /workspace/stakes/data/task_sets && '
                     'tar -xzf - -C /workspace/stakes/data/task_sets && echo UNPACKED ok')
 SET_BATCH = r'''
@@ -102,6 +106,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'chat': ['python', 'behavior_chat.py', 'respond', '--model', model],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
+            'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
+                            '--random-init', '--init-seed', '0'],
             'cot': COT + ['--model', model],
             **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
             **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,
@@ -239,7 +245,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('provider', choices=registry.PROVIDERS)
     parser.add_argument('id')
-    parser.add_argument('steps', nargs='+', choices=['setup', *stages('-')])
+    parser.add_argument('steps', nargs='+', choices=['setup', 'setup_light', *stages('-')])
     args = parser.parse_args(argv)
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
@@ -247,12 +253,12 @@ def main(argv=None) -> int:
         return 1
     try:
         for step in args.steps:
-            if step == 'setup':
-                say(entry, 'setup: start')
+            if step in ('setup', 'setup_light'):
+                say(entry, f'{step}: start')
                 began = time.time()
-                kit('setup', args.provider, args.id)
+                kit('setup', args.provider, args.id, *(['--no-weights'] if step == 'setup_light' else []))
                 code = wait(entry, 'setup')
-                say(entry, f'setup: exit {code} after {time.time() - began:.0f}s')
+                say(entry, f'{step}: exit {code} after {time.time() - began:.0f}s')
                 if code != 0:
                     raise RuntimeError(f'setup failed; the end of its log:\n{log_tail(entry, "setup")[-1500:]}')
                 continue

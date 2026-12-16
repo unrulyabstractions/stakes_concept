@@ -5,7 +5,12 @@ Per model, under `<output_dir>/<model slug>/`:
                                                    for a multi-site capture; see activations.py)
     activations/training/<task set>/<register>.pt  the training corpora of a generated task set,
                                                    when run() is given it
-    activations/model.json                         the model's name, cached layer and layer count
+    activations/model.json                         the model's name, cached layer and layer count,
+                                                   and random_init / init_seed
+
+A capture of randomly initialised weights (config.init_seed set, capture.py --random-init) goes
+to `<output_dir>/<model slug>-random-init/`; its cache settings record random_init and the seed,
+and a folder whose model.json records the other kind of weights is refused.
 
 Without a `capture` section in the config, each cache holds the model's one layer at the final
 prompt token (the paper's). With one, it holds every listed layer at every listed position.
@@ -22,12 +27,34 @@ from . import activations, corpora, loop, models, positions, sites
 
 
 def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped):
-    """Extraction settings: legacy (one block at 'last') without a capture section."""
+    """Extraction settings: legacy (one block at 'last') without a capture section. A capture of
+    randomly initialised weights records random_init and init_seed (so its fingerprint differs
+    from the trained capture's); a trained capture's settings are unchanged."""
     if config.capture is None:
-        return activations.settings(spec, layers[0], module_names[0], dtype, tokenizer)
-    return activations.site_settings(spec, module_names, dtype, tokenizer, layers,
-                                     positions.expand(config.capture.positions, tokenizer),
-                                     num_layers, looped)
+        out = activations.settings(spec, layers[0], module_names[0], dtype, tokenizer)
+    else:
+        out = activations.site_settings(spec, module_names, dtype, tokenizer, layers,
+                                        positions.expand(config.capture.positions, tokenizer),
+                                        num_layers, looped)
+    return out if config.init_seed is None else out | dict(random_init=True,
+                                                           init_seed=config.init_seed)
+
+
+def weights_marker(config):
+    """What model.json records about the weights: trained, or random with the seed."""
+    return dict(random_init=config.init_seed is not None, init_seed=config.init_seed)
+
+
+def check_weights_marker(info, config):
+    """Refuse to write into a model folder whose model.json (`info`, a path) records the other
+    kind of weights or another seed. A model.json without the marker is a trained capture's."""
+    if not info.is_file():
+        return
+    found = json.loads(info.read_text(encoding='utf-8'))
+    found = dict(random_init=found.get('random_init', False), init_seed=found.get('init_seed'))
+    if found != weights_marker(config):
+        raise RuntimeError(f'{info.parent.parent} holds a capture of {found}, not '
+                           f'{weights_marker(config)}; refusing to mix them in one folder.')
 
 
 def _layers(config, spec, num_layers, looped):
@@ -57,9 +84,10 @@ def run_model(config, spec, records):
     blocks = layers if looped is None else [looped.block(a)[0] for a in layers]
     model_dir = config.model_dir(spec)
     info = model_dir / 'activations' / 'model.json'
+    check_weights_marker(info, config)
     info.parent.mkdir(parents=True, exist_ok=True)
-    info.write_text(json.dumps(dict(name=spec.name, layer=layer, num_layers=num_layers), indent=2),
-                    encoding='utf-8')
+    info.write_text(json.dumps(dict(name=spec.name, layer=layer, num_layers=num_layers,
+                                    **weights_marker(config)), indent=2), encoding='utf-8')
     write = (activations.cache_corpus if config.capture is None
              else activations.cache_sites_corpus)
 
@@ -94,7 +122,10 @@ def run_model(config, spec, records):
 
     model = None
     try:
-        model = models.load_model(spec, model_config, config.hf_cache_dir)
+        model = models.load_model(spec, model_config, config.hf_cache_dir, config.init_seed)
+        if config.init_seed is not None:
+            print(f'Built {spec.name} with randomly initialised weights (seed {config.init_seed}); '
+                  'no weight file was read.', flush=True)
         loaded_names = models.layer_module_names(model, blocks)
         if module_names is not None and loaded_names != module_names:
             raise RuntimeError(f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
@@ -163,7 +194,8 @@ def run(config, specs, task_sets=()):
             traceback.print_exc()
             status[spec.name] = f'failed: {type(exc).__name__}: {exc}'
         finally:
-            if config.cache.delete_weights:
+            # A random-init capture downloads no weights, and must not delete trained ones.
+            if config.cache.delete_weights and config.init_seed is None:
                 try:
                     models.delete_weights(spec.name, config.hf_cache_dir)
                 except Exception as exc:
