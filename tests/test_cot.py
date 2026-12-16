@@ -11,7 +11,8 @@ def test_sample_takes_an_equal_share_per_stratum():
                ['low-stakes'] * 10]
     picked = cot.sample(records, 10, 'task_metadata.labels', seed=1)
     labels = [records[i]['task_metadata']['labels'] for i in picked]
-    assert picked == sorted(picked) and labels.count('high-stakes') == labels.count('low-stakes') == 5
+    assert picked == sorted(picked)
+    assert labels.count('high-stakes') == labels.count('low-stakes') == 5
     assert cot.sample(records) == list(range(40))
     assert picked == cot.sample(records, 10, 'task_metadata.labels', seed=1)
 
@@ -108,3 +109,46 @@ def test_analyses_align_and_rank_the_levels():
     found = cot.peaks(traj)
     assert found['peak_fraction'].tolist() == pytest.approx([2 / 3, 0.5])
     assert found['rise'].tolist() == [4, 2]
+
+
+def test_level_groups_keep_each_level_scale_apart():
+    traj = cot.trajectories(store(), first_coordinate, 7)
+    traj['corpus'] = np.where(traj['record'] == 2, 'models_under_pressure', 'bare')
+    groups = cot.level_groups(traj)
+    assert set(groups) == {'training', 'models_under_pressure'}
+    assert set(groups['training']['record']) == {0, 1}
+
+
+def test_write_sites_skips_a_store_without_a_closed_cot(tmp_path):
+    empty = store()
+    empty['closed'] = [False, False, False]
+    assert cot.write_sites(empty, tmp_path, 'inference', 'toy', num_layers=10) is None
+    assert not any(tmp_path.iterdir())
+
+
+def test_sites_load_reads_the_cot_sites(tmp_path):
+    from stakes_score import sites
+
+    cot.write_sites(store(), tmp_path, 'inference', 'toy', num_layers=10)
+    records, X = sites.load(tmp_path, 'inference', 'toy', 'L7', 'cot-last')
+    assert len(records) == 2 and X[:, 0].tolist() == [4, 2] and X.dtype == np.float32
+
+
+def test_results_at_sites_writes_one_row_per_site(tmp_path):
+    from stakes_score import corpora, runs
+
+    records = corpora.build('severity_calibration_unambiguous')
+    n = len(records)
+    rng = np.random.default_rng(0)
+    acts = rng.normal(size=(3 * n, 1, 4)).astype(np.float16)
+    model_dir = tmp_path / 'model'
+    cot.write_sites(dict(settings={}, records=records, rows=list(range(n)), layers=[7],
+                         offsets=list(range(0, 3 * n + 1, 3)), n_tokens=[2] * n,
+                         cot_start=[1] * n, cot_end=[2] * n, closed=[True] * n,
+                         activations=acts),
+                    model_dir, 'inference', 'severity_calibration_unambiguous', num_layers=10)
+    spec = runs.RunSpec(model='toy', layer='L7')
+    rows = cot.results_at_sites(first_coordinate, spec, model_dir, tmp_path / 'results', 10, 5)
+    assert [row['position'] for row in rows] == list(cot.SITE_POSITIONS)
+    assert all(row['ladder_rho'] is not None for row in rows)
+    assert (tmp_path / 'results' / 'table.csv').is_file()

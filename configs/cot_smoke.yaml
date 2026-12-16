@@ -1,0 +1,59 @@
+# CoT smoke run for laptops: a tiny thinking model, its readout block at 'last', 40 prompts per
+# corpus for the fit, then a few replies per corpus.
+#   python capture.py --config configs/cot_smoke.yaml
+#   python chain_of_thought.py generate --config configs/cot_smoke.yaml --model Qwen3-0.6B \
+#       --limit 8 --max-new-tokens 256 --out out/cot_smoke/cot
+#   python chain_of_thought.py analyze --config configs/cot_smoke.yaml --model Qwen3-0.6B \
+#       --out out/cot_smoke/cot
+# Relative paths resolve against this file's folder.
+
+output_dir: ../out/cot_smoke
+hf_cache_dir: null
+models:
+  - Qwen/Qwen3-0.6B
+
+cache:
+  max_batch_tokens: 8192
+  max_batch_size: 32
+  delete_weights: false
+  force: false
+
+capture:
+  layers: ['0.7']
+  positions: [last]
+  limit: 40                  # prompts per corpus, evenly spaced; null: all
+
+# Fitting the ordinal stakes readout on the training activations of each model.
+fit:
+  pca_components: 16         # weighted principal directions kept; must be fewer than the tasks
+
+  deflation:
+    min_between_task: 0.95   # deflate noise components while this share of between-task variance is kept
+    shrinkage: 1.0e-9        # B + shrinkage * trace(B) / k * I
+
+  bcpc:
+    components: 6            # leading between-class directions kept: BCPC1-6 (all K - 1)
+    curve_degree: 3          # polynomial curve through the class centroids: one degree, or one per BCPC
+    smoothing: 1.0e-5        # penalty on the curve's squared second derivative: one factor, or one per BCPC
+    extension: polynomial    # past the end centroids: polynomial (until it turns back, then a ray) or ray (straight tangent ray)
+    readout_shrinkage: 0.1   # residual covariance shrinkage of the whitened readout
+    readout_iterations: 3
+
+  ordinal:
+    # Tasks whose stakes label the labeling model flagged as ambiguous. They stay in every
+    # other stage and are scored, but are left out of every fit of the ordinal probe.
+    exclude_tasks:
+      - pierce both earlobes at home without a professional
+      - punch filing holes in an original university transcript
+
+  bootstrap:                # task-level refits for the training-set standard errors
+    replicates: 0            # no refits
+    seed: 0
+
+evaluate:
+  test_resamples: 0
+  level: 0.95
+  seed: 0
+  permutations: 9
+  variants: false
+  workers: 1

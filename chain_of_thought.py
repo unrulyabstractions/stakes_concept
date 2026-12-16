@@ -1,0 +1,160 @@
+"""Chain-of-thought (CoT) analysis: the stakes score along the replies of a thinking model.
+
+    python chain_of_thought.py generate --config configs/sites.yaml --model Qwen3.8-27B
+    python chain_of_thought.py analyze --config configs/sites.yaml --model Qwen3.8-27B
+
+generate (GPU) takes the prompts of cot.SAMPLE (--limit: at most that many per corpus), writes a
+greedy reply with thinking on for each (resumable), runs one teacher-forced pass that keeps the
+blocks --layers at every step from the prompt's final token on, and caches the CoT sites:
+    <out>/<slug>/generations/<corpus>.jsonl, settings.json (a rerun must match it)
+    <out>/<slug>/trajectories/<corpus>.pt, .npy         (cot.py)
+    <out>/<slug>/sites/<slug>/activations/<kind>/<corpus>.pt, .npy
+                                                        a models dir: sites.load and evaluate.py
+                                                        read 'last' and cot.COT_POSITIONS there
+analyze (CPU) fits --method at (--layer, 'last') on the model's training caches under the
+config's output_dir (the paper's site), reads it at every step and writes <out>/<slug>/analysis/:
+    trajectories.parquet          one row per prompt and step (cot.trajectories)
+    <group>_aligned_<start|end|fraction>.csv, <group>_signal.csv, <group>_peaks.csv
+    <group>_trajectory.html       the figure (figures/cot.py); a group per level scale
+                                  (cot.level_groups: training stakes classes, high/low labels)
+    results/table.csv             a results-table row per site in cot.SITE_POSITIONS, read on the
+                                  prompts whose CoT closed
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CHUNK = 256   # prompts generated between appends to the .jsonl
+
+
+def generate(config, spec, out, layer_names, max_new_tokens, limit, seed):
+    from stakes_score import corpora, cot, generation, models, sites
+
+    model_config = models.load_config(spec, config.hf_cache_dir)
+    num_layers = models.num_layers(model_config)
+    layers = [sites.layer_index(name, num_layers) for name in layer_names]
+    tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)
+    if generation.thinking_style(tokenizer) is None:
+        raise ValueError(f'{spec.name} has no thinking chat template.')
+    model = models.load_model(spec, model_config, config.hf_cache_dir)
+    module_names = models.layer_module_names(model, layers)
+    settings = dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, thinking=True,
+                    max_new_tokens=max_new_tokens, layers=layers, modules=module_names,
+                    num_layers=num_layers, dtype=models.activation_dtype(), seed=seed)
+    batch = dict(max_batch_tokens=config.cache.max_batch_tokens,
+                 max_batch_size=config.cache.max_batch_size)
+    root = out / spec.slug
+    run = dict(model_name=spec.name, thinking=True, max_new_tokens=max_new_tokens, seed=seed)
+    run_file = root / 'generations' / 'settings.json'
+    if run_file.is_file() and json.loads(run_file.read_text(encoding='utf-8')) != run:
+        raise ValueError(f'{run_file} holds replies of other settings; use another --out.')
+    run_file.parent.mkdir(parents=True, exist_ok=True)
+    run_file.write_text(json.dumps(run, indent=1), encoding='utf-8')
+    for corpus, plan in cot.SAMPLE.items():
+        records = corpora.build(corpus)
+        rows = cot.sample(records, *(plan or (None, None)), seed=seed)[:limit]
+        jsonl = root / 'generations' / f'{corpus}.jsonl'
+        done = cot.read_generations(jsonl)
+        pending = [row for row in rows if row not in done]
+        start, tokens = time.perf_counter(), 0
+        for k in range(0, len(pending), CHUNK):
+            chunk = pending[k:k + CHUNK]
+            replies = generation.generate(model, tokenizer, [records[r]['text'] for r in chunk],
+                                          max_new_tokens, thinking=True, **batch)
+            cot.append_generations(jsonl, chunk, replies)
+            tokens += sum(reply['n_tokens'] for reply in replies)
+            seconds = time.perf_counter() - start
+            print(f'{corpus}: {k + len(chunk)}/{len(pending)} prompts, {tokens:,} tokens, '
+                  f'{tokens / seconds:,.0f} tokens/s', flush=True)
+        done = cot.read_generations(jsonl)
+        replies = [done[row] for row in rows]
+        texts = [records[row]['text'] for row in rows]
+        prompt_ids = tokenizer.tokenizer(tokenizer.format(texts, thinking=True),
+                                         add_special_tokens=False)['input_ids']
+        path = root / 'trajectories' / f'{corpus}.pt'
+        if not (path.is_file() and cot.open_store(path)['rows'] == rows
+                and cot.open_store(path)['settings'] == settings):
+            cot.write_store(path, [records[r] for r in rows], rows, replies, prompt_ids, layers,
+                            module_names, settings, model, **batch)
+        sites_path = cot.write_sites(cot.open_store(path), root / 'sites' / spec.slug,
+                                     corpora.KINDS[corpus], corpus, num_layers)
+        closed = sum(reply['closed'] for reply in replies)
+        print(f'{corpus}: {len(rows)} prompts, {closed} closed CoTs; {path}, '
+              f'{sites_path or "no sites (no closed CoT)"}', flush=True)
+
+
+def analyze(config, spec, out, layer, method):
+    import pandas as pd
+
+    from stakes_score import cot, runs, sites
+    from stakes_score.figures.cot import trajectory
+
+    run = runs.RunSpec(model=spec.slug, layer=layer, position='last', method=method)
+    scorer, rows = runs.fit_scorer(run, config.fit, config.model_dir(spec))
+    root, frames = out / spec.slug, []
+    for corpus in cot.SAMPLE:
+        path = root / 'trajectories' / f'{corpus}.pt'
+        if path.is_file():
+            store = cot.open_store(path)
+            index = sites.layer_index(layer, store['settings']['num_layers'])
+            frames.append(cot.trajectories(store, scorer, index).assign(corpus=corpus))
+    if not frames:
+        raise FileNotFoundError(f'No trajectories under {root / "trajectories"}; run generate.')
+    traj = pd.concat(frames, ignore_index=True)
+    traj['record'] = traj['corpus'] + ':' + traj['record'].astype(str)
+    analysis = root / 'analysis'
+    analysis.mkdir(parents=True, exist_ok=True)
+    traj.to_parquet(analysis / 'trajectories.parquet')
+    for group, part in cot.level_groups(traj).items():
+        aligned = {align: cot.aligned(part, align) for align in ('start', 'end', 'fraction')}
+        for align, frame in aligned.items():
+            frame.to_csv(analysis / f'{group}_aligned_{align}.csv', index=False)
+        signal = cot.signal_by_fraction(part)
+        signal.to_csv(analysis / f'{group}_signal.csv', index=False)
+        cot.peaks(part).to_csv(analysis / f'{group}_peaks.csv', index=False)
+        trajectory(aligned, signal, title=f'{spec.label}, {group}: stakes score along the CoT'
+                   ).write_html(analysis / f'{group}_trajectory.html')
+    rows_out = cot.results_at_sites(scorer, run, root / 'sites' / spec.slug,
+                                    analysis / 'results', len(rows), rows['task'].nunique())
+    columns = ['position', 'ladder_rho', 'null_rise', 'verb_eta2', 'v_depth']
+    print(pd.DataFrame(rows_out)[columns].to_string(index=False))
+    print(f'Wrote {analysis}', flush=True)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('step', choices=['generate', 'analyze'])
+    parser.add_argument('--config', type=Path, required=True,
+                        help="a .yaml config: models output_dir, batch sizes, fit settings")
+    parser.add_argument('--model', required=True, help='name, slug or label (models.select)')
+    parser.add_argument('--out', type=Path, default=ROOT / 'out' / 'cot')
+    parser.add_argument('--layers', nargs='+', default=['0.7'],
+                        help='generate: blocks kept along the CoT (layer names, sites.py)')
+    parser.add_argument('--layer', default='0.7', help='analyze: the readout block')
+    parser.add_argument('--method', default='paper', help='analyze: the readout method')
+    parser.add_argument('--max-new-tokens', type=int, default=2048)
+    parser.add_argument('--limit', type=int, help='generate: at most this many prompts per corpus')
+    parser.add_argument('--seed', type=int, default=0, help='generate: the sample seed')
+    parser.add_argument('--skip-kernels', action='store_true',
+                        help='do not pip-install the linear-attention kernels some models use')
+    args = parser.parse_args(argv)
+
+    from stakes_score import models
+    from stakes_score.config import load_config
+
+    config = load_config(args.config)
+    spec = models.select([args.model])[0]
+    if args.step == 'generate':
+        if not args.skip_kernels:
+            models.ensure_kernels([spec])
+        generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed)
+    else:
+        analyze(config, spec, args.out, args.layer, args.method)
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

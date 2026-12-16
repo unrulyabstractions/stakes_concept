@@ -79,6 +79,8 @@ EXTRA_MODELS = (
     ModelSpec('HuggingFaceTB/SmolLM2-135M-Instruct', '0.7', 'SmolLM2 135M Instruct'),
     # Looped model of the layer-stability study (loop.py): its attention has no sdpa path.
     ModelSpec('thinkingmachines/Inkling-2-Mini', '0.7', 'Inkling 2 Mini', attention='eager'),
+    # Tiny thinking model for CoT smoke runs (configs/cot_smoke.yaml).
+    ModelSpec('Qwen/Qwen3-0.6B', '0.7', 'Qwen3 0.6B'),
 )
 
 REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS}

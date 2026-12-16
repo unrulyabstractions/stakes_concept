@@ -4,7 +4,8 @@ A thinking model writes its chain of thought (CoT) between an open and a close d
 its answer. The delimiters depend on the chat template (THINKING_STYLES):
     <think> ... </think>             Qwen3.8 27B, Qwen4 35B-A3B, Nemotron 3.5 Lightning 30B-A3B
                                      (the generation prompt may already end with the open one)
-    <|channel>thought ... <channel|> Gemma 4 31B (thinking switched on by <|think|> in the system turn)
+    <|channel>thought ... <channel|> Gemma 4 31B (thinking is switched on by <|think|> in the
+                                     system turn)
     <|message|> ... <|eom|>          Muse Glimmer 30B (reasoning channel 'to=self'; always on: its
                                      template has no off switch, so thinking=False is ignored)
 Mistral Small 3.2 and Olmo 3.1 32B Instruct have no thinking template.

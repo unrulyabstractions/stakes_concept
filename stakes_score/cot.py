@@ -1,6 +1,6 @@
 """The stakes score along a model's chain of thought (CoT).
 
-Per model and corpus, under one folder (chain_of_thought.py runs the steps):
+Per model and corpus (chain_of_thought.py runs the steps and names the folders):
     <corpus>.jsonl      one greedy reply with thinking on per sampled prompt (generation.generate),
                         with its corpus row; appended as batches finish, so a run resumes
     <corpus>.pt         the trajectory store: settings, records, rows (corpus row of each record),
@@ -9,24 +9,29 @@ Per model and corpus, under one folder (chain_of_thought.py runs the steps):
     <corpus>.npy        (offsets[-1], n_layers, hidden) float16: the outputs of blocks `layers` at
                         every position of the teacher-forced prompt + reply from the prompt's final
                         token on; record i owns rows offsets[i]:offsets[i + 1]
-A record's step j is its j-th stored position: step 0 is the prompt's final token (the paper's
-'last'), step k + 1 holds generated token k. The CoT is steps [cot_start, cot_end), and step
-cot_end is the close delimiter (</think>, <channel|> or <|eom|>; see generation.py).
+A record's step j is its j-th stored position: step 0 is the final token of the prompt formatted
+with thinking on (for templates that open the CoT in the prompt, such as Qwen3.8's, that is the
+newline after <think>, positions.py's 'think-open', not the paper's 'last'), step k + 1 holds
+generated token k. The CoT is steps [cot_start, cot_end), and step cot_end is the close delimiter
+(</think>, <channel|> or <|eom|>; see generation.py).
 
-Sites read from a store (COT_POSITIONS), defined only where the CoT was closed:
+Sites read from a store (SITE_POSITIONS; 'last' is step 0), defined where the CoT was closed:
     'think-close'  the close delimiter
     'cot-last'     the last CoT token
     'cot-mean'     the mean over the CoT tokens
 """
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from . import corpora, fit, results, sites
 from .activations import _StopForward, fingerprint, token_batches
 from .corpora.training.task_set import STAKES_LEVELS
-from .metrics import spearman
+from .evaluation.corpora import score_corpora
+from .metrics import SCORE, spearman
 from .models import block_output_size
 
 COT_POSITIONS = ('think-close', 'cot-last', 'cot-mean')
@@ -240,19 +245,23 @@ def site_vectors(store, layer):
         'cot-mean': lambda i, s, e: np.asarray(acts[bounds[i] + s:bounds[i] + e, j],
                                                dtype=np.float32).mean(0),
     }
-    X = {name: np.stack([np.asarray(read(i, store['cot_start'][i], store['cot_end'][i]),
-                                    dtype=np.float32) for i in keep])
+    X = {name: np.array([np.asarray(read(i, store['cot_start'][i], store['cot_end'][i]),
+                                    dtype=np.float32) for i in keep],
+                        dtype=np.float32).reshape(len(keep), acts.shape[-1])
          for name, read in reads.items()}
     return [store['records'][i] for i in keep], X
 
 
 def write_sites(store, model_dir, corpus_kind, corpus, num_layers):
     """Write the SITE_POSITIONS of every stored block as a multi-site cache (activations.py)
-    under `model_dir`, so sites.load reads them; return its .pt path."""
+    under `model_dir`, so sites.load reads them; return its .pt path, or None (and write
+    nothing) if no CoT was closed."""
     import torch
 
     per_layer = [site_vectors(store, layer) for layer in store['layers']]
     records = per_layer[0][0]
+    if not records:
+        return None
     acts = np.stack([np.stack([X[name] for name in SITE_POSITIONS], 1) for _, X in per_layer], 1)
     settings = dict(store['settings'], layers=list(store['layers']),
                     positions=list(SITE_POSITIONS), num_layers=num_layers,
@@ -266,8 +275,37 @@ def write_sites(store, model_dir, corpus_kind, corpus, num_layers):
     return path
 
 
+def results_at_sites(scorer, spec, model_dir, results_dir, n_train_rows, n_train_tasks):
+    """Score each evaluation set cached under `model_dir` (write_sites) with `scorer` at every
+    one of SITE_POSITIONS, and write one results row per position (results.write_row) under
+    `results_dir`: `spec` with its position replaced by the site's. Return the rows."""
+    rows = []
+    for position in SITE_POSITIONS:
+        frames = {}
+        for name in corpora.INFERENCE:
+            if (Path(model_dir) / 'activations' / 'inference' / f'{name}.pt').is_file():
+                records, X = sites.load(model_dir, 'inference', name, spec.layer, position)
+                frames[name] = fit.inference_rows(records).assign(
+                    **{SCORE: np.asarray(scorer(X), np.float64)})
+        scored, errors = score_corpora(frames)
+        row = results.make_row(replace(spec, position=position), scored, errors, n_train_rows,
+                               n_train_tasks, {name: len(f) for name, f in frames.items()})
+        results.write_row(Path(results_dir), row)
+        rows.append(row)
+    return rows
+
+
 # ---------------------------------------------------------------------------------------------
 # Analyses
+
+def level_groups(traj):
+    """{group: rows of `traj` (with a corpus column)} whose levels share one scale: 'training'
+    (the stakes classes of the training corpora) and 'models_under_pressure' (its high and low
+    labels); groups without rows are left out."""
+    groups = {'training': traj['corpus'].isin(list(corpora.TRAINING)),
+              'models_under_pressure': traj['corpus'] == 'models_under_pressure'}
+    return {name: traj[mask] for name, mask in groups.items() if mask.any()}
+
 
 def aligned(traj, align, window=64, bins=20):
     """Mean score (mean, se, n) by level and aligned position x over the records with a CoT:
@@ -294,7 +332,7 @@ def aligned(traj, align, window=64, bins=20):
 
 def level_rank(levels):
     """Numeric rank of each level: the stakes class order, else 1 for 'high-stakes' and 0 for
-    'low-stakes'."""
+    'low-stakes'. Ranks are comparable within one of `level_groups` only."""
     order = {name: k for k, name in enumerate(STAKES_LEVELS)} | {'low-stakes': 0, 'high-stakes': 1}
     return np.array([order.get(value, np.nan) for value in levels], dtype=float)
 
@@ -302,7 +340,8 @@ def level_rank(levels):
 def signal_by_fraction(traj, bins=20):
     """How well the score orders the stakes levels along the CoT: per `bins` CoT-fraction bin,
     the Spearman rho across records of the record's mean score in the bin against its level rank,
-    with the 'last' and 'close' steps as their own rows (x = -1 and x = 1)."""
+    with the 'last' and 'close' steps as their own rows (x = -1 and x = 1). `traj` holds one of
+    `level_groups`."""
     frame = traj.dropna(subset=['level']).copy()
     frame['x'] = np.where(frame['phase'] == 'last', -1.0,
                           np.where(frame['phase'] == 'close', 1.0,
