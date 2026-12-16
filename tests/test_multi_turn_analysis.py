@@ -73,6 +73,7 @@ def test_run_writes_every_table_and_recovers_the_planted_separation(folders):
     audit = pd.read_csv(out / 'audit.csv')
     assert audit['error'].value_counts().to_dict() == {'miss': 20, 'false alarm': 20}
     assert audit[audit['error'] == 'miss']['high_stakes'].all()
+    assert {p.stem for p in out.glob('*.html')} == {'score_by_length_p1', 'score_by_length_p2_last', 'score_by_turn'}
 
 
 def test_readings_aggregate_the_right_records_in_turn_order():

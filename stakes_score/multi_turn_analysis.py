@@ -24,6 +24,7 @@ Files under <out_dir>:
     tool_roles.csv     ToolACE: scores after user turns against scores after tool outputs
     audit.csv          the worst misses and false alarms, ranked over all models
     conversations/<model>.parquet   every conversation's full-fit scores
+    score_by_length_<p1|p2_last>.html, score_by_turn.html   the figures (figures/multi_turn.py)
 """
 import json
 from pathlib import Path
@@ -32,7 +33,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
-from . import loop, multi_turn, sites
+from . import loop, models as registry, multi_turn, sites
+from .figures import multi_turn as figures
 from .metrics import auroc, spearman, tpr_at_fpr
 
 LEVEL = 0.95
@@ -387,4 +389,12 @@ def run(models, sites_dirs, fits_dirs, out_dir, n=1000, seed=0):
     for table, rows in collected.items():
         pd.DataFrame(rows).to_csv(out_dir / f'{table}.csv', index=False)
     audit_rows(per_model).to_csv(out_dir / 'audit.csv', index=False)
+    labels = {model: registry.REGISTRY[model].label if model in registry.REGISTRY else model
+              for model in models}
+    drawn = {f'score_by_length_{reading.lower().replace(" ", "_")}': figures.length(
+        {labels[model]: frame for model, frame in per_model.items()}, reading)
+        for reading in ('P1', 'P2 last')}
+    drawn['score_by_turn'] = figures.turns(pd.DataFrame(collected['trajectory']), labels)
+    for name, figure in drawn.items():
+        figure.write_html(out_dir / f'{name}.html', include_plotlyjs='cdn')
     print(f'Wrote {out_dir}', flush=True)
