@@ -158,3 +158,29 @@ def test_results_at_sites_writes_one_row_per_site(tmp_path):
     assert [row['position'] for row in rows] == list(cot.SITE_POSITIONS)
     assert all(row['ladder_rho'] is not None and row['n_train_tasks'] == 2 for row in rows)
     assert (tmp_path / 'results' / 'table.csv').is_file()
+
+
+def test_capture_splits_a_batch_that_runs_out_of_memory():
+    torch = pytest.importorskip('torch')
+    from transformers import Qwen3Config, Qwen3ForCausalLM
+
+    torch.manual_seed(0)
+    config = Qwen3Config(vocab_size=97, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+                         num_attention_heads=2, num_key_value_heads=1, head_dim=16)
+    model = Qwen3ForCausalLM(config).eval()
+    sequences = [list(range(k, k + 6)) for k in range(5, 10)]
+    steps, names, sizes = [3] * 5, ['model.layers.0', 'model.layers.1'], []
+    shape = (15, 2, 32)
+    whole, split = np.zeros(shape, np.float16), np.zeros(shape, np.float16)
+    cot.capture(model, names, sequences, steps, whole, 1000, 8)
+
+    def refuse_large(_module, _args, kwargs):
+        sizes.append(len(kwargs['input_ids']))
+        if sizes[-1] > 2:
+            raise torch.cuda.OutOfMemoryError('test')
+
+    handle = model.register_forward_pre_hook(refuse_large, with_kwargs=True)
+    cot.capture(model, names, sequences, steps, split, 1000, 8)
+    handle.remove()
+    assert sizes == [5, 2, 3, 1, 2] and np.abs(whole).sum() > 0
+    assert np.allclose(whole, split, atol=2e-3)

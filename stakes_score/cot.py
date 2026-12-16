@@ -109,14 +109,17 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
     """Teacher-forced pass over each token sequence, writing the outputs of blocks `module_names`
     at its last steps[i] positions to out[offsets(steps - 1)[i]:...][:, block] (float16).
 
-    The blocks are hooked like activations.capture_sites; blocks after the deepest are skipped.
+    The blocks are hooked like activations.capture_sites; blocks after the deepest are skipped. A
+    batch that runs out of GPU memory is split in two and run again.
     """
     import torch
 
     modules = dict(model.named_modules())
     starts = offsets(np.asarray(steps) - 1)
     pad = model.config.get_text_config().pad_token_id or 0
-    for indices in token_batches([len(s) for s in sequences], max_batch_tokens, max_batch_size):
+    pending = token_batches([len(s) for s in sequences], max_batch_tokens, max_batch_size)
+    while pending:
+        indices = pending.pop(0)
         width = max(len(sequences[i]) for i in indices)
         ids = torch.full((len(indices), width), pad, dtype=torch.long)
         mask = torch.zeros((len(indices), width), dtype=torch.long)
@@ -136,15 +139,27 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
 
         handles = [modules[name].register_forward_hook(hook_for(j))
                    for j, name in enumerate(module_names)]
+        out_of_memory = False
         try:
             with torch.inference_mode():
                 model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device),
                       use_cache=False)
         except _StopForward:
             pass
+        except torch.cuda.OutOfMemoryError:
+            if len(indices) == 1:
+                raise
+            out_of_memory = True     # split below, once the traceback no longer holds the tensors
         finally:
             for handle in handles:
                 handle.remove()
+        if out_of_memory:
+            captured.clear()
+            torch.cuda.empty_cache()
+            half = len(indices) // 2
+            print(f'capture: out of GPU memory at {len(indices)} sequences; split in two', flush=True)
+            pending[:0] = [indices[:half], indices[half:]]
+            continue
         if len(captured) != len(module_names):
             raise RuntimeError(f'Captured {len(captured)} of {len(module_names)} blocks.')
         for r, i in enumerate(indices):
