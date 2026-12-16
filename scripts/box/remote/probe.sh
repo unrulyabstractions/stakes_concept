@@ -33,5 +33,6 @@ newest=$( { [ -f "$stage/progress.tsv" ] && stat -c %Y "$stage/progress.tsv"
             [ -f "$stage/$job.pid" ] && stat -c %Y "$stage/$job.pid"; } | sort -n | tail -1)
 now=$(date +%s); newest=${newest%.*}; [ -n "$newest" ] || newest=$now
 echo "BOXPROBE AGE $(( now > newest ? now - newest : 0 ))"
-awk -F '\t' '{p += $2; t += $3} END {printf "BOXPROBE PROMPTS %d TOKENS %d\n", p, t}' "$stage/progress.tsv" 2>/dev/null \
+awk -F '\t' '{p += $2; t += $3} END {printf "BOXPROBE PROMPTS %d TOKENS %d\n", p, t}' \
+  "$stage/progress.tsv" 2>/dev/null \
   || echo "BOXPROBE PROMPTS 0 TOKENS 0"

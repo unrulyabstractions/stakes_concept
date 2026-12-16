@@ -10,9 +10,9 @@ Exits 0 only after every step passed, in this order; any failed step leaves the 
      guard's idle threshold) is stopped first, so nothing writes during the capture.
   3. The account's complete listing shows the id under the registry's label.
   4. Capture into out/boxes/<provider>-<id>/files/<remote path>. A sweep lists every file under /workspace and /root
-     with its size. Only reproducible files are exempt (EXEMPT_DIRS, EXEMPT_FILES, EXEMPT_NAMES): the weights, the venv, the
-     package caches, the repository's git objects and the bundle they came from. A sweep with no file to capture, or
-     more bytes than the entry's max_capture_gb or this Mac's free disk, refuses. rsync pulls the rest; a second
+     with its size. Only reproducible files are exempt (EXEMPT_DIRS, EXEMPT_FILES, EXEMPT_NAMES): the weights, the
+     venv, the package caches, the repository's git objects and the bundle they came from. A sweep with no file to
+     capture, or more bytes than the entry's max_capture_gb or this Mac's free disk, refuses. rsync pulls the rest; a second
      sweep then writes proof_<utc>.tsv with every file's remote and local size, and one file without a same-size
      local copy refuses the destroy.
   5. A last probe: still this id, still no job running.
@@ -144,7 +144,8 @@ class Teardown:
         wanted = [(size, path) for size, path in swept if not exempt(path)]
         need = sum(size for size, _ in wanted)
         self.say(f'sweep: {len(swept)} files, {len(wanted)} to capture ({need} bytes), '
-                 f'{len(swept) - len(wanted)} exempt as reproducible: {", ".join(EXEMPT_DIRS + EXEMPT_FILES + EXEMPT_NAMES)}')
+                 f'{len(swept) - len(wanted)} exempt as reproducible: '
+                 f'{", ".join(EXEMPT_DIRS + EXEMPT_FILES + EXEMPT_NAMES)}')
         if not wanted:
             raise Refused('the sweep found no file to capture: an empty capture is a failed check')
         cap = float(self.entry.get('max_capture_gb') or 300) * 2**30

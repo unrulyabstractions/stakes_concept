@@ -7,6 +7,7 @@
     python -m scripts.box run PROVIDER ID [--dry-run] -- COMMAND ...          # the GPU stage, in the clone
     python -m scripts.box status                                             # every live box, as the guard sees it
     python -m scripts.box.teardown PROVIDER ID [--capture | --dry-run]       # capture, prove, destroy
+    python -m scripts.box place PROVIDER ID [--to DIR]                       # the captured out/ into this out/
 
 create and adopt write the registry entry (scripts/box/registry.py) and /root/box_id on the box, so the guard's
 adapters claim it. A command that changes an account (create) refuses unless the cloud box guard watches this
@@ -18,6 +19,7 @@ is refused by setup.
 from __future__ import annotations
 
 import argparse
+import filecmp
 import os
 import re
 import shlex
@@ -61,7 +63,8 @@ def claim(entry: dict) -> None:
                             'mv /root/box_id.new /root/box_id && echo "BOXCLAIM ok"', want=entry['id'])
     said = [ln for ln in out.stdout.decode(errors='replace').splitlines() if ln.startswith('BOXCLAIM')]
     if said != ['BOXCLAIM ok']:
-        raise SystemExit(f'refused: the box at {entry["host"]}:{entry["port"]} did not take the id: {said or out.returncode}')
+        raise SystemExit(f'refused: the box at {entry["host"]}:{entry["port"]} did not take the id: '
+                         f'{said or out.returncode}')
 
 
 def wait_for_ssh(entry: dict) -> dict:
@@ -96,7 +99,8 @@ def create(a) -> None:
         raise SystemExit('refused: RunPod needs --gpu (an id from `runpodctl gpu list`)')
     args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer, a.cloud)
     if a.dry_run:
-        print(f'dry run{" (the guard would refuse: " + why + ")" if why else ""}; would run:\n  {show(a.provider, args)}')
+        refusal = f' (the guard would refuse: {why})' if why else ''
+        print(f'dry run{refusal}; would run:\n  {show(a.provider, args)}')
         return
     box_id = providers.created_id(a.provider, providers.cli(a.provider, args, a.account))
     entry = registry.add({'provider': a.provider, 'id': box_id, 'label': label, 'account': a.account if
@@ -151,7 +155,8 @@ def _start(entry: dict, name: str, work: str, command: list[str], dry_run: bool)
     if found.get('ALIVE') == '1':
         raise SystemExit(f'refused: the job {found.get("JOB")} still runs')
     if name == 'stage' and (found.get('JOB'), found.get('EXIT')) != ('setup', '0') and found.get('JOB') != 'stage':
-        raise SystemExit(f'refused: setup has not finished with exit 0 (job {found.get("JOB")}, exit {found.get("EXIT")})')
+        raise SystemExit(f'refused: setup has not finished with exit 0 '
+                         f'(job {found.get("JOB")}, exit {found.get("EXIT")})')
     out = remote.run(entry, f'nohup setsid {line} < /dev/null > /dev/null 2>&1 &\necho BOXSTART ok')
     if b'BOXSTART ok' not in out.stdout:
         raise SystemExit(f'refused: the job did not start (ssh exit {out.returncode})')
@@ -191,10 +196,31 @@ def run(a) -> None:
     _start(_entry(a), 'stage', '/workspace/stakes', a.command, a.dry_run)
 
 
+def place(a) -> None:
+    """Hard-link the captured clone's out/ into this checkout's out/ (or --to), so the CPU stages read it here.
+    Refuses before linking anything when a file there differs, or when the capture has no proof yet."""
+    box_dir = registry.boxes_dir() / f'{a.provider}-{a.id}'
+    src = box_dir / 'files' / 'workspace' / 'stakes' / 'out'
+    dst = Path(a.to) if a.to else registry.ROOT / 'out'
+    if not any(box_dir.glob('proof_*.tsv')) or not src.is_dir():
+        raise SystemExit(f'refused: no proven capture with an out/ folder in {box_dir}')
+    pairs = [(f, dst / f.relative_to(src)) for f in sorted(src.rglob('*')) if f.is_file() and not f.is_symlink()]
+    there = [(f, t) for f, t in pairs if t.exists()]
+    clash = [str(t) for f, t in there if not (os.path.samefile(f, t) or filecmp.cmp(f, t, shallow=False))]
+    if clash:
+        raise SystemExit(f'refused: {len(clash)} files differ from the capture, e.g. {clash[:3]}; nothing was linked')
+    for f, t in pairs:
+        if not t.exists():
+            t.parent.mkdir(parents=True, exist_ok=True)
+            os.link(f, t)
+    print(f'linked {len(pairs) - len(there)} files into {dst}; {len(there)} were there with the same bytes')
+
+
 def status(_a) -> None:
     boxes = registry.live_boxes()
     for b in boxes:
-        print(f'{b["provider"]} {b["id"]} {b["label"]} {b.get("model") or "-"}: {progress.answer(b["provider"], b["id"])}')
+        answer = progress.answer(b['provider'], b['id'])
+        print(f'{b["provider"]} {b["id"]} {b["label"]} {b.get("model") or "-"}: {answer}')
     print(f'{len(boxes)} live boxes in {registry.registry_path()}')
 
 
@@ -223,10 +249,14 @@ def main(argv=None) -> None:
     sub.choices['setup'].add_argument('--model', default='')
     sub.choices['run'].add_argument('command', nargs=argparse.REMAINDER)
     sub.add_parser('status')
+    p = sub.add_parser('place')
+    p.add_argument('provider', choices=registry.PROVIDERS)
+    p.add_argument('id')
+    p.add_argument('--to', help="folder to link into (default: this checkout's out/)")
     a = parser.parse_args(argv)
     if getattr(a, 'command', None) and a.command[0] == '--':
         a.command = a.command[1:]
-    {'create': create, 'adopt': adopt, 'setup': setup, 'run': run, 'status': status}[a.cmd](a)
+    {'create': create, 'adopt': adopt, 'setup': setup, 'run': run, 'status': status, 'place': place}[a.cmd](a)
 
 
 if __name__ == '__main__':

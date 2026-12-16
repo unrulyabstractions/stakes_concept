@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.box_env import ROOT, calls, make_env, progress
+from tests.box_env import calls, make_env, progress
 
 APK = 'openssh rsync bash findutils coreutils procps git python3'
 DOCKER_ENV = dict(os.environ)  # docker finds its context under the real HOME, which the kit fixture replaces

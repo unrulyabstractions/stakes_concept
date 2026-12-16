@@ -16,8 +16,8 @@ def make_env(tmp: Path, state: dict) -> dict:
     (home / '.config' / 'vastai').mkdir(parents=True)
     (home / '.config' / 'vastai' / 'spar_key').write_text(VAST_KEY + '\n')
     (home / '.config' / 'vastai' / 'accounts.json').write_text(json.dumps(
-        {'personal': str(home / '.config' / 'vastai' / 'missing'), 'spar': str(home / '.config' / 'vastai' / 'spar_key'),
-         'rent': 'spar'}))
+        {'personal': str(home / '.config' / 'vastai' / 'missing'),
+         'spar': str(home / '.config' / 'vastai' / 'spar_key'), 'rent': 'spar'}))
     (tmp / 'cloud.json').write_text(json.dumps(state))
     return {**os.environ, 'PATH': f'{FAKES}:{os.environ["PATH"]}', 'HOME': str(home),
             'FAKE_CLOUD': str(tmp / 'cloud.json'), 'STAKES_BOX_DIR': str(tmp / 'out' / 'boxes'),

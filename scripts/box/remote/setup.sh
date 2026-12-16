@@ -23,6 +23,7 @@ step "clone $commit"
 /workspace/venv/bin/python -m pip install -q -r /workspace/stakes/requirements.txt
 step venv
 if [ -n "$model" ]; then
-  /workspace/venv/bin/python -c 'import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1]))' "$model"
+  /workspace/venv/bin/python -c \
+    'import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1]))' "$model"
   step "weights $model"
 fi

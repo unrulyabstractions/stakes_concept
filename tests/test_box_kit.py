@@ -201,3 +201,25 @@ def test_runpod_create_command_takes_the_cloud_type():
         extra = {} if cloud is None else {'cloud': cloud}
         args = providers.create_command('runpod', 'label', 'image', 250, 'ssh-ed25519 AAAA', 'gpu', **extra)
         assert args[args.index('--cloud-type') + 1] == want
+
+
+def test_place_links_a_proven_capture_and_refuses_a_clash(env, tmp_path):
+    box_dir = Path(env['STAKES_BOX_DIR']) / 'runpod-podA'
+    src = box_dir / 'files' / 'workspace' / 'stakes' / 'out' / 'sites' / 'olmo' / 'activations'
+    src.mkdir(parents=True)
+    (src / 'tasks.pt').write_bytes(b'cache')
+    to = tmp_path / 'here_out'
+    out = box(env, 'place', 'runpod', 'podA', '--to', str(to))
+    assert out.returncode != 0 and 'no proven capture' in out.stderr      # no proof file yet
+    (box_dir / 'proof_1.tsv').write_text('remote_bytes\n')
+    out = box(env, 'place', 'runpod', 'podA', '--to', str(to))
+    assert out.returncode == 0, out.stderr
+    placed = to / 'sites' / 'olmo' / 'activations' / 'tasks.pt'
+    assert placed.read_bytes() == b'cache' and os.path.samefile(placed, src / 'tasks.pt')
+    assert box(env, 'place', 'runpod', 'podA', '--to', str(to)).returncode == 0   # again: nothing to do
+    placed.unlink()
+    placed.write_bytes(b'other')
+    (src / 'new.pt').write_bytes(b'n')
+    out = box(env, 'place', 'runpod', 'podA', '--to', str(to))
+    assert out.returncode != 0 and '1 files differ' in out.stderr
+    assert placed.read_bytes() == b'other' and not (placed.parent / 'new.pt').exists()
