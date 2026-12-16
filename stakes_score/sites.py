@@ -167,6 +167,9 @@ def load(model_dir, corpus_kind, corpus, layer, position):
     """
     payload = open_cache(Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt')
     if 'loop' in payload['settings']:
+        if 'layers' not in payload:    # one application at 'last': an agent capture
+            payload = payload | dict(layers=[payload['settings']['layer']], positions=['last'],
+                                     activations=payload['activations'][:, None, None])
         return payload['records'], _load_looped(payload, corpus, layer, position)
     index = layer_index(layer, _num_layers(model_dir, payload['settings']))
     if 'layers' in payload:

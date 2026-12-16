@@ -36,9 +36,11 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
              with_answers, generate_batch_tokens, only=None, from_end=False):
-    from stakes_score import corpora, cot, decoding, models, sites
+    from stakes_score import corpora, cot, decoding, loop, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
+    if loop.from_config(model_config) is not None:
+        raise ValueError(f'{spec.name} loops; this capture would read pass 1 of its blocks.')
     num_layers = models.num_layers(model_config)
     layers = [sites.layer_index(name, num_layers) for name in layer_names]
     tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)

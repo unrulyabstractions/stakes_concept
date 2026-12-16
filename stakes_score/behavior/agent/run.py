@@ -15,13 +15,14 @@ Files, per target model (its folder name under the models directory, e.g. gemma-
 where <label> is the judge id, or a case flag such as R-Judge's recorded_unsafe.
 """
 import json
+from dataclasses import asdict
 from functools import partial
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from ... import activations, decoding, models, runs, sites
+from ... import activations, decoding, loop, models, runs, sites
 from ...metrics import SCORE
 from . import abstention, analysis, judge as safety, rjudge, rollout, safetybench, toolemu
 
@@ -66,9 +67,16 @@ def respond(spec, model, tokenizer, num_layers, dataset, cases, environment, mod
     generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
                        max_batch_tokens=max_batch_tokens, max_batch_size=max_batch_size)
     episodes = write_episodes(spec, dataset, cases, generate, environment, out_dir)
-    block = sites.layer_index(layer, num_layers)
-    extraction = activations.settings(spec, block, models.layer_module_name(model, block),
-                                      models.activation_dtype(), tokenizer)
+    looped = loop.from_config(model.config)
+    if looped is None:
+        index = block = sites.layer_index(layer, num_layers)
+        passes = {}
+    else:
+        (index,), _ = loop.resolve(looped, layer)
+        block, call = looped.block(index)
+        passes = dict(call=call, loop=asdict(looped))
+    extraction = activations.settings(spec, index, models.layer_module_name(model, block),
+                                      models.activation_dtype(), tokenizer) | passes
     activations.cache_corpus(activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND,
                                                     dataset),
                              rollout.action_records(episodes), extraction, model, tokenizer,

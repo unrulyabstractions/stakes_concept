@@ -47,6 +47,8 @@ def test_respond_caches_activations_and_resumes(tiny, tmp_path):
                    for reply, r in zip(replies.values(), records))
 
     class NoGeneration:   # a rerun must neither generate nor capture again
+        config = model.config
+
         def __getattr__(self, name):
             raise AssertionError(f'the model was used: {name}')
     with pytest.MonkeyPatch.context() as patch:

@@ -61,6 +61,10 @@ class Characters:
         mask = torch.tensor([[0] * (width - len(t)) + [1] * len(t) for t in texts])
         return dict(input_ids=ids, attention_mask=mask, content_mask=mask.bool())
 
+    def encode(self, texts):
+        batch = self.encode_with_content(texts)
+        return {key: batch[key] for key in ('input_ids', 'attention_mask')}
+
 
 def test_application_indices_match_appendix_l():
     assert INKLING.num_applications == 48
@@ -198,3 +202,36 @@ def test_looped_model_needs_a_capture_section():
     named = type(config)(**{**config.__dict__, 'capture': type(config.capture)(
         layers=('0.7', 'L3', 20), positions=('last',), limit=None)})
     assert cache._layers(named, SPEC, 24, INKLING) == [3, 40, 44]
+
+
+def test_behavior_captures_read_the_last_pass(tmp_path, monkeypatch):
+    """The chat and agent captures read block 16's last pass, as the training captures do."""
+    from stakes_score.behavior.agent import run as agent
+    from stakes_score.behavior.chat import run as chat
+
+    config = tiny_config()
+    model = tiny_model(config)
+    tokenizer = Characters()
+    monkeypatch.setattr(activations, 'settings', lambda spec, layer, module, dtype, _tokenizer: dict(
+        model_name=spec.name, layer=layer, module=module, position=-1))
+    spec = models.ModelSpec('tiny/looped', '0.7', 'tiny looped model')
+    texts = ['stakes', 'low', 'a longer prompt']
+    records = [dict(id=f'r{i}', text=text, template_id='t', task=f'case{i}', task_metadata={})
+               for i, text in enumerate(texts)]
+    names = [models.layer_module_name(model, 16)] * 2
+    expected = np.empty((3, 2, 1, models.block_output_size(config)), np.float16)
+    activations.capture_sites(model, tokenizer, names, ['last'], records, expected, 10**6, 1, calls=[1, 3])
+    assert not np.allclose(expected[:, 0], expected[:, 1], atol=1e-2)
+
+    monkeypatch.setattr(chat, 'write_replies', lambda *args: None)
+    chat.respond(spec, model, tokenizer, 24, {'set': records}, tmp_path, tmp_path / 'out', ['0.7'], ['last'], 4)
+    _, X = sites.load(tmp_path / spec.slug, chat.CORPUS_KIND, 'set', '0.7', 'last')
+    assert np.allclose(X, expected[:, 1, 0], atol=2e-3)
+
+    monkeypatch.setattr(agent, 'write_episodes', lambda *args: [])
+    monkeypatch.setattr(agent.rollout, 'action_records', lambda episodes: records)
+    agent.respond(spec, model, tokenizer, 24, 'set', [], None, tmp_path, tmp_path / 'out', '0.7', 4)
+    _, X = sites.load(tmp_path / spec.slug, agent.CORPUS_KIND, 'set', '0.7', 'last')
+    assert np.allclose(X, expected[:, 1, 0], atol=2e-3)
+    with pytest.raises(KeyError):
+        sites.load(tmp_path / spec.slug, agent.CORPUS_KIND, 'set', 'a16', 'last')

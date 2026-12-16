@@ -186,8 +186,9 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
 
 
 def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_size,
-            corpus=''):
-    """(len(records), hidden_size) final-token outputs of `module_name`. Prints the corpus's
+            corpus='', call=1):
+    """(len(records), hidden_size) final-token outputs of `module_name` at its `call`-th call in
+    a forward pass (a looped model runs its core blocks once per pass). Prints the corpus's
     throughput."""
     import torch
 
@@ -199,9 +200,12 @@ def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_
         inputs = {key: value.to(model.device)
                   for key, value in tokenizer.encode([prompts[i] for i in indices]).items()}
         padded += inputs['input_ids'].numel()
-        captured = []
+        captured, seen = [], Counter()
 
         def hook(_module, _inputs, output):
+            seen['calls'] += 1
+            if seen['calls'] < call:
+                return
             hidden = output[0] if isinstance(output, (tuple, list)) else output
             captured.append(hidden[:, -1, :].detach().to('cpu').clone())
             raise _StopForward
@@ -268,7 +272,7 @@ def cache_corpus(path, records, extraction, model, tokenizer, max_batch_tokens, 
 
     digest = fingerprint(records, extraction)
     acts = capture(model, tokenizer, extraction['module'], records, max_batch_tokens,
-                   max_batch_size, corpus=path.stem)
+                   max_batch_size, corpus=path.stem, call=extraction.get('call', 1))
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.pt.tmp')
     torch.save(dict(settings=extraction, records=records, activations=acts, fingerprint=digest),

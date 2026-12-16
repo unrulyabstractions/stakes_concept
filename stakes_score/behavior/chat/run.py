@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ... import activations, cot, decoding, models, runs, sites
+from ... import activations, cot, decoding, loop, models, runs, sites
 from ...corpora.labeling.label_sets import judge_id
 from ...metrics import SCORE
 from . import analysis, caution
@@ -46,10 +46,15 @@ def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layer
             max_new_tokens, thinking=False, max_batch_tokens=32768, max_batch_size=64):
     """Cache the activations of every prompt of `sets` ({dataset: records}) at `layers` x
     `positions`, and append a response for every prompt that has none yet."""
-    blocks = sorted({sites.layer_index(layer, num_layers) for layer in layers})
+    looped = loop.from_config(model.config)
+    if looped is None:
+        indices = blocks = sorted({sites.layer_index(layer, num_layers) for layer in layers})
+    else:
+        indices = sorted({a for layer in layers for a in loop.resolve(looped, layer)[0]})
+        blocks = [looped.block(a)[0] for a in indices]
     extraction = activations.site_settings(spec, models.layer_module_names(model, blocks),
-                                           models.activation_dtype(), tokenizer, blocks,
-                                           positions, num_layers)
+                                           models.activation_dtype(), tokenizer, indices,
+                                           positions, num_layers, loop=looped)
     generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
                        thinking=thinking, max_batch_tokens=max_batch_tokens,
                        max_batch_size=max_batch_size)
