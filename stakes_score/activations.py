@@ -30,13 +30,16 @@ from .loop import Loop
 
 def settings(spec, layer, module_name, dtype, tokenizer):
     """Extraction settings of the legacy capture of block `layer` (0-based) at the final token.
-    A tokenizer read from a subfolder of its repo records that subfolder too."""
+    A tokenizer read from a subfolder of its repo records that subfolder too, and a fixed template
+    date is recorded."""
     out = dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, layer=layer,
                module=module_name, position=-1, dtype=dtype, system_prompt='',
                empty_system_message=tokenizer.send_empty_system_prompt, enable_thinking=False,
                add_generation_prompt=True)
     if spec.tokenizer_subfolder:
         out['tokenizer_subfolder'] = spec.tokenizer_subfolder
+    if spec.date_string:
+        out['date_string'] = spec.date_string
     return out
 
 
@@ -106,8 +109,9 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
 
     `calls[j]` (default 1) is which call of module_names[j] in a forward pass is captured: a
     looped model runs its core blocks once per pass (see loop.py). Calls are counted per module
-    from zero at every forward pass. Blocks after the last call listed are skipped. Prints the
-    corpus's throughput.
+    from zero at every forward pass. Blocks after the last call listed are skipped. The blocks may
+    sit on several devices: each one is read on its own and moved to the CPU before stacking.
+    Prints the corpus's throughput.
     """
     import torch
 
