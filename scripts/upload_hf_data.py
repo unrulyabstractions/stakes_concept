@@ -6,7 +6,8 @@ lists the remote tree and compares every file's size with the local file.
 
 Repos:
   unrulyabstractions/stakes-score              -> new top folder ablations/ only
-  unrulyabstractions/stakes-score-activations  -> <sites folder>/<Model>/activations/...
+  unrulyabstractions/stakes-score-activations  -> <sites folder>/<Model>/activations/... and
+                                                  other_captures/<box>/<sites folder>/<Model>/...
 
 The script never deletes anything on the Hub and never deletes or edits a
 source file. It removes only hard links inside its own staging folder.
@@ -44,6 +45,9 @@ CHECKOUTS = [
     ('agent-llm', MAIN / 'worktree/agent-llm'),
     ('antigravity', MAIN / 'worktree/antigravity'),
 ]
+JOINED = ('out/behavior/chat', 'out/behavior/agent', 'out/cot', 'out/multi_turn_9', 'out/multi_turn',
+          'out/mup_baseline', 'out/mup_baseline_llama', 'out/interval_scale', 'out/interval_scale_doubling',
+          'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'for_paper')
 TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 
 # Never upload these. Checked against every planned source path.
@@ -61,6 +65,10 @@ def finished(p: Path, now: float) -> bool:
         skipped.append((str(p), f'modified {age:.0f}s ago'))
         return False
     return True
+
+
+def box_name(p: Path) -> str:
+    return p.relative_to(MAIN / 'out/boxes').parts[0]
 
 
 def visible_files(d: Path):
@@ -112,32 +120,33 @@ def plan_small(now: float) -> dict[str, Path]:
     for f in results:
         if f.is_file() and finished(f, now):
             plan[f'{PREFIX}/results/{f.relative_to(MAIN / "out")}'] = f
+    # Replies, ratings and analyses joined over the boxes, and the paper's tables.
+    for source in JOINED:
+        for f in visible_files(MAIN / source):
+            if f.suffix in ('.csv', '.json', '.jsonl', '.md') and finished(f, now):
+                plan[f'{PREFIX}/{source.removeprefix("out/")}/{f.relative_to(MAIN / source)}'] = f
     return plan
 
 
 def plan_activations(now: float) -> dict[str, Path]:
-    """<sites>/<Model>/activations/<file>; one pod per (sites, model)."""
+    """<sites>/<Model>/activations/<file> from one box per (sites, model); the captures of every
+    other box go under other_captures/<box>/, so two captures never share a folder."""
     by_key: dict[tuple[str, str], list[Path]] = defaultdict(list)
-    for d in sorted(MAIN.glob('out/boxes/runpod-*/files/workspace/stakes/out/sites*/*/activations')):
+    for d in sorted(MAIN.glob('out/boxes/*/files/workspace/stakes/out/sites*/*/activations')):
         by_key[(d.parent.parent.name, d.parent.name)].append(d)
     plan: dict[str, Path] = {}
     for (sites, model), dirs in sorted(by_key.items()):
-        if len(dirs) > 1:
-            sizes = [{str(f.relative_to(d)): f.stat().st_size for f in visible_files(d)} for d in dirs]
-            for d, s in zip(dirs[1:], sizes[1:]):
-                if s != sizes[0]:
-                    diff = sorted(k for k in set(s) | set(sizes[0]) if s.get(k) != sizes[0].get(k))
-                    print(f'DUPLICATE DIFFERS {sites}/{model}: {dirs[0]} vs {d}: {diff[:10]}')
-            dirs = [max(dirs, key=lambda d: sum(f.stat().st_size for f in visible_files(d)))]
-            print(f'duplicate {sites}/{model}: using {dirs[0]}')
-        d = dirs[0]
-        for f in visible_files(d):
-            # .npy/.pt arrays, plus model.json (the model name and layer index the arrays need).
-            if f.suffix not in ('.npy', '.pt') and f.name != 'model.json':
-                skipped.append((str(f), 'not an activation file'))
-                continue
-            if finished(f, now):
-                plan[f'{sites}/{model}/activations/{f.relative_to(d)}'] = f
+        # RunPod first, then the largest: the first uploads followed this order.
+        main = max(dirs, key=lambda d: (box_name(d).startswith('runpod-'),
+                                        sum(f.stat().st_size for f in visible_files(d))))
+        for d in dirs:
+            top = '' if d == main else f'other_captures/{box_name(d)}/'
+            for f in visible_files(d):
+                # .npy/.pt arrays, plus model.json (the model name and layer index the arrays need).
+                if f.suffix not in ('.npy', '.pt') and f.name != 'model.json':
+                    skipped.append((str(f), 'not an activation file'))
+                elif finished(f, now):
+                    plan[f'{top}{sites}/{model}/activations/{f.relative_to(d)}'] = f
     return plan
 
 
