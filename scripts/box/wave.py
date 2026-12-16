@@ -168,7 +168,9 @@ def wait(entry: dict, name: str) -> int:
 
 
 def kit(*words: str) -> None:
-    done = subprocess.run([sys.executable, '-m', 'scripts.box', *words], capture_output=True, text=True)
+    # From the checkout of this file: -m imports from the working folder, which may be another worktree.
+    done = subprocess.run([sys.executable, '-m', 'scripts.box', *words], cwd=registry.ROOT,
+                          capture_output=True, text=True)
     if done.returncode != 0:
         raise RuntimeError(f'scripts.box {" ".join(words)} refused: {(done.stdout + done.stderr).strip()[-400:]}')
 

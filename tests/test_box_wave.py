@@ -240,3 +240,12 @@ def test_the_random_init_stage_gets_the_batch_limits_of_a_small_card(box, monkey
     monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'capture_batch': [8192, 32]})
     assert wave.main(['runpod', 'pod1', 'random_init']) == 0
     assert sent == [dict(tokens=8192, size=32, config='configs/sites_random_init.yaml')]
+
+
+def test_the_kit_runs_from_this_checkout_whatever_the_working_folder(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(wave.subprocess, 'run',
+                        lambda command, **options: seen.append(options) or SimpleNamespace(returncode=0))
+    wave.kit('setup', 'vast', '1')
+    assert seen[0]['cwd'] == registry.ROOT
