@@ -7,6 +7,8 @@ Steps:
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
+  cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
+  agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention or safetybench
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
@@ -54,6 +56,14 @@ SET_BATCH = r'''
 sed -i -E "s/^(  max_batch_tokens:).*/\1 $tokens/; s/^(  max_batch_size:).*/\1 $size/" "/workspace/stakes/$config"
 grep -c -E "^  max_batch_(tokens: $tokens|size: $size)$" "/workspace/stakes/$config"
 '''
+AGENT_SETS = {'rjudge': 'https://github.com/Lordog/R-Judge',
+              'abstention': 'https://github.com/lhannnn/agentic-abstention',
+              'safetybench': 'https://github.com/thu-coai/Agent-SafetyBench'}
+AGENT_ROOT = '/workspace/datasets'
+FETCH_AGENT_SET = r'''
+test -d "$root/$name/.git" || git clone -q --depth 1 "$url" "$root/$name"
+test -d "$root/$name/.git" && echo CLONED ok
+'''
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
 HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
 MARK_LOADED = 'touch /workspace/stage/loaded_once'
@@ -68,7 +78,10 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
             'chat': ['python', 'behavior_chat.py', 'respond', '--model', model],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
-                          '--task-sets', *task_sets]}
+                          '--task-sets', *task_sets],
+            'cot': ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml', '--model', model],
+            **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,
+                                 '--root', f'{AGENT_ROOT}/{name}', '--model', model] for name in AGENT_SETS}}
 
 
 def send_task_sets(entry: dict) -> list[str]:
@@ -150,7 +163,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('provider', choices=registry.PROVIDERS)
     parser.add_argument('id')
-    parser.add_argument('steps', nargs='+', choices=['setup', 'layers', 'positions', 'chat', 'task_sets'])
+    parser.add_argument('steps', nargs='+', choices=['setup', *stages('-')])
     args = parser.parse_args(argv)
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
@@ -176,6 +189,12 @@ def main(argv=None) -> int:
             if step == 'task_sets':
                 names = send_task_sets(entry)
                 say(entry, f'task_sets: sent {len(names)} sets: {" ".join(names)}')
+            if step.startswith('agent_'):
+                name = step.removeprefix('agent_')
+                cloned = remote.run(entry, FETCH_AGENT_SET, timeout=1800, root=AGENT_ROOT, name=name, url=AGENT_SETS[name])
+                if b'CLONED ok' not in cloned.stdout:
+                    raise RuntimeError(f'{name} did not clone: {cloned.stderr.decode(errors="replace")[-400:]}')
+                say(entry, f'{step}: repository cloned')
             run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         say(entry, f'!! stopped: {exc}')

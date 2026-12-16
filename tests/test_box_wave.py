@@ -108,6 +108,14 @@ def test_the_task_set_stage_starts_nothing_when_no_set_is_finished(box, monkeypa
     assert fake.started == []
 
 
+def test_the_cot_and_agent_stages_name_their_commands():
+    table = wave.stages('org/M')
+    assert table['cot'][:3] == ['python', 'chain_of_thought.py', 'generate'] and table['cot'][-1] == 'org/M'
+    assert table['agent_rjudge'] == ['python', 'behavior_agent.py', 'respond', '--dataset', 'rjudge', '--root',
+                                     '/workspace/datasets/rjudge', '--model', 'org/M']
+    assert {'agent_abstention', 'agent_safetybench'} <= set(table)
+
+
 def test_an_unregistered_box_is_refused(monkeypatch):
     monkeypatch.setattr(registry, 'live', lambda provider, box_id: None)
     assert wave.main(['runpod', 'nope', 'layers']) == 1
