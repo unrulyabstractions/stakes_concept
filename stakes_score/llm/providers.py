@@ -1,7 +1,7 @@
 """Request and response formats of each provider: build a request body, read text, usage and cost.
 
-Two wire formats: 'chat' (OpenAI Chat Completions, also spoken by OpenRouter, DeepSeek and Tencent)
-and 'messages' (Anthropic Messages). Usage is normalized to input_tokens (every prompt token,
+Two wire formats: 'chat' (OpenAI Chat Completions, also spoken by OpenRouter) and 'messages'
+(Anthropic Messages). Usage is normalized to input_tokens (every prompt token,
 cached ones included), cached_input_tokens, cache_write_tokens, output_tokens (reasoning included)
 and reasoning_tokens.
 """
@@ -22,7 +22,6 @@ PROVIDERS = {
     'openrouter': Provider('chat', 'https://openrouter.ai/api/v1', 'OPENROUTER_API_KEY', 'max_tokens'),
     'anthropic': Provider('messages', 'https://api.anthropic.com/v1', 'ANTHROPIC_API_KEY', 'max_tokens'),
     'openai': Provider('chat', 'https://api.openai.com/v1', 'OPENAI_API_KEY', 'max_completion_tokens'),
-    'deepseek': Provider('chat', 'https://api.deepseek.com', 'DEEPSEEK_API_KEY', 'max_tokens'),
 }
 PATHS = {'chat': '/chat/completions', 'messages': '/messages'}
 
@@ -36,7 +35,7 @@ def endpoint(chosen):
 def headers(provider_name, key):
     """HTTP headers of a request to a provider with the given key."""
     if PROVIDERS[provider_name].api == 'messages':
-        return {'x-api-key': key, 'anthropic-version': '2023-06-01',
+        return {'x-api-key': key, 'anthropic-version': '2026-10-21',
                 'content-type': 'application/json'}
     return {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
 
@@ -73,7 +72,7 @@ def parse_response(provider_name, data):
     u = data['usage']
     prompt_details = u.get('prompt_tokens_details') or {}
     completion_details = u.get('completion_tokens_details') or {}
-    cached = prompt_details.get('cached_tokens') or u.get('prompt_cache_hit_tokens') or 0
+    cached = prompt_details.get('cached_tokens') or 0
     usage = {'input_tokens': u['prompt_tokens'], 'cached_input_tokens': cached,
              'cache_write_tokens': prompt_details.get('cache_write_tokens') or 0,
              'output_tokens': u['completion_tokens'],

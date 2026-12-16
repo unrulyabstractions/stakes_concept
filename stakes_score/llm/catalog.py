@@ -52,6 +52,11 @@ def _openrouter_efforts(levels):
 # https://openrouter.ai/api/v1/models/<id>/endpoints and <id>:batch/endpoints (read 2026-12-15).
 OPENROUTER_SOURCE = (f'{OPENROUTER_MODELS}; https://openrouter.ai/api/v1/models/<id>/endpoints '
                      f'(read 2026-12-15); {OPENROUTER_REASONING}')
+ANTHROPIC_SOURCE = ('https://platform.claude.com/docs/en/about-claude/pricing; '
+                    'https://platform.claude.com/docs/en/build-with-claude/effort (read 2026-12-15)')
+OPENAI_SOURCE = ('https://developers.openai.com/api/docs/models/gpt-6-luna; https://developers.'
+                 'openai.com/api/reference/resources/chat/subresources/completions/methods/create '
+                 '(read 2026-12-15)')
 
 CATALOG = {m.name: m for m in [
     Model('haiku-5.5', {
@@ -60,6 +65,16 @@ CATALOG = {m.name: m for m in [
             price=Price(0.10, 0.50, 0.01, 0.125), batch_price=Price(0.05, 0.25, 0.005, 0.0625),
             efforts=_openrouter_efforts(['none', 'low', 'medium', 'max']),
             default_effort='medium', upstream='anthropic', source=OPENROUTER_SOURCE),
+        'anthropic': Route(
+            'anthropic', 'claude-haiku-5-5',
+            price=Price(0.10, 0.50, 0.01, 0.125), batch_price=Price(0.05, 0.25, 0.005, 0.0625),
+            efforts={'none': {'thinking': {'type': 'disabled'}},
+                     **{level: {'output_config': {'effort': level}}
+                        for level in ('low', 'medium', 'max')}},
+            default_effort='medium', source=ANTHROPIC_SOURCE,
+            unconfirmed='prompts over 100,000 tokens cost 5x (not modeled); the batch cache-read '
+                        'and cache-write prices are the 50% batch discount applied to the '
+                        'standard ones'),
     }),
     Model('deepseek-v4.1-flash', {
         'openrouter': Route(
@@ -67,9 +82,11 @@ CATALOG = {m.name: m for m in [
             price=Price(0.14, 0.42, 0.0042), batch_price=Price(0.112, 0.336, 0.00336),
             efforts=_openrouter_efforts(['none', 'low', 'max']),
             default_effort='high', upstream='deepinfra/fp8', source=OPENROUTER_SOURCE,
-            unconfirmed='no medium effort (OpenRouter lists max, high, low, none). DeepSeek itself '
-                        'does not serve this 2026-09-10 snapshot on OpenRouter; DeepInfra fp8 is '
-                        'the one endpoint with both synchronous and batch service at one precision'),
+            unconfirmed='no medium effort (OpenRouter lists max, high, low, none). DeepSeek '
+                        'does not serve this 2026-09-10 snapshot: its own API serves only '
+                        'V4.1-Flash-1214 as deepseek-flash (https://api-docs.deepseek.com/'
+                        'quick_start/pricing, read 2026-12-15). DeepInfra fp8 is the one '
+                        'OpenRouter endpoint with synchronous and batch service at one precision'),
     }),
     Model('hy4-flash', {
         'openrouter': Route(
@@ -77,8 +94,9 @@ CATALOG = {m.name: m for m in [
             price=Price(0.07, 0.281, 0.003), batch_price=None,
             efforts={'none': {'reasoning': {'enabled': False}}},
             default_effort='reasoning on', upstream='tencent', source=OPENROUTER_SOURCE,
-            unconfirmed='OpenRouter exposes reasoning on or off only, no effort levels; '
-                        'no batch variant'),
+            unconfirmed='the model has two modes only, thinking (default) and no_think '
+                        '(https://huggingface.co/tencent/Hy4-flash, read 2026-12-15); no batch '
+                        'variant; no public Tencent API for it was found'),
     }),
     Model('gpt-6-luna', {
         'openrouter': Route(
@@ -86,6 +104,14 @@ CATALOG = {m.name: m for m in [
             price=Price(0.10, 0.50, 0.01, 0.125), batch_price=Price(0.05, 0.25, 0.005, 0.0625),
             efforts=_openrouter_efforts(['none', 'low', 'medium', 'max']),
             default_effort='medium', upstream='openai', source=OPENROUTER_SOURCE),
+        'openai': Route(
+            'openai', 'gpt-6-luna',
+            price=Price(0.10, 0.50, 0.01), batch_price=Price(0.05, 0.25, 0.005),
+            efforts={level: {'reasoning_effort': level}
+                     for level in ('none', 'low', 'medium', 'max')},
+            default_effort='medium', source=OPENAI_SOURCE,
+            unconfirmed='the batch prices are the stated 50% of standard; no cache-write price is '
+                        'listed; prompts over 272,000 tokens cost more on OpenRouter (not modeled)'),
     }),
 ]}
 

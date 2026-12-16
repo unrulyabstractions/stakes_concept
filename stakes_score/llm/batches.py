@@ -11,6 +11,7 @@ import hashlib
 import json
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .client import CallFailed, Completion, RETRY_STATUSES, api_key, backoff, request_hash, write_cache
@@ -18,6 +19,7 @@ from .estimate import input_tokens_bound, price_usd
 from .providers import PROVIDERS, endpoint, headers, parse_response, request_body, usage_cost
 
 FINAL_OPENAI = {'completed', 'failed', 'expired', 'cancelled'}
+MAX_BATCH_REQUESTS = 10_000     # per submitted batch (OpenAI allows 50,000, Anthropic 100,000)
 
 
 def send(transport, method, url, request_headers, body=None, retries=6, ok=(200, 201, 202)):
@@ -127,6 +129,15 @@ def run_batch(chosen, conversations, effort, max_tokens, budget, *, key_env, cac
         raise ValueError(f'{chosen.model_id} has no batch API on {chosen.provider}')
     if budget is None:
         raise ValueError('a paid batch needs a Budget')
+    if len(conversations) > MAX_BATCH_REQUESTS:
+        chunks = [conversations[i:i + MAX_BATCH_REQUESTS]
+                  for i in range(0, len(conversations), MAX_BATCH_REQUESTS)]
+        options = dict(key_env=key_env, cache_dir=cache_dir, transport=transport,
+                       poll_seconds=poll_seconds)
+        with ThreadPoolExecutor(max_workers=len(chunks)) as pool:
+            parts = pool.map(lambda c: run_batch(chosen, c, effort, max_tokens, budget, **options),
+                             chunks)
+            return {key: answer for part in parts for key, answer in part.items()}
     url = endpoint(chosen)
     items = {}
     for conversation in conversations:

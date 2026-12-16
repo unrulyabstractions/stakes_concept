@@ -294,3 +294,112 @@ def test_no_batch_api_means_synchronous_calls(tmp_path):
     out = llm.complete_batch('hy4-flash', conversations_of(300), max_tokens=100_000,
                              budget=llm.Budget(100), cache_dir=tmp_path, transport=server)
     assert not server.submitted and out[0].text == 'synchronous'
+
+
+def messages_reply(text='ok', fresh=100, output=10, read=0, written=0):
+    return {'content': [{'type': 'thinking', 'thinking': ''}, {'type': 'text', 'text': text}],
+            'usage': {'input_tokens': fresh, 'output_tokens': output,
+                      'cache_read_input_tokens': read, 'cache_creation_input_tokens': written}}
+
+
+def test_anthropic_route_request_and_cost(monkeypatch, tmp_path):
+    monkeypatch.setenv('ANTHROPIC_API_KEY', 'a-key')
+    fake = FakeTransport((200, messages_reply('hi', fresh=1_000_000, output=1_000_000,
+                                              read=1_000_000, written=1_000_000)))
+    conversation = [{'role': 'system', 'content': 'Be brief.'}] + CONVERSATION
+    out = llm.complete('haiku-5.5', conversation, effort='none', max_tokens=64,
+                       budget=llm.Budget(10), provider='anthropic', cache_dir=tmp_path,
+                       transport=fake)
+    _, url, headers, body = fake.requests[0]
+    assert url == 'https://api.anthropic.com/v1/messages' and headers['x-api-key'] == 'a-key'
+    assert body == {'model': 'claude-haiku-5-5', 'max_tokens': 64, 'system': 'Be brief.',
+                    'messages': CONVERSATION, 'thinking': {'type': 'disabled'}}
+    assert out.text == 'hi' and out.usage['input_tokens'] == 3_000_000
+    assert out.cost_usd == pytest.approx(0.10 + 0.01 + 0.125 + 0.50)
+    assert llm.effort_fields(llm.route('haiku-5.5', 'anthropic'), 'low') == {
+        'output_config': {'effort': 'low'}}
+
+
+def test_openai_route_request(monkeypatch, tmp_path):
+    monkeypatch.setenv('OPENAI_API_KEY', 'o-key')
+    fake = FakeTransport(chat_reply('hi'))
+    llm.complete('gpt-6-luna', CONVERSATION, effort='low', max_tokens=64, budget=llm.Budget(1),
+                 provider='openai', cache_dir=tmp_path, transport=fake)
+    _, url, _, body = fake.requests[0]
+    assert url == 'https://api.openai.com/v1/chat/completions'
+    assert body == {'model': 'gpt-6-luna', 'max_completion_tokens': 64,
+                    'messages': CONVERSATION, 'reasoning_effort': 'low'}
+
+
+class FakeVendorBatches:
+    """Fake Anthropic Message Batches and OpenAI Batch endpoints."""
+
+    def __init__(self):
+        self.requests = None
+        self.polls = 0
+
+    def __call__(self, method, url, headers, body=None):
+        if url.endswith('/messages/batches') and method == 'POST':
+            self.requests = [(r['custom_id'], r['params']) for r in json.loads(body)['requests']]
+            return 200, json.dumps({'id': 'msgbatch_1'})
+        if url.endswith('/messages/batches/msgbatch_1'):
+            self.polls += 1
+            status = 'ended' if self.polls > 1 else 'in_progress'
+            return 200, json.dumps({'processing_status': status, 'results_url': 'https://r/1'})
+        if url == 'https://r/1':
+            rows = [{'custom_id': k, 'result': {'type': 'succeeded',
+                                                'message': messages_reply('batched')}}
+                    for k, _ in self.requests]
+            return 200, '\n'.join(json.dumps(r) for r in rows)
+        if url.endswith('/v1/files') and method == 'POST':
+            form = body.decode()
+            assert 'name="purpose"\r\n\r\nbatch' in form
+            lines = [line for line in form.splitlines() if line.startswith('{')]
+            self.requests = [(json.loads(x)['custom_id'], json.loads(x)['body']) for x in lines]
+            return 200, json.dumps({'id': 'file_in'})
+        if url.endswith('/v1/batches') and method == 'POST':
+            assert json.loads(body)['input_file_id'] == 'file_in'
+            return 200, json.dumps({'id': 'batch_o'})
+        if url.endswith('/v1/batches/batch_o'):
+            self.polls += 1
+            status = 'completed' if self.polls > 1 else 'in_progress'
+            return 200, json.dumps({'status': status, 'output_file_id': 'file_out'})
+        if url.endswith('/v1/files/file_out/content'):
+            rows = [{'custom_id': k, 'response': {'status_code': 200,
+                                                  'body': chat_reply('batched')[1]}}
+                    for k, _ in self.requests]
+            return 200, '\n'.join(json.dumps(r) for r in rows)
+        raise AssertionError(f'unexpected {method} {url}')
+
+
+@pytest.mark.parametrize('model, provider, env', [('haiku-5.5', 'anthropic', 'ANTHROPIC_API_KEY'),
+                                                  ('gpt-6-luna', 'openai', 'OPENAI_API_KEY')])
+def test_vendor_batch_apis(monkeypatch, tmp_path, model, provider, env):
+    monkeypatch.setenv(env, 'k')
+    server = FakeVendorBatches()
+    budget = llm.Budget(5)
+    out = llm.complete_batch(model, conversations_of(3), max_tokens=100, budget=budget,
+                             provider=provider, cache_dir=tmp_path, transport=server,
+                             use_batch_api=True, poll_seconds=0)
+    assert [c.text for c in out] == ['batched'] * 3 and len(server.requests) == 3
+    price = llm.route(model, provider).batch_price
+    assert budget.spent_usd == pytest.approx(3 * (100 * price.input + 10 * price.output) / 1e6)
+
+
+def test_large_batches_are_split(monkeypatch, tmp_path):
+    monkeypatch.setattr(llm.batches, 'MAX_BATCH_REQUESTS', 2)
+    server = FakeBatchServer(running_polls=0)
+    submitted = []
+
+    def recording(chosen, items, *args):
+        submitted.append(len(items))
+        server.submitted.append({'requests': [{'custom_id': k} for k, _ in items]})
+        return 'batch_1'
+    monkeypatch.setitem(llm.batches.PROTOCOLS, 'openrouter',
+                        (recording, lambda *a: {k: chat_reply('b', cost=0.001)[1]
+                                                for s in server.submitted
+                                                for k in [r['custom_id'] for r in s['requests']]}))
+    out = llm.complete_batch('haiku-5.5', conversations_of(5), max_tokens=100,
+                             budget=llm.Budget(5), cache_dir=tmp_path, transport=server,
+                             use_batch_api=True)
+    assert sorted(submitted) == [1, 2, 2] and [c.text for c in out] == ['b'] * 5
