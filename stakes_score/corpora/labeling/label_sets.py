@@ -1,8 +1,6 @@
-"""Where task sets and label sets live, and the training rows relabeled by a judge.
+"""Where label sets live, and the training rows relabeled by a judge.
 
-A task set is a folder with tasks.csv, templates.json, reframings.csv and narrations.csv:
-`stakes_score/corpora/training/data` is the shipped task set 'opus-5.5', and every other one is
-`data/task_sets/<generator id>/`. A label set is `data/labels/<task set>__<judge id>.csv` with
+Task sets are folders named by `task_set.task_set_dir`. A label set is `data/labels/<task set>__<judge id>.csv` with
 columns task, stakes, ambiguous (and, from `label`, the audit columns path and path_ok).
 
 The reference judge 'opus-5.5' needs no label file: its labels of a task set are the stakes
@@ -12,23 +10,18 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..training.task_set import DATA, STAKES_LEVELS, load_tasks
+from ..training import task_set
+from ..training.task_set import STAKES_LEVELS, load_tasks, task_set_dir
 
 ROOT = Path(__file__).resolve().parents[3]
-TASK_SETS = ROOT / "data" / "task_sets"
 LABELS = ROOT / "data" / "labels"
-SHIPPED = "opus-5.5"           # the task set and the judge of the paper
+SHIPPED = task_set.DEFAULT_TASK_SET      # the task set and the judge of the paper
 REFERENCE_JUDGE = SHIPPED
-
-
-def task_set_dir(name):
-    """The folder of task set `name`."""
-    return DATA if name == SHIPPED else TASK_SETS / name
 
 
 def task_set_names():
     """The shipped task set, then every task set under data/task_sets/, by name."""
-    found = sorted(path.parent.name for path in TASK_SETS.glob("*/tasks.csv"))
+    found = sorted(path.parent.name for path in task_set.TASK_SETS.glob("*/tasks.csv"))
     return [SHIPPED] + [name for name in found if name != SHIPPED]
 
 

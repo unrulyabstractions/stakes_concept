@@ -6,7 +6,10 @@ import pandas as pd
 import pytest
 
 from stakes_score.corpora.labeling import agreement, label, label_sets, rubric
-from stakes_score.corpora.training.task_set import DATA, STAKES_LEVELS, tasks
+from stakes_score.corpora.training import task_set
+from stakes_score.corpora.training.task_set import DATA, STAKES_LEVELS, load_tasks
+
+tasks = load_tasks()
 
 
 @pytest.fixture
@@ -15,7 +18,7 @@ def folders(tmp_path, monkeypatch):
     monkeypatch.setattr(label_sets, "LABELS", tmp_path / "labels")
     monkeypatch.setattr(label, "LABELS", tmp_path / "labels")
     monkeypatch.setattr(label, "CACHE", tmp_path / "replies")
-    monkeypatch.setattr(label_sets, "TASK_SETS", tmp_path / "task_sets")
+    monkeypatch.setattr(task_set, "TASK_SETS", tmp_path / "task_sets")
     (tmp_path / "task_sets" / "gen-x").mkdir(parents=True)
     lines = (DATA / "tasks.csv").read_text(encoding="utf-8").splitlines(keepends=True)
     (tmp_path / "task_sets" / "gen-x" / "tasks.csv").write_text("".join(lines[:11]))

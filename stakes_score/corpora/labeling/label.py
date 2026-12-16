@@ -19,9 +19,9 @@ from dataclasses import asdict, is_dataclass
 
 import pandas as pd
 
-from ..training.task_set import STAKES_LEVELS, load_tasks
+from ..training.task_set import STAKES_LEVELS, load_tasks, task_set_dir
 from . import rubric
-from .label_sets import LABELS, ROOT, judge_id, label_path, task_set_dir
+from .label_sets import LABELS, ROOT, judge_id, label_path
 
 CACHE = ROOT / "out" / "labels"
 MAX_TOKENS = 8000      # room for reasoning; the reply itself is about 150 tokens
