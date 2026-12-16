@@ -93,7 +93,7 @@ def _stop_ids(model):
     return set() if eos is None else set(eos if isinstance(eos, (list, tuple)) else [eos])
 
 
-def generate(model, tokenizer, texts, max_new_tokens, thinking=False, until_close=False,
+def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_close=False,
              max_batch_tokens=32768, max_batch_size=64):
     """Greedy continuation of each prompt in `texts`, one dict per input, in order.
 
