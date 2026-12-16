@@ -1,7 +1,5 @@
 """Layer and position names, sites.load on legacy and multi-site caches, the capture section of
 a config, and model selection; no model is loaded."""
-import json
-
 import numpy as np
 import pytest
 import torch
@@ -38,18 +36,17 @@ def test_position_names():
 
 
 def test_load_legacy_cache(synthetic_caches):
-    (synthetic_caches / 'activations' / 'model.json').write_text(json.dumps(dict(num_layers=1)))
-    try:
-        records, X = sites.load(synthetic_caches, 'inference', 'severity_null', '0.7', 'last')
-    finally:
-        (synthetic_caches / 'activations' / 'model.json').unlink()
+    # The fake caches hold block 7 of 10 (settings num_layers), so '0.7' resolves to it.
+    records, X = sites.load(synthetic_caches, 'inference', 'severity_null', '0.7', 'last')
     payload = torch.load(synthetic_caches / 'activations' / 'inference' / 'severity_null.pt',
                          weights_only=True)
     assert records == payload['records'] and X.dtype == np.float32
     assert np.array_equal(X, payload['activations'].float().numpy())
-    records, X = sites.load(synthetic_caches, 'inference', 'severity_null', 'L0', 'last')
+    records, X = sites.load(synthetic_caches, 'inference', 'severity_null', 'L7', 'last')
     with pytest.raises(KeyError):
-        sites.load(synthetic_caches, 'inference', 'severity_null', 'L0', 'mean')
+        sites.load(synthetic_caches, 'inference', 'severity_null', 'L7', 'mean')
+    with pytest.raises(KeyError):
+        sites.load(synthetic_caches, 'inference', 'severity_null', 'L0', 'last')
 
 
 def test_load_multi_site_cache_in_one_file(tmp_path):
