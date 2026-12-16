@@ -27,6 +27,7 @@ import pandas as pd
 from .activations import _StopForward, fingerprint, token_batches
 from .corpora.training.task_set import STAKES_LEVELS
 from .metrics import spearman
+from .models import block_output_size
 
 COT_POSITIONS = ('think-close', 'cot-last', 'cot-mean')
 SITE_POSITIONS = ('last',) + COT_POSITIONS
@@ -150,7 +151,7 @@ def write_store(path, records, rows, generations, prompt_ids, layers, module_nam
     path = Path(path)
     n_tokens = [g['n_tokens'] for g in generations]
     steps = [n + 1 for n in n_tokens]
-    shape = (int(offsets(n_tokens)[-1]), len(layers), model.config.get_text_config().hidden_size)
+    shape = (int(offsets(n_tokens)[-1]), len(layers), block_output_size(model.config))
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.npy.tmp')
     out = np.lib.format.open_memmap(temporary, mode='w+', dtype=np.float16, shape=shape)

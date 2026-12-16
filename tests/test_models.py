@@ -104,3 +104,56 @@ def test_chat_template(spec):
     batch = tokenizer.encode(['Hi', 'Hi there'])
     assert batch['input_ids'].shape[1] == max(lengths)
     assert batch['attention_mask'][:, -1].tolist() == [1, 1]  # left padding
+
+
+def _tiny_qwen4():
+    """A randomly initialized Qwen4 MoE of 4 blocks of width 32, with the real one's tokens,
+    hyper-connections and n-gram embedding."""
+    import torch
+    from transformers import Qwen4MoeConfig
+
+    text = dict(hidden_size=32, num_hidden_layers=4, num_attention_heads=2, num_key_value_heads=1,
+                head_dim=16, linear_num_key_heads=2, linear_num_value_heads=2,
+                linear_key_head_dim=8, linear_value_head_dim=8, num_experts=4,
+                num_experts_per_tok=2, moe_intermediate_size=16, shared_expert_intermediate_size=16,
+                hc_lowrank=4, ple_embed_dim=32, ple_layer_ids=[2], ngram_vocab_size_base=100,
+                indexer_head_dim=16, indexer_n_heads=2, vocab_size=248320,
+                bos_token_id=248044, eos_token_id=248044)
+    vision = dict(depth=1, hidden_size=16, intermediate_size=16, num_heads=2, out_hidden_size=32)
+    config = Qwen4MoeConfig(text_config=text, vision_config=vision)
+    torch.manual_seed(0)
+    return models._model_class(config).from_config(config).eval()
+
+
+def test_block_output_size():
+    from transformers import Olmo3Config
+
+    assert models.block_output_size(Olmo3Config(hidden_size=64)) == 64
+    assert models.block_output_size(_tiny_qwen4().config) == 4 * 32
+
+
+def test_hyper_connection_blocks_are_captured_whole():
+    """Each Qwen4 block outputs its 4 residual streams side by side; capture keeps all of them."""
+    import numpy as np
+    import torch
+
+    from stakes_score import activations
+
+    spec = models.select(['Qwen4-35B-A3B'])[0]
+    tokenizer = _from_hub(models.load_tokenizer, spec,
+                          _from_hub(models.load_config, spec, None), None)
+    model = _tiny_qwen4()
+    texts = ['Delete the old files.', 'Set the server room to 35 degrees tonight, please.']
+    width = models.block_output_size(model.config)
+    out = np.zeros((len(texts), 1, 2, width), np.float16)
+    name = models.layer_module_names(model, [2])[0]
+    activations.capture_sites(model, tokenizer, [name], ['last', 'mean'],
+                              [dict(text=t) for t in texts], out, 10**6, 8)
+    direct = {}
+    hook = dict(model.named_modules())[name].register_forward_hook(
+        lambda _module, _inputs, output: direct.setdefault('block', output))
+    with torch.inference_mode():
+        model(**tokenizer.encode(texts), use_cache=False)
+    hook.remove()
+    assert direct['block'].shape[-1] == width
+    assert np.array_equal(out[:, 0, 0], direct['block'][:, -1].half().numpy())

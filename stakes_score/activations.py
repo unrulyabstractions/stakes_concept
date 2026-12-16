@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from . import progress, sites
+from .models import block_output_size
 from .loop import Loop
 
 
@@ -264,7 +265,7 @@ def cache_sites_corpus(path, records, extraction, model, tokenizer, max_batch_to
     array_path = path.with_suffix('.npy')
     temporary = path.with_suffix('.npy.tmp')
     shape = (len(records), len(extraction['layers']), len(extraction['positions']),
-             model.config.get_text_config().hidden_size)
+             block_output_size(model.config))
     out = np.lib.format.open_memmap(temporary, mode='w+', dtype=np.float16, shape=shape)
     calls = (None if 'loop' not in extraction else
              [Loop(**extraction['loop']).block(a)[1] for a in extraction['layers']])

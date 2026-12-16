@@ -293,6 +293,13 @@ def num_layers(config):
     return value
 
 
+def block_output_size(config):
+    """Width of a decoder block's output: the hidden size, times the residual streams of a model
+    with hyper-connections (Qwen4 keeps `hc_count` streams side by side)."""
+    text = config.get_text_config()
+    return text.hidden_size * getattr(text, 'hc_count', 1)
+
+
 def _model_class(config):
     """AutoModelForMultimodalLM for checkpoints with a separate text config, else
     AutoModelForCausalLM."""
