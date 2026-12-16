@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
-# Sets up a fresh box, run by job.sh as the job "setup": setup.sh <commit> [<Hugging Face model id>]
+# Sets up a fresh box, run by job.sh as the job "setup": setup.sh <commit> [<Hugging Face model id>] [<GPUs>]
+#   0. with <GPUs>: stops unless the box shows that many
 #   1. rsync and git (the capture needs rsync on the box)
 #   2. the repository at <commit>, cloned from the bundle the Mac sent to /workspace/stage/repo.bundle
 #   3. /workspace/venv (it sees the image's CUDA torch) with requirements.txt
 #   4. the model's weights into HF_HOME=/workspace/hf, on the large disk
 # Each finished step appends a line to the progress file, so the guard sees setup progress.
 set -euo pipefail
-commit=$1; model=${2:-}
+commit=$1; model=${2:-}; gpus=${3:-}
 step() { printf '%s\t0\t0\n' "$(date +%s)" >> "$STAKES_PROGRESS_FILE"; echo "== done: $1"; }
+if [ -n "$gpus" ]; then
+  found=$(nvidia-smi -L | wc -l)
+  [ "$found" -ge "$gpus" ] || { echo "the box shows $found GPUs, not $gpus"; exit 1; }
+fi
 if ! command -v rsync > /dev/null || ! command -v git > /dev/null; then
   apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq rsync git
 fi

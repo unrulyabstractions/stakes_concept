@@ -44,6 +44,7 @@ class ModelSpec:
     tokenizer_subfolder: str | None = None  # folder of that repo holding the tokenizer files
     kernels: tuple[Kernel, ...] = ()  # packages to install before transformers is imported
     attention: str = 'sdpa'           # transformers attn_implementation
+    date_string: str | None = None    # date given to a chat template that writes today's date
 
     @property
     def slug(self):
@@ -81,6 +82,10 @@ EXTRA_MODELS = (
     ModelSpec('thinkingmachines/Inkling-2-Mini', '0.7', 'Inkling 2 Mini', attention='eager'),
     # Tiny thinking model for CoT smoke runs (configs/cot_smoke.yaml).
     ModelSpec('Qwen/Qwen3-0.6B', '0.7', 'Qwen3 0.6B'),
+    # 141 GB in bfloat16: two GPUs of 80 to 96 GB. The ungated copy, since a rented box gets no
+    # Hugging Face token. Its template always writes a system block with the knowledge cutoff and
+    # a date, also when no system prompt is sent. The date is fixed to the template's own default.
+    ModelSpec('unsloth/Llama-3.3-70B-Instruct', '0.7', 'Llama 3.3 70B', date_string='26 Jul 2024'),
 )
 
 REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS}
@@ -176,22 +181,25 @@ class ChatTokenizer:
     A prompt is a text, formatted as one user turn, or a list of {'role', 'content'} messages,
     formatted as a multi-turn conversation (`encode_with_content` takes texts only). An empty
     system message is sent only if `send_empty_system_prompt` and the prompt has no system
-    message, for templates that would otherwise insert a default one. Padding is on the left,
-    so position -1 is the final prompt token of every row.
+    message, for templates that would otherwise insert a default one. `date_string`, if set, is
+    the date that the template writes. Padding is on the left, so position -1 is the final
+    prompt token of every row.
     """
 
-    def __init__(self, tokenizer, send_empty_system_prompt):
+    def __init__(self, tokenizer, send_empty_system_prompt, date_string=None):
         if tokenizer.pad_token is None:
             tokenizer.pad_token = tokenizer.eos_token
         self.tokenizer = tokenizer
         self.send_empty_system_prompt = send_empty_system_prompt
+        self.template_options = {} if date_string is None else dict(date_string=date_string)
 
     def format(self, prompts, thinking=False):
         """The formatted prompts (texts or message lists); `thinking` is passed to the template
         as enable_thinking."""
         return [self.tokenizer.apply_chat_template(
                     _chat_messages(prompt, self.send_empty_system_prompt), tokenize=False,
-                    add_special_tokens=True, add_generation_prompt=True, enable_thinking=thinking)
+                    add_special_tokens=True, add_generation_prompt=True, enable_thinking=thinking,
+                    **self.template_options)
                 for prompt in prompts]
 
     def lengths(self, texts, thinking=False):
@@ -267,7 +275,7 @@ def load_tokenizer(spec, config, hf_cache_dir):
 
         path = hf_hub_download(source, 'chat_template.json', cache_dir=cache_dir, **folder)
         tokenizer.chat_template = json.loads(Path(path).read_text(encoding='utf-8'))['chat_template']
-    return ChatTokenizer(tokenizer, _injects_system_prompt(tokenizer))
+    return ChatTokenizer(tokenizer, _injects_system_prompt(tokenizer), spec.date_string)
 
 
 # ---------------------------------------------------------------------------------------------

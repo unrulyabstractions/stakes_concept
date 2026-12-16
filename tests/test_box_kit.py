@@ -203,6 +203,34 @@ def test_runpod_create_command_takes_the_cloud_type():
         assert args[args.index('--cloud-type') + 1] == want
 
 
+def test_create_rents_the_asked_number_of_gpus(env, tmp_path):
+    key = str(Path(env['HOME']) / 'id')
+    Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
+    model = 'unsloth/Llama-3.3-70B-Instruct'
+    for extra, gpus in (([], 1), (['--gpus', '2'], 2)):
+        out = box(env, 'create', 'vast', model, '--dry-run', '--key', key, *extra)
+        assert out.returncode == 0, out.stderr
+        query = calls(tmp_path)[-1]['args'][2]
+        assert query.startswith(f'num_gpus={gpus} gpu_ram>=80 disk_space>=400 ') and '--disk 400' in out.stdout
+        out = box(env, 'create', 'runpod', model, '--gpu', 'g', '--dry-run', '--key', key, *extra)
+        assert f'--gpu-count {gpus} ' in out.stdout
+
+
+def test_setup_checks_the_gpus_of_a_multi_gpu_box(env, tmp_path):
+    """The registry entry's GPU count reaches setup.sh, which stops on a box that shows fewer."""
+    key = str(Path(env['HOME']) / 'id')
+    out = box(env, 'adopt', 'runpod', 'podA', '--gpus', '2', '--key', key, '--dry-run')
+    assert "'gpus': 2" in out.stdout, out.stderr
+    tools = tmp_path / 'tools'
+    tools.mkdir()
+    (tools / 'nvidia-smi').write_text('#!/bin/sh\necho "GPU 0: x"\n')
+    (tools / 'nvidia-smi').chmod(0o755)
+    out = subprocess.run(['bash', str(ROOT / 'scripts/box/remote/setup.sh'), 'abc', '', '2'], capture_output=True,
+                         text=True, env={**env, 'PATH': f'{tools}:{env["PATH"]}',
+                                         'STAKES_PROGRESS_FILE': str(tmp_path / 'p.tsv')})
+    assert out.returncode == 1 and 'not 2' in out.stdout and not (tmp_path / 'p.tsv').exists()
+
+
 def test_place_links_a_proven_capture_and_refuses_a_clash(env, tmp_path):
     box_dir = Path(env['STAKES_BOX_DIR']) / 'runpod-podA'
     src = box_dir / 'files' / 'workspace' / 'stakes' / 'out' / 'sites' / 'olmo' / 'activations'

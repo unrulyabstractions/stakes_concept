@@ -107,12 +107,12 @@ def endpoint(provider: str, box_id: str, account: str | None = None) -> tuple[st
 
 
 def create_command(provider: str, label: str, image: str, disk_gb: int, public_key: str, gpu: str | None = None,
-                   offer: str | None = None, cloud: str = 'COMMUNITY') -> list[str]:
+                   offer: str | None = None, cloud: str = 'COMMUNITY', gpus: int = 1) -> list[str]:
     """The argument list that rents one box. It passes no environment variable but HF_HOME and the public key.
-    `cloud` is RunPod's cloud type, COMMUNITY or SECURE."""
+    `cloud` is RunPod's cloud type, COMMUNITY or SECURE. `gpus` is RunPod's GPU count: a vast.ai offer has its own."""
     if provider == 'runpod':
         env = json.dumps({'PUBLIC_KEY': public_key, 'HF_HOME': '/workspace/hf'})
-        return ['pod', 'create', '--name', label, '--image', image, '--gpu-id', gpu, '--gpu-count', '1',
+        return ['pod', 'create', '--name', label, '--image', image, '--gpu-id', gpu, '--gpu-count', str(gpus),
                 '--cloud-type', cloud, '--container-disk-in-gb', '40', '--volume-in-gb', str(disk_gb),
                 '--volume-mount-path', '/workspace', '--ports', '22/tcp', '--min-cuda-version', '12.8', '--env', env]
     onstart = (f"mkdir -p /root/.ssh /workspace && echo '{public_key}' >> /root/.ssh/authorized_keys && "
@@ -122,9 +122,9 @@ def create_command(provider: str, label: str, image: str, disk_gb: int, public_k
             '--raw']
 
 
-def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None) -> dict:
-    """The cheapest verified one-GPU offer with at least min_gpu_gb of GPU memory, a direct port and the disk."""
-    query = (f'num_gpus=1 gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
+def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None, gpus: int = 1) -> dict:
+    """The cheapest verified offer of `gpus` GPUs with at least min_gpu_gb of memory each, a direct port and the disk."""
+    query = (f'num_gpus={gpus} gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
              'verified=true rentable=true inet_down>=500 cuda_vers>=12.8 cpu_arch=amd64')   # an arm64 host cannot run the image
     offers = _json(cli('vast', ['search', 'offers', query, '-o', 'dph_total', '--raw'], account), 'vastai search')
     if not isinstance(offers, list) or not offers:
