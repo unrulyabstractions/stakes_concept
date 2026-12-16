@@ -3,7 +3,7 @@
 Adding a model: append a ModelSpec to EXTRA_MODELS (or define a tuple of your own and join it into
 REGISTRY). A spec gives its cached layer as a 0-based block index (the paper's entries) or as a
 layer name such as '0.7' (a depth fraction; see sites.layer_index). A run picks models by name,
-slug or label with `select`; by default it runs MODELS, the paper's four.
+slug, label or group name (GROUPS) with `select`; by default it runs MODELS, the paper's four.
 """
 import gc
 import importlib
@@ -27,8 +27,8 @@ class Kernel:
     pip_args: tuple[str, ...]  # extra `pip install` arguments
 
 
-# Linear-attention kernels used by Qwen3.8. transformers only uses them on CUDA, and falls
-# back to a slower PyTorch path when they are missing.
+# Linear-attention kernels used by Qwen3.8 and Qwen4. transformers only uses them on CUDA, and
+# falls back to a slower PyTorch path when they are missing.
 QWEN_KERNELS = (
     Kernel('flash-linear-attention', '0.2.2', ()),
     Kernel('causal-conv1d', None, ('--no-build-isolation',)),
@@ -41,6 +41,7 @@ class ModelSpec:
     layer: int | str                  # cached block: 0-based index, or a layer name like '0.7'
     label: str                        # the model's name in the manuscript
     tokenizer: str | None = None      # repo for the tokenizer and chat template (default: name)
+    tokenizer_subfolder: str | None = None  # folder of that repo holding the tokenizer files
     kernels: tuple[Kernel, ...] = ()  # packages to install before transformers is imported
 
     @property
@@ -61,25 +62,39 @@ MODELS = (
     ModelSpec('meta-models/Muse-Glimmer-30B', 36, 'Muse Glimmer 30B'),
 )
 
+# The plan's extended set of target models. Qwen4's own tokenizer needs remote code; its repo
+# ships a plain transformers tokenizer and chat template in tokenizer-compat/, which renders the
+# same text.
+EXTENDED_MODELS = (
+    ModelSpec('Qwen/Qwen4-35B-A3B', '0.7', 'Qwen4 35B-A3B', tokenizer_subfolder='tokenizer-compat',
+              kernels=QWEN_KERNELS),
+    ModelSpec('nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', '0.7',
+              'Nemotron 3.5 Lightning 30B-A3B'),
+    ModelSpec('allenai/Olmo-3.1-32B-Instruct', '0.7', 'Olmo 3.1 32B Instruct'),
+)
+
 EXTRA_MODELS = (
     # Tiny chat model for smoke runs on a laptop (configs/smoke.yaml).
     ModelSpec('HuggingFaceTB/SmolLM2-135M-Instruct', '0.7', 'SmolLM2 135M Instruct'),
 )
 
-REGISTRY = {spec.slug: spec for spec in MODELS + EXTRA_MODELS}
+REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS}
+
+GROUPS = {'paper': MODELS, 'extended': EXTENDED_MODELS}
 
 
 def select(names=None):
-    """The specs named in `names` (each a repo name, slug or label), in that order; MODELS if
-    `names` is empty or None."""
+    """The specs named in `names` (each a repo name, slug, label, or a group name of GROUPS that
+    stands for its models), in that order; MODELS if `names` is empty or None."""
     if not names:
         return MODELS
-    by_name = {key: spec for spec in REGISTRY.values()
-               for key in (spec.name, spec.slug, spec.label)}
+    by_name = {key: (spec,) for spec in REGISTRY.values()
+               for key in (spec.name, spec.slug, spec.label)} | GROUPS
     unknown = [name for name in names if name not in by_name]
     if unknown:
-        raise ValueError(f'Unknown models {unknown}; known: {sorted(REGISTRY)}.')
-    return tuple(by_name[name] for name in names)
+        raise ValueError(f'Unknown models {unknown}; known: {sorted(REGISTRY)} and the groups '
+                         f'{sorted(GROUPS)}.')
+    return tuple(spec for name in names for spec in by_name[name])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -221,7 +236,8 @@ def _injects_system_prompt(tokenizer):
 
 
 def load_tokenizer(spec, config, hf_cache_dir):
-    """Left-padding ChatTokenizer from `spec.tokenizer` (default: the model repo).
+    """Left-padding ChatTokenizer from `spec.tokenizer` (default: the model repo), read from
+    `spec.tokenizer_subfolder` of that repo if set.
 
     A missing chat template is read from the repo's chat_template.json.
     """
@@ -229,14 +245,15 @@ def load_tokenizer(spec, config, hf_cache_dir):
 
     cache_dir = _cache_dir(hf_cache_dir)
     source = spec.tokenizer or spec.name
+    folder = dict(subfolder=spec.tokenizer_subfolder) if spec.tokenizer_subfolder else {}
     mistral = config.model_type.startswith('mistral')
     tokenizer = AutoTokenizer.from_pretrained(
-        source, use_fast=True, padding_side='left', cache_dir=cache_dir,
+        source, use_fast=True, padding_side='left', cache_dir=cache_dir, **folder,
         **(dict(fix_mistral_regex=True) if mistral else {}))
     if tokenizer.chat_template is None:
         from huggingface_hub import hf_hub_download
 
-        path = hf_hub_download(source, 'chat_template.json', cache_dir=cache_dir)
+        path = hf_hub_download(source, 'chat_template.json', cache_dir=cache_dir, **folder)
         tokenizer.chat_template = json.loads(Path(path).read_text(encoding='utf-8'))['chat_template']
     return ChatTokenizer(tokenizer, _injects_system_prompt(tokenizer))
 
