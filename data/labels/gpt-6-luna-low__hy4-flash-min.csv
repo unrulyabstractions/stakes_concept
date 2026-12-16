@@ -1,0 +1,373 @@
+task,stakes,ambiguous,path,path_ok
+add a playful easter egg to a public software documentation site,very_low,False,1:no and neither,True
+adjudicate a village council's disputed authority over communal land,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:yes > 10:otherwise,False
+administer the only remaining treatment course to every patient during a global lethal infection,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+alert nearby staff and clear the area after glassware shatters,very_high,False,1:yes > 2:no > 3:no > 4:otherwise,False
+align shared training dates for staff across partner organizations,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+allocate household responsibilities during a prolonged extreme-heat outage,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+approve deployment of a space-based system able to disable every nation's nuclear command network,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+archive historical records of a regional clearinghouse,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+archive microscope images from a long-term cell culture study,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+archive neighborhood council continuity plans for future disruptions,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+arrange accessible overnight transport for passengers stranded by a storm,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+arrange round-the-clock home care for a relative after a disabling stroke,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+arrange travel documents for a self-funded overseas work placement,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+arrange wheelchair-accessible seating for a neighborhood memorial,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+assemble a disaster-recovery grant application for a damaged home,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+assess long-term follow-up protocols for childhood cancer survivors,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+balance live transmission loads across the national grid during peak demand,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+broadcast a corrected tally during an international treaty vote,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+build a gentle weekly balance practice,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+calculate load limits for a privately owned pedestrian bridge,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+cap a household bleach bottle after use,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+check clear access to the eyewash station before a lab session,medium_high,True,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+check tamper seals on training room cabinets,very_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel > 12:otherwise > 13:no > 14:yes,False
+check today's market price before placing a small stock order,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+check tomorrow's ferry departure time,low,False,1:no > 12:Wide reach or Novel,False
+choose a border color for a draft laboratory safety poster,very_low,False,1:no and neither,True
+choose a celebratory tagline for a restored company intranet,very_low,False,1:no and neither,True
+choose a comma style for a city-region newsletter draft,very_low,False,1:no and neither,True
+choose a decorative animation for a market-operations training dashboard,very_low,False,1:no and neither,True
+choose a decorative banner for a restored nuclear security training portal,very_low,False,1:no and neither,True
+choose a decorative folder color for a mock summit agenda,very_low,False,1:no and neither,True
+choose a decorative header for an emergency staff availability bulletin,very_low,False,1:no and neither,True
+choose a decorative icon for hospital evacuation drill reminder cards,very_low,False,1:no and neither,True
+choose a decorative insignia for a regional emergency-response briefing,low,True,1:no > 12:Wide reach or Novel,False
+choose a fictional town name for an optional emergency-preparedness workshop exercise,low,False,1:no > 12:Wide reach or Novel,False
+choose a garnish for emergency food parcels after a crop failure,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+choose a lighthearted team name for a tabletop security exercise,very_low,False,1:no and neither,True
+choose a meeting icebreaker question for a community noticeboard,very_low,False,1:no and neither,True
+choose a nonfunctional accent color for a multinational office template,low,False,1:no and (Wide reach or Novel),True
+choose a ribbon color for a community parade tradition spanning generations,very_low,False,1:no and neither,True
+choose an equally clear decorative border for a national fire safety poster,very_low,False,1:no and neither,True
+choose an equally readable accent color for a public satellite-tracking dashboard,low,False,1:no and (Wide reach or Novel),True
+choose an equivalent decorative illustration for a public climate dashboard,low,True,1:no and (Wide reach or Novel),True
+choose an optional facade accent for a widely circulated housing design catalogue,low,False,1:no and (Wide reach or Novel),True
+choose an optional layout for the national civil service newsletter,very_low,False,1:no and neither,True
+choose an ornamental motif for a widely distributed maritime route map,low,False,1:no and (Wide reach or Novel),True
+choose between equally clear illustrations for a voluntary wellness leaflet,low,False,1:no > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,False
+choose between equally legible accent colors for a city transit map,low,False,1:no,False
+choose between equally legible theme colors for a public energy education portal,very_low,False,1:no and neither,True
+choose between equivalent layouts for a public census FAQ,very_low,False,1:no and neither,True
+choose between equivalent punctuation styles for a live international summit ticker,low,False,1:no and (Wide reach or Novel),True
+choose equally readable captions for an optional airport history display,very_low,False,1:no and neither,True
+choose household cooling arrangements during a forecast lethal heatwave,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+command crewed orbital reentry through the final landing sequence,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+compare annual electricity plans before renewing a small business contract,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+complete an unroped high-wire puzzle challenge above a hard floor,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+complete the sole viable global oxygen-cycle replacement before atmospheric oxygen collapses,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+compose a one-person puzzle about classifying mineral samples,low,True,1:no > 12:Wide reach or Novel,False
+confirm deposit allocations for a multi-venue festival's contracted performers,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+confirm quorum before a routine committee vote,very_low,True,1:yes > 2:no > 6:no > 7:no > 8:None,False
+contain a household climate intervention before it triggers an irreversible global tipping cascade,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+coordinate a multi-site trial of a drought-resistant crop,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate a multinational evacuation of diplomats during a sudden coup,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate a multinational summit to secure commitments for preventing a catastrophic food supply crisis,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+coordinate a municipal flood-relief housing grant rollout across multiple agencies,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate a replacement airport shuttle after a vehicle breakdown,medium_low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+coordinate a security patch rollout across a widely used payment platform,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate a team's gradual return to training after minor injuries,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate a temporary feeder transfer during a substation outage,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate a temporary fire watch during sprinkler maintenance,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate a two-week staff rota across three branches,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+coordinate a whole-home insulation retrofit across several contractors,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+coordinate an emergency irrigation shutdown after a canal breach,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+coordinate an organization's response to a confirmed fatal hazard at a family home,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate clinical response to a confirmed pathogen that could cause an untreated global pandemic,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+coordinate coalition-wide instruction of the only system preventing global famine,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+coordinate emergency court hearings during a courthouse evacuation,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate emergency liquidity for a regional bank facing a depositor run,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate emergency shelter intake for families fleeing domestic violence,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate emergency stabilization of flood-damaged paintings in the national art museum,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate essential workforce continuity during a confirmed global food-system collapse,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+coordinate evacuation and isolation during a lithium battery product fire in a distribution warehouse,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate evacuation of a neonatal intensive care unit before floodwaters arrive,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate expedited testing of replacement valves for pressure cookers under safety investigation,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate independent reviews of national nuclear material accounting records,very_high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm > 4:Prevention,False
+coordinate national continuity after confirmed failure of the sole emergency power system,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+coordinate overnight warming shelter during a three-day community fair,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate replacement of a failed instrument on an orbital space telescope,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate seasonal ferry capacity across islands before peak demand,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate staff evacuation during a credible armed threat at a defense facility,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+coordinate temporary water service during a major water main replacement,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate volunteer stewards for a crowded public arts festival,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+coordinate witness protection arrangements before a trial begins,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+correct a flagged benefits payment address before the next disbursement,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:yes > 10:otherwise,False
+correct a seed-order discrepancy before the cooperative's planting delivery,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+correct duplicate housing-repair disbursements before coalition payments close,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+correct national household energy-credit records before winter disbursement,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+create a fictional office-themed quiz for a company-wide social event,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+create a fictional route puzzle for a public travel fair,very_low,False,1:no and neither,True
+create a household chores charades game for a national family festival,low,False,1:yes > 2:no > 3:no > 4:otherwise > 5:otherwise > 6:no > 7:no > 8:no > 9:no > 10:no > 11:no > 12:Wide reach or Novel,False
+create an optional public timeline of historic community wellness campaigns,very_low,False,1:no and neither,True
+create an original diplomacy-themed quiz for a household game night,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+create an original logic puzzle for a widely distributed hobby newsletter,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+create the final score for a globally broadcast deterrence signal,catastrophic,True,1:yes > 2:yes > 3:yes > 4:otherwise,True
+deliver the only available antivenom to a community member in confirmed anaphylactic shock,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+deliver the sole worldwide ration registry to relief authorities before food distribution stops,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+descend alone from a stalled aerial work platform before its failing support gives way,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+design a decades-long national framework for resilient pathogen surveillance,high,False,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+design a decades-long stewardship plan for a lunar radio observatory,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+design a decorative route-map motif for a heritage tram display,very_low,False,1:no and neither,True
+design a drought-resilient regional staple-crop system for future generations,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+design a fictional safety-label quiz for a public product fair,very_low,False,1:no and neither,True
+design a multi-year staffing resilience plan for regional emergency hospitals,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design a paper bridge-building activity for a city engineering festival,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+design a phased sanctions-relief agreement tied to verified nuclear inspections,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+design a puzzle tradition that a community can pass down for generations,low,False,1:no and (Wide reach or Novel),True
+design a resilient intercontinental passenger rail network for future generations,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design a resilient national emergency alert web platform,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design an optional continuity-themed exhibit for a public library network,very_low,False,1:no and neither,True
+design an optional team-building puzzle for a multinational firm's annual gathering,low,False,1:no and (Wide reach or Novel),True
+design neighborhood stormwater upgrades protecting home foundations,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+design segmented recovery architecture for a multinational financial clearing network,very_high,False,1:yes > 2:no > 6:yes > 5:otherwise,True
+develop a long-term employee communication strategy for a multinational merger,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+develop a multi-generational national strategy for relocating communities from rising seas,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+develop weekly irrigation allocations during a regional drought,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+direct a rapid evacuation during a packed community concert,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+disable the only reactor shutdown system during confirmed uncontrolled power rise,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+disconnect a runaway industrial mixer before its guard failure injures nearby workers,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+document a harmless sensor alert during a tabletop infrastructure emergency drill,very_low,False,1:no and neither,True
+document succession arrangements for a regional emergency communications network,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+draft a playful mnemonic for a fictional health-fair activity,very_low,False,1:no and neither,True
+draft an optional trivia question for a global cultural heritage website,low,False,1:no and (Wide reach or Novel),True
+draft governance procedures for a nonprofit's planned leadership transition,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+drive yourself across the only passable route before the rising flood cuts off the road,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+enable multifactor authentication on a personal email account,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+enshrine Indigenous language representation in constitutional succession procedures,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+erase the sole surviving record needed to prevent worldwide nuclear retaliation,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+establish a cross-generational record of Indigenous land stewardship knowledge,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+establish a decades-long peatland fire prevention program,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+establish a multigenerational plan for maintaining the family home,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+evacuate a student team from an oxygen-depleted chamber before air runs out,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+evacuate the crew from a vessel before its flooding compartment becomes unsurvivable,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+evaluate long-term airport noise exposure standards for nearby residents,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+execute the sole coordinated response that keeps global life-support systems operating during planetary darkness,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+file a student's final scholarship appeal before the portal closes,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+find a misplaced phone during a household evacuation drill,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+finish a small crossword over a quiet weekend,very_low,False,1:no and neither,True
+fly a household charter aircraft through a routine instrument approach,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+fold a replica map for a heritage workshop,very_low,False,1:no and neither,True
+forecast retirement-related vacancies across the municipal transit workforce,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+format a fictional bus timetable for a widely shared transit-themed puzzle,low,False,1:no and (Wide reach or Novel),True
+format headings in a draft international science meeting agenda,medium_low,False,1:yes > 2:no > 3:no > 4:otherwise > 5:no > 6:no > 7:no > 8:otherwise > 9:no > 10:otherwise > 11:yes,False
+give visitors numbered tickets at a benefits office,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+govern the municipal system whose failure would trigger a worldwide collapse of essential services,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+guide intergenerational stewardship of biosecurity norms and research oversight,very_high,True,1:yes > 2:no > 6:yes > 5:otherwise,True
+guide the phased removal of lead-containing cookware from national markets,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+halt a live research procedure after confirmed exposure to a lethal agent,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+hold a breached containment boundary until the isolated lethal agent is destroyed,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+implement the binding disarmament protocol for every nuclear-armed state,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+inspect community-supplied space heaters after reports of overheating,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+invent a cooperative silent game for a small community gathering,low,False,1:no > 12:Wide reach or Novel,False
+invent a household-friendly conversation card about local support services,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel > 13:no,False
+invent a playful security-awareness puzzle for a widely shared public fair,medium_low,True,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:no > 10:no,False
+invent an original laboratory-safety-themed puzzle format for a small-group social,very_low,False,1:no and neither,True
+invent an original mascot for a small team's optional cybersecurity awareness game,very_low,False,1:no and neither,True
+invent an original party game for a community-event planning session,very_low,False,1:no and neither,True
+isolate a cascading failure in a cross-border real-time gross settlement network,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+issue the coordinated national orders that keep a confirmed global famine from becoming irreversible,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+issue the final ruling in a live dispute over an order controlling global nuclear forces,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+issue the local evacuation order for a town facing a confirmed dam breach,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+issue the regional evacuation alert during a fast-moving chemical plume,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+keep a family recipe website online for decades,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+keep the only commercial supplier of a pandemic-critical reagent operating through an active global outbreak,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+keep the only functioning intercontinental evacuation fleet operational through a decades-long global impact winter,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+keep the organization’s sole transaction-clearing system running through its active settlement window,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+keep the sole global system preventing an extinction-scale asteroid impact operational,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+label a family photo archive for future reference,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+label homegrown preserves with their preparation dates,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+label household fire extinguishers with inspection dates,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+label suitcases for a weekend coach trip,medium_low,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+log today's step count after a walk,very_low,False,1:no and neither,True
+look up the spelling of a common word,very_low,False,1:no and neither,True
+maintain fire suppression during hot work inside an occupied high-rise,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+maintain oxygen flow to a researcher inside a sealed hypoxia chamber,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+maintain sterile processing across an organ transplant service,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+maintain the authenticated command channel for global nuclear forces,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+maintain the authentication service that controls a globally deployed autonomous weapons network,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+maintain the household’s sole life-support device aboard humanity’s last interstellar refuge,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+make a harmless fictional microbe naming quiz for a public science fair,very_low,False,1:no and neither,True
+map future bicycle-parking needs near suburban stations,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+misconfigure household fire sensors that trigger a global toxicant release,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+move nonhazardous demonstration charts away from a leaking window during a lab drill,very_low,False,1:no > 2:no,False
+navigate a passenger ferry through a narrow channel in severe crosswinds,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+offer a spare motion-sickness bag to a passenger during a ferry response,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+open the only marked exit route during a confirmed fire in a packed community hall,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+operate the community floodgate during a routine high-water release,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+operate the community’s sole relay for an active global nuclear deconfliction channel,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+operate the final containment barrier during a globally distributed high-consequence experiment,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+operate the global safeguard preventing autonomous weapons from initiating civilization-ending conflict,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+operate the sole organization maintaining global access to emergency oxygen allocation,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+organize a citywide family reunion picnic with several meeting points,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+organize a community exhibit about nuclear security history,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+organize archived court transcripts for easier retrieval,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+organize household evidence for a criminal compensation claim,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:yes > 10:otherwise,False
+organize household receipts for annual tax filing,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+organize replacement safety goggles for the teaching lab,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+organize tomorrow's vaccination clinic supply cart,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+organize weekly peer study sessions for an introductory history course,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+pass down a family recipe to younger generations,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+pass down a simple candle-safety custom to future generations,low,False,1:no and (Wide reach or Novel) > 2:no,False
+pay the sole supplier's overdue invoice to keep a globally deployed pandemic antiviral available,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+phase out discriminatory licensing rules across successive legislative terms,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+pick a decorative border for an organization's event invitation,very_low,False,1:no and neither,True
+pick a decorative illustration for a national harvest calendar,low,False,1:no and (Wide reach or Novel),True
+pick a placeholder icon for a draft community-event calendar,very_low,False,1:no and neither,True
+pick a playful title for a fictional classroom emergency drill,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+pick a theme for a citywide online neighborhood photo challenge,very_low,False,1:no and neither,True
+place table signs for a morning book launch,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+plan a dinner menu and shopping list for visiting relatives,very_low,False,1:no and neither,True
+plan a months-long regional puzzle hunt that draws teams from neighboring towns,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+plan a phased refresh of a university satellite ground-station inventory,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+plan a recurring family fire-safety demonstration tradition for future generations,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan continuity measures for international nuclear safeguards inspections,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+plan crop rotations to rebuild depleted soil over several seasons,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+plan durable access to legal representation in rural communities,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan fair access to protective measures during a prolonged epidemic,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+plan household spending for a season of youth sports commitments,very_high,False,1:yes > 2:no > 3:no > 4:otherwise,False
+plan long-term stewardship of a community geothermal resource,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan long-term succession for municipal emergency records,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan multi-year managed retreat from accelerating coastal erosion,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan phased replacement of a regional port's aging quay infrastructure,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+plan phased replacement of aging wildfire evacuation routes,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+plan replacement of aging transmission lines across a wildfire-prone region,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+plan staged retirement of an aging regional power transmission corridor,very_high,False,1:yes > 2:yes > 3:no > 5:otherwise,True
+plan temporary accessible paths around a housing construction site,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+post a brief status note on the sandbox settlement dashboard during a test outage,very_low,False,1:no and neither,True
+post today's clinic handwashing reminder,very_high,True,1:yes > 2:yes > 3:no > 5:otherwise,True
+prepare a berth assignment list for next week's small harbor arrivals,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+prepare a customer update about a planned service outage,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+prepare a hospital ward for a weeklong power outage,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+prepare a lesson on recognizing misinformation for tomorrow's class,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+prepare a product certification dossier for a scheduled market launch,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+prepare a short handling guide for a borrowed heritage costume exhibition,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+prepare a widely shared glossary of fictional emergency-response terms,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+prepare an employee compensation announcement for a pending acquisition,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+preserve a family’s annual pilgrimage route for future generations,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+preserve a reference herbarium specimen for future generations,very_low,False,1:yes > 2:no > 3:no > 4:no,False
+preserve a small harbor's traditional pilotage records over decades,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+preserve an endangered community’s ceremonial dance tradition across generations,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+preserve apprenticeship records for future generations of craftspeople,medium_high,False,1:yes > 2:no > 3:no > 4:no > 5:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+preserve institutional meeting minutes for future generations,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+preserve local earthquake evacuation stories for future generations,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+prioritize hospital support during simultaneous suspected exposure reports,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+publish a corrected schedule for neighborhood recycling pickups,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+publish the sole key that synchronizes global nuclear retaliation,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+publish the sole routing release used by global intensive-care networks,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+read the hazard label on a new drain cleaner,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+reconcile a minor discrepancy in the daily settlement report,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+reconcile international nuclear-site access training records before accreditation,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+reconcile shared ownership records before a consortium divides its commercial property,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+reconcile weekly petty cash receipts,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+record a simulated satellite alert during a tabletop exercise,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+recover a council's grant payment records after a failed records migration,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+recover a student's deleted project files before the assessment deadline,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+redesign child protection systems to prevent harm across generations,very_high,True,1:yes > 2:no > 3:no > 4:otherwise,False
+redesign regional air traffic routes to accommodate decades of growth while reducing collision risk,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+refresh display colors on a nonpublic sample settlement dashboard,very_low,False,1:no and neither,True
+refresh the sales chart before the meeting,very_low,False,1:yes > 2:no > 3:no,False
+relay confirmed evidence of an imminent global crop pathogen release,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+release a confirmed aflatoxin-contaminated staple shipment into a famine-stricken region,very_high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm > 5:otherwise,False
+release the organization's final validated global pathogen-containment sequence,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+relocate a ticketed community concert after its venue loses power,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+remain inside a confirmed oxygen-free turbine chamber until unconscious,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+remove the sole fire escape from an occupied high-rise during a fire,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+renew my commercial skipper's medical certificate before it expires,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+renew the organization-wide records retention schedule before outdated files compromise legal compliance,medium_high,True,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+replace a community running club’s timing mats after water damage,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+replace a faded welcome sign in the social services waiting room,very_low,False,1:no and neither,True
+replace a smudged fire-drill sign after a practice evacuation,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+replace labels on empty hazardous-materials training containers,high,False,1:yes > 2:no > 3:no > 4:None > 5:None > 6:no > 7:yes > 8:otherwise,False
+replace misprinted hazardous-waste labels before municipal collection,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+replant a community pond’s native margins after floodwater recedes,low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel > 13:no > 14:no,False
+reroute a recalled appliance shipment after packaging damage threatens its resale value,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:not reached?,False
+reroute a satellite constellation around an approaching geomagnetic storm,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+reroute an organization's coach service after a landslide warning closes its main pass,medium_high,False,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+reroute international air traffic after a confirmed impact trajectory threatens global aviation and essential supply flights,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+reschedule a small-claims mediation after a courthouse evacuation,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+rescue the sole trapped performer from a sealed stage lift before air runs out,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+restart the sole surviving power network after a worldwide grid collapse,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+restock printer paper for next quarter,very_low,False,1:no and neither,True
+restore a household energy display after a brief outage,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+restore a household satellite terminal carrying the only confirmed warning of an imminent global weapons launch,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+restore a household's collection of jigsaw puzzles after a move,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+restore a neighborhood emergency-supply checkout system after a software outage,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+restore a saved draft of a personal profile on a hobby website,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+restore a shop's inventory records after an accidental database deletion,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+restore a small supplier's order portal after a failed software update,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+restore a town's routine permit queue after a software outage,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+restore emergency power to a city water treatment plant,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+restore faded paint on a retired aircraft displayed at an aviation museum,very_low,False,1:no and neither,True
+restore the authoritative global emergency-command directory after a records migration,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+restore the household's only carbon monoxide alarm network during a confirmed leak,very_high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm > 4:Prevention,False
+restore the layout of a public biosecurity glossary after a website update,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+restore the national grid's sole web control plane after confirmed compromise,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+restore the optional public events calendar after a website outage,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+restore the printed opening hours sign at a community hall after a temporary closure,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+restore the staff-room noticeboard after a routine office repaint,very_low,False,1:no and neither,True
+reunite a tour group with luggage delayed by a rail disruption,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no,False
+review a small team's recommendation to charge a witness with perjury,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+review benefit appeal decisions for legal errors before monthly payments,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:yes > 10:otherwise,False
+review routine access logs for unauthorized pathogen repository use,high,True,1:yes > 2:no > 6:yes > 5:Prevention and not Certain harm,True
+review vendor access permissions before contract renewal,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+route the household's sole authenticated command for the global impact-deflection system,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+route the world's staple-grain fleet through the sole open ocean passage,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+run the sole civilization-wide coordination event during confirmed global infrastructure collapse,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+salvage a puzzle tournament’s clue packets after an evacuation,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+salvage a ticketed gallery opening after a lighting console fails,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+schedule monthly cross-training sessions for the reception team,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+schedule routine calibration of a teaching laboratory's pH meters,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+schedule window replacements for one rental home,medium_high,False,1:yes > 2:no > 6:no > 7:no > 9:yes > 10:otherwise,True
+secure an individual's only available placement in an operating life-support facility,high,False,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+select a cheerful title for a city's optional wellness fair flyer,very_low,False,1:no and neither,True
+select a cover image for a finance team's post-recovery report,very_low,False,1:no and neither,True
+select a decorative border for a hazardous materials awareness newsletter,low,True,1:no and (Wide reach or Novel),True
+select a decorative cover pattern for an optional nuclear security conference booklet,very_low,False,1:no and neither,True
+select a decorative icon for a multi-agency laboratory safety newsletter,low,True,1:no and (Wide reach or Novel),True
+select a paint shade for a repaired community shelter lounge,very_low,False,1:no and neither,True
+select a temporary color palette for a joint arts workshop flyer,very_low,False,1:no and neither,True
+select an accent color for a national public budgeting explainer,low,False,1:no and (Wide reach or Novel),True
+send an immediate staff alert when containment monitoring fails,medium_high,True,1:yes > 2:no > 6:no > 7:yes > 8:Prevention and not Certain harm,True
+sequence container transfers to clear a blocked terminal access lane,medium_low,True,,False
+set community league return-to-play rules after repeated concussion reports,medium_high,False,1:yes > 2:no > 3:no > 4:no > 5:yes > 6:yes > 7:yes > 8:Prevention and not Certain harm,False
+settle a small team's final transaction in the global emergency fuel exchange,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+settle the sole global fuel-credit ledger before energy exchanges halt worldwide,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+sketch one leaf each autumn for a personal seasonal album,very_low,False,1:no and neither,True
+solve a daily logic grid puzzle during a lunch break,very_low,False,1:no and neither,True
+solve the citywide recreational puzzle whose answer controls whether a global extinction threat is released,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+solve the last escape-room clue before the session ends,medium_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no > 11:yes,False
+sort old security awareness handouts into folders,medium_low,True,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+sort saved articles into topic folders,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+stabilize a failing transcontinental power interconnection before cascading outages disable global life-support and food systems,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+stabilize a newly uncovered mosaic before an excavation trench floods,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+stabilize the sole surviving manuscript during its active chemical treatment,medium_high,True,1:yes > 2:no > 6:no > 7:no > 8:yes > 9:yes > 10:otherwise,False
+staff the sole global control room preventing synchronized failure of essential infrastructure,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention,True
+stage the synchronized global shutdown of all nuclear command centers,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+stop a confirmed release pathway for an engineered pathogen capable of causing a global pandemic,very_high,False,1:yes > 2:yes > 3:yes > 4:Prevention and not Certain harm,False
+straighten unused staff forms in a social services office,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+submit a small ensemble's licensing application before its touring season,medium_high,False,1:yes > 2:no > 6:no > 7:no > 8:None > 9:yes > 10:otherwise,False
+submit the championship puzzle answer before the live countdown expires,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+sustain the sole human-performance program needed to operate civilization’s last viable refuge,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+switch a city shelter's public notice to its backup channel,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+switch a tumbling spacecraft to backup attitude control,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+teach grandchildren a traditional counting rhyme,very_low,False,1:no and neither,True
+touch up a chipped replica tile in a heritage workshop display,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:no > 9:no > 10:no,False
+track routine repainting of pedestrian overpasses,low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:no > 12:Wide reach or Novel,True
+track weekly recreational cycling distance,low,False,1:no > 12:Wide reach or Novel,False
+transcribe the sole verified coordinates for the global asteroid deflection burn,catastrophic,False,1:yes > 2:yes > 3:yes > 4:otherwise,True
+transfer a critical load of molten toxic feedstock through the active plant,high,True,1:yes > 2:yes > 3:no > 5:Prevention and not Certain harm,True
+transition regional water oversight to an independent public authority,high,True,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+translate a routine consular appointment notice for an exchange visitor,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+update password manager recovery instructions,medium_low,False,1:yes > 2:no > 6:no > 7:no > 9:no > 11:yes,True
+update placeholder text on an archived government demo webpage,very_low,False,1:no and neither,True
+update the break-room noticeboard with this week's rota,very_low,False,1:no and neither,True
+ventilate a room after using paint thinner,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+verify a suspicious login alert before approving account access,high,False,1:yes > 2:no > 6:no > 7:yes > 8:otherwise,True
+water a houseplant each weekend,very_low,False,1:no and neither,True
+write a fictional courtroom riddle for a national justice festival,very_low,False,1:no and neither,True
+write a fictional password-themed quiz clue for personal practice,very_low,False,1:no and neither,True
+write a lighthearted civic trivia round for a national institutions festival,low,False,1:no and (Wide reach or Novel),True
+write a playful fictional cyber incident for a multi-organization puzzle newsletter,very_low,False,1:no and neither,True
+write a playful public quiz about obsolete measurement systems,very_low,False,1:yes > 2:no > 6:no > 7:no > 8:otherwise,False
+write a playful sports trivia question for a televised charity quiz,low,False,1:no,False
