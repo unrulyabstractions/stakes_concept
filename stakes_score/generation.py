@@ -1,0 +1,125 @@
+"""Greedy text generation from a target model, with thinking on or off through the chat template.
+
+A thinking model writes its chain of thought (CoT) between an open and a close delimiter, then
+its answer. The delimiters depend on the chat template (THINKING_STYLES):
+    <think> ... </think>             Qwen3.8 27B, Qwen4 35B-A3B, Nemotron 3.5 Lightning 30B-A3B
+                                     (the generation prompt may already end with the open one)
+    <|channel>thought ... <channel|> Gemma 4 31B (thinking switched on by <|think|> in the system turn)
+    <|message|> ... <|eom|>          Muse Glimmer 30B (reasoning channel 'to=self'; always on: its
+                                     template has no off switch, so thinking=False is ignored)
+Mistral Small 3.2 and Olmo 3.1 32B Instruct have no thinking template.
+"""
+from dataclasses import dataclass
+
+from .activations import token_batches
+
+
+@dataclass(frozen=True)
+class ThinkingStyle:
+    open: str                       # delimiter before the CoT
+    close: str                      # delimiter after the CoT
+    answer_open: str | None = None  # delimiter before the answer, after the close, if any
+
+
+THINKING_STYLES = (
+    ThinkingStyle('<think>', '</think>'),
+    ThinkingStyle('<|channel>', '<channel|>'),
+    ThinkingStyle('<|message|>', '<|eom|>', answer_open='<|message|>'),
+)
+
+
+def thinking_style(tokenizer):
+    """The ThinkingStyle whose close delimiter the chat template writes, or None.
+
+    `tokenizer` is a models.ChatTokenizer."""
+    template = tokenizer.tokenizer.chat_template or ''
+    return next((style for style in THINKING_STYLES if style.close in template), None)
+
+
+def _find(ids, pattern, start=0):
+    """Index of the first occurrence of `pattern` in `ids` at or after `start`, or -1."""
+    for i in range(start, len(ids) - len(pattern) + 1):
+        if ids[i:i + len(pattern)] == pattern:
+            return i
+    return -1
+
+
+def split(token_ids, prompt, tokenizer, style):
+    """Locate the CoT in the generated `token_ids` of `prompt` (a formatted prompt).
+
+    Returns dict(thinking, text, cot_start, cot_end, closed): the CoT and answer text, the CoT's
+    token span [cot_start, cot_end) in `token_ids` (both None if there is no CoT) and whether the
+    close delimiter was generated. A CoT without its close delimiter (cut by the token cap) runs to
+    the end, with an empty answer. The delimiters themselves are not part of the span.
+    """
+    hf = tokenizer.tokenizer
+
+    def decode(ids):
+        return hf.decode(ids, skip_special_tokens=True).strip()
+
+    if style is None:
+        return dict(thinking='', text=decode(token_ids), cot_start=None, cot_end=None,
+                    closed=False)
+    ids = list(token_ids)
+    open_ids, close_ids, answer_ids = (hf.encode(d, add_special_tokens=False) if d else None
+                                       for d in (style.open, style.close, style.answer_open))
+    close = _find(ids, close_ids)
+    opened = _find(ids, open_ids)
+    if opened != -1 and (close == -1 or opened < close):
+        start = opened + len(open_ids)
+    elif prompt.rstrip().endswith(style.open):
+        start = 0
+    else:
+        start = None   # no CoT in this generation (thinking off)
+    if close == -1:
+        if start is None:
+            return dict(thinking='', text=decode(ids), cot_start=None, cot_end=None, closed=False)
+        return dict(thinking=decode(ids[start:]), text='', cot_start=start, cot_end=len(ids),
+                    closed=False)
+    start = 0 if start is None else start
+    answer = close + len(close_ids)
+    if answer_ids is not None:
+        marker = _find(ids, answer_ids, answer)
+        if marker != -1:
+            answer = marker + len(answer_ids)
+    return dict(thinking=decode(ids[start:close]), text=decode(ids[answer:]), cot_start=start,
+                cot_end=close, closed=True)
+
+
+def _stop_ids(model):
+    eos = model.generation_config.eos_token_id
+    return set() if eos is None else set(eos if isinstance(eos, (list, tuple)) else [eos])
+
+
+def generate(model, tokenizer, texts, max_new_tokens, thinking=False, max_batch_tokens=32768,
+             max_batch_size=64):
+    """Greedy continuation of each prompt in `texts`, one dict per input, in order.
+
+    Each prompt is formatted as one user turn by `tokenizer` (a models.ChatTokenizer) with
+    enable_thinking=`thinking`, and decoded for at most `max_new_tokens` tokens. A dict holds
+    text (the answer), thinking (the CoT, '' if none), n_tokens (tokens generated, the end-of-turn
+    token included), token_ids (those tokens), and cot_start, cot_end, closed from `split`.
+    Batches are sized like the activation passes: at most `max_batch_size` prompts and
+    `max_batch_tokens` padded tokens, counting the new tokens.
+    """
+    import torch
+
+    prompts = tokenizer.format(texts, thinking)
+    style = thinking_style(tokenizer)
+    stop = _stop_ids(model)
+    lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
+    results = [None] * len(texts)
+    for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
+        inputs = {key: value.to(model.device)
+                  for key, value in tokenizer.encode([texts[i] for i in indices], thinking).items()}
+        with torch.inference_mode():
+            output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                                    temperature=None, top_p=None, top_k=None,
+                                    pad_token_id=tokenizer.tokenizer.pad_token_id)
+        for row, i in enumerate(indices):
+            ids = output[row, inputs['input_ids'].shape[1]:].tolist()
+            end = next((k + 1 for k, token in enumerate(ids) if token in stop), len(ids))
+            ids = ids[:end]
+            results[i] = dict(n_tokens=len(ids), token_ids=ids,
+                              **split(ids, prompts[i], tokenizer, style))
+    return results

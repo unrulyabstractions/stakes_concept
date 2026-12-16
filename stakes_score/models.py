@@ -125,20 +125,21 @@ class ChatTokenizer:
         self.tokenizer = tokenizer
         self.send_empty_system_prompt = send_empty_system_prompt
 
-    def format(self, texts):
+    def format(self, texts, thinking=False):
+        """The formatted prompts; `thinking` is passed to the template as enable_thinking."""
         return [self.tokenizer.apply_chat_template(
                     _chat_messages(text, self.send_empty_system_prompt), tokenize=False,
-                    add_special_tokens=True, add_generation_prompt=True, enable_thinking=False)
+                    add_special_tokens=True, add_generation_prompt=True, enable_thinking=thinking)
                 for text in texts]
 
-    def lengths(self, texts):
+    def lengths(self, texts, thinking=False):
         """Token count of each formatted prompt."""
-        ids = self.tokenizer(self.format(texts), add_special_tokens=False)['input_ids']
+        ids = self.tokenizer(self.format(texts, thinking), add_special_tokens=False)['input_ids']
         return [len(row) for row in ids]
 
-    def encode(self, texts):
+    def encode(self, texts, thinking=False):
         """Padded `input_ids` and `attention_mask` tensors."""
-        return self.tokenizer(self.format(texts), add_special_tokens=False,
+        return self.tokenizer(self.format(texts, thinking), add_special_tokens=False,
                               return_tensors='pt', padding=True)
 
 
