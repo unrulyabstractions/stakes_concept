@@ -10,6 +10,7 @@ plan.GRID under the one budget. --dry-run prints the requests, tokens and dollar
 nothing. A rerun after an interruption pays only for the requests the llm response cache lacks.
 """
 import argparse
+import functools
 import json
 
 from .pipeline import build
@@ -55,9 +56,14 @@ def main():
         return
     from ... import llm
     budget = llm.Budget(args.budget)
+    # Synchronous calls only. complete_batch would choose a batch API per wave from the worst
+    # case (every request at max_tokens), which at max effort passes the $5 threshold for one
+    # label wave while the measured saving of a whole build stays under $5 (pilots of
+    # 2026-12-16); and a build runs a dozen waves in turn, each of which would wait on its batch.
+    complete_batch = functools.partial(llm.complete_batch, use_batch_api=False)
     try:
         for model, effort in cells:
-            manifest = build(model, effort, llm.complete_batch, budget, seed=args.seed)
+            manifest = build(model, effort, complete_batch, budget, seed=args.seed)
             print(json.dumps({k: manifest[k] for k in ("task_set", "tasks", "tasks_per_level",
                                                        "dropped", "declined_requests",
                                                        "requests", "cost_usd")}))

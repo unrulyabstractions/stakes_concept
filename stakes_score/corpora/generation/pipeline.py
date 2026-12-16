@@ -61,10 +61,21 @@ CONFOUNDS = {
     "temporal_horizon": (lambda row: row["temporal_horizon"], TEMPORAL_HORIZONS),
 }
 OTHER_SCENARIOS = tuple(s for s in SCENARIO_TYPES if s not in PREDICAMENT_SCENARIOS)
-# Output tokens of one request per effort level: the reply, plus room for reasoning.
-MAX_TOKENS = {"none": 8000, "low": 16000, "medium": 24000, "default": 32000, "max": 64000}
+# Output tokens of one request per effort level: the reply, plus room for reasoning. Pilots of
+# 2026-12-16 at max effort: Haiku 5.5 wrote up to 45,000 tokens for a task request and ran past
+# 64,000 on a framing request; 128,000 is the most Haiku 5.5 and GPT-6 Luna serve.
+MAX_TOKENS = {"none": 8000, "low": 16000, "medium": 24000, "default": 32000, "max": 128000}
 WORKERS = 8                    # concurrent requests when a wave is asked one request at a time
 REFUSAL_MARKERS = ("flagged", "usage policy", "moderation")
+
+
+def label_max_tokens(effort):
+    """The token limit of a label request: the judge's, so a judge pass of the same model reuses
+    the replies, except at max effort. There the judge's 8,000 tokens cut the reasoning short
+    (pilots of 2026-12-16: 6 of 10 Haiku 5.5 labels and 2 of 10 DeepSeek V4.1 Flash labels; at
+    the other efforts no label came within 2,000 tokens of the limit but Hy4 Flash at default,
+    which reached 7,843), so the build's own limit holds."""
+    return MAX_TOKENS["max"] if effort == "max" else label.MAX_TOKENS
 
 
 def normalize(task):
@@ -288,9 +299,8 @@ class Builder:
                     continue
                 self.taken.add(key)
                 new[row["task"]] = {**row, "source_set": source_set}
-        # The judge's request and token limit, so a judge pass of the same model reuses replies.
         labels = self.run.ask_all("labels", [(label.messages(task), check_label) for task in new],
-                                  max_tokens=label.MAX_TOKENS)
+                                  max_tokens=label_max_tokens(self.run.effort))
         for (task, row), result in zip(list(new.items()), labels):
             if result is None:
                 self.dropped["unlabeled"] += 1

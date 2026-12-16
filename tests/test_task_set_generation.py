@@ -112,7 +112,7 @@ def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "not-a-key")
     complete_batch = functools.partial(llm.complete_batch, transport=transport,
-                                       cache_dir=tmp_path / "cache")
+                                       cache_dir=tmp_path / "cache", use_batch_api=False)
     with pytest.raises(llm.BudgetExceeded):
         pipeline.build("gpt-6-luna", "max", complete_batch, llm.Budget(0.001))
     budget = llm.Budget(1.0)
@@ -151,6 +151,23 @@ def test_a_declined_request_is_dropped_and_the_build_goes_on(task_sets):
     with pytest.raises(llm.CallFailed, match="401"):
         pipeline.build("gpt-6-luna", "none", DecliningLLM(domain, "HTTP 401: no key"),
                        budget=None, task_set_id="other")
+
+
+def test_labels_keep_the_judge_request_except_at_max_effort():
+    for effort in ("none", "low", "medium", "default"):
+        assert pipeline.label_max_tokens(effort) == label.MAX_TOKENS
+    assert pipeline.label_max_tokens("max") == pipeline.MAX_TOKENS["max"] > label.MAX_TOKENS
+    limits = {}
+    fake = FakeLLM()
+
+    def recording(model, conversations, effort=None, max_tokens=None, budget=None):
+        for c in conversations:
+            limits.setdefault(c[0]["content"] == label.INSTRUCTIONS, set()).add(max_tokens)
+        return fake(model, conversations, effort, max_tokens, budget)
+
+    run = pipeline.Run("haiku-5.5", "max", recording, budget=None)
+    pipeline.Builder(run, seed=0).first_round()
+    assert limits == {True: {pipeline.MAX_TOKENS["max"]}, False: {pipeline.MAX_TOKENS["max"]}}
 
 
 def test_task_check_rejects_shipped_tasks_and_wrong_slots():
@@ -193,6 +210,24 @@ def test_plan_counts_every_step():
     assert steps["labels"][1] == label.MAX_TOKENS
     estimate = llm.estimate("haiku-5.5", [plan.steps("none")[0][1][0]], 8000, output_tokens=700)
     assert estimate.usd > 0
+
+
+def test_a_live_build_calls_synchronously_and_prints_its_spend_when_stopped(monkeypatch, capsys):
+    seen = []
+
+    def stopped(model, effort, complete_batch, budget, seed=0):
+        seen.append(complete_batch.keywords)
+        budget.reserve(0.5)
+        budget.settle(0.5, 0.25)
+        raise llm.BudgetExceeded("stopped")
+
+    monkeypatch.setattr(cli, "build", stopped)
+    monkeypatch.setattr("sys.argv", ["generation", "--model", "haiku-5.5", "--effort", "max",
+                                     "--budget", "1"])
+    with pytest.raises(llm.BudgetExceeded):
+        cli.main()
+    assert seen == [{"use_batch_api": False}]
+    assert capsys.readouterr().out.splitlines()[-1] == "Budget(cap=$1.00, spent=$0.2500)"
 
 
 def test_dry_run_prices_the_grid_and_calls_nothing(monkeypatch, capsys):
