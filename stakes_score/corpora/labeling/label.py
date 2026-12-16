@@ -75,26 +75,13 @@ def label(task_set, model, effort=None, budget=None, complete_batch=None):
     is llm.complete_batch (a fake in tests); `budget` is the llm.Budget every call goes
     through. Returns DataFrame(task, stakes, ambiguous, path, path_ok).
     """
-    if complete_batch is None:
-        from ... import llm
-        complete_batch = llm.complete_batch
+    from ... import llm
+
     judge = judge_id(model, effort)
     tasks = sorted(load_tasks(task_set_dir(task_set) / "tasks.csv"))
-    conversations = [messages(task) for task in tasks]
-    options = dict(effort=effort, max_tokens=MAX_TOKENS, budget=budget)
-    replies = complete_batch(model, conversations, **options)
-    calls = list(replies)
-    for _ in range(REPAIRS):
-        bad = [i for i, reply in enumerate(replies) if not readable(reply.text)]
-        if not bad:
-            break
-        for i in bad:
-            conversations[i] = conversations[i] + [
-                dict(role="assistant", content=replies[i].text), dict(role="user", content=REPAIR)]
-        repaired = complete_batch(model, [conversations[i] for i in bad], **options)
-        calls += repaired
-        for i, reply in zip(bad, repaired):
-            replies[i] = reply
+    replies, calls = llm.complete_readable(
+        model, [messages(task) for task in tasks], readable, REPAIR, REPAIRS, complete_batch,
+        effort=effort, max_tokens=MAX_TOKENS, budget=budget)
     print(f"{task_set} x {judge}: {len(calls)} replies "
           f"({sum(bool(getattr(c, 'cached', False)) for c in calls)} from the cache), "
           f"${sum(c.cost_usd for c in calls):.4f}", flush=True)

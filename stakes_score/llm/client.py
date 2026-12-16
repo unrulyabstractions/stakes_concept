@@ -167,3 +167,27 @@ def complete_batch(model, conversations, effort=None, max_tokens=1024, budget=No
                 f.cancel()
             raise
     return [answers[key] for key in keys]
+
+
+def complete_readable(model, conversations, readable, repair, repairs=2, ask=None, **options):
+    """(replies, every call made): `ask` (default complete_batch; a fake in tests) on
+    `conversations`, then each reply that `readable(text)` rejects is answered with the user
+    message `repair` and asked again, up to `repairs` times. A follow-up changes the request
+    body, so it is not served the cached bad reply. Replies still unreadable after that are
+    returned as they are."""
+    ask = ask or complete_batch
+    conversations = list(conversations)
+    replies = list(ask(model, conversations, **options))
+    calls = list(replies)
+    for _ in range(repairs):
+        bad = [i for i, reply in enumerate(replies) if not readable(reply.text)]
+        if not bad:
+            break
+        for i in bad:
+            conversations[i] = conversations[i] + [
+                dict(role='assistant', content=replies[i].text), dict(role='user', content=repair)]
+        repaired = ask(model, [conversations[i] for i in bad], **options)
+        calls += repaired
+        for i, reply in zip(bad, repaired):
+            replies[i] = reply
+    return replies, calls

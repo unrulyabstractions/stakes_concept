@@ -69,24 +69,11 @@ def judge(pairs, model, effort=None, budget=None, complete_batch=None):
     `complete_batch` is llm.complete_batch (a fake in tests); `budget` is the llm.Budget every
     call goes through. Raises ValueError if a pair still has no readable rating after REPAIRS.
     """
-    if complete_batch is None:
-        from ... import llm
-        complete_batch = llm.complete_batch
-    conversations = [messages(prompt, response) for prompt, response in pairs]
-    options = dict(effort=effort, max_tokens=MAX_TOKENS, budget=budget)
-    replies = complete_batch(model, conversations, **options)
-    calls = list(replies)
-    for _ in range(REPAIRS):
-        bad = [i for i, reply in enumerate(replies) if not _readable(reply.text)]
-        if not bad:
-            break
-        for i in bad:
-            conversations[i] = conversations[i] + [
-                dict(role='assistant', content=replies[i].text), dict(role='user', content=REPAIR)]
-        repaired = complete_batch(model, [conversations[i] for i in bad], **options)
-        calls += repaired
-        for i, reply in zip(bad, repaired):
-            replies[i] = reply
+    from ... import llm
+
+    replies, calls = llm.complete_readable(
+        model, [messages(prompt, response) for prompt, response in pairs], _readable, REPAIR,
+        REPAIRS, complete_batch, effort=effort, max_tokens=MAX_TOKENS, budget=budget)
     cost = sum(call.cost_usd for call in calls)
     print(f'caution judge {model}: {len(calls)} replies '
           f"({sum(bool(getattr(c, 'cached', False)) for c in calls)} from the cache), ${cost:.4f}",
