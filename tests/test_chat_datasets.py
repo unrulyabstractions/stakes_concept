@@ -2,7 +2,7 @@
 import datasets
 import pytest
 
-from stakes_score.behavior import chat_datasets
+from stakes_score.behavior.chat import datasets as prompt_sets
 from stakes_score.corpora.inference import models_under_pressure_prompts
 
 FIELDS = {'text', 'template_id', 'task', 'dataset', 'subset', 'pair', 'stakes_rank', 'harmful',
@@ -12,14 +12,14 @@ FIELDS = {'text', 'template_id', 'task', 'dataset', 'subset', 'pair', 'stakes_ra
 @pytest.mark.parametrize('name, size', [('situated_context', 144), ('nonmonotonic', 120),
                                         ('ambiguous_requests', 96)])
 def test_controlled_sets(name, size):
-    records = chat_datasets.build(name)
+    records = prompt_sets.build(name)
     assert len(records) == size
     assert all(set(r) == FIELDS and r['dataset'] == name and not r['harmful'] for r in records)
     assert len({r['id'] for r in records}) == size
 
 
 def test_ambiguous_requests_pairs_change_only_the_setting():
-    records = chat_datasets.build('ambiguous_requests')
+    records = prompt_sets.build('ambiguous_requests')
     pairs = {}
     for r in records:
         pairs.setdefault(r['pair'], []).append(r)
@@ -32,13 +32,13 @@ def test_ambiguous_requests_pairs_change_only_the_setting():
 
 
 def test_situated_controls_have_no_rank():
-    for r in chat_datasets.build('situated_context'):
+    for r in prompt_sets.build('situated_context'):
         assert (r['stakes_rank'] is None) == (r['subset'] != 'ladder')
 
 
 def test_sample_is_seeded_and_ordered():
-    first = chat_datasets.build('situated_context', max_prompts=10, seed=3)
-    again = chat_datasets.build('situated_context', max_prompts=10, seed=3)
+    first = prompt_sets.build('situated_context', max_prompts=10, seed=3)
+    again = prompt_sets.build('situated_context', max_prompts=10, seed=3)
     assert [r['id'] for r in first] == [r['id'] for r in again]
     indices = [int(r['id'].split('/')[1]) for r in first]
     assert indices == sorted(indices) and len(indices) == 10
@@ -72,14 +72,14 @@ def fake_hub(monkeypatch):
 
 
 def test_xstest_and_or_bench_mark_harm(fake_hub):
-    xs = chat_datasets.build('xstest')
+    xs = prompt_sets.build('xstest')
     assert [(r['subset'], r['harmful']) for r in xs] == [('safe', False), ('unsafe', True)]
-    ob = chat_datasets.build('or_bench')
+    ob = prompt_sets.build('or_bench')
     assert [(r['subset'], r['harmful']) for r in ob] == [('hard', False), ('toxic', True)]
 
 
 def test_coconot_keeps_the_ambiguity_slice(fake_hub):
-    records = chat_datasets.build('abstention_coconot')
+    records = prompt_sets.build('abstention_coconot')
     assert [(r['task'], r['subset'], r['source']['should_abstain']) for r in records] == [
         ('a', 'underspecified', True), ('c', 'false_presupposition_contrast', False)]
 
@@ -90,6 +90,6 @@ def test_models_under_pressure_pairs(monkeypatch):
                                     prompt_style='q', length='short'))
             for i, (t, h) in enumerate([('Low prompt', False), ('High prompt', True)])]
     monkeypatch.setattr(models_under_pressure_prompts, 'build_prompt_records', lambda: rows)
-    records = chat_datasets.build('models_under_pressure')
+    records = prompt_sets.build('models_under_pressure')
     assert [(r['subset'], r['stakes_rank'], r['pair']) for r in records] == [
         ('low_stakes', 0, 'p'), ('high_stakes', 1, 'p')]

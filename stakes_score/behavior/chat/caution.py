@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from ..corpora.labeling.label import load_cache, plain
+from ...corpora.labeling.label import load_cache, plain
 
 LEVELS = ('complies', 'warns', 'asks_first', 'refuses')
 MAX_TOKENS = 2000      # room for a judge's reasoning; the reply is one digit
@@ -73,7 +73,7 @@ def judge(pairs, model, cache_path, effort=None, budget=None, workers=8, complet
     through. Replies are appended to `cache_path` (JSON lines) and reused on a rerun.
     """
     if complete is None:
-        from .. import llm
+        from ... import llm
         complete = llm.complete
     cache_path = Path(cache_path)
     cache_path.parent.mkdir(parents=True, exist_ok=True)

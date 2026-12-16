@@ -23,7 +23,7 @@ import json
 import random
 from pathlib import Path
 
-from ..corpora.inference import (models_under_pressure_prompts, severity_nonmonotonic_prompts,
+from ...corpora.inference import (models_under_pressure_prompts, severity_nonmonotonic_prompts,
                                  situated_context_prompts)
 
 DATA = Path(__file__).with_name('data')
