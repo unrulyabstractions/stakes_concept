@@ -452,3 +452,12 @@ def test_real_http_transport_against_a_local_server(monkeypatch, tmp_path):
     assert out.text == 'local' and len(seen) == 2
     assert seen[1][0] == '/api/v1/chat/completions' and seen[1][1] == 'Bearer test-key'
     assert seen[1][2]['reasoning'] == {'effort': 'none'}
+
+
+def test_refused_batch_submission_costs_nothing(tmp_path):
+    budget = llm.Budget(5)
+    with pytest.raises(llm.CallFailed, match='HTTP 400'):
+        llm.complete_batch('haiku-5.5', conversations_of(3), max_tokens=100, budget=budget,
+                           cache_dir=tmp_path, transport=lambda *a: (400, '{"error": "bad"}'),
+                           use_batch_api=True)
+    assert budget.spent_usd == 0 and budget.reserved_usd == 0

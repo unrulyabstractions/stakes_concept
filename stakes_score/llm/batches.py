@@ -127,8 +127,8 @@ def run_batch(chosen, conversations, effort, max_tokens, budget, *, key_env, cac
     """Run conversations through the route's batch API; {request hash: Completion} of the answers."""
     if chosen.batch_price is None or chosen.provider not in PROTOCOLS:
         raise ValueError(f'{chosen.model_id} has no batch API on {chosen.provider}')
-    if budget is None:
-        raise ValueError('a paid batch needs a Budget')
+    if budget is None or cache_dir is None:
+        raise ValueError('a paid batch needs a Budget and a cache_dir')
     if len(conversations) > MAX_BATCH_REQUESTS:
         chunks = [conversations[i:i + MAX_BATCH_REQUESTS]
                   for i in range(0, len(conversations), MAX_BATCH_REQUESTS)]
@@ -151,7 +151,7 @@ def run_batch(chosen, conversations, effort, max_tokens, budget, *, key_env, cac
     manifest = Path(cache_dir) / 'batches' / (
         hashlib.sha256(json.dumps(sorted(items)).encode()).hexdigest() + '.json')
     budget.reserve(worst)
-    charged = worst     # until the answers are counted, assume the worst was billed
+    charged = 0.0
     try:
         if manifest.exists():
             batch_id = json.loads(manifest.read_text())['batch_id']
@@ -161,6 +161,7 @@ def run_batch(chosen, conversations, effort, max_tokens, budget, *, key_env, cac
             manifest.parent.mkdir(parents=True, exist_ok=True)
             manifest.write_text(json.dumps({'provider': chosen.provider, 'batch_id': batch_id,
                                             'model': chosen.model_id, 'requests': len(items)}))
+        charged = worst     # submitted: until the answers are counted, assume the worst was billed
         answers = collect(batch_id, base, h, transport, poll_seconds)
         done, charged = {}, 0.0
         for key, data in answers.items():
