@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from box_env import FAKES, ROOT, VAST_KEY, box, calls, make_env, progress, register
+from tests.box_env import FAKES, ROOT, VAST_KEY, box, calls, make_env, progress, register
 
 
 @pytest.fixture
