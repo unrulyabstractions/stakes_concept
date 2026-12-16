@@ -35,7 +35,7 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
-             with_answers):
+             with_answers, generate_batch_tokens):
     from stakes_score import corpora, cot, generation, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -51,6 +51,7 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
                     num_layers=num_layers, dtype=models.activation_dtype(), seed=seed)
     batch = dict(max_batch_tokens=config.cache.max_batch_tokens,
                  max_batch_size=config.cache.max_batch_size)
+    decode_batch = batch | dict(max_batch_tokens=generate_batch_tokens or batch['max_batch_tokens'])
     root = out / spec.slug
     run = dict(model_name=spec.name, thinking=True, max_new_tokens=max_new_tokens, seed=seed,
                until_close=not with_answers)
@@ -75,7 +76,7 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
             chunk = pending[k:k + CHUNK]
             replies = generation.generate(model, tokenizer, [records[r]['text'] for r in chunk],
                                           max_new_tokens, thinking=True,
-                                          until_close=not with_answers, **batch)
+                                          until_close=not with_answers, **decode_batch)
             cot.append_generations(jsonl, chunk, replies)
             tokens += sum(reply['n_tokens'] for reply in replies)
             seconds = time.perf_counter() - start
@@ -158,6 +159,9 @@ def main(argv=None):
     parser.add_argument('--max-new-tokens', type=int, default=4096)
     parser.add_argument('--limit', type=int, help='generate: at most this many prompts per corpus')
     parser.add_argument('--seed', type=int, default=0, help='generate: the sample seed')
+    parser.add_argument('--generate-batch-tokens', type=int,
+                        help='generate: padded tokens per decoding batch, prompts plus '
+                             '--max-new-tokens each (default: cache.max_batch_tokens)')
     parser.add_argument('--with-answers', action='store_true',
                         help='generate: keep decoding after the CoT closes, through the answer')
     parser.add_argument('--all-registers', action='store_true',
@@ -178,7 +182,7 @@ def main(argv=None):
         if not args.skip_kernels:
             models.ensure_kernels([spec])
         generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed,
-                 args.all_registers, args.with_answers)
+                 args.all_registers, args.with_answers, args.generate_batch_tokens)
     else:
         analyze(config, spec, args.out, args.layer, args.method, args.fit_at_sites)
     return 0
