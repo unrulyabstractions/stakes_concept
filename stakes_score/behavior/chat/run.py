@@ -83,11 +83,12 @@ def responses(model, names, out_dir):
 
 
 def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None):
-    """Rate every response of `model` on the named sets; write and return DataFrame(id, caution)."""
+    """Rate every response of `model` on the named sets; write and return DataFrame(id, caution),
+    caution blank where the judge left the response unrated."""
     replies = responses(model, names, out_dir)
     levels, _ = caution.judge([(r['prompt'], r['text']) for r in replies.values()], judge_model,
                               effort, budget, complete_batch)
-    rated = pd.DataFrame(dict(id=list(replies), caution=levels))
+    rated = pd.DataFrame(dict(id=list(replies), caution=pd.array(levels, dtype='Int64')))
     path = caution_path(out_dir, model, judge_id(judge_model, effort))
     path.parent.mkdir(parents=True, exist_ok=True)
     rated.to_csv(path, index=False)
@@ -110,7 +111,7 @@ def score(spec, fit_config, names, models_dir):
 def analyze(spec, fit_config, names, judge, models_dir, out_dir):
     """Score the prompts, join the caution ratings of judge id `judge`, and write scored.csv,
     table.csv and the figures under <out_dir>/<model>/<spec.id>__<judge>/; return the table."""
-    rated = pd.read_csv(caution_path(out_dir, spec.model, judge))
+    rated = pd.read_csv(caution_path(out_dir, spec.model, judge)).dropna(subset=['caution'])
     scored = score(spec, fit_config, names, models_dir)
     frame = scored.merge(rated, on='id', validate='one_to_one')
     print(f'{len(frame)} of {len(scored)} scored prompts have a caution rating', flush=True)

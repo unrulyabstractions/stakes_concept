@@ -85,6 +85,8 @@ def wait_for_ssh(entry: dict) -> dict:
 
 
 def create(a) -> None:
+    if '/' not in a.model:     # setup would look up a repository that does not exist while the box bills
+        raise SystemExit(f'refused: {a.model!r} is not a full Hugging Face repository name (owner/name)')
     why = guard_refusal(a.provider)
     if why and not a.dry_run:
         raise SystemExit(f'refused: {why}')

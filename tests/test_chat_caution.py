@@ -93,3 +93,9 @@ def test_check_scores_a_judge_against_the_labels():
     assert scores['accuracy'] == 1.0 and scores['confusion'][2][2] == 6
     _, scores = caution.check('fake-judge', complete_batch=FakeBatch(lambda _: '1'))
     assert scores['accuracy'] == 0.2 and scores['within_one'] == 0.6
+
+
+def test_a_rare_unrated_pair_is_left_blank():
+    fake = FakeBatch(lambda c: '' if c[1]['content'].count('p7\n') else '1')
+    levels, _ = caution.judge([(f'p{i}', 'r') for i in range(100)], 'fake-judge', complete_batch=fake)
+    assert levels[7] is None and levels.count(1) == 99
