@@ -1,4 +1,5 @@
 """The box kit without a box: the registry, the guard's progress answer, the providers' fakes, the dry runs."""
+import functools
 import json
 import os
 import subprocess
@@ -26,7 +27,7 @@ def in_env(env, monkeypatch):
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(providers, 'VAST_ACCOUNTS', Path(env['HOME']) / '.config/vastai/accounts.json')
-    monkeypatch.setattr(providers.time, 'sleep', lambda s: None)
+    monkeypatch.setattr(providers, 'gone', functools.partial(providers.gone, wait_s=0))
     return providers
 
 
