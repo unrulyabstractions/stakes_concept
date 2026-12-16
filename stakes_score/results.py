@@ -17,6 +17,7 @@ then the row counts (n_train_rows, n_train_tasks, n_<corpus> of each evaluation 
 `errors`, the evaluation sets whose metrics failed. A value that cannot be computed is empty.
 """
 import json
+import os
 
 import numpy as np
 import pandas as pd
@@ -70,7 +71,7 @@ def write_row(results_dir, row):
     """Write one row.json and rebuild table.csv; return the row's path."""
     path = row_path(results_dir, row['id'])
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + '.tmp')
+    temporary = path.with_name(f'{path.name}.{os.getpid()}.tmp')
     temporary.write_text(json.dumps(row, indent=1) + '\n', encoding='utf-8')
     temporary.replace(path)
     rebuild_table(results_dir)
@@ -82,7 +83,8 @@ def rebuild_table(results_dir):
     rows = [json.loads(path.read_text(encoding='utf-8'))
             for path in sorted(results_dir.glob('*/row.json'))]
     table = pd.DataFrame(rows, columns=COLUMNS).sort_values('id', ignore_index=True)
-    temporary = results_dir / 'table.csv.tmp'
+    # A name of its own per process, so parallel runs into one directory never share a file.
+    temporary = results_dir / f'table.csv.{os.getpid()}.tmp'
     table.to_csv(temporary, index=False)
     temporary.replace(results_dir / 'table.csv')
     return table

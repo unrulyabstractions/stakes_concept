@@ -66,9 +66,12 @@ def training_data(spec, model_dir):
 
 
 def evaluation_data(spec, model_dir):
-    """{corpus: (rows, X)} of every evaluation set at the configuration's layer and position."""
+    """{corpus: (rows, X)} of every cached evaluation set at the configuration's layer and
+    position. A set with no cache file is left out; its metrics are then reported as errors."""
     out = {}
     for name in corpora.INFERENCE:
+        if not (Path(model_dir) / 'activations' / 'inference' / f'{name}.pt').is_file():
+            continue
         records, X = sites.load(model_dir, 'inference', name, spec.layer, spec.position)
         out[name] = fit.inference_rows(records), X
     return out

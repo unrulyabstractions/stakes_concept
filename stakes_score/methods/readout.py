@@ -9,8 +9,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..fit import classes, fit_deflated, ordinal_weights, readout_model, training_scale
-from ..fitting import ordinal
+from ..fit import classes, fit_deflated, readout_model, select_lambda, training_scale
 from ..fitting.weights import register_weights
 
 
@@ -63,14 +62,10 @@ def uniform_weights(rows, multiplicity=None):
 
 def select_probe(fit, rows, D, y, weigh=register_weights):
     """(ordinal probe at the cross-validated lambda, info) of classes y (1 .. K) on D, as the
-    paper selects it (fitting.ordinal.select, folds grouped by task)."""
-    n_classes = int(np.max(y))
-    fold = ordinal.task_folds(y, rows['task'])
-    records, fits, lam = ordinal.select(
-        D, y, fold, lambda mask: ordinal_weights(fit, rows, mask=mask, weigh=weigh),
-        weigh(rows, None), n_classes)
+    paper selects it (fit.select_lambda)."""
+    _, fits, lam = select_lambda(fit, rows, D, y, weigh)
     return fits[lam], dict(lam=float(lam), converged=bool(fits[lam].converged),
-                           n_classes=n_classes)
+                           n_classes=int(np.max(y)))
 
 
 def paper(X, rows, fit, labels=None, weigh=register_weights, n_removed=None):
