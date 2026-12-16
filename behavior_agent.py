@@ -80,7 +80,7 @@ def main(argv=None):
         spec = models.select([args.model])[0]
         if args.step == 'respond':
             models.ensure_kernels([spec])   # before the tokenizer imports transformers
-        cases =run.DATASETS[args.dataset].cases(args.root)[:args.limit]
+        cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit]
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
         if args.step == 'stats':
