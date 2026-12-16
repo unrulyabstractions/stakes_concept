@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 
 from . import progress, sites
-from .models import block_output_size
+from .models import UNIT_RMS, block_output_size, unit_rms
 from .loop import Loop
 
 
@@ -43,15 +43,21 @@ def settings(spec, layer, module_name, dtype, tokenizer):
     return out
 
 
-def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_layers, loop=None):
+def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_layers, loop=None,
+                  input_norms=None):
     """Extraction settings of a multi-site capture: `settings` with the block indices `layers`,
     their `module_names`, the position names and the model's block count. For a looped model
-    (`loop`, a loop.Loop), `layers` are application indices and the loop is recorded too."""
+    (`loop`, a loop.Loop), `layers` are application indices and the loop is recorded too.
+    `input_norms` (models.input_norm_names) is recorded for a capture with '-normed' positions."""
     out = settings(spec, None, None, dtype, tokenizer)
     del out['layer'], out['module'], out['position']
     out |= dict(layers=list(layers), modules=list(module_names), positions=list(positions),
                 num_layers=num_layers, storage_dtype='float16')
-    return out if loop is None else out | dict(loop=asdict(loop))
+    if loop is not None:
+        out['loop'] = asdict(loop)
+    if input_norms is not None:
+        out['input_norms'] = list(input_norms)
+    return out
 
 
 def fingerprint(records, settings):
@@ -102,7 +108,7 @@ def _report(corpus, prompts, tokens, padded_tokens, seconds):
 
 
 def capture_sites(model, tokenizer, module_names, positions, records, out, max_batch_tokens,
-                  max_batch_size, corpus='', calls=None):
+                  max_batch_size, corpus='', calls=None, input_norms=None):
     """Write the outputs of the blocks `module_names` at the position names `positions` into
     `out[i, layer, position]` for record i, in one forward pass per batch; `out` is a writable
     (len(records), len(module_names), len(positions), hidden_size) float16 array.
@@ -112,11 +118,25 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
     from zero at every forward pass. Blocks after the last call listed are skipped. The blocks may
     sit on several devices: each one is read on its own and moved to the CPU before stacking.
     Prints the corpus's throughput.
+
+    A '-normed' position is read after `input_norms[j]` (a module path, or models.UNIT_RMS) has
+    normalised every token of block j's output, so a mean is taken over normalised tokens.
     """
     import torch
 
     modules = dict(model.named_modules())
-    readers = [sites.reader(name) for name in positions]
+    split = [sites.split_normed(name) for name in positions]
+    readers = [(sites.reader(name), normed) for name, normed in split]
+    any_normed = any(normed for _, normed in split)
+    if any_normed and input_norms is None:
+        raise ValueError(f'The positions {list(positions)} need the input norms of the blocks.')
+
+    def normalise(hidden, j):
+        if input_norms[j] == UNIT_RMS:
+            return unit_rms(hidden)
+        norm = modules[input_norms[j]]       # of the next block, which may sit on another device
+        return norm(hidden.to(next(norm.parameters()).device)).to(hidden.device)
+
     slots = {site: j for j, site in enumerate(zip(module_names, calls or [1] * len(module_names)))}
     texts = [record['text'] for record in records]
     lengths = tokenizer.lengths(texts)
@@ -134,7 +154,9 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
                 if j is None:
                     return
                 hidden = output[0] if isinstance(output, (tuple, list)) else output
-                captured[j] = torch.stack([read(hidden, batch) for read in readers], 1).half()
+                tokens = {False: hidden, True: normalise(hidden, j) if any_normed else None}
+                captured[j] = torch.stack([read(tokens[normed], batch)
+                                           for read, normed in readers], 1).half()
                 if len(captured) == len(module_names):
                     raise _StopForward
             return hook
@@ -278,7 +300,8 @@ def cache_sites_corpus(path, records, extraction, model, tokenizer, max_batch_to
     calls = (None if 'loop' not in extraction else
              [Loop(**extraction['loop']).block(a)[1] for a in extraction['layers']])
     capture_sites(model, tokenizer, extraction['modules'], extraction['positions'], records, out,
-                  max_batch_tokens, max_batch_size, corpus=path.stem, calls=calls)
+                  max_batch_tokens, max_batch_size, corpus=path.stem, calls=calls,
+                  input_norms=extraction.get('input_norms'))
     out.flush()
     del out
     path.unlink(missing_ok=True)

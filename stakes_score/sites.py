@@ -14,6 +14,10 @@ Position names, read from a block's output `hidden` (batch, tokens, hidden) of a
     'mean'    the mean over the user-content tokens of the prompt
     'mean-end-<k>' the mean over every token (template tokens too) up to 'end-<k>'
     'max'     the elementwise max over the user-content tokens
+    '<name>-normed' any name above, read after the input norm of the next block has normalised every
+              token on its own (models.NEXT_BLOCK_NORMS). 'mean-end-<k>-normed' is thus a mean of
+              normalised tokens, which cannot be computed from the raw mean. The cache settings name
+              the norm of each layer in input_norms
 More names are added with the `position` decorator: a factory that takes the regex match of the
 name and returns reader(hidden, batch) -> (batch, hidden). `batch` holds the padded
 `input_ids`, `attention_mask` and `content_mask` (True on user-content tokens).
@@ -36,6 +40,7 @@ import numpy as np
 
 from . import loop
 
+NORMED = '-normed'
 READERS = {}  # name regex -> factory(match) -> reader(hidden, batch)
 
 
@@ -65,8 +70,14 @@ def position(pattern):
     return register
 
 
+def split_normed(name):
+    """(position name without '-normed', True if it had one)."""
+    return name.removesuffix(NORMED), name.endswith(NORMED)
+
+
 def reader(name):
-    """The reader(hidden, batch) -> (batch, hidden) of position `name`."""
+    """The reader(hidden, batch) -> (batch, hidden) of position `name`. A '-normed' name has none of
+    its own: capture_sites gives the reader of the name before it the normalised tokens."""
     for pattern, factory in READERS.items():
         match = pattern.fullmatch(name)
         if match:
@@ -77,7 +88,7 @@ def reader(name):
 def check_positions(names):
     """`names` as a tuple, after checking each is a registered position name."""
     for name in names:
-        reader(name)
+        reader(split_normed(name)[0])
     return tuple(names)
 
 

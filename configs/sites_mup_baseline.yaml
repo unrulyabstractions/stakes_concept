@@ -1,8 +1,9 @@
 # The site of the Models Under Pressure probe baseline (mup_baseline.py): depth 0.7, every corpus of the
-# paper plus the authors' own 8,000 training prompts, at our readout's position and their linear probes' two.
+# paper plus the authors' own 8,000 training prompts (captured first), at our readout's position and their
+# linear probes' two, each raw and after the next block's input norm.
 #   python capture.py --config configs/sites_mup_baseline.yaml --models gemma-4-31B-it
 #   python mup_baseline.py --models gemma-4-31B-it
-# Size per model: 37,981 prompts x 3 positions x hidden size x 2 bytes (float16), about 0.6 to 1.9 GB.
+# Size per model: 37,981 prompts x 6 positions x hidden size x 2 bytes (float16), about 1.2 to 3.7 GB.
 # Relative paths resolve against this file's folder.
 
 output_dir: ../out/sites_mup_baseline
@@ -17,7 +18,9 @@ cache:
 
 capture:
   layers: ['0.7']
-  positions: [last, turn-end, turn-mean]   # ours; their last token; their mean over every token
+  # Ours; the last token without the generation prompt; the mean over every token without it. Then
+  # the same three after the next block's input norm has normalised every token on its own.
+  positions: [last, turn-end, turn-mean, last-normed, turn-end-normed, turn-mean-normed]
   extra_corpora: [mup_training]            # cached under activations/baseline/, read only by mup_baseline.py
   limit: null                # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
 

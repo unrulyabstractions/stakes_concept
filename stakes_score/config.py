@@ -177,7 +177,8 @@ def _capture(raw):
     positions = _str_list(raw['positions'], 'capture.positions')
     if not positions:
         raise ValueError('capture.positions must list at least one position.')
-    sites.check_positions([p for p in positions if p not in MODEL_NAMES])
+    sites.check_positions([p for p in positions
+                           if sites.split_normed(p)[0] not in MODEL_NAMES])
     extra = _str_list(raw.get('extra_corpora'), 'capture.extra_corpora')
     if set(extra) - set(EXTRA):
         raise ValueError(f'capture.extra_corpora must be among {sorted(EXTRA)}.')

@@ -98,6 +98,43 @@ def test_block_found_without_weights(spec):
         [f'{prefix}.layers.{layer}']
 
 
+@pytest.mark.parametrize('spec', models.REGISTRY.values(), ids=lambda spec: spec.slug)
+def test_input_norm_reads_the_block_output(spec, monkeypatch):
+    """In the real architecture (on the meta device, without weights), the norm named for a cached
+    block receives that block's output itself, and a model given UNIT_RMS has no such norm."""
+    import torch
+
+    config = _from_hub(models.load_config, spec, None)
+    for name in ('item', '__bool__'):        # the mask code reads whether a mask is all ones
+        real = getattr(torch.Tensor, name)
+        monkeypatch.setattr(torch.Tensor, name,
+                            lambda t, real=real: True if t.is_meta else real(t))
+    with torch.device('meta'):
+        model = models._model_class(config).from_config(config).eval()
+    layer = spec.layer_index(models.num_layers(config))
+    (norm,), out, readers = models.input_norm_names(model, [layer]), [], set()
+
+    def read_by(name):
+        def hook(_module, args, kwargs):
+            if out and any(value is out[0] for value in [*args, *kwargs.values()]):
+                readers.add(name)
+        return hook
+
+    following = models.layer_module_names(model, [layer + 1])[0]
+    dict(model.named_modules())[models.layer_module_names(model, [layer])[0]].register_forward_hook(
+        lambda _m, _i, o: out.append(o[0] if isinstance(o, tuple) else o) if not out else None)
+    for name, module in model.named_modules():
+        if name.startswith(following + '.'):
+            module.register_forward_pre_hook(read_by(name), with_kwargs=True)
+    with torch.inference_mode():
+        model(input_ids=torch.ones((1, 6), dtype=torch.long, device='meta'), use_cache=False)
+    if norm == models.UNIT_RMS:
+        assert spec.slug in ('Olmo-3.1-32B-Instruct', 'Inkling-2-Mini')
+        assert readers and not [name for name in readers if 'norm' in name]
+    else:
+        assert norm in readers and norm.startswith(following + '.')
+
+
 @pytest.mark.parametrize('spec', ALL, ids=lambda spec: spec.slug)
 def test_chat_template(spec):
     config = _from_hub(models.load_config, spec, None)

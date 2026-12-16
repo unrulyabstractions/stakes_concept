@@ -28,7 +28,17 @@ import traceback
 from . import activations, corpora, loop, models, positions, sites
 
 
-def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped):
+def _names(config):
+    """read(model, blocks) -> (module names of the blocks, their input norms): the norms are None
+    unless the capture lists a '-normed' position."""
+    normed = config.capture is not None and any(sites.split_normed(p)[1]
+                                                for p in config.capture.positions)
+    return lambda model, blocks: (models.layer_module_names(model, blocks),
+                                  models.input_norm_names(model, blocks) if normed else None)
+
+
+def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped,
+                input_norms=None):
     """Extraction settings: legacy (one block at 'last') without a capture section. A capture of
     randomly initialised weights records random_init and init_seed (so its fingerprint differs
     from the trained capture's); a trained capture's settings are unchanged."""
@@ -37,7 +47,7 @@ def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer
     else:
         out = activations.site_settings(spec, module_names, dtype, tokenizer, layers,
                                         positions.expand(config.capture.positions, tokenizer),
-                                        num_layers, looped)
+                                        num_layers, looped, input_norms)
     return out if config.init_seed is None else out | dict(random_init=True,
                                                            init_seed=config.init_seed)
 
@@ -101,7 +111,8 @@ def run_model(config, spec, records):
              f'{list(positions.expand(config.capture.positions, tokenizer))}') + ' ===',
           flush=True)
     try:
-        module_names = models.layer_module_names_without_weights(model_config, blocks)
+        module_names, input_norms = models.layer_module_names_without_weights(
+            model_config, blocks, _names(config))
     except Exception as exc:
         # Without the module names the caches cannot be checked before loading the model;
         # the cache writers still check each one once the model is loaded.
@@ -112,7 +123,7 @@ def run_model(config, spec, records):
         pending = list(records)
     else:
         extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer,
-                                 looped)
+                                 looped, input_norms)
         pending = [(kind, name) for kind, name in records
                    if not activations.reusable(activations.cache_path(model_dir, kind, name),
                                                records[kind, name], extraction, config.cache.force)]
@@ -128,15 +139,17 @@ def run_model(config, spec, records):
         if config.init_seed is not None:
             print(f'Built {spec.name} with randomly initialised weights (seed {config.init_seed}); '
                   'no weight file was read.', flush=True)
-        loaded_names = models.layer_module_names(model, blocks)
+        loaded_names, input_norms = _names(config)(model, blocks)
         if module_names is not None and loaded_names != module_names:
             raise RuntimeError(f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
                                f'model but {module_names} in the model built without weights.')
         print(f'Loaded {spec.name} to cache {len(pending)} corpora; layer modules '
               f'{loaded_names[0]}{" ..." if len(loaded_names) > 1 else ""}', flush=True)
         models.report_placement(model)
+        if input_norms is not None:
+            print(f'The normed positions use {", ".join(dict.fromkeys(input_norms))}', flush=True)
         extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer,
-                                 looped)
+                                 looped, input_norms)
         for kind, name in pending:
             path = activations.cache_path(model_dir, kind, name)
             write(path, records[kind, name], extraction, model, tokenizer, config.cache.max_batch_tokens,
@@ -185,9 +198,10 @@ def run(config, specs, task_sets=()):
     task set in `task_sets` (kind 'training/<task set>'); return {model name: outcome}."""
     limit = None if config.capture is None else config.capture.limit
     shipped = limited(corpora.build_all(), limit)
-    records = {(kind, name): shipped[name] for name, kind in corpora.KINDS.items()}
-    for name in () if config.capture is None else config.capture.extra_corpora:
-        records[corpora.EXTRA_KIND, name] = subsample(corpora.build_extra(name), limit)
+    # The extra corpora are captured first: no other capture holds them.
+    records = {(corpora.EXTRA_KIND, name): subsample(corpora.build_extra(name), limit)
+               for name in (() if config.capture is None else config.capture.extra_corpora)}
+    records |= {(kind, name): shipped[name] for name, kind in corpora.KINDS.items()}
     for task_set in dict.fromkeys(task_sets):
         if task_set == corpora.DEFAULT_TASK_SET:
             continue

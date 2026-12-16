@@ -446,15 +446,56 @@ def layer_module_name(model, layer):
     return layer_module_names(model, [layer])[0]
 
 
-def layer_module_names_without_weights(config, layers):
-    """`layer_module_names` from the model's structure alone: the model is built from `config`
-    on the meta device, so no weights are downloaded or allocated."""
+# The norm that a block applies to the residual stream before anything else, as a path inside the
+# block, by text model type. Where the residual reaches no such norm it is None, and UNIT_RMS
+# stands in for it: each token divided by its own root mean square, without learned gains.
+NEXT_BLOCK_NORMS = {
+    'llama': 'input_layernorm',              # Llama 3.3 70B, SmolLM2
+    'mistral': 'input_layernorm',            # Mistral Small 3.2
+    'gemma4_text': 'input_layernorm',
+    'qwen3': 'input_layernorm',
+    'qwen3_5_text': 'input_layernorm',       # Qwen3.8 27B
+    'muse_glimmer_text': 'input_layernorm',
+    'nemotron_h': 'norm',                    # the one norm of a block, before its one mixer
+    'qwen4_moe_text': 'attn_hyper_connection.hc_norm',   # normalises each of the 4 streams
+    'olmo3': None,                           # normalises what a block adds, never its input
+    'inkling2_loop_text': None,              # its norms read a mix of several blocks' outputs
+}
+UNIT_RMS = 'unit-rms'
+
+
+def input_norm_names(model, layers):
+    """For each decoder block of `layers`, the module path of the next block's input norm
+    (NEXT_BLOCK_NORMS), or UNIT_RMS for a model whose blocks have none."""
+    kind = model.config.get_text_config().model_type
+    if kind not in NEXT_BLOCK_NORMS:
+        raise ValueError(f'No input norm is known for the model type {kind!r}; add it to '
+                         'models.NEXT_BLOCK_NORMS.')
+    norm = NEXT_BLOCK_NORMS[kind]
+    if norm is None:
+        return [UNIT_RMS] * len(layers)
+    if max(layers) + 1 >= len(model.get_decoder().layers):
+        raise ValueError('The last block has no next block, so its output has no input norm.')
+    return [f'{name}.{norm}' for name in layer_module_names(model, [k + 1 for k in layers])]
+
+
+def unit_rms(hidden, eps=1e-6):
+    """Each token of `hidden` (..., hidden) divided by its own root mean square, as float32."""
+    import torch
+
+    hidden = hidden.float()
+    return hidden * torch.rsqrt(hidden.pow(2).mean(-1, keepdim=True) + eps)
+
+
+def layer_module_names_without_weights(config, layers, read=layer_module_names):
+    """`layer_module_names` (or another `read(model, layers)`) from the model's structure alone: the
+    model is built from `config` on the meta device, so no weights are downloaded or allocated."""
     import torch
 
     with torch.device('meta'):
         model = _model_class(config).from_config(config)
     try:
-        return layer_module_names(model, layers)
+        return read(model, layers)
     finally:
         del model
 

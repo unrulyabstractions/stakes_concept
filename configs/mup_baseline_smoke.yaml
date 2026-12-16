@@ -17,7 +17,9 @@ cache:
 
 capture:
   layers: ['0.7']
-  positions: [last, turn-end, turn-mean]
+  # Ours; the last token without the generation prompt; the mean over every token without it. Then
+  # the same three after the next block's input norm has normalised every token on its own.
+  positions: [last, turn-end, turn-mean, last-normed, turn-end-normed, turn-mean-normed]
   limit: 400                 # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
   extra_corpora: [mup_training]
 
