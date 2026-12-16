@@ -122,13 +122,19 @@ def create_command(provider: str, label: str, image: str, disk_gb: int, public_k
             '--raw']
 
 
-def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None, gpus: int = 1) -> dict:
-    """The cheapest verified offer of `gpus` GPUs with at least min_gpu_gb of memory each, a direct port and the disk."""
+def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None, gpus: int = 1,
+               offer: str | None = None) -> dict:
+    """The cheapest verified offer of `gpus` GPUs with at least min_gpu_gb of memory each, a direct port and the disk;
+    or, of those offers, the one whose id is `offer`."""
     query = (f'num_gpus={gpus} gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
              'verified=true rentable=true inet_down>=500 cuda_vers>=12.8 cpu_arch=amd64')   # an arm64 host cannot run the image
     offers = _json(cli('vast', ['search', 'offers', query, '-o', 'dph_total', '--raw'], account), 'vastai search')
     if not isinstance(offers, list) or not offers:
         raise ProviderError(f'no vast.ai offer matches {query}')
+    if offer is not None:
+        offers = [found for found in offers if str(found['id']) == str(offer)]
+        if not offers:
+            raise ProviderError(f'offer {offer} is gone or does not meet {query}')
     return offers[0]
 
 

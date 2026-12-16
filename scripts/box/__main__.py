@@ -97,7 +97,7 @@ def create(a) -> None:
     public_key = Path(os.path.expanduser(a.key + '.pub')).read_text().strip()
     offer, dph = None, None
     if a.provider == 'vast':
-        found = providers.vast_offer(a.disk_gb, MIN_GPU_GB, a.account, a.gpus)
+        found = providers.vast_offer(a.disk_gb, a.min_gpu_gb, a.account, a.gpus, a.offer)
         offer, dph = str(found['id']), found.get('dph_total')
         print(f'offer {offer}: {a.gpus}x {found.get("gpu_name")} {found.get("gpu_ram")} MB, ${dph}/h')
     elif not a.gpu:
@@ -242,6 +242,8 @@ def main(argv=None) -> None:
     c.add_argument('--gpu', help='RunPod GPU id, from `runpodctl gpu list`')
     c.add_argument('--image', default=IMAGE)
     c.add_argument('--disk-gb', type=int, default=DISK_GB)
+    c.add_argument('--offer', help='vast.ai offer id to take instead of the cheapest; it must meet the same conditions')
+    c.add_argument('--min-gpu-gb', type=int, default=MIN_GPU_GB, help='memory of each vast.ai GPU')
     c.add_argument('--cloud', choices=('COMMUNITY', 'SECURE'), default='COMMUNITY', help='RunPod cloud type')
     for p in (c, ad := sub.add_parser('adopt')):
         p.add_argument('--account', default=providers.VAST_ACCOUNT, help='vast.ai account in accounts.json')

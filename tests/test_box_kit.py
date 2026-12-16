@@ -116,6 +116,10 @@ def test_create_dry_run_sends_nothing_and_passes_no_key(env, tmp_path):
     assert out.returncode == 0, out.stderr
     assert 'vastai create instance 777' in out.stdout and '--direct' in out.stdout
     assert [c['args'][:2] for c in calls(tmp_path)] == [['search', 'offers']]   # only the read ran
+    out = box(env, 'create', 'vast', 'allenai/Olmo-3.1-32B-Instruct', '--offer', '777', '--dry-run', '--key', key)
+    assert out.returncode == 0 and 'vastai create instance 777' in out.stdout
+    out = box(env, 'create', 'vast', 'allenai/Olmo-3.1-32B-Instruct', '--offer', '778', '--dry-run', '--key', key)
+    assert out.returncode != 0 and 'offer 778 is gone' in out.stderr
     assert not (Path(env['STAKES_BOX_DIR']) / 'registry.json').exists()
 
 
