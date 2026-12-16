@@ -18,7 +18,7 @@ class CaptureConfig:
     """Multi-site capture: every listed block at every listed position, in one forward pass."""
     layers: str | tuple             # 'all', or layer names ('0.7', 'L12') and block indices
     positions: tuple[str, ...]      # position names (sites.py)
-    limit: int | None               # prompts kept per corpus, evenly spaced; None: all
+    limit: int | None               # prompts kept per training and external corpus; None: all
 
 
 @dataclass(frozen=True)

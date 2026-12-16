@@ -99,3 +99,13 @@ def test_select_models():
     assert models.select([gemma.label, gemma.slug, gemma.name]) == (gemma, gemma, gemma)
     with pytest.raises(ValueError, match='Unknown models'):
         models.select(['gpt-2'])
+
+
+def test_limit_cuts_only_row_independent_corpora():
+    from stakes_score import cache, corpora
+
+    records = {name: [dict(i=i) for i in range(100)] for name in corpora.KINDS}
+    kept = cache.limited(records, 7)
+    assert [r['i'] for r in kept['bare']] == [0, 14, 28, 42, 57, 71, 85]
+    assert len(kept['mup_mental_health']) == 7 and len(kept['severity_null']) == 100
+    assert cache.limited(records, None) == records

@@ -127,10 +127,20 @@ def subsample(records, limit):
     return [records[i * len(records) // limit] for i in range(limit)]
 
 
+def limited(records, limit):
+    """{name: records} with the training corpora and the Models Under Pressure sets cut to
+    `limit` prompts each; the controlled sets stay whole, since their metrics need every group."""
+    from .evaluation.corpora import ROW_RESAMPLED
+
+    return {name: subsample(corpus, limit)
+            if corpora.KINDS[name] == 'training' or name in ROW_RESAMPLED else corpus
+            for name, corpus in records.items()}
+
+
 def run(config, specs):
     """Cache every corpus for every model in `specs`; return {model name: outcome}."""
     limit = None if config.capture is None else config.capture.limit
-    records = {name: subsample(corpus, limit) for name, corpus in corpora.build_all().items()}
+    records = limited(corpora.build_all(), limit)
     status = {}
     for spec in specs:
         try:

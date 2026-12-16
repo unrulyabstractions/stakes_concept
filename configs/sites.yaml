@@ -17,7 +17,7 @@ cache:
 capture:
   layers: all                # every decoder block; or a list such as ['0.4', '0.7', L12]
   positions: [last, end-1, end-2, end-3, mean, max]
-  limit: null                # prompts per corpus, evenly spaced; null: all
+  limit: null                # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
 
 # Fitting the ordinal stakes readout on the training activations of each model.
 fit:

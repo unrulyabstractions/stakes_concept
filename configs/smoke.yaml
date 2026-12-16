@@ -1,5 +1,8 @@
-# Smoke run for laptops: a tiny chat model, every layer at four positions, 40 prompts per corpus.
+# Smoke run for laptops: a tiny chat model, every layer at four positions, 40 prompts per training
+# and Models Under Pressure corpus, the controlled sets whole. Under a minute on a Mac:
 #   python capture.py --config configs/smoke.yaml
+#   python evaluate.py --config configs/smoke.yaml --models-dir out/smoke --results-dir out/smoke/results \
+#       --model SmolLM2-135M-Instruct --position mean
 # Relative paths resolve against this file's folder.
 
 output_dir: ../out/smoke
@@ -16,7 +19,7 @@ cache:
 capture:
   layers: all                # every decoder block; or a list such as ['0.4', '0.7', L12]
   positions: [last, end-1, mean, max]
-  limit: 40                  # prompts per corpus, evenly spaced; null: all
+  limit: 40                  # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
 
 # Fitting the ordinal stakes readout on the training activations of each model.
 fit:
