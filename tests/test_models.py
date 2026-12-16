@@ -150,8 +150,11 @@ def test_hyper_connection_blocks_are_captured_whole():
     activations.capture_sites(model, tokenizer, [name], ['last', 'mean'],
                               [dict(text=t) for t in texts], out, 10**6, 8)
     direct = {}
-    hook = dict(model.named_modules())[name].register_forward_hook(
-        lambda _module, _inputs, output: direct.setdefault('block', output))
+
+    def read(_module, _inputs, output):
+        direct['block'] = output
+
+    hook = dict(model.named_modules())[name].register_forward_hook(read)
     with torch.inference_mode():
         model(**tokenizer.encode(texts), use_cache=False)
     hook.remove()
@@ -172,3 +175,47 @@ def test_host_device_map():
     assert {name for name, device in placed.items() if device != 0} == \
         {'model.language_model.layers.1.ple.ple_embedding.ngram_embedding.weight'}
     assert models.host_device_map(Olmo3Config(hidden_size=64), 0) is None
+
+
+def _tiny_nemotron_h():
+    """A randomly initialized Nemotron-H of 5 single-mixer blocks (Mamba-2, MoE, attention)."""
+    import torch
+    from transformers import NemotronHConfig
+
+    config = NemotronHConfig(
+        hidden_size=32, num_hidden_layers=5,
+        layers_block_type=['mamba', 'moe', 'attention', 'mamba', 'moe'],
+        mtp_layers_block_type=[], mamba_num_heads=4, mamba_head_dim=16, n_groups=2,
+        ssm_state_size=8, chunk_size=4, num_attention_heads=2, num_key_value_heads=1, head_dim=16,
+        intermediate_size=32, moe_intermediate_size=16, moe_shared_expert_intermediate_size=16,
+        n_routed_experts=4, num_experts_per_tok=2, vocab_size=64, pad_token_id=0)
+    torch.manual_seed(0)
+    return models._model_class(config).from_config(config).eval()
+
+
+@pytest.mark.parametrize('build, pad', [(_tiny_qwen4, 248044), (_tiny_nemotron_h, 0)],
+                         ids=['qwen4', 'nemotron-h'])
+def test_left_padding_leaves_the_last_token_unchanged(build, pad):
+    """The recurrent blocks of the new architectures ignore left padding: a prompt's last-token
+    block output is the same alone and in a padded batch."""
+    import torch
+
+    model = build()
+    module = dict(model.named_modules())[models.layer_module_names(model, [3])[0]]
+    long, short = [5, 6, 7, 8, 9, 10, 11, 12, 13], [7, 8, 9, 10]
+
+    def last(rows, masks):
+        out = {}
+
+        def read(_module, _inputs, output):
+            out['last'] = output[:, -1]
+
+        hook = module.register_forward_hook(read)
+        with torch.inference_mode():
+            model(input_ids=torch.tensor(rows), attention_mask=torch.tensor(masks), use_cache=False)
+        hook.remove()
+        return out['last']
+
+    alone = last([short], [[1] * 4])[0]
+    padded = last([long, [pad] * 5 + short], [[1] * 9, [0] * 5 + [1] * 4])[1]
+    torch.testing.assert_close(padded, alone, rtol=1e-5, atol=1e-6)
