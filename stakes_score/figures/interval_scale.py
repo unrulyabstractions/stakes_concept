@@ -1,5 +1,7 @@
 """Figure of the interval-scale test: position on the curve against doublings of the stated amount, one panel
-per model, one line per family, the stakes levels shaded."""
+per model, one line per family, the stakes levels shaded, a cross where the closest point may jump."""
+from pathlib import Path
+
 import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
@@ -14,16 +16,20 @@ OTHER, BAND = '#c3c2b7', '#f3f2ee'
 COLUMNS = 4
 
 
-def write(frames, path, corpus=None):
+def write(frames, path, corpus=None, image=True):
+    """Write the page at `path` and, with `image`, the same figure beside it as a PNG."""
     positions = frames['positions']
     rows = positions[(positions['readout'] == 'arc_length') & (positions['kind'] == 'stakes')]
     if rows.empty:
         return None
     corpus = corpus or rows['corpus'].iloc[0]
     levels = frames['levels']
-    levels = levels[(levels['readout'] == 'arc_length') & (levels['corpus'] == corpus)]
+    levels = levels[(levels['readout'] == 'arc_length') & (levels['corpus'] == corpus) & (levels['kind'] == 'stakes')
+                    & (levels['sample'] == 'all')]
     figure = draw(rows[rows['corpus'] == corpus], levels)
     figure.write_html(path, include_plotlyjs=True)
+    if image:
+        figure.write_image(Path(path).with_suffix('.png'), scale=2)
     return figure
 
 
@@ -49,6 +55,15 @@ def draw(rows, levels):
                 customdata=np.column_stack([line['family'], line['value'], line['own_level']]),
                 hovertemplate='%{customdata[0]}: %{customdata[1]}<br>position %{y:.2f} (%{customdata[2]})'
                               '<extra></extra>'), **cell)
+        risky = own[own['jump_risk'].astype(bool)]
+        start = own.groupby('family')['severity'].min()
+        figure.add_trace(go.Scatter(
+            x=risky['severity'] - risky['family'].map(start).astype(float), y=risky['position'], mode='markers', showlegend=False,
+            marker=dict(symbol='x-thin', size=11, line=dict(color=INK, width=1.5)), hoverinfo='skip'), **cell)
+    if rows['jump_risk'].astype(bool).any():
+        figure.add_trace(go.Scatter(x=[None], y=[None], mode='markers', name='Closest point may jump',
+                                    marker=dict(symbol='x-thin', size=11, line=dict(color=INK, width=1.5))),
+                         row=1, col=1)
     shown = [*(v for f, v in HIGHLIGHTED.items() if f in set(rows['family']))]
     if set(rows['family']) - set(HIGHLIGHTED):
         shown.append(('Other families', OTHER))

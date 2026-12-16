@@ -17,6 +17,7 @@ noise, which floors the bootstrap's standard error: with 16 families the bootstr
 from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
 
 from . import interval_tests as tests
 
@@ -24,6 +25,7 @@ SHAPES = {'interval': ('half', 0.0), 'saturating': ('half', -0.5), 'staircase': 
 Z95 = 1.959963984540054
 CALIBRATION_RUNS = 400
 TREND_SIZES = (-0.5, 0.5)
+DESIGNS = 10            # corpora of doublings drawn for one forecast
 MIN_RECOVERY = 0.2      # below this the design cannot see a departure at all
 
 
@@ -115,3 +117,19 @@ def power(design, calibration, simulations=300, resamples=200, seed=2, noise=1.0
                              unequal=np.mean([v == 'unequal' for v in verdicts]),
                              equal=np.mean([v == 'equal' for v in verdicts]), simulations=simulations))
     return rows
+
+
+def forecast(x, y, family, edges, families, simulations=300, seed=0):
+    """The rows of `power` for a corpus of `families` ladders of exact doublings, averaged over DESIGNS corpora,
+    since which observed families lend their slope and noise decides much. `equal_lowest` and `equal_highest` are
+    the extremes over the corpora."""
+    found = []
+    for number in range(DESIGNS):
+        design = doubling_design(x, y, family, edges, families=families, seed=seed + number)
+        calibration = calibrate(design)
+        found += [row | dict(bias=calibration[row['contrast']][0], recovery=calibration[row['contrast']][1],
+                             simulations=DESIGNS * row['simulations'])
+                  for row in power(design, calibration, max(simulations // DESIGNS, 1))]
+    groups = pd.DataFrame(found).groupby(['shape', 'contrast'], sort=False)
+    return groups.mean().assign(equal_lowest=groups['equal'].min(), equal_highest=groups['equal'].max()
+                                ).reset_index().to_dict('records')

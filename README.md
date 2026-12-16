@@ -199,6 +199,7 @@ with `--dry-run` or `--estimate`. The CPU stages read existing caches.
 | Layer sweep | `capture.py --config configs/sites_layers.yaml`, then `python -m stakes_score.sweeps layers --model <model> --models-dir out/sites_layers` | capture only | no |
 | Token positions | `capture.py --config configs/sites_positions.yaml`, then `python -m stakes_score.sweeps positions --model <model> --models-dir out/sites_positions` | capture only | no |
 | Doubling ladders | `capture.py --config configs/sites_doubling.yaml --models <model>`; on a box, the stage `doubling` of `scripts.box.wave` | capture only | no |
+| Interval-scale test | `interval_scale.py --models <model> --fits-dir <fits> --sites-dir <the fits' capture> out/sites_doubling --corpora severity_calibration_unambiguous severity_length severity_nonmonotonic severity_doubling+severity_doubling_extra`; run it on one model and read `drift.csv` and `levels.csv` before capturing the rest | no | no |
 | External probe baseline | `capture.py --config configs/sites_mup_baseline.yaml --models <model>`, then `mup_baseline.py --models <model>`; on a box, the stage `mup_baseline` of `scripts.box.wave` | capture only | no |
 | External token-pooling probes | `token_probes.py --models <model>`; `--plan` prints the sizes without a GPU | yes | no |
 | Sweep figures | `python -m stakes_score.sweeps figures` | no | no |

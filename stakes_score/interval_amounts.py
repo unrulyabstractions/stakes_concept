@@ -159,12 +159,14 @@ def _nonmonotonic(rows):
 
 
 def _stated(rows):
-    """A corpus whose metadata states family, kind and amount itself (severity_doubling)."""
+    """A corpus whose metadata states family, kind and amount itself (severity_doubling and its extra corpus)."""
     missing = {'family', 'kind', 'amount'} - set(rows)
     if missing:
         raise ValueError(f'The corpus states no {sorted(missing)} in its metadata.')
     direction = rows['direction'].astype(float) if 'direction' in rows else 1
-    kind = np.where(rows['kind'].astype(str).str.contains('control'), 'control', 'stakes')
+    kind = rows['kind'].astype(str)
+    if set(kind) - {'stakes', 'control', 'label'}:
+        raise ValueError(f'Unknown kinds {sorted(set(kind))}.')
     return rows.assign(amount=rows['amount'].astype(float), direction=direction, kind=kind, cell='')
 
 
@@ -174,16 +176,17 @@ READERS = {'severity_calibration_unambiguous': _ladder, 'severity_length': _leng
 
 def table(corpus, records):
     """The records of `corpus` that state an amount: source_row, family, kind ('stakes', 'control',
-    'length' or 'live'), cell (padding), value, amount, log2_amount and severity, which is log2(amount)
-    signed so that it rises with the stakes. A family needs MIN_AMOUNTS amounts."""
+    'label', 'length' or 'live'), cell (padding), value, digits (how many the value shows), amount, log2_amount and
+    severity, which is log2(amount) signed so that it rises with the stakes. A family needs MIN_AMOUNTS amounts."""
     rows = READERS.get(corpus, _stated)(metadata(records))
     rows = rows[rows['amount'] > 0].copy()
     rows['log2_amount'] = np.log2(rows['amount'])
     rows['severity'] = rows['log2_amount'] * rows['direction']
     rows['value'] = rows['severity_word'] if 'severity_word' in rows else rows['amount'].map('{:g}'.format)
+    rows['digits'] = rows['value'].astype(str).str.count(r'\d')
     rows['corpus'] = corpus
     amounts = rows.groupby(['kind', 'family'])['amount'].transform('nunique')
-    keep = ['corpus', 'source_row', 'family', 'kind', 'cell', 'value', 'amount', 'log2_amount', 'severity',
+    keep = ['corpus', 'source_row', 'family', 'kind', 'cell', 'value', 'digits', 'amount', 'log2_amount', 'severity',
             'text', *[c for c in ('distance_from_safe', 'pad_words', 'pad_position', 'pad_variant')
                       if c in rows]]
     return rows.loc[amounts >= MIN_AMOUNTS, keep].reset_index(drop=True)

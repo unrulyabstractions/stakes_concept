@@ -7,7 +7,9 @@
 --sites-dir folders of cached activations (<folder>/<model>/activations), both searched in order. The first
 --sites-dir that holds a model's training activations must be the capture its fit was trained on; the run
 recomputes the saved arc lengths from it and stops if they differ. Another corpus whose metadata states
-family, kind and amount is added with --corpora. Nothing is fitted or downloaded.
+family, kind and amount is added with --corpora, and 'a+b' analyses two corpora as one, e.g.
+severity_doubling+severity_doubling_extra. A capture folder other than the fit's must hold severity_nonmonotonic
+too: its positions are compared with the fit's capture (drift.csv) before the folder is used. Nothing is fitted or downloaded.
 The tables and the figure go under --out-dir (stakes_score/interval_scale.py).
 """
 import argparse
@@ -28,10 +30,11 @@ def main(argv=None):
     parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'interval_scale')
     parser.add_argument('--resamples', type=int, default=1000)
     parser.add_argument('--simulations', type=int, default=300, help='simulated readouts per shape; 0: none')
+    parser.add_argument('--workers', type=int, default=1, help='models analysed at once')
     parser.add_argument('--seed', type=int, default=0)
     args = parser.parse_args(argv)
     interval_scale.run(args.models, args.sites_dir, args.fits_dir, args.out_dir, args.corpora, args.resamples,
-                       args.seed, args.simulations)
+                       args.seed, args.simulations, args.workers)
     return 0
 
 
