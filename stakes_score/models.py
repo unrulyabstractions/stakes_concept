@@ -186,12 +186,13 @@ class ChatTokenizer:
         self.tokenizer = tokenizer
         self.send_empty_system_prompt = send_empty_system_prompt
 
-    def format(self, prompts, thinking=False):
+    def format(self, prompts, thinking=False, generation_prompt=True):
         """The formatted prompts (texts or message lists); `thinking` is passed to the template
-        as enable_thinking."""
+        as enable_thinking, and `generation_prompt` as add_generation_prompt."""
         return [self.tokenizer.apply_chat_template(
                     _chat_messages(prompt, self.send_empty_system_prompt), tokenize=False,
-                    add_special_tokens=True, add_generation_prompt=True, enable_thinking=thinking)
+                    add_special_tokens=True, add_generation_prompt=generation_prompt,
+                    enable_thinking=thinking)
                 for prompt in prompts]
 
     def lengths(self, texts, thinking=False):

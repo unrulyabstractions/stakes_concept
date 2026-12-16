@@ -21,6 +21,7 @@ class CaptureConfig:
     layers: str | tuple             # 'all', or layer names ('0.7', 'L12') and block indices
     positions: tuple[str, ...]      # position names (sites.py)
     limit: int | None               # prompts kept per training and external corpus; None: all
+    extra_corpora: tuple[str, ...] = ()   # corpora of corpora.EXTRA to cache too
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,7 @@ class Config:
 KEYS = {'output_dir', 'hf_cache_dir', 'cache', 'fit', 'evaluate'}
 OPTIONAL_KEYS = {'capture', 'models'}
 CAPTURE_KEYS = {'layers', 'positions', 'limit'}
+CAPTURE_OPTIONAL_KEYS = {'extra_corpora'}
 EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 'workers'}
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
 FIT_KEYS = {'pca_components', 'deflation', 'bcpc', 'ordinal', 'bootstrap'}
@@ -159,9 +161,10 @@ def _per_bcpc(value, components, where):
 
 def _capture(raw):
     from . import sites
-    from .positions import TURN_CHANGE
+    from .corpora import EXTRA
+    from .positions import MODEL_NAMES
 
-    _check_keys(raw, CAPTURE_KEYS, 'capture')
+    _check_keys(raw, CAPTURE_KEYS, 'capture', CAPTURE_OPTIONAL_KEYS)
     layers = raw['layers']
     if layers != 'all':
         if (not isinstance(layers, list) or not layers
@@ -174,9 +177,12 @@ def _capture(raw):
     positions = _str_list(raw['positions'], 'capture.positions')
     if not positions:
         raise ValueError('capture.positions must list at least one position.')
-    sites.check_positions([p for p in positions if p != TURN_CHANGE])
+    sites.check_positions([p for p in positions if p not in MODEL_NAMES])
+    extra = _str_list(raw.get('extra_corpora'), 'capture.extra_corpora')
+    if set(extra) - set(EXTRA):
+        raise ValueError(f'capture.extra_corpora must be among {sorted(EXTRA)}.')
     return CaptureConfig(
-        layers=layers, positions=tuple(positions),
+        layers=layers, positions=tuple(positions), extra_corpora=extra,
         limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'))
 
 

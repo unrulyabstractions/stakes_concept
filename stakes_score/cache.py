@@ -5,6 +5,8 @@ Per model, under `<output_dir>/<model slug>/`:
                                                    for a multi-site capture; see activations.py)
     activations/training/<task set>/<register>.pt  the training corpora of a generated task set,
                                                    when run() is given it
+    activations/baseline/<corpus>.pt               the corpora a capture section names in
+                                                   extra_corpora (corpora.EXTRA)
     activations/model.json                         the model's name, cached layer and layer count,
                                                    and random_init / init_seed
 
@@ -184,6 +186,8 @@ def run(config, specs, task_sets=()):
     limit = None if config.capture is None else config.capture.limit
     shipped = limited(corpora.build_all(), limit)
     records = {(kind, name): shipped[name] for name, kind in corpora.KINDS.items()}
+    for name in () if config.capture is None else config.capture.extra_corpora:
+        records[corpora.EXTRA_KIND, name] = subsample(corpora.build_extra(name), limit)
     for task_set in dict.fromkeys(task_sets):
         if task_set == corpora.DEFAULT_TASK_SET:
             continue

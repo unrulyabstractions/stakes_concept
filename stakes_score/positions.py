@@ -7,6 +7,8 @@ tokens after the user content of every prompt (for ChatML: <|im_end|> \\n <|im_s
 ends in a CoT open delimiter (<think> and the newline after it) also gets 'think-open' (that
 newline) and 'think-open-1' (the delimiter): read from that thinking prompt, not the paper's.
 A capture config may list 'turn-change', which expands to the model's own turn-change positions.
+It may also list 'turn-end' and 'turn-mean', the sites of probes that read the prompt without its
+generation prompt: they expand to 'end-<k>' and 'mean-end-<k>', k the generation prompt's tokens.
 
     python -m stakes_score.positions [model ...]   # positions, checked on every corpus prompt
 """
@@ -14,6 +16,8 @@ from dataclasses import dataclass
 
 SENTINEL = 'Is this the user content?'
 TURN_CHANGE = 'turn-change'            # capture config: every turn-change position of the model
+TURN_END, TURN_MEAN = 'turn-end', 'turn-mean'   # capture config: see above
+MODEL_NAMES = (TURN_CHANGE, TURN_END, TURN_MEAN)
 CONTENT_LABEL = 'prompt last'          # the last token of the user content
 OPEN_DELIMITERS = ('<think>',)
 
@@ -64,12 +68,30 @@ def turn_change(chat_tokenizer):
     return out + [Position(end_name(len(ids)), CONTENT_LABEL, len(ids))]
 
 
+def generation_length(chat_tokenizer):
+    """The number of tokens the chat template adds as the generation prompt (0 for some)."""
+    with_prompt, without = (
+        chat_tokenizer.tokenizer(chat_tokenizer.format([SENTINEL], generation_prompt=flag)[0],
+                                 add_special_tokens=False)['input_ids'] for flag in (True, False))
+    if with_prompt[:len(without)] != without:
+        raise ValueError('The generation prompt changes the tokens before it.')
+    return len(with_prompt) - len(without)
+
+
 def expand(names, chat_tokenizer):
     """Position names with TURN_CHANGE replaced by the model's turn-change positions ('last',
-    'end-1', ..., down to the last content token), in order and without repeats."""
+    'end-1', ..., down to the last content token), TURN_END and TURN_MEAN with the positions that
+    leave the generation prompt out, in order and without repeats."""
     out = []
     for name in names:
-        out += ([p.name for p in turn_change(chat_tokenizer)] if name == TURN_CHANGE else [name])
+        if name == TURN_CHANGE:
+            out += [p.name for p in turn_change(chat_tokenizer)]
+        elif name == TURN_END:
+            out.append(end_name(generation_length(chat_tokenizer)))
+        elif name == TURN_MEAN:
+            out.append(f'mean-end-{generation_length(chat_tokenizer)}')
+        else:
+            out.append(name)
     return tuple(dict.fromkeys(out))
 
 

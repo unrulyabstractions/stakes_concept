@@ -12,6 +12,7 @@ Position names, read from a block's output `hidden` (batch, tokens, hidden) of a
     'last'    the final token of the formatted prompt (the paper's site)
     'end-<k>' k tokens before it ('end-0' is 'last')
     'mean'    the mean over the user-content tokens of the prompt
+    'mean-end-<k>' the mean over every token (template tokens too) up to 'end-<k>'
     'max'     the elementwise max over the user-content tokens
 More names are added with the `position` decorator: a factory that takes the regex match of the
 name and returns reader(hidden, batch) -> (batch, hidden). `batch` holds the padded
@@ -100,6 +101,20 @@ def _from_end(match):
 def _mean(_match):
     def read(hidden, batch):
         mask = batch['content_mask'].to(hidden.device).unsqueeze(-1)
+        return (hidden.float() * mask).sum(1) / mask.sum(1)
+    return read
+
+
+@position(r'mean-end-(\d+)')
+def _mean_to_end(match):
+    k = int(match.group(1))
+
+    def read(hidden, batch):
+        mask = batch['attention_mask'].to(hidden.device).bool().clone()
+        mask[:, mask.shape[1] - k:] = False
+        if not mask.any(1).all():
+            raise ValueError(f'A prompt has at most {k} tokens, so mean-end-{k} has none to read.')
+        mask = mask.unsqueeze(-1)
         return (hidden.float() * mask).sum(1) / mask.sum(1)
     return read
 

@@ -114,6 +114,7 @@ Requirements and runtime:
 reproduce.py              the paper: cache, fit, evaluate, draw (stages 1-4)
 capture.py                activations at many sites (layers x token positions) for any model
 evaluate.py               the one evaluation: one run configuration, or a grid, into one table
+mup_baseline.py           the linear probes of Models Under Pressure beside our readout
 chain_of_thought.py       the stakes score along a chain of thought
 behavior_chat.py          E1: caution of chat replies against the stakes score
 behavior_agent.py         E2: safety of agent actions against the stakes score
@@ -194,6 +195,7 @@ with `--dry-run` or `--estimate`. The CPU stages read existing caches.
 | Method ablations | `python -m stakes_score.methods --model <model> [--only ...]`, or `evaluate.py --method <name>` | no | no |
 | Layer sweep | `capture.py --config configs/sites_layers.yaml`, then `python -m stakes_score.sweeps layers --model <model> --models-dir out/sites_layers` | capture only | no |
 | Token positions | `capture.py --config configs/sites_positions.yaml`, then `python -m stakes_score.sweeps positions --model <model> --models-dir out/sites_positions` | capture only | no |
+| External probe baseline | `capture.py --config configs/sites_mup_baseline.yaml --models <model>`, then `mup_baseline.py --models <model>` | capture only | no |
 | Sweep figures | `python -m stakes_score.sweeps figures` | no | no |
 | Looped model (Appendix L) | `capture.py --config configs/sites.yaml --models Inkling-2-Mini`, then `evaluate.py --layer a16` (also `a28`, `a40`, `a33`, `a38`, `L16-mean`, `L16-concat`) and `scripts/loop_passes.py` | capture only | no |
 | CoT analysis | `chain_of_thought.py generate --model <model>`, then `chain_of_thought.py analyze --model <model> [--fit-at-sites]` | generate only | no |
@@ -211,6 +213,7 @@ Each stage has the following estimated size per model.
 | `configs/sites.yaml` cache, every block at 6 positions | 50 to 125 GB |
 | `configs/sites_layers.yaml` cache, every block at `last` | 12 to 21 GB |
 | `configs/sites_positions.yaml` cache, 4 depths at every turn-change position plus mean and max | 5 to 16 GB |
+| `configs/sites_mup_baseline.yaml` cache, depth 0.7 at 3 positions, with 8,000 more prompts | under 2 GB |
 | Capture of one model | about 0.5 to 1 GPU-hour |
 | CoT generation of one thinking model | about 2 GPU-hours |
 | E1 and E2 replies of one model | about 1 to 3 GPU-hours each |

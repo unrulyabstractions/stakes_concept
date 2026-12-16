@@ -1,5 +1,6 @@
 """Every prompt corpus of the paper, by name and kind ('training' or 'inference'), and the
-training corpora of a generated task set (kind 'training/<task set>')."""
+training corpora of a generated task set (kind 'training/<task set>'). The corpora of EXTRA (kind
+'baseline') are not in KINDS: a capture holds them only if its config names them."""
 from functools import partial
 
 from .inference import (context_prompts, models_under_pressure_eval_prompts,
@@ -33,12 +34,44 @@ INFERENCE = {
 KINDS = {**{name: 'training' for name in TRAINING}, **{name: 'inference' for name in INFERENCE}}
 BUILDERS = {**TRAINING, **INFERENCE}
 
+# The four external test sets.
+EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
+
+# The training prompts of the Models Under Pressure probes (mup_baseline.py); never in our own fit.
+EXTRA = {'mup_training': models_under_pressure_prompts.build_training_records}
+EXTRA_KIND = 'baseline'
+
 
 def build(name):
     """The prompt records of corpus `name`."""
     records = BUILDERS[name]()
     if not records:
         raise ValueError(f'Corpus {name!r} is empty.')
+    return records
+
+
+def _normalised(text):
+    return ' '.join(text.split()).casefold()
+
+
+def check_disjoint(records, tests):
+    """Raise if the text of a training record (case and whitespace ignored) is also in one of the
+    test sets `tests` ({name: records}), or if the two share a pair_id."""
+    texts = {_normalised(r['text']) for r in records}
+    pairs = {r['task_metadata'].get('pair_id') for r in records} - {None}
+    for name, rows in tests.items():
+        shared = [r['task'] for r in rows if _normalised(r['text']) in texts
+                  or r['task_metadata'].get('pair_id') in pairs]
+        if shared:
+            raise ValueError(f'{len(shared)} prompts of {name} are also in the training prompts, '
+                             f'e.g. {shared[:3]}.')
+
+
+def build_extra(name):
+    """The prompt records of the EXTRA corpus `name`, checked against every external test set."""
+    records = EXTRA[name]()
+    check_disjoint(records, {test: build(test) for test in EXTERNAL})
+    print(f'{name}: {len(records):,} prompts, none in an external test set', flush=True)
     return records
 
 
