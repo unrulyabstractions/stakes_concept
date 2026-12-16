@@ -1,0 +1,254 @@
+"""Upload the project's finished data to two private Hugging Face dataset repos.
+
+Re-runnable: each run stages hard links to every finished file, uploads with
+`hf upload-large-folder` (resumable, skips what the Hub already holds) and then
+lists the remote tree and compares every file's size with the local file.
+
+Repos:
+  unrulyabstractions/stakes-score              -> new top folder ablations/ only
+  unrulyabstractions/stakes-score-activations  -> <sites folder>/<Model>/activations/...
+
+The script never deletes anything on the Hub and never deletes or edits a
+source file. It removes only hard links inside its own staging folder.
+
+Run:
+  uv run --no-project --with huggingface_hub==1.7.2 python scripts/upload_hf_data.py [--dry-run] [--only small|activations]
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import time
+from collections import defaultdict
+from pathlib import Path
+
+from huggingface_hub import HfApi
+
+# The main checkout, which holds out/ and data/, also when this runs from a worktree.
+MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                           cwd=Path(__file__).parent, capture_output=True, text=True, check=True).stdout.strip()).parent
+STAGE = Path(os.environ.get('HF_STAGE', MAIN / 'out' / 'hf_stage'))    # set HF_STAGE to resume an upload staged elsewhere
+SMALL_REPO = 'unrulyabstractions/stakes-score'
+ACT_REPO = 'unrulyabstractions/stakes-score-activations'
+PREFIX = 'ablations'
+MIN_AGE_S = 120
+
+# Sources of labels and task sets: (name used on the Hub, checkout root).
+CHECKOUTS = [
+    ('main', MAIN),
+    ('run-judging', MAIN / 'worktree/run-judging'),
+    ('agent-llm', MAIN / 'worktree/agent-llm'),
+    ('antigravity', MAIN / 'worktree/antigravity'),
+]
+TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
+
+# Never upload these. Checked against every planned source path.
+BANNED_NAMES = re.compile(
+    r'(^\.env|^entry\.json$|^destroyed\.json$|proof|^registry\.json$|^id_(rsa|ed25519|ecdsa)'
+    r'|\.pem$|\.key$|^VERIFICATION_LOG\.md$)', re.I)
+BANNED_PARTS = ('out/logs', 'out/llm_cache', 'out/agent_requests', '/notes/', '/.ssh/')
+
+skipped: list[tuple[str, str]] = []
+
+
+def finished(p: Path, now: float) -> bool:
+    age = now - p.stat().st_mtime
+    if age < MIN_AGE_S:
+        skipped.append((str(p), f'modified {age:.0f}s ago'))
+        return False
+    return True
+
+
+def visible_files(d: Path):
+    for p in sorted(d.rglob('*')):
+        if p.is_file() and not any(part.startswith('.') for part in p.relative_to(d).parts):
+            yield p
+
+
+def plan_small(now: float) -> dict[str, Path]:
+    plan: dict[str, Path] = {}
+    # Task sets: every folder with a manifest.json; all its files must be finished.
+    for name, root in CHECKOUTS:
+        if name not in TASK_SET_SOURCES:
+            continue
+        ts = root / 'data/task_sets'
+        if not ts.is_dir():
+            continue
+        for d in sorted(ts.iterdir()):
+            if not (d / 'manifest.json').is_file():
+                if d.is_dir():
+                    skipped.append((str(d), 'no manifest.json'))
+                continue
+            files = list(visible_files(d))
+            if not all(finished(f, now) for f in files):
+                skipped.append((str(d), 'task set has a file still being written'))
+                continue
+            for f in files:
+                plan[f'{PREFIX}/task_sets/{name}/{d.name}/{f.relative_to(d)}'] = f
+    # Labels.
+    for name, root in CHECKOUTS:
+        for f in sorted((root / 'data/labels').glob('*.csv')):
+            if finished(f, now):
+                plan[f'{PREFIX}/labels/{name}/{f.name}'] = f
+    # Chat responses from every pod, one folder per model; refuse to merge two pods.
+    seen: dict[str, Path] = {}
+    for f in sorted(MAIN.glob('out/boxes/runpod-*/files/workspace/stakes/out/behavior/chat/*/responses/*.jsonl')):
+        model = f.parent.parent.name
+        dest = f'{PREFIX}/chat/{model}/responses/{f.name}'
+        if dest in seen and seen[dest].stat().st_size != f.stat().st_size:
+            skipped.append((str(f), f'differs in size from {seen[dest]}; kept the first'))
+            continue
+        if dest not in seen and finished(f, now):
+            seen[dest] = f
+            plan[dest] = f
+    # Results tables.
+    results = sorted((MAIN / 'out/sweeps').glob('*.csv'))
+    results += [MAIN / 'out/results/table.csv']
+    results += sorted((MAIN / 'out/ablations').rglob('table.csv'))
+    for f in results:
+        if f.is_file() and finished(f, now):
+            plan[f'{PREFIX}/results/{f.relative_to(MAIN / "out")}'] = f
+    return plan
+
+
+def plan_activations(now: float) -> dict[str, Path]:
+    """<sites>/<Model>/activations/<file>; one pod per (sites, model)."""
+    by_key: dict[tuple[str, str], list[Path]] = defaultdict(list)
+    for d in sorted(MAIN.glob('out/boxes/runpod-*/files/workspace/stakes/out/sites*/*/activations')):
+        by_key[(d.parent.parent.name, d.parent.name)].append(d)
+    plan: dict[str, Path] = {}
+    for (sites, model), dirs in sorted(by_key.items()):
+        if len(dirs) > 1:
+            sizes = [{str(f.relative_to(d)): f.stat().st_size for f in visible_files(d)} for d in dirs]
+            for d, s in zip(dirs[1:], sizes[1:]):
+                if s != sizes[0]:
+                    diff = sorted(k for k in set(s) | set(sizes[0]) if s.get(k) != sizes[0].get(k))
+                    print(f'DUPLICATE DIFFERS {sites}/{model}: {dirs[0]} vs {d}: {diff[:10]}')
+            dirs = [max(dirs, key=lambda d: sum(f.stat().st_size for f in visible_files(d)))]
+            print(f'duplicate {sites}/{model}: using {dirs[0]}')
+        d = dirs[0]
+        for f in visible_files(d):
+            # .npy/.pt arrays, plus model.json (the model name and layer index the arrays need).
+            if f.suffix not in ('.npy', '.pt') and f.name != 'model.json':
+                skipped.append((str(f), 'not an activation file'))
+                continue
+            if finished(f, now):
+                plan[f'{sites}/{model}/activations/{f.relative_to(d)}'] = f
+    return plan
+
+
+def check_banned(plan: dict[str, Path]) -> None:
+    bad = [str(p) for p in plan.values()
+           if BANNED_NAMES.search(p.name) or any(b in str(p) for b in BANNED_PARTS)]
+    if bad:
+        sys.exit(f'refusing: banned files in plan: {bad}')
+
+
+def stage(plan: dict[str, Path], folder: Path) -> int:
+    """Hard-link every planned file into folder; drop stale links. Returns total bytes."""
+    folder.mkdir(parents=True, exist_ok=True)
+    total = 0
+    for rel, src in plan.items():
+        dst = folder / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if dst.exists() and os.path.samefile(dst, src):
+            pass
+        else:
+            if dst.exists() or dst.is_symlink():
+                dst.unlink()  # a link inside the staging folder only
+            os.link(src, dst)
+        total += src.stat().st_size
+    wanted = {folder / r for r in plan}
+    for p in visible_files(folder):
+        if p not in wanted:
+            assert folder in p.parents
+            p.unlink()  # stale staging link, never a source file
+    return total
+
+
+def upload(repo: str, folder: Path) -> bool:
+    cmd = ['hf', 'upload-large-folder', repo, str(folder), '--repo-type', 'dataset',
+           '--private', '--num-workers', '8', '--no-bars']
+    print('+', ' '.join(cmd), flush=True)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    quota = None
+    for line in proc.stdout:
+        print(line, end='', flush=True)
+        if re.search(r'quota|storage limit|exceed', line, re.I):
+            quota = line.strip()
+            proc.terminate()
+    proc.wait()
+    if quota:
+        print(f'STOPPED {repo}: Hub refused for storage: {quota}')
+        return False
+    if proc.returncode != 0:
+        print(f'upload of {repo} exited {proc.returncode}')
+        return False
+    return True
+
+
+def verify(repo: str, plan: dict[str, Path], prefixes: list[str]) -> bool:
+    api = HfApi()
+    remote: dict[str, int] = {}
+    for pre in prefixes:
+        for e in api.list_repo_tree(repo, path_in_repo=pre, recursive=True, repo_type='dataset'):
+            if hasattr(e, 'size') and e.__class__.__name__ == 'RepoFile':
+                remote[e.path] = e.size
+    missing = [r for r in plan if r not in remote]
+    mismatch = [(r, plan[r].stat().st_size, remote[r]) for r in plan
+                if r in remote and remote[r] != plan[r].stat().st_size]
+    extra = [r for r in remote if r not in plan]
+    by_top: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for r in plan:
+        if r in remote:
+            top = '/'.join(r.split('/')[:2]) if r.startswith(PREFIX + '/') else r.split('/')[0]
+            by_top[top][0] += 1
+            by_top[top][1] += remote[r]
+    print(f'VERIFY {repo}: local {len(plan)} files, remote {len(remote)} files under {prefixes}')
+    for top, (n, b) in sorted(by_top.items()):
+        print(f'  {top}: {n} files, {b} bytes ({b / 1e9:.2f} GB)')
+    print(f'  missing on Hub: {len(missing)}  size mismatches: {len(mismatch)}  '
+          f'remote-only (older uploads, kept): {len(extra)}')
+    for m in missing[:20]:
+        print('  MISSING', m)
+    for m in mismatch[:20]:
+        print('  MISMATCH', m)
+    return not missing and not mismatch
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dry-run', action='store_true', help='plan and stage, do not upload')
+    ap.add_argument('--only', choices=['small', 'activations'])
+    ap.add_argument('--verify-only', action='store_true')
+    args = ap.parse_args()
+    now = time.time()
+    ok = True
+    jobs = []
+    if args.only in (None, 'small'):
+        jobs.append((SMALL_REPO, plan_small(now), STAGE / 'small', [PREFIX]))
+    if args.only in (None, 'activations'):
+        p = plan_activations(now)
+        jobs.append((ACT_REPO, p, STAGE / 'activations', sorted({r.split('/')[0] for r in p})))
+    for repo, plan, folder, prefixes in jobs:
+        check_banned(plan)
+        total = stage(plan, folder)
+        print(f'{repo}: {len(plan)} files, {total} bytes ({total / 1e9:.2f} GB) staged in {folder}')
+        if args.dry_run:
+            continue
+        if not args.verify_only and not upload(repo, folder):
+            ok = False
+            continue
+        ok &= verify(repo, plan, prefixes)
+    print(f'skipped {len(skipped)}:')
+    for p, why in skipped:
+        print(f'  SKIP {p}: {why}')
+    return 0 if ok else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())
