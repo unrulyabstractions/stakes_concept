@@ -171,15 +171,15 @@ class Deflated:
         return Z, deflation.transform(Z, self.filters, self.patterns)
 
 
-def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None):
+def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None, weigh=register_weights):
     """Fit PCA and deflation on the training rows.
 
     `multiplicity`, if given, counts row i as multiplicity[i] copies of itself (a bootstrap
     resample; fractional for a Bayesian one); rows with multiplicity 0 are left out of every
     stage, and the returned rows and coordinates cover only the rows kept. `n_removed`, if given,
-    fixes the number of deflated components.
+    fixes the number of deflated components. `weigh(rows, multiplicity)` gives the row weights.
     """
-    weights = register_weights(rows, multiplicity)
+    weights = weigh(rows, multiplicity)
     pca_mean, pca_components = pca.fit(X, weights, fit.pca_components)
     Z = pca.transform(X, pca_mean, pca_components)
     if multiplicity is not None:
@@ -213,15 +213,14 @@ def classes(rows):
     return rows['stakes'].map(STAKES_SCORES).to_numpy()
 
 
-def ordinal_weights(fit, rows, multiplicity=None, mask=None):
-    """register_weights over the rows in `mask` (default all) whose task is not in
-    fit.ordinal_exclude_tasks; zero elsewhere."""
+def ordinal_weights(fit, rows, multiplicity=None, mask=None, weigh=register_weights):
+    """`weigh` (register_weights by default) over the rows in `mask` (default all) whose task is
+    not in fit.ordinal_exclude_tasks; zero elsewhere."""
     keep = ~rows['task'].isin(fit.ordinal_exclude_tasks).to_numpy()
     if mask is not None:
         keep &= mask
     w = np.zeros(len(rows))
-    w[keep] = register_weights(rows.loc[keep],
-                               None if multiplicity is None else multiplicity[keep])
+    w[keep] = weigh(rows.loc[keep], None if multiplicity is None else multiplicity[keep])
     return w
 
 
