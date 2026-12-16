@@ -157,3 +157,26 @@ def test_capture_records_its_progress_per_batch(tiny, tmp_path, monkeypatch):
                         [dict(text=t) for t in TEXTS], 10**6, 2)
     lines = [line.split('\t') for line in path.read_text().splitlines()]
     assert len(lines) == 2 and sum(int(t) for _, _, t in lines) == tokens
+
+
+def test_run_without_capture_writes_the_legacy_cache(tiny, tmp_path, monkeypatch, capsys):
+    """Without a capture section, cache.run writes the paper's payload: one block at 'last'."""
+    from stakes_score import fit
+
+    model, tokenizer, num_layers = tiny
+    config = load_config('configs/smoke.yaml')
+    config = type(config)(**{**config.__dict__, 'output_dir': tmp_path, 'capture': None})
+    monkeypatch.setattr(cache.corpora, 'KINDS', {'severity_null': 'inference'})
+    assert cache.run(config, [TINY]) == {TINY.name: 'complete'}
+    assert 'severity_null: 336 prompts' in capsys.readouterr().out
+    model_dir = config.model_dir(TINY)
+    records, acts, settings = fit.load_cache(model_dir / 'activations' / 'inference' /
+                                             'severity_null.pt')
+    layer = TINY.layer_index(num_layers)
+    assert acts.shape == (336, model.config.hidden_size)
+    assert settings['layer'] == layer and settings['position'] == -1
+    assert settings == activations.settings(
+        TINY, layer, models.layer_module_names(model, [layer])[0], models.activation_dtype(),
+        tokenizer)
+    _, X = sites.load(model_dir, 'inference', 'severity_null', '0.7', 'last')
+    assert np.array_equal(X, acts.float().numpy())

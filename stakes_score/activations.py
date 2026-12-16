@@ -27,8 +27,9 @@ from . import progress, sites
 from .loop import Loop
 
 
-def settings(spec, module_name, dtype, tokenizer):
-    return dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, layer=spec.layer,
+def settings(spec, layer, module_name, dtype, tokenizer):
+    """Extraction settings of the legacy capture of block `layer` (0-based) at the final token."""
+    return dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, layer=layer,
                 module=module_name, position=-1, dtype=dtype, system_prompt='',
                 empty_system_message=tokenizer.send_empty_system_prompt, enable_thinking=False,
                 add_generation_prompt=True)
@@ -38,7 +39,7 @@ def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_l
     """Extraction settings of a multi-site capture: `settings` with the block indices `layers`,
     their `module_names`, the position names and the model's block count. For a looped model
     (`loop`, a loop.Loop), `layers` are application indices and the loop is recorded too."""
-    out = settings(spec, None, dtype, tokenizer)
+    out = settings(spec, None, None, dtype, tokenizer)
     del out['layer'], out['module'], out['position']
     out |= dict(layers=list(layers), modules=list(module_names), positions=list(positions),
                 num_layers=num_layers, storage_dtype='float16')

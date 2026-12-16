@@ -22,7 +22,7 @@ from . import activations, corpora, loop, models, sites
 def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped):
     """Extraction settings: legacy (one block at 'last') without a capture section."""
     if config.capture is None:
-        return activations.settings(spec, module_names[0], dtype, tokenizer)
+        return activations.settings(spec, layers[0], module_names[0], dtype, tokenizer)
     return activations.site_settings(spec, module_names, dtype, tokenizer, layers,
                                      config.capture.positions, num_layers, looped)
 
