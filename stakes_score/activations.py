@@ -75,6 +75,12 @@ def token_batches(lengths, max_batch_tokens, max_batch_size):
     return batches
 
 
+def prompt(record):
+    """What the model reads for a record: its `messages` (a multi-turn conversation) if it has
+    them, else its `text` as one user turn. The multi-site capture reads `text` only."""
+    return record.get('messages', record['text'])
+
+
 class _StopForward(Exception):
     """Raised once the hooked block has run, so later blocks are skipped."""
 
@@ -153,12 +159,12 @@ def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_
     import torch
 
     module = dict(model.named_modules())[module_name]
-    texts = [record['text'] for record in records]
-    lengths = tokenizer.lengths(texts)
+    prompts = [prompt(record) for record in records]
+    lengths = tokenizer.lengths(prompts)
     acts, padded, start = None, 0, time.perf_counter()
     for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
         inputs = {key: value.to(model.device)
-                  for key, value in tokenizer.encode([texts[i] for i in indices]).items()}
+                  for key, value in tokenizer.encode([prompts[i] for i in indices]).items()}
         padded += inputs['input_ids'].numel()
         captured = []
 

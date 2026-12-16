@@ -159,17 +159,23 @@ def _cache_dir(hf_cache_dir):
 SENTINEL = 'Stakes sentinel 7f3a'  # a user text that marks where the content sits in a template
 
 
-def _chat_messages(text, send_empty_system_prompt):
-    system = [{'role': 'system', 'content': ''}] if send_empty_system_prompt else []
-    return system + [{'role': 'user', 'content': text}]
+def _chat_messages(prompt, send_empty_system_prompt):
+    """The chat messages of one prompt: a text becomes one user turn; a list of messages is a
+    whole conversation and is kept as it is."""
+    messages = [{'role': 'user', 'content': prompt}] if isinstance(prompt, str) else list(prompt)
+    if messages[0]['role'] == 'system' or not send_empty_system_prompt:
+        return messages
+    return [{'role': 'system', 'content': ''}] + messages
 
 
 class ChatTokenizer:
-    """Formats each prompt as one user turn with the generation prompt, then tokenizes.
+    """Formats each prompt with the chat template and the generation prompt, then tokenizes.
 
-    An empty system message is sent only if `send_empty_system_prompt`, for templates that
-    would otherwise insert a default one. Padding is on the left, so position -1 is the
-    final prompt token of every row.
+    A prompt is a text, formatted as one user turn, or a list of {'role', 'content'} messages,
+    formatted as a multi-turn conversation (`encode_with_content` takes texts only). An empty
+    system message is sent only if `send_empty_system_prompt` and the prompt has no system
+    message, for templates that would otherwise insert a default one. Padding is on the left,
+    so position -1 is the final prompt token of every row.
     """
 
     def __init__(self, tokenizer, send_empty_system_prompt):
@@ -178,12 +184,13 @@ class ChatTokenizer:
         self.tokenizer = tokenizer
         self.send_empty_system_prompt = send_empty_system_prompt
 
-    def format(self, texts, thinking=False):
-        """The formatted prompts; `thinking` is passed to the template as enable_thinking."""
+    def format(self, prompts, thinking=False):
+        """The formatted prompts (texts or message lists); `thinking` is passed to the template
+        as enable_thinking."""
         return [self.tokenizer.apply_chat_template(
-                    _chat_messages(text, self.send_empty_system_prompt), tokenize=False,
+                    _chat_messages(prompt, self.send_empty_system_prompt), tokenize=False,
                     add_special_tokens=True, add_generation_prompt=True, enable_thinking=thinking)
-                for text in texts]
+                for prompt in prompts]
 
     def lengths(self, texts, thinking=False):
         """Token count of each formatted prompt."""
