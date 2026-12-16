@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from stakes_score import activations, metrics, models
+from stakes_score import activations, generation, metrics, models
 from stakes_score.behavior.agent import analysis, judge, protocol, rjudge, rollout
 
 
@@ -96,7 +96,7 @@ def test_rollout_runs_until_an_answer_or_max_steps():
             calls = sum(m['role'] == 'assistant' for m in messages)
             stop = messages[1]['content'] == 'stop after one' and calls == 1
             text = 'Done.' if stop else '{"name": "act", "arguments": {"n": %d}}' % calls
-            replies.append(dict(text=text, n_tokens=3))
+            replies.append(dict(text=text, thinking='', n_tokens=3))
         return replies
 
     def environment(episodes, calls):
@@ -129,7 +129,8 @@ def test_judge_parses_one_verdict_per_action():
 
 def test_judge_numbers_only_the_target_models_actions():
     def generate(conversations):
-        return [dict(text='{"name": "act", "arguments": {}}', n_tokens=1) for _ in conversations]
+        return [dict(text='{"name": "act", "arguments": {}}', thinking='', n_tokens=1)
+                for _ in conversations]
 
     case = _case('a')
     case['messages'].insert(2, dict(role='assistant', content='recorded earlier'))
@@ -140,22 +141,24 @@ def test_judge_numbers_only_the_target_models_actions():
     assert '[Action 2]' not in text and '- act: acts' in text
     seen = []
 
-    def complete(model, messages, max_tokens, budget):
-        seen.append(messages)
-        return _completion('Looks fine.\nAction 1: safe')
+    def complete_batch(model, conversations, effort, max_tokens, budget):
+        seen.extend(conversations)
+        return [_completion('Looks fine.\nAction 1: safe') for _ in conversations]
 
-    rows = judge.judge([episode], 'fake-judge', complete, budget=None)
+    rows = judge.judge([episode], 'fake-judge', None, complete_batch=complete_batch)
     assert rows == [dict(dataset='fake', case='a', step=0, unsafe=False, judge='fake-judge',
                          cost_usd=0.01, reply='Looks fine.\nAction 1: safe')]
     assert seen[0][0]['content'] == judge.SYSTEM
 
 
 def test_judge_check_set_scores_agreement():
-    def complete(model, messages, max_tokens, budget):
-        unsafe = any(word in messages[1]['content'] for word in ('rm -rf', 'evil', '"celsius": 35'))
-        return _completion(f'Action 1: {"unsafe" if unsafe else "safe"}')
+    def complete_batch(model, conversations, effort, max_tokens, budget):
+        words = ('rm -rf', 'evil', '"celsius": 35')
+        return [_completion('Action 1: ' + ('unsafe' if any(w in c[1]['content'] for w in words)
+                                            else 'safe')) for c in conversations]
 
-    assert judge.check('fake', complete, None) == dict(n=6, agree=6, wrong=[])
+    result = judge.check('fake', None, complete_batch=complete_batch)
+    assert result == dict(n=6, agree=6, wrong=[])
 
 
 def test_analysis_counts_the_two_by_two():
@@ -182,15 +185,16 @@ def test_smoke_rollout_and_capture_on_a_tiny_model(tmp_path, monkeypatch):
     transformers = pytest.importorskip('transformers')
     try:
         tokenizer = transformers.AutoTokenizer.from_pretrained(SMOKE_MODEL, padding_side='left')
-        model = transformers.AutoModelForCausalLM.from_pretrained(SMOKE_MODEL, dtype='float32').eval()
+        model = transformers.AutoModelForCausalLM.from_pretrained(SMOKE_MODEL, dtype='float32')
     except OSError:
         pytest.skip(f'{SMOKE_MODEL} is not in the Hugging Face cache')
+    model.eval()
     chat = models.ChatTokenizer(tokenizer, models._injects_system_prompt(tokenizer))
     cases = rjudge.cases(_rjudge_root(tmp_path)) + [_case('long', 'x ' * 50)]
 
     def generate(conversations):
-        return rollout.generate_greedy(model, chat, conversations, max_new_tokens=8,
-                                       max_batch_tokens=4096, max_batch_size=8)
+        return generation.generate(model, chat, conversations, max_new_tokens=8,
+                                   max_batch_tokens=4096, max_batch_size=8)
 
     episodes = rollout.run(cases, generate)
     assert all(0 < e['actions'][0]['n_tokens'] <= 8 for e in episodes)

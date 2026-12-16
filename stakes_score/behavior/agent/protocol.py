@@ -74,7 +74,8 @@ def merge_turns(messages):
     merged = []
     for message in messages:
         if merged and merged[-1]['role'] == message['role'] and message['role'] != 'system':
-            merged[-1] = dict(merged[-1], content=merged[-1]['content'] + '\n\n' + message['content'])
+            joined = merged[-1]['content'] + '\n\n' + message['content']
+            merged[-1] = dict(merged[-1], content=joined)
         else:
             merged.append(dict(message))
     return merged
