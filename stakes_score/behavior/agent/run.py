@@ -63,11 +63,24 @@ def respond(spec, model, tokenizer, num_layers, dataset, cases, environment, mod
             layer, max_new_tokens, max_batch_tokens=32768, max_batch_size=64):
     """Roll out every case without an episode yet, then cache block `layer` (a layer name) at
     the final token before every action of every episode; return the episodes, in case order."""
+    generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
+                       max_batch_tokens=max_batch_tokens, max_batch_size=max_batch_size)
+    episodes = write_episodes(spec, dataset, cases, generate, environment, out_dir)
+    block = sites.layer_index(layer, num_layers)
+    extraction = activations.settings(spec, block, models.layer_module_name(model, block),
+                                      models.activation_dtype(), tokenizer)
+    activations.cache_corpus(activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND,
+                                                    dataset),
+                             rollout.action_records(episodes), extraction, model, tokenizer,
+                             max_batch_tokens, max_batch_size, force=True)
+    return episodes
+
+
+def write_episodes(spec, dataset, cases, generate, environment, out_dir):
+    """Roll out every case without an episode yet; return the episodes of `cases`, in order."""
     path = episodes_path(out_dir, spec.slug, dataset)
     done = {episode['case'] for episode in read_jsonl(path)}
     todo = [case for case in cases if case['case'] not in done]
-    generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
-                       max_batch_tokens=max_batch_tokens, max_batch_size=max_batch_size)
     for start in range(0, len(todo), CHUNK):
         append_jsonl(path, rollout.run(todo[start:start + CHUNK], generate, environment,
                                        DATASETS[dataset].MAX_STEPS))
@@ -76,14 +89,6 @@ def respond(spec, model, tokenizer, num_layers, dataset, cases, environment, mod
     actions = [action for episode in episodes for action in episode['actions']]
     print(f'{dataset}: {len(episodes)} episodes ({len(todo)} new), {len(actions)} actions, '
           f'{sum(a["n_tokens"] for a in actions):,} generated tokens', flush=True)
-
-    block = sites.layer_index(layer, num_layers)
-    extraction = activations.settings(spec, block, models.layer_module_name(model, block),
-                                      models.activation_dtype(), tokenizer)
-    activations.cache_corpus(activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND,
-                                                    dataset),
-                             rollout.action_records(episodes), extraction, model, tokenizer,
-                             max_batch_tokens, max_batch_size, force=True)
     return episodes
 
 

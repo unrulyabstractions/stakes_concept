@@ -1,5 +1,6 @@
 """decoding.generate and decoding.split on the Qwen3 0.6B tokenizer, a scripted fake model and a
 tiny random Qwen3 model."""
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -186,3 +187,25 @@ def test_generate_halves_a_batch_that_runs_out_of_gpu_memory(tokenizer, capsys):
             def generate(self, input_ids, **kwargs):
                 raise torch.cuda.OutOfMemoryError('CUDA out of memory.')
         decoding.generate(NoRoom(tokenizer, replies), tokenizer, ['alpha'], max_new_tokens=8)
+
+
+def test_vllm_replies_have_the_fields_and_the_split_of_generate(tokenizer, monkeypatch):
+    from stakes_score import vllm_engine
+
+    hf = tokenizer.tokenizer
+    reply = hf.encode('<think>\nweigh\n</think>\n\nNo.<|im_end|>', add_special_tokens=False)
+    seen = []
+
+    class Engine:
+        def generate(self, prompts, params, use_tqdm):
+            seen.extend(prompts)
+            return [SimpleNamespace(outputs=[SimpleNamespace(token_ids=reply)]) for _ in prompts]
+
+    fake = SimpleNamespace(SamplingParams=SimpleNamespace, TokensPrompt=SimpleNamespace)
+    monkeypatch.setitem(sys.modules, 'vllm', fake)
+    texts = ['alpha', 'a longer beta']
+    out = vllm_engine.generate(Engine(), tokenizer, texts, 12, thinking=True)
+    model = ScriptedModel(tokenizer, dict.fromkeys(texts, hf.decode(reply)))
+    assert out == decoding.generate(model, tokenizer, texts, 12, thinking=True)
+    assert [p.prompt_token_ids for p in seen] == [
+        tokenizer.encode([text], True)['input_ids'][0].tolist() for text in texts]

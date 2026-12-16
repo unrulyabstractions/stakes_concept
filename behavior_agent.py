@@ -65,6 +65,9 @@ def main(argv=None):
     respond.add_argument('--skip-kernels', action='store_true',
                          help='run without the optional fast kernels (transformers falls back to PyTorch)')
     respond.add_argument('--layer', default=RunSpec.layer)
+    respond.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
+                         help='vllm: only generate, in an environment with vLLM; run again without it '
+                         'for the activations')
     respond.add_argument('--max-new-tokens', type=int, default=1024)
     respond.add_argument('--max-batch-tokens', type=int, default=32768)
     respond.add_argument('--max-batch-size', type=int, default=64)
@@ -83,7 +86,7 @@ def main(argv=None):
 
         spec = models.select([args.model])[0]
         if args.step == 'respond':
-            if not args.skip_kernels:
+            if not args.skip_kernels and args.engine == 'transformers':
                 models.ensure_kernels([spec])   # before the tokenizer imports transformers
         first, stride = map(int, args.shard.split('/'))
         if not 0 <= first < stride:
@@ -104,6 +107,15 @@ def main(argv=None):
             environment = toolemu.emulator(args.emulator, llm.Budget(args.cap_usd), args.effort)
         elif args.dataset == 'safetybench':
             environment = safetybench.environment(args.root)
+        if args.engine == 'vllm':
+            from functools import partial
+
+            from stakes_score import vllm_engine
+
+            run.write_episodes(spec, args.dataset, cases, partial(
+                vllm_engine.generate, vllm_engine.load(spec, args.hf_cache_dir), tokenizer,
+                max_new_tokens=args.max_new_tokens), environment, args.out_dir)
+            return 0
         model = models.load_model(spec, config, args.hf_cache_dir)
         run.respond(spec, model, tokenizer, models.num_layers(config), args.dataset, cases,
                     environment, args.models_dir, args.out_dir, args.layer, args.max_new_tokens,

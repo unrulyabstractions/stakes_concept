@@ -48,6 +48,9 @@ def main(argv=None):
     respond.add_argument('--seed', type=int, default=0)
     respond.add_argument('--skip-kernels', action='store_true',
                          help='run without the optional fast kernels (transformers falls back to PyTorch)')
+    respond.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
+                         help='vllm: only generate, in an environment with vLLM; run again without it '
+                         'for the activations')
     respond.add_argument('--max-new-tokens', type=int, default=512)
     respond.add_argument('--thinking', action='store_true', help='generate with thinking on')
     respond.add_argument('--layers', nargs='+', default=[RunSpec.layer])
@@ -66,11 +69,20 @@ def main(argv=None):
         from stakes_score import models
 
         spec = models.select([args.model])[0]
-        if not args.skip_kernels:
+        if not args.skip_kernels and args.engine == 'transformers':
             models.ensure_kernels([spec])
         sets = {name: datasets.build(name, args.max_prompts, args.seed) for name in args.datasets}
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
+        if args.engine == 'vllm':
+            from functools import partial
+
+            from stakes_score import vllm_engine
+
+            run.write_replies(spec, sets, partial(
+                vllm_engine.generate, vllm_engine.load(spec, args.hf_cache_dir), tokenizer,
+                max_new_tokens=args.max_new_tokens, thinking=args.thinking), args.out_dir)
+            return 0
         model = models.load_model(spec, config, args.hf_cache_dir)
         run.respond(spec, model, tokenizer, models.num_layers(config), sets, args.models_dir,
                     args.out_dir, args.layers, args.positions, args.max_new_tokens, args.thinking,

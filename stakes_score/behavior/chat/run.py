@@ -16,6 +16,7 @@ Files, per target model (its folder name under the models directory, e.g. gemma-
                                                   table.csv, caution_by_score.html,
                                                   caution_by_rank.html
 """
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -49,20 +50,27 @@ def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layer
     extraction = activations.site_settings(spec, models.layer_module_names(model, blocks),
                                            models.activation_dtype(), tokenizer, blocks,
                                            positions, num_layers)
+    generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
+                       thinking=thinking, max_batch_tokens=max_batch_tokens,
+                       max_batch_size=max_batch_size)
     for name, records in sets.items():
         activations.cache_sites_corpus(
             activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND, name), records,
             extraction, model, tokenizer, max_batch_tokens, max_batch_size, force=False)
+        write_replies(spec, {name: records}, generate, out_dir)
+
+
+def write_replies(spec, sets, generate, out_dir):
+    """Append a response for every prompt of `sets` that has none yet; generate(texts) -> the dicts
+    of decoding.generate."""
+    for name, records in sets.items():
         path = response_path(out_dir, spec.slug, name)
         path.parent.mkdir(parents=True, exist_ok=True)
         done = cot.read_generations(path)
         todo = [r for r in records if r['id'] not in done]
         for start in range(0, len(todo), GENERATION_CHUNK):
             chunk = todo[start:start + GENERATION_CHUNK]
-            replies = decoding.generate(model, tokenizer, [r['text'] for r in chunk],
-                                          max_new_tokens, thinking,
-                                          max_batch_tokens=max_batch_tokens,
-                                          max_batch_size=max_batch_size)
+            replies = generate([r['text'] for r in chunk])
             cot.append_generations(path, [r['id'] for r in chunk],
                                    [dict(prompt=r['text'], **{key: reply[key] for key in KEPT})
                                     for r, reply in zip(chunk, replies)])
