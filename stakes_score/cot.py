@@ -38,19 +38,28 @@ COT_POSITIONS = ('think-close', 'cot-last', 'cot-mean')
 SITE_POSITIONS = ('last',) + COT_POSITIONS
 SCORE_CHUNK = 65536   # positions scored at once
 
-# The prompts to generate for: corpus -> (prompt count, metadata key to stratify by), or None for
-# every prompt. Two training registers at one prompt per task give each stakes level 50 to 130
-# prompts; the four evaluation sets of the results table are whole; Models Under Pressure is cut
-# to 500 high- and 500 low-stakes prompts.
+# The prompts to generate for: corpus -> (prompts per stratum, metadata key of the strata), or
+# None for every prompt. Two training registers at one prompt per task give each stakes level 44
+# to 128 prompts; the four evaluation sets of the results table are whole; Models Under Pressure
+# is cut to 500 high- and 500 low-stakes prompts. sample_plan(all_registers=True) takes one
+# prompt per task from every training register instead, enough to fit a readout at the CoT sites.
 SAMPLE = {
-    'bare': (372, 'task'),
-    'conversational': (372, 'task'),
+    'bare': (1, 'task'),
+    'conversational': (1, 'task'),
     'severity_calibration_unambiguous': None,
     'severity_null': None,
     'severity_verb': None,
     'severity_nonmonotonic': None,
-    'models_under_pressure': (1000, 'task_metadata.labels'),
+    'models_under_pressure': (500, 'task_metadata.labels'),
 }
+
+
+def sample_plan(all_registers=False):
+    """SAMPLE, with every training register at one prompt per task if `all_registers`."""
+    if not all_registers:
+        return SAMPLE
+    return {**{register: (1, 'task') for register in corpora.TRAINING},
+            **{name: plan for name, plan in SAMPLE.items() if name not in corpora.TRAINING}}
 
 
 def _get(record, key):
@@ -59,18 +68,17 @@ def _get(record, key):
     return record
 
 
-def sample(records, n=None, by=None, seed=0):
-    """Sorted indices of an equal share of `n` prompts from each value of `by` (a dotted record
-    key), drawn at random; every index if `n` is None."""
-    if n is None:
+def sample(records, per_stratum=None, by=None, seed=0):
+    """Sorted indices of `per_stratum` prompts drawn at random from each value of `by` (a dotted
+    record key; all of a smaller stratum); every index if `per_stratum` is None."""
+    if per_stratum is None:
         return list(range(len(records)))
     groups = {}
     for i, record in enumerate(records):
         groups.setdefault(_get(record, by), []).append(i)
-    share = max(1, n // len(groups))
     rng = np.random.default_rng(seed)
     picked = [i for key in sorted(groups, key=str)
-              for i in rng.permutation(groups[key])[:share]]
+              for i in rng.permutation(groups[key])[:per_stratum]]
     return sorted(int(i) for i in picked)
 
 
@@ -275,12 +283,13 @@ def write_sites(store, model_dir, corpus_kind, corpus, num_layers):
     return path
 
 
-def results_at_sites(scorer, spec, model_dir, results_dir, n_train_rows, n_train_tasks):
-    """Score each evaluation set cached under `model_dir` (write_sites) with `scorer` at every
-    one of SITE_POSITIONS, and write one results row per position (results.write_row) under
-    `results_dir`: `spec` with its position replaced by the site's. Return the rows."""
+def results_at_sites(scorers, spec, model_dir, results_dir):
+    """Score each evaluation set cached under `model_dir` (write_sites) at every site of
+    `scorers` ({position: (scorer, its training rows)}) with that site's scorer, and write one
+    results row per site (results.write_row) under `results_dir`: `spec` with its position
+    replaced by the site's. Return the rows."""
     rows = []
-    for position in SITE_POSITIONS:
+    for position, (scorer, train) in scorers.items():
         frames = {}
         for name in corpora.INFERENCE:
             if (Path(model_dir) / 'activations' / 'inference' / f'{name}.pt').is_file():
@@ -288,8 +297,9 @@ def results_at_sites(scorer, spec, model_dir, results_dir, n_train_rows, n_train
                 frames[name] = fit.inference_rows(records).assign(
                     **{SCORE: np.asarray(scorer(X), np.float64)})
         scored, errors = score_corpora(frames)
-        row = results.make_row(replace(spec, position=position), scored, errors, n_train_rows,
-                               n_train_tasks, {name: len(f) for name, f in frames.items()})
+        counts = {name: len(frame) for name, frame in frames.items()}
+        row = results.make_row(replace(spec, position=position), scored, errors, len(train),
+                               train['task'].nunique(), counts)
         results.write_row(Path(results_dir), row)
         rows.append(row)
     return rows

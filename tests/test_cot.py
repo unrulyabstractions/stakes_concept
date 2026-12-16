@@ -1,6 +1,7 @@
 """cot: the sample, the teacher-forced capture against a plain forward pass of a tiny random Qwen3,
 the trajectory phases, the CoT sites and the analyses, on hand-built stores."""
 import numpy as np
+import pandas as pd
 import pytest
 
 from stakes_score import cot
@@ -9,12 +10,13 @@ from stakes_score import cot
 def test_sample_takes_an_equal_share_per_stratum():
     records = [dict(task_metadata=dict(labels=label)) for label in ['high-stakes'] * 30 +
                ['low-stakes'] * 10]
-    picked = cot.sample(records, 10, 'task_metadata.labels', seed=1)
+    picked = cot.sample(records, 5, 'task_metadata.labels', seed=1)
     labels = [records[i]['task_metadata']['labels'] for i in picked]
     assert picked == sorted(picked)
     assert labels.count('high-stakes') == labels.count('low-stakes') == 5
     assert cot.sample(records) == list(range(40))
-    assert picked == cot.sample(records, 10, 'task_metadata.labels', seed=1)
+    assert picked == cot.sample(records, 5, 'task_metadata.labels', seed=1)
+    assert len(cot.sample(records, 20, 'task_metadata.labels')) == 30
 
 
 def test_capture_matches_the_hidden_states_of_a_plain_forward_pass():
@@ -148,7 +150,9 @@ def test_results_at_sites_writes_one_row_per_site(tmp_path):
                          activations=acts),
                     model_dir, 'inference', 'severity_calibration_unambiguous', num_layers=10)
     spec = runs.RunSpec(model='toy', layer='L7')
-    rows = cot.results_at_sites(first_coordinate, spec, model_dir, tmp_path / 'results', 10, 5)
+    train = pd.DataFrame(dict(task=['a', 'b']))
+    scorers = {position: (first_coordinate, train) for position in cot.SITE_POSITIONS}
+    rows = cot.results_at_sites(scorers, spec, model_dir, tmp_path / 'results')
     assert [row['position'] for row in rows] == list(cot.SITE_POSITIONS)
-    assert all(row['ladder_rho'] is not None for row in rows)
+    assert all(row['ladder_rho'] is not None and row['n_train_tasks'] == 2 for row in rows)
     assert (tmp_path / 'results' / 'table.csv').is_file()

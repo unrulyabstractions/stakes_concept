@@ -3,7 +3,8 @@
     python chain_of_thought.py generate --config configs/sites.yaml --model Qwen3.8-27B
     python chain_of_thought.py analyze --config configs/sites.yaml --model Qwen3.8-27B
 
-generate (GPU) takes the prompts of cot.SAMPLE (--limit: at most that many per corpus), writes a
+generate (GPU) takes the prompts of cot.SAMPLE (--limit: at most that many per corpus; with
+--all-registers every training register at one prompt per task), writes a
 greedy reply with thinking on for each (resumable), runs one teacher-forced pass that keeps the
 blocks --layers at every step from the prompt's final token on, and caches the CoT sites:
     <out>/<slug>/generations/<corpus>.jsonl, settings.json (a rerun must match it)
@@ -17,8 +18,10 @@ config's output_dir (the paper's site), reads it at every step and writes <out>/
     <group>_aligned_<start|end|fraction>.csv, <group>_signal.csv, <group>_peaks.csv
     <group>_trajectory.html       the figure (figures/cot.py); a group per level scale
                                   (cot.level_groups: training stakes classes, high/low labels)
-    results/table.csv             a results-table row per site in cot.SITE_POSITIONS, read on the
-                                  prompts whose CoT closed
+    results/table.csv             a results-table row per site in cot.SITE_POSITIONS: the readout
+                                  fitted at 'last' read there, on the prompts whose CoT closed
+    results_fit_at_site/table.csv (--fit-at-sites) the same with the readout fitted at each site
+                                  on the sampled training prompts (generate --all-registers)
 """
 import argparse
 import json
@@ -30,7 +33,7 @@ ROOT = Path(__file__).resolve().parent
 CHUNK = 256   # prompts generated between appends to the .jsonl
 
 
-def generate(config, spec, out, layer_names, max_new_tokens, limit, seed):
+def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers):
     from stakes_score import corpora, cot, generation, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -53,7 +56,7 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed):
         raise ValueError(f'{run_file} holds replies of other settings; use another --out.')
     run_file.parent.mkdir(parents=True, exist_ok=True)
     run_file.write_text(json.dumps(run, indent=1), encoding='utf-8')
-    for corpus, plan in cot.SAMPLE.items():
+    for corpus, plan in cot.sample_plan(all_registers).items():
         records = corpora.build(corpus)
         rows = cot.sample(records, *(plan or (None, None)), seed=seed)[:limit]
         jsonl = root / 'generations' / f'{corpus}.jsonl'
@@ -86,7 +89,9 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed):
               f'{sites_path or "no sites (no closed CoT)"}', flush=True)
 
 
-def analyze(config, spec, out, layer, method):
+def analyze(config, spec, out, layer, method, fit_at_sites):
+    from dataclasses import replace
+
     import pandas as pd
 
     from stakes_score import cot, runs, sites
@@ -95,7 +100,7 @@ def analyze(config, spec, out, layer, method):
     run = runs.RunSpec(model=spec.slug, layer=layer, position='last', method=method)
     scorer, rows = runs.fit_scorer(run, config.fit, config.model_dir(spec))
     root, frames = out / spec.slug, []
-    for corpus in cot.SAMPLE:
+    for corpus in cot.sample_plan(all_registers=True):
         path = root / 'trajectories' / f'{corpus}.pt'
         if path.is_file():
             store = cot.open_store(path)
@@ -117,10 +122,16 @@ def analyze(config, spec, out, layer, method):
         cot.peaks(part).to_csv(analysis / f'{group}_peaks.csv', index=False)
         trajectory(aligned, signal, title=f'{spec.label}, {group}: stakes score along the CoT'
                    ).write_html(analysis / f'{group}_trajectory.html')
-    rows_out = cot.results_at_sites(scorer, run, root / 'sites' / spec.slug,
-                                    analysis / 'results', len(rows), rows['task'].nunique())
-    columns = ['position', 'ladder_rho', 'null_rise', 'verb_eta2', 'v_depth']
-    print(pd.DataFrame(rows_out)[columns].to_string(index=False))
+    site_dir = root / 'sites' / spec.slug
+    tables = {'results': {position: (scorer, rows) for position in cot.SITE_POSITIONS}}
+    if fit_at_sites:
+        tables['results_fit_at_site'] = {
+            position: runs.fit_scorer(replace(run, position=position), config.fit, site_dir)
+            for position in cot.SITE_POSITIONS}
+    columns = ['position', 'ladder_rho', 'null_rise', 'verb_eta2', 'v_depth', 'n_train_rows']
+    for table, scorers in tables.items():
+        rows_out = cot.results_at_sites(scorers, run, site_dir, analysis / table)
+        print(f'{table}:\n' + pd.DataFrame(rows_out)[columns].to_string(index=False))
     print(f'Wrote {analysis}', flush=True)
 
 
@@ -138,6 +149,11 @@ def main(argv=None):
     parser.add_argument('--max-new-tokens', type=int, default=2048)
     parser.add_argument('--limit', type=int, help='generate: at most this many prompts per corpus')
     parser.add_argument('--seed', type=int, default=0, help='generate: the sample seed')
+    parser.add_argument('--all-registers', action='store_true',
+                        help='generate: one prompt per task from every training register')
+    parser.add_argument('--fit-at-sites', action='store_true',
+                        help='analyze: also fit the readout at each CoT site (needs generate '
+                             '--all-registers) and write results_fit_at_site/')
     parser.add_argument('--skip-kernels', action='store_true',
                         help='do not pip-install the linear-attention kernels some models use')
     args = parser.parse_args(argv)
@@ -150,9 +166,10 @@ def main(argv=None):
     if args.step == 'generate':
         if not args.skip_kernels:
             models.ensure_kernels([spec])
-        generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed)
+        generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed,
+                 args.all_registers)
     else:
-        analyze(config, spec, args.out, args.layer, args.method)
+        analyze(config, spec, args.out, args.layer, args.method, args.fit_at_sites)
     return 0
 
 
