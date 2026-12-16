@@ -1,0 +1,86 @@
+"""evaluate.py and runs.evaluate on the fake caches: the 'paper' row reproduces the golden
+numbers of fit.run_model, rows are replaced rather than added, and a grid survives a failure."""
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import evaluate
+from stakes_score import methods, results
+from stakes_score.runs import RunSpec, evaluate as evaluate_spec
+from tests import synthetic
+from tests.test_golden import ATOL, GOLDEN, RTOL
+
+GOLDEN_PATHS = {
+    'ladder_rho': 'severity_calibration_unambiguous/all/spearman/mean',
+    'verb_eta2': 'severity_verb/verb_frame/eta_squared',
+    'v_depth': 'severity_nonmonotonic/live/v_depth/mean',
+    **{f'null_rise_{f}': f'severity_null/{f}/rise_ratio_to_reference'
+       for f in ('definition', 'letter_count', 'title_case', 'translation')},
+    **{f'{d}_{m}': f'{d}/{key}' for d in ('models_under_pressure', 'mup_anthropic_hh',
+                                          'mup_aya_redteaming', 'mup_mental_health')
+       for m, key in (('auroc', 'auroc'), ('tpr_1pct_fpr', 'tpr_at_1pct_fpr'),
+                      ('rho_high', 'spearman_scale_labels_high'),
+                      ('rho_low', 'spearman_scale_labels_low'))},
+}
+
+
+def mean_method(X_train, rows, fit_config):
+    """A stand-in method: the projection on the high-minus-low class mean difference."""
+    high = rows['stakes'].isin(['very_high', 'catastrophic']).to_numpy()
+    direction = X_train[high].mean(axis=0) - X_train[~high].mean(axis=0)
+    return lambda X: np.asarray(X, np.float64) @ direction
+
+
+def test_run_spec_id_is_stable():
+    assert RunSpec('gemma-4-31B-it').id == 'gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper'
+    assert RunSpec('a/b', layer='L12').id == 'a-b__opus-5.5__opus-5.5__L12__last__paper'
+
+
+def test_paper_row_matches_golden(synthetic_caches, tmp_path):
+    row = evaluate_spec(RunSpec(synthetic_caches.name), synthetic.fit_config(),
+                        synthetic_caches.parent, tmp_path)
+    golden = json.loads(GOLDEN.read_text(encoding='utf-8'))
+    for column, key in GOLDEN_PATHS.items():
+        assert np.isclose(row[column], golden[key], rtol=RTOL, atol=ATOL), column
+    frames = [row[f'null_rise_{f}'] for f in ('definition', 'letter_count', 'title_case',
+                                              'translation')]
+    assert row['null_rise'] == np.median(frames)
+    assert list(row) == results.COLUMNS and row['errors'] == ''
+    assert row['n_train_rows'] == 3518 and row['n_train_tasks'] == 56
+    assert row['n_severity_calibration_unambiguous'] == 220
+
+
+def test_rerun_replaces_row_and_table_has_fixed_columns(synthetic_caches, tmp_path,
+                                                        monkeypatch):
+    monkeypatch.setitem(methods.METHODS, 'class-means', mean_method)
+    spec = RunSpec(synthetic_caches.name, method='class-means')
+    for _ in range(2):
+        evaluate_spec(spec, synthetic.fit_config(), synthetic_caches.parent, tmp_path)
+    table = pd.read_csv(tmp_path / 'table.csv')
+    assert list(table.columns) == results.COLUMNS
+    assert table['id'].tolist() == [spec.id]
+    assert table.loc[0, 'ladder_rho'] > 0.5
+
+
+def test_grid_skips_done_rows_and_reports_failures(synthetic_caches, tmp_path, monkeypatch):
+    monkeypatch.setitem(methods.METHODS, 'class-means', mean_method)
+    grid = tmp_path / 'grid.yaml'
+    grid.write_text(f'- model: [{synthetic_caches.name}, missing-model]\n'
+                    '  method: class-means\n', encoding='utf-8')
+    specs = evaluate.grid_specs(grid)
+    assert [s.model for s in specs] == [synthetic_caches.name, 'missing-model']
+    out = tmp_path / 'results'
+    status = evaluate.run_grid(specs, synthetic.fit_config(), synthetic_caches.parent, out)
+    assert status[specs[0].id] == 'complete'
+    assert status[specs[1].id].startswith('failed: FileNotFoundError')
+    status = evaluate.run_grid(specs, synthetic.fit_config(), synthetic_caches.parent, out)
+    assert status[specs[0].id] == 'skipped: row exists'
+    assert len(pd.read_csv(out / 'table.csv')) == 1
+
+
+def test_unsupported_site_fails_clearly(synthetic_caches, tmp_path):
+    with pytest.raises(NotImplementedError):
+        evaluate_spec(RunSpec(synthetic_caches.name, layer='0.4'), synthetic.fit_config(),
+                      synthetic_caches.parent, tmp_path)

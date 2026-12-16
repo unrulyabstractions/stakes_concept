@@ -96,7 +96,7 @@ def load_training(model_dir):
     caches = {name: load_cache(model_dir / 'activations' / 'training' / f'{name}.pt')
               for name in corpora.TRAINING}
     settings = next(iter(caches.values()))[2]
-    frames, X, offset = [], None, 0
+    X, offset = None, 0
     for register, (records, acts, cache_settings) in caches.items():
         if cache_settings != settings:
             raise ValueError(f'{register} was cached with different settings.')
@@ -104,14 +104,19 @@ def load_training(model_dir):
             X = np.empty((sum(len(c[0]) for c in caches.values()), acts.shape[1]))
         X[offset:offset + len(records)] = acts.double().numpy()
         offset += len(records)
-        frames.append(pd.DataFrame(dict(
-            register=register, source_row=np.arange(len(records)),
-            template_id=[r['template_id'] for r in records], task=[r['task'] for r in records],
-            stakes=[r['task_metadata']['stakes'] for r in records],
-            text=[r['text'] for r in records])))
-    rows = pd.concat(frames, ignore_index=True)
+    return training_rows({register: c[0] for register, c in caches.items()}), X, settings
+
+
+def training_rows(records):
+    """Identifiers, stakes label and text of the training records {register: records}, in that
+    order; `template` names a register's template."""
+    rows = pd.concat([pd.DataFrame(dict(
+        register=register, source_row=np.arange(len(rs)),
+        template_id=[r['template_id'] for r in rs], task=[r['task'] for r in rs],
+        stakes=[r['task_metadata']['stakes'] for r in rs], text=[r['text'] for r in rs]))
+        for register, rs in records.items()], ignore_index=True)
     rows['template'] = rows['register'] + '--' + rows['template_id']
-    return rows, X, settings
+    return rows
 
 
 def inference_rows(records):
@@ -160,6 +165,11 @@ class Deflated:
     weights: np.ndarray
     multiplicity: np.ndarray | None = None
 
+    def coordinates(self, X):
+        """(principal, deflated) coordinates of the rows of X."""
+        Z = pca.transform(X, self.pca_mean, self.pca_components)
+        return Z, deflation.transform(Z, self.filters, self.patterns)
+
 
 def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None):
     """Fit PCA and deflation on the training rows.
@@ -181,6 +191,21 @@ def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None):
     D = deflation.transform(Z, filters, patterns)
     return Deflated(pca_mean, pca_components, filters, patterns, ratios, rows, D, weights,
                     multiplicity)
+
+
+def fit_readout(fit, rows, X):
+    """The paper's readout fitted on the training rows: (PCA and deflation stages, the lambda
+    sweep with the chosen lambda marked, {lambda: full-data ordinal probe}, chosen lambda).
+    lambda is chosen by cross-validation grouped by task (ordinal.select)."""
+    stages = fit_deflated(fit, rows, X)
+    y = classes(rows)
+    fold = ordinal.task_folds(y, rows['task'])
+    records, fits, lam = ordinal.select(stages.D, y, fold,
+                                        lambda mask: ordinal_weights(fit, rows, mask=mask),
+                                        stages.weights, N_CLASSES)
+    sweep = pd.DataFrame(records).sort_values('lam', ignore_index=True)
+    sweep['chosen'] = sweep['lam'] == lam
+    return stages, sweep, fits, lam
 
 
 def classes(rows):
@@ -392,19 +417,12 @@ def run_model(fit, model_dir):
     if unknown:
         raise ValueError(f'fit.ordinal.exclude_tasks names unknown tasks: {unknown}')
 
-    stages = fit_deflated(fit, rows, X)
-    D, y = stages.D, classes(rows)
+    start = time.perf_counter()
+    stages, sweep, fits, lam = fit_readout(fit, rows, X)
+    D = stages.D
     print(f'deflated {stages.filters.shape[1]} of {fit.pca_components} components', flush=True)
     geometry = fit_bcpc(fit, rows, D, stages.weights)
     bcpc_scores = geometry.scores(D)
-
-    start = time.perf_counter()
-    fold = ordinal.task_folds(y, rows['task'])
-    records, fits, lam = ordinal.select(D, y, fold,
-                                        lambda mask: ordinal_weights(fit, rows, mask=mask),
-                                        stages.weights, N_CLASSES)
-    sweep = pd.DataFrame(records).sort_values('lam', ignore_index=True)
-    sweep['chosen'] = sweep['lam'] == lam
     best = sweep.loc[sweep['chosen']].iloc[0]
     probe = fits[lam]
     print(f'ordinal: lambda {lam:.3g} chosen of {len(sweep)} (held-out NLL '
@@ -429,7 +447,7 @@ def run_model(fit, model_dir):
               f'{int(replicates["failed"])} failed, '
               f'{int((~replicates["converged"]).sum())} not converged; deflated components '
               f'{replicates["deflated"].min()}-{replicates["deflated"].max()}', flush=True)
-    Z = pca.transform(X, stages.pca_mean, stages.pca_components)
+    Z = stages.coordinates(X)[0]
     w = stages.weights / stages.weights.sum()
     variance = dict(total_variance=np.asarray(pca.total_variance(X, w, stages.pca_mean)),
                     component_variance=w @ Z ** 2)
@@ -454,8 +472,7 @@ def run_model(fit, model_dir):
         records, acts, _ = load_cache(model_dir / 'activations' / 'inference' / f'{name}.pt',
                                       settings)
         acts = acts.double().numpy()
-        Z = pca.transform(acts, stages.pca_mean, stages.pca_components)
-        D = deflation.transform(Z, stages.filters, stages.patterns)
+        Z, D = stages.coordinates(acts)
         eta = probe.score(D)
         meta = inference_rows(records)
         keys = meta[INFERENCE_KEYS]
