@@ -18,7 +18,9 @@ def tokenizer():
     except OSError as exc:
         pytest.skip(f'{TOKENIZER} tokenizer unavailable: {exc}')
     hf.add_special_tokens({'additional_special_tokens': ['<|channel>', '<channel|>',
-                                                         '<|message|>', '<|eom|>']})
+                                                         '<|message|>', '<|eom|>',
+                                                         '<|content_thinking|>', '<|content_text|>',
+                                                         '<|end_message|>']})
     return ChatTokenizer(hf, False)
 
 
@@ -97,6 +99,8 @@ def test_split_when_the_prompt_opens_the_cot(tokenizer):
     (decoding.THINKING_STYLES[1], '<|channel>thought\ncareful<channel|>Answer'),
     (decoding.THINKING_STYLES[2],
      ' to=self<|message|>careful<|eom|><|im_start|>assistant to=user<|message|>Answer'),
+    (decoding.THINKING_STYLES[3],
+     '<|content_thinking|>careful<|end_message|><|content_text|>Answer<|end_message|>'),
 ])
 def test_split_other_delimiters(tokenizer, style, reply):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
@@ -112,6 +116,17 @@ def test_split_other_delimiters(tokenizer, style, reply):
 def test_split_reads_the_channel_of_the_first_message(tokenizer, reply, thinking, text):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
     part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[2])
+    assert (part['thinking'], part['text'], part['closed']) == (thinking, text, False)
+    assert (part['cot_start'] is None) == (thinking == '')
+
+
+@pytest.mark.parametrize('reply, thinking, text', [
+    ('<|content_text|>Answer<|end_message|>', '', 'Answer'),     # answered without a CoT
+    ('<|content_thinking|>careful', 'careful', ''),              # CoT cut by the token cap
+])
+def test_split_reads_the_kind_of_the_first_message(tokenizer, reply, thinking, text):
+    ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
+    part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[3])
     assert (part['thinking'], part['text'], part['closed']) == (thinking, text, False)
     assert (part['cot_start'] is None) == (thinking == '')
 
@@ -163,9 +178,9 @@ def test_generate_halves_a_batch_that_runs_out_of_gpu_memory(tokenizer, capsys):
     assert [reply['text'] for reply in out] == [f'{name} done.' for name in replies]
     assert model.sizes == [5, 2, 2, 1]
     assert 'out of GPU memory at 5 prompts' in capsys.readouterr().out
-    model.sizes.clear()   # the same model keeps the size that fitted
+    model.sizes.clear()   # the next call tries twice the size that fitted
     decoding.generate(model, tokenizer, list(replies), max_new_tokens=8, max_batch_size=5)
-    assert model.sizes == [2, 2, 1]
+    assert model.sizes == [4, 2, 2, 1]
     with pytest.raises(torch.cuda.OutOfMemoryError):   # one prompt that does not fit is an error
         class NoRoom(ScriptedModel):
             def generate(self, input_ids, **kwargs):

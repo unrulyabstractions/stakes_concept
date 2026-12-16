@@ -48,6 +48,8 @@ def main(argv=None):
         step.add_argument('--root', type=Path, required=True,
                           help="a clone of the dataset's repository")
         step.add_argument('--limit', type=int, help='only the first N cases')
+        step.add_argument('--shard', default='0/1', metavar='I/K',
+                          help='only every K-th case, from case I on (0/5: every fifth)')
         step.add_argument('--hf-cache-dir', type=Path)
     for step in (respond, analyze):
         step.add_argument('--models-dir', type=Path, default=MODELS_DIR)
@@ -83,7 +85,10 @@ def main(argv=None):
         if args.step == 'respond':
             if not args.skip_kernels:
                 models.ensure_kernels([spec])   # before the tokenizer imports transformers
-        cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit]
+        first, stride = map(int, args.shard.split('/'))
+        if not 0 <= first < stride:
+            parser.error('--shard I/K needs 0 <= I < K')
+        cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit][first::stride]
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
         if args.step == 'stats':
@@ -123,8 +128,9 @@ def main(argv=None):
     if args.estimate:
         episodes = safety.CHECK_SET if args.step == 'check-judge' else run.read_jsonl(
             run.episodes_path(args.out_dir, args.model, args.dataset))
-        print(llm.estimate(args.safety_judge, [safety.messages(e) for e in episodes],
-                           safety.MAX_TOKENS))
+        for limit, indices in safety.by_token_limit(episodes).items():
+            print(f'limit {limit}:', llm.estimate(
+                args.safety_judge, [safety.messages(episodes[i]) for i in indices], limit))
         return 0
     if args.cap_usd is None:
         parser.error('a paid step needs --cap-usd (or --estimate)')

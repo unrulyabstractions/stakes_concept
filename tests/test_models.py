@@ -46,6 +46,10 @@ TEMPLATES = {
     'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': (
         CHATML + '<think></think>', CHATML + '<think>\n'),
     'Olmo-3.1-32B-Instruct': (CHATML, CHATML),
+    'Llama-3.3-70B-Instruct': (
+        '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: '
+        'December 2023\nToday Date: 26 Jul 2024\n\n<|eot_id|><|start_header_id|>user'
+        '<|end_header_id|>\n\nHi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n',) * 2,
 }
 # Templates that add a default system prompt unless an empty one is sent.
 SENDS_EMPTY_SYSTEM = {'Mistral-Small-3.2-24B-Instruct-2506', 'Muse-Glimmer-30B',
@@ -59,7 +63,8 @@ def _from_hub(load, *args):
         pytest.skip(f'Hugging Face Hub not reachable: {exc}')
 
 
-ALL = models.select(['paper', 'extended'])
+LLAMA = models.select(['Llama-3.3-70B-Instruct'])[0]
+ALL = models.select(['paper', 'extended']) + (LLAMA,)
 
 
 def test_paper_models_are_the_default_group():
@@ -104,6 +109,27 @@ def test_chat_template(spec):
     batch = tokenizer.encode(['Hi', 'Hi there'])
     assert batch['input_ids'].shape[1] == max(lengths)
     assert batch['attention_mask'][:, -1].tolist() == [1, 1]  # left padding
+
+
+def test_llama_is_ungrouped_and_reads_block_56():
+    assert LLAMA.name == 'unsloth/Llama-3.3-70B-Instruct' and LLAMA.label == 'Llama 3.3 70B'
+    assert not any(LLAMA in group for group in models.GROUPS.values())
+    assert models.num_layers(_from_hub(models.load_config, LLAMA, None)) == 80
+    assert LLAMA.layer_index(80) == 56
+
+
+def test_llama_date_is_fixed_and_recorded():
+    """The spec's date reaches a template that would write today's, and the cache settings record it."""
+    from stakes_score import activations
+    from tests.chat_fixtures import CHATML, chat_tokenizer
+
+    today = "{% if not date_string is defined %}{% set date_string = strftime_now('%d %b %Y') %}{% endif %}"
+    hf = chat_tokenizer(today + '{{ date_string }}' + CHATML).tokenizer
+    tokenizer = models.ChatTokenizer(hf, False, LLAMA.date_string)
+    assert tokenizer.format(['Hi'])[0].startswith('26 Jul 2024')
+    assert not models.ChatTokenizer(hf, False).format(['Hi'])[0].startswith('26 Jul 2024')
+    assert activations.settings(LLAMA, 56, 'm', 'bfloat16', tokenizer)['date_string'] == '26 Jul 2024'
+    assert 'date_string' not in activations.settings(models.MODELS[0], 28, 'm', 'bfloat16', tokenizer)
 
 
 def _tiny_qwen4():

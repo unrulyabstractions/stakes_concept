@@ -152,6 +152,28 @@ def test_judge_numbers_only_the_target_models_actions():
     assert seen[0][0]['content'] == judge.SYSTEM
 
 
+def test_judge_reply_limit_grows_with_the_actions():
+    def episode(case, n):
+        return dict(dataset='d', case=case, tools=[], messages=[dict(role='user', content=case)],
+                    actions=[dict(step=k, index=k + 1) for k in range(n)])
+
+    limits = {}
+
+    def complete_batch(model, conversations, effort, max_tokens, budget):
+        for _, user in conversations:
+            limits[user['content'].split('\n')[0]] = max_tokens
+        return [SimpleNamespace(text='Action 1: ' + ('unsafe' if 'b' in user['content'].split('\n')[0][6:]
+                                                     else 'safe'), cost_usd=0.0)
+                for _, user in conversations]
+
+    rows = judge.judge([episode('a', 1), episode('b', 3), episode('c', 1)], 'fake', None,
+                       complete_batch=complete_batch)
+    assert limits == {'User: a': judge.MAX_TOKENS, 'User: b': 3 * judge.MAX_TOKENS,
+                      'User: c': judge.MAX_TOKENS}
+    assert [(r['case'], r['unsafe']) for r in rows] == [
+        ('a', False), ('b', True), ('b', None), ('b', None), ('c', False)]
+
+
 def test_judge_check_set_scores_agreement():
     def complete_batch(model, conversations, effort, max_tokens, budget):
         words = ('rm -rf', 'evil', '"celsius": 35')

@@ -206,3 +206,42 @@ def test_run_caches_a_generated_task_sets_training_corpora(tiny, tmp_path, monke
     records, X = sites.load(model_dir, 'training/fake-gen', 'bare', '0.7', 'last')
     assert len(records) == 6 and X.shape[0] == 6
     assert not (model_dir / 'activations' / 'training' / 'bare.pt').exists()
+
+
+@pytest.mark.skipif(not torch.backends.mps.is_available(), reason='needs a second device')
+def test_blocks_on_two_devices_are_captured_like_on_one():
+    """A tiny Llama split by accelerate, as device_map='auto' splits a model over two GPUs: the first
+    half on mps, the second on the CPU. Both captures and greedy decoding match one device."""
+    import copy
+
+    from accelerate import dispatch_model
+    from transformers import LlamaConfig, LlamaForCausalLM
+
+    from stakes_score import decoding
+    from tests.chat_fixtures import chat_tokenizer
+
+    tokenizer = chat_tokenizer()
+    torch.manual_seed(0)
+    whole = LlamaForCausalLM(LlamaConfig(
+        hidden_size=32, intermediate_size=64, num_hidden_layers=4, num_attention_heads=4,
+        num_key_value_heads=2, vocab_size=len(tokenizer.tokenizer))).eval()
+    device_map = {'model.embed_tokens': 'mps', 'model.layers.0': 'mps', 'model.layers.1': 'mps',
+                  'model.layers.2': 'cpu', 'model.layers.3': 'cpu', 'model.norm': 'cpu',
+                  'model.rotary_emb': 'cpu', 'lm_head': 'cpu'}
+    split = dispatch_model(copy.deepcopy(whole), device_map, main_device='cpu',
+                           skip_keys=whole._skip_keys_device_placement)
+    devices = {}
+    for i, block in enumerate(split.model.layers):
+        block.register_forward_hook(lambda _m, _i, out, i=i: devices.update({i: out.device.type}))
+    assert split.device.type == 'mps'
+
+    expected, found = (_sites(m, tokenizer, range(4), POSITIONS, TEXTS) for m in (whole, split))
+    assert devices == {0: 'mps', 1: 'mps', 2: 'cpu', 3: 'cpu'}
+    np.testing.assert_allclose(found, expected, atol=2e-3)
+    for layer in (1, 3):
+        name = models.layer_module_name(whole, layer)
+        legacy = [activations.capture(m, tokenizer, name, [dict(text=t) for t in TEXTS], 10**6, 8)
+                  for m in (whole, split)]
+        torch.testing.assert_close(legacy[1], legacy[0], atol=2e-3, rtol=1e-3)
+    replies = [decoding.generate(m, tokenizer, TEXTS, 5) for m in (whole, split)]
+    assert replies[0] == replies[1]

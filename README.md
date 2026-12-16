@@ -126,7 +126,8 @@ stakes_score/
     corpora/              prompt corpora; training/ holds the shipped task set,
                           generation/ builds a task set with a generator LLM,
                           labeling/ labels a task set with a judge LLM
-    models.py             target model registry: the paper's four, the extended three, test models
+    models.py             target model registry: the paper's four, the extended three,
+                          Llama 3.3 70B, test models
     activations.py, cache.py   capture and cache activations
     sites.py, positions.py, loop.py   layer and token-position names, and a looped model's layers
     fitting/, fit.py      the paper's readout: PCA, deflation, BCPC, ordinal probe, bootstrap
@@ -182,8 +183,8 @@ are the generator's labels.
 ## Running the plan's experiments
 
 We list each experiment with its commands and what it needs. A GPU stage runs one GPU per
-model, sized in the second table. A paid stage calls an LLM through OpenRouter under the dollar cap its command
-takes. The generator, the label judges and the E1 and E2 judges also price a run for free
+model (two for Llama 3.3 70B), sized in the second table. A paid stage calls an LLM through
+OpenRouter under the dollar cap its command takes. The generator, the label judges and the E1 and E2 judges also price a run for free
 with `--dry-run` or `--estimate`. The CPU stages read existing caches.
 
 | Experiment | Commands | GPU | Paid calls |
@@ -210,7 +211,7 @@ Each stage has the following estimated size per model.
 
 | Stage | Size |
 |---|---|
-| GPU of a GPU stage | one GPU of 80 to 96 GB |
+| GPU of a GPU stage | one GPU of 80 to 96 GB; two for Llama 3.3 70B |
 | Prompts of every corpus | 29,981 |
 | `configs/sites.yaml` cache, every block at 6 positions | 50 to 125 GB |
 | `configs/sites_layers.yaml` cache, every block at `last` | 12 to 21 GB |
@@ -225,12 +226,22 @@ Each stage has the following estimated size per model.
 scripts/model_facts.py` prints each target model's size and chat template. Neither downloads
 weights.
 
+#### Llama 3.3 70B
+
+Llama 3.3 70B is in no model group, so a run names it: `--models Llama-3.3-70B-Instruct`. We load
+the ungated copy `unsloth/Llama-3.3-70B-Instruct` over two GPUs. We send no system prompt, as for
+every other model. The chat template still writes a system block with the knowledge cutoff and a
+date. We fix that date to the template's own default, 26 Jul 2024, so a prompt is the same on
+every day. Each cache records the date in its settings. Its caches are larger than the table's:
+`configs/sites_layers.yaml` writes 39 GB, and `configs/sites.yaml` writes 236 GB and needs a
+larger disk than the kit's 400 GB.
+
 ### Rented GPU boxes
 
 `python -m scripts.box` rents one box per model on RunPod or vast.ai, sets it up from a git
 bundle, runs one GPU stage, then captures every output file and proves the capture before it
 destroys the box. The kit refuses to rent unless the cloud box guard runs. Its module
-docstrings give the steps.
+docstrings give the steps. `create` and `adopt` take `--gpus 2` for a model that needs two GPUs.
 
 ### Tests
 

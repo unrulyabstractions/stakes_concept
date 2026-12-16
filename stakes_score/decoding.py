@@ -9,7 +9,11 @@ its answer. The delimiters depend on the chat template (THINKING_STYLES):
     <|message|> ... <|eom|>          Muse Glimmer 30B (reasoning channel 'to=self'; always on: its
                                      template has no off switch, so thinking=False is ignored; a
                                      reply that starts on the channel 'to=user' has no CoT)
-Mistral Small 3.2 and Olmo 3.1 32B Instruct have no thinking template.
+    <|content_thinking|> ... <|end_message|>
+                                     Inkling 2 Mini (always on at its template's default effort,
+                                     so thinking=False is ignored; a reply whose first message is
+                                     <|content_text|> has no CoT)
+Mistral Small 3.2, Olmo 3.1 32B Instruct and Llama 3.3 70B have no thinking template.
 """
 from dataclasses import dataclass
 
@@ -29,6 +33,7 @@ THINKING_STYLES = (
     ThinkingStyle('<think>', '</think>'),
     ThinkingStyle('<|channel>thought', '<channel|>'),
     ThinkingStyle('<|message|>', '<|eom|>', answer_open='<|message|>', channel='to=self'),
+    ThinkingStyle('<|content_thinking|>', '<|end_message|>', answer_open='<|content_text|>'),
 )
 
 
@@ -72,6 +77,11 @@ def split(token_ids, prompt, tokenizer, style):
     if style.channel and opened != -1 and style.channel not in hf.decode(ids[:opened]):
         return dict(thinking='', text=decode(ids[opened + len(open_ids):]), cot_start=None,
                     cot_end=None, closed=False)
+    if answer_ids and answer_ids != open_ids:
+        answered = _find(ids, answer_ids)
+        if answered != -1 and (opened == -1 or answered < opened):   # it answers without a CoT
+            return dict(thinking='', text=decode(ids[answered + len(answer_ids):]), cot_start=None,
+                        cot_end=None, closed=False)
     if opened != -1 and (close == -1 or opened < close):
         start = opened + len(open_ids)
     elif prompt.rstrip().endswith(style.open):
@@ -126,7 +136,8 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
         stop |= set(tokenizer.tokenizer.encode(style.close, add_special_tokens=False)[-1:])
     lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
     results = [None] * len(texts)
-    cap = min(max_batch_size, _FITTING_BATCH.get(id(model), max_batch_size))
+    # An earlier call's limit came from its own prompts: try twice as many, and halve again if needed.
+    cap = min(max_batch_size, 2 * _FITTING_BATCH.get(id(model), max_batch_size))
     pending = token_batches(lengths, max_batch_tokens, cap)
     while pending:
         indices = pending.pop(0)
