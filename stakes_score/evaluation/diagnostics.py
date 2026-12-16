@@ -163,8 +163,10 @@ def fit(config, spec):
     out = dict(layer=spec.layer)
     info = root / 'activations' / 'model.json'
     if info.is_file():
-        layers = json.loads(info.read_text(encoding='utf-8'))['num_layers']
-        out |= dict(num_layers=layers, layer_share=spec.layer / layers)
+        saved = json.loads(info.read_text(encoding='utf-8'))
+        # model.json holds the resolved block, so a layer name such as '0.7' reports its index.
+        out |= dict(layer=saved['layer'], num_layers=saved['num_layers'],
+                    layer_share=saved['layer'] / saved['num_layers'])
     with np.load(root / 'pca' / 'model.npz') as saved:
         out['pca'] = dict(components=int(saved['components'].shape[1]),
                           variance_share=float(saved['component_variance'].sum()
