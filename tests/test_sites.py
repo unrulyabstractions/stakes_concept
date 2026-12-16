@@ -1,5 +1,7 @@
 """Layer and position names, sites.load on legacy and multi-site caches, the capture section of
 a config, and model selection; no model is loaded."""
+import json
+
 import numpy as np
 import pytest
 import torch
@@ -35,18 +37,26 @@ def test_position_names():
         sites.reader('first')
 
 
-def test_load_legacy_cache(synthetic_caches):
-    # The fake caches hold block 7 of 10 (settings num_layers), so '0.7' resolves to it.
+def test_load_legacy_cache(synthetic_caches, tmp_path):
+    path = synthetic_caches / 'activations' / 'inference' / 'severity_null.pt'
+    payload = torch.load(path, weights_only=True)
     records, X = sites.load(synthetic_caches, 'inference', 'severity_null', '0.7', 'last')
-    payload = torch.load(synthetic_caches / 'activations' / 'inference' / 'severity_null.pt',
-                         weights_only=True)
     assert records == payload['records'] and X.dtype == np.float32
     assert np.array_equal(X, payload['activations'].float().numpy())
-    records, X = sites.load(synthetic_caches, 'inference', 'severity_null', 'L7', 'last')
     with pytest.raises(KeyError):
-        sites.load(synthetic_caches, 'inference', 'severity_null', 'L7', 'mean')
-    with pytest.raises(KeyError):
-        sites.load(synthetic_caches, 'inference', 'severity_null', 'L0', 'last')
+        sites.load(synthetic_caches, 'inference', 'severity_null', '0.7', 'mean')
+    # The paper's caches have no num_layers in their settings: it comes from model.json.
+    settings = {k: v for k, v in payload['settings'].items() if k != 'num_layers'}
+    copy = tmp_path / 'activations' / 'inference' / 'severity_null.pt'
+    copy.parent.mkdir(parents=True)
+    torch.save(payload | dict(settings=settings), copy)
+    with pytest.raises(ValueError, match='block count is unknown'):
+        sites.load(tmp_path, 'inference', 'severity_null', '0.7', 'last')
+    assert np.array_equal(sites.load(tmp_path, 'inference', 'severity_null',
+                                     f"L{settings['layer']}", 'last')[1], X)
+    (tmp_path / 'activations' / 'model.json').write_text(
+        json.dumps(dict(num_layers=payload['settings']['num_layers'])))
+    assert np.array_equal(sites.load(tmp_path, 'inference', 'severity_null', '0.7', 'last')[1], X)
 
 
 def test_load_multi_site_cache_in_one_file(tmp_path):
