@@ -34,6 +34,7 @@ from pathlib import Path
 from . import providers, registry, remote
 
 HUNG_S = 1800
+COPY_WAIT_S = 45 * 60   # under the guard's 75 minutes for one teardown
 EXEMPT_DIRS = ('/workspace/hf/', '/workspace/venv/', '/workspace/vllm/', '/workspace/.cache/uv/',
                '/workspace/.cache/pip/', '/root/.cache/')
 EXEMPT_FILES = ('/workspace/stage/repo.bundle',)
@@ -55,6 +56,17 @@ def rsync_excludes(root: str) -> list[str]:
     """rsync's --exclude options for one remote root: the same files exempt() exempts."""
     anchored = [f'--exclude=/{p[len(root) + 1:]}' for p in EXEMPT_DIRS + EXEMPT_FILES if p.startswith(root + '/')]
     return anchored + [f'--exclude={name}' for name in EXEMPT_NAMES]
+
+
+def copies_into(folder: Path, listing: str) -> list[int]:
+    """The pids in a `ps -axo pid=,args=` listing of every rsync that writes into `folder` or below it."""
+    pids = []
+    for line in listing.splitlines():
+        pid, _, args = line.strip().partition(' ')
+        words = args.split()
+        if words and Path(words[0]).name == 'rsync' and words[-1].startswith(f'{folder}/'):
+            pids.append(int(pid))
+    return pids
 
 
 class Teardown:
@@ -157,10 +169,24 @@ class Teardown:
             raise Refused(f'this Mac lacks the free disk for {need} bytes and a 20 GiB margin')
         if self.mode == 'dry-run':
             return None
+        self.wait_for_copies()
         for root in remote.ROOTS:
             if any(path.startswith(root + '/') for _, path in wanted):
                 self.pull(root)
         return self.prove()
+
+    def wait_for_copies(self) -> None:
+        """Let a copy already running into this capture end, at most COPY_WAIT_S, so no file is pulled twice."""
+        end = time.time() + COPY_WAIT_S
+        said = False
+        while time.time() < end:
+            listing = subprocess.run(['ps', '-axwwo', 'pid=,args='], capture_output=True, text=True, check=True).stdout
+            if not copies_into(self.files, listing):
+                return
+            if not said:
+                self.say('another copy writes into this capture: waiting for it')
+                said = True
+            time.sleep(10)
 
     def pull(self, root: str) -> None:
         local = self.files / root.lstrip('/')

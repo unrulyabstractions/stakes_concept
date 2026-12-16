@@ -158,6 +158,18 @@ def test_teardown_refuses_a_box_that_is_not_ours(env, tmp_path):
     assert out.returncode == 1 and calls(tmp_path) == []
 
 
+def test_the_teardown_sees_only_copies_into_its_own_capture():
+    from pathlib import Path
+
+    from scripts.box.teardown import copies_into
+    listing = ('  11 rsync -a -e ssh root@h:/workspace/ /o/vast-1/files/workspace/\n'
+               '  12 /usr/bin/rsync -a root@h:/root/ /o/vast-1/files/root/\n'
+               '  13 rsync -a root@h:/workspace/ /o/vast-12/files/workspace/\n'
+               '  14 ssh root@h /o/vast-1/files/workspace/\n')
+    assert copies_into(Path('/o/vast-1/files'), listing) == [11, 12]
+    assert copies_into(Path('/o/vast-2/files'), listing) == []
+
+
 def test_the_exemptions_and_the_rsync_excludes_agree():
     from scripts.box.teardown import exempt, rsync_excludes
     assert exempt('/workspace/hf/hub/models--x/blobs/abc')
