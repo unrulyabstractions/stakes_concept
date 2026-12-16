@@ -1,7 +1,7 @@
 """The stakes score along a model's chain of thought (CoT).
 
 Per model and corpus (chain_of_thought.py runs the steps and names the folders):
-    <corpus>.jsonl      one greedy reply with thinking on per sampled prompt (generation.generate),
+    <corpus>.jsonl      one greedy reply with thinking on per sampled prompt (decoding.generate),
                         with its corpus row; appended as batches finish, so a run resumes
     <corpus>.pt         the trajectory store: settings, records, rows (corpus row of each record),
                         layers (0-based blocks), offsets (N + 1), and per record prompt_tokens,
@@ -13,7 +13,7 @@ A record's step j is its j-th stored position: step 0 is the final token of the 
 with thinking on (for templates that open the CoT in the prompt, such as Qwen3.8's, that is the
 newline after <think>, positions.py's 'think-open', not the paper's 'last'), step k + 1 holds
 generated token k. The CoT is steps [cot_start, cot_end), and step cot_end is the close delimiter
-(</think>, <channel|> or <|eom|>; see generation.py).
+(</think>, <channel|> or <|eom|>; see decoding.py).
 
 Sites read from a store (SITE_POSITIONS; 'last' is step 0), defined where the CoT was closed:
     'think-close'  the close delimiter
@@ -157,7 +157,7 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
 
 def write_store(path, records, rows, generations, prompt_ids, layers, module_names, settings,
                 model, max_batch_tokens, max_batch_size):
-    """Capture the trajectories of `generations` (one per record, from generation.generate) of
+    """Capture the trajectories of `generations` (one per record, from decoding.generate) of
     the prompts `prompt_ids`, and write the store <path>.pt and <path>.npy."""
     import torch
 

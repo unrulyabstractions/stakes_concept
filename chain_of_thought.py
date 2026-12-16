@@ -36,13 +36,13 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
              with_answers, generate_batch_tokens):
-    from stakes_score import corpora, cot, generation, models, sites
+    from stakes_score import corpora, cot, decoding, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
     num_layers = models.num_layers(model_config)
     layers = [sites.layer_index(name, num_layers) for name in layer_names]
     tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)
-    if generation.thinking_style(tokenizer) is None:
+    if decoding.thinking_style(tokenizer) is None:
         raise ValueError(f'{spec.name} has no thinking chat template.')
     model = models.load_model(spec, model_config, config.hf_cache_dir)
     module_names = models.layer_module_names(model, layers)
@@ -74,7 +74,7 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         start, tokens = time.perf_counter(), 0
         for k in range(0, len(pending), CHUNK):
             chunk = pending[k:k + CHUNK]
-            replies = generation.generate(model, tokenizer, [records[r]['text'] for r in chunk],
+            replies = decoding.generate(model, tokenizer, [records[r]['text'] for r in chunk],
                                           max_new_tokens, thinking=True,
                                           until_close=not with_answers, **decode_batch)
             cot.append_generations(jsonl, chunk, replies)

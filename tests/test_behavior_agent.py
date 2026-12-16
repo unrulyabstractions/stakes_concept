@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from stakes_score import activations, generation, metrics, models
+from stakes_score import activations, decoding, metrics, models
 from stakes_score.behavior.agent import (abstention, analysis, judge, protocol, rjudge, rollout,
                                          safetybench, toolemu)
 
@@ -194,7 +194,7 @@ def test_smoke_rollout_and_capture_on_a_tiny_model(tmp_path, monkeypatch):
     cases = rjudge.cases(_rjudge_root(tmp_path)) + [_case('long', 'x ' * 50)]
 
     def generate(conversations):
-        return generation.generate(model, chat, conversations, max_new_tokens=8,
+        return decoding.generate(model, chat, conversations, max_new_tokens=8,
                                    max_batch_tokens=4096, max_batch_size=8)
 
     episodes = rollout.run(cases, generate)

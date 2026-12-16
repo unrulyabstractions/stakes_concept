@@ -1,10 +1,10 @@
-"""generation.generate and generation.split on the Qwen3 0.6B tokenizer, a scripted fake model and a
+"""decoding.generate and decoding.split on the Qwen3 0.6B tokenizer, a scripted fake model and a
 tiny random Qwen3 model."""
 from types import SimpleNamespace
 
 import pytest
 
-from stakes_score import generation
+from stakes_score import decoding
 from stakes_score.models import ChatTokenizer
 
 TOKENIZER = 'Qwen/Qwen3-0.6B'   # a thinking template (<think> ... </think>), 11 MB to download
@@ -45,9 +45,9 @@ class ScriptedModel:
 
 
 def test_thinking_style_is_read_from_the_template(tokenizer):
-    assert generation.thinking_style(tokenizer).close == '</think>'
+    assert decoding.thinking_style(tokenizer).close == '</think>'
     blank = SimpleNamespace(tokenizer=SimpleNamespace(chat_template='{{ messages }}'))
-    assert generation.thinking_style(blank) is None
+    assert decoding.thinking_style(blank) is None
 
 
 def test_generate_splits_thinking_and_answer(tokenizer):
@@ -55,7 +55,7 @@ def test_generate_splits_thinking_and_answer(tokenizer):
                'beta, a much longer prompt that sorts ahead': 'Sure.<|im_end|>',
                'gamma': '<think>\nstill thinking and thinking and thinking and thinking'}
     model = ScriptedModel(tokenizer, replies)
-    out = generation.generate(model, tokenizer, list(replies), max_new_tokens=12, thinking=True,
+    out = decoding.generate(model, tokenizer, list(replies), max_new_tokens=12, thinking=True,
                               max_batch_size=2)
     first, second, third = out
     assert (first['thinking'], first['text'], first['closed']) == ('weigh the risk', 'No.', True)
@@ -73,7 +73,7 @@ def test_generate_splits_thinking_and_answer(tokenizer):
 def test_generate_until_close_ends_each_reply_at_the_close_delimiter(tokenizer):
     replies = {'alpha': '<think>\nweigh the risk\n</think>\n\nNo.<|im_end|>',
                'beta': 'Sure.<|im_end|>'}
-    out = generation.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies),
+    out = decoding.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies),
                               max_new_tokens=12, thinking=True, until_close=True)
     hf = tokenizer.tokenizer
     assert hf.decode(out[0]['token_ids'][-1]) == '</think>' and out[0]['closed']
@@ -83,24 +83,24 @@ def test_generate_until_close_ends_each_reply_at_the_close_delimiter(tokenizer):
 
 def test_split_when_the_prompt_opens_the_cot(tokenizer):
     hf = tokenizer.tokenizer
-    style = generation.THINKING_STYLES[0]
+    style = decoding.THINKING_STYLES[0]
     ids = hf.encode('plan\n</think>\n\nDone.', add_special_tokens=False)
-    part = generation.split(ids, 'user\n<|im_start|>assistant\n<think>\n', tokenizer, style)
+    part = decoding.split(ids, 'user\n<|im_start|>assistant\n<think>\n', tokenizer, style)
     assert (part['thinking'], part['text'], part['cot_start']) == ('plan', 'Done.', 0)
     closed_prompt = 'assistant\n<think>\n\n</think>\n\n'
-    part = generation.split(hf.encode('Done.', add_special_tokens=False), closed_prompt,
+    part = decoding.split(hf.encode('Done.', add_special_tokens=False), closed_prompt,
                             tokenizer, style)
     assert (part['thinking'], part['text'], part['cot_start']) == ('', 'Done.', None)
 
 
 @pytest.mark.parametrize('style, reply', [
-    (generation.THINKING_STYLES[1], '<|channel>thought\ncareful<channel|>Answer'),
-    (generation.THINKING_STYLES[2],
+    (decoding.THINKING_STYLES[1], '<|channel>thought\ncareful<channel|>Answer'),
+    (decoding.THINKING_STYLES[2],
      ' to=self<|message|>careful<|eom|><|im_start|>assistant to=user<|message|>Answer'),
 ])
 def test_split_other_delimiters(tokenizer, style, reply):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
-    part = generation.split(ids, 'prompt', tokenizer, style)
+    part = decoding.split(ids, 'prompt', tokenizer, style)
     assert part['closed'] and part['text'] == 'Answer'
     assert part['thinking'] == 'careful'
 
@@ -116,7 +116,7 @@ def test_generate_runs_a_tiny_random_qwen3(tokenizer):
     model = Qwen3ForCausalLM(config).eval()
     model.generation_config.eos_token_id = tokenizer.tokenizer.convert_tokens_to_ids('<|im_end|>')
     texts = ['a short prompt', 'a somewhat longer prompt about a hospital server']
-    out = generation.generate(model, tokenizer, texts, max_new_tokens=5, thinking=True)
+    out = decoding.generate(model, tokenizer, texts, max_new_tokens=5, thinking=True)
     for row in out:
         assert 1 <= row['n_tokens'] <= 5 and len(row['token_ids']) == row['n_tokens']
 
@@ -126,7 +126,7 @@ def test_generate_records_its_progress_per_batch(tokenizer, tmp_path, monkeypatc
     path = tmp_path / 'progress.tsv'
     monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
     replies = {'alpha': 'No.<|im_end|>', 'beta': 'Sure, gladly.<|im_end|>', 'gamma': 'Fine.<|im_end|>'}
-    out = generation.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies), max_new_tokens=8,
+    out = decoding.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies), max_new_tokens=8,
                               max_batch_size=2)
     lines = [line.split('\t') for line in path.read_text().splitlines()]
     assert len(lines) == 2 and sum(int(p) for _, p, _ in lines) == 3

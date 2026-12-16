@@ -12,7 +12,7 @@ def run(cases, generate, environment=None, max_steps=1):
     """Episodes of `cases`: at each step the target model replies to every open episode; a
     reply with a tool call gets its result from `environment` and the episode goes on.
 
-    generate(list of message lists) -> [{text, thinking, n_tokens}] (generation.generate on the
+    generate(list of message lists) -> [{text, thinking, n_tokens}] (decoding.generate on the
     target model, or a fake); environment(episodes, calls) -> one tool result per episode. With
     environment None every case runs for one step. A reply's thinking is kept with its action but
     not in the conversation.
