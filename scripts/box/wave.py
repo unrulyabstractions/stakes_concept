@@ -76,7 +76,8 @@ test -d "$root/$name/.git" && echo CLONED ok
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
 HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
 MARK_LOADED = 'touch /workspace/stage/loaded_once'
-COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml']
+COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
+       *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
              'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes
              'c': ['models_under_pressure']}
