@@ -28,9 +28,9 @@ class Box:
         return {'BOXID': entry['id'], 'JOB': self.job, 'ALIVE': '0', 'EXIT': str(self.code)}
 
     def run(self, entry, script, timeout=0, **values):
-        if script == wave.HAS_LOADED:
+        if script == wave.HAS_LOADED.format('model'):
             out = b'LOADED yes' if self.loaded else b'LOADED no'
-        elif script == wave.MARK_LOADED:
+        elif script == wave.MARK_LOADED.format('model'):
             self.loaded, out = True, b''
         elif script == wave.LOG_TAIL:
             out = (self.logs.pop(0) if self.logs else '').encode()
@@ -64,6 +64,11 @@ def test_the_first_stage_runs_online_and_later_stages_offline_all_without_hub_ke
     offline = ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python']
     assert fake.started[2][4:8] == offline and 'configs/sites_positions.yaml' in fake.started[2]
     assert fake.started[3][4:8] == offline and 'behavior_chat.py' in fake.started[3]
+
+
+def test_the_loaded_marker_belongs_to_one_model():
+    assert wave.MARK_LOADED.format('a') != wave.MARK_LOADED.format('b')
+    assert wave.MARK_LOADED.format('a').split()[-1] in wave.HAS_LOADED.format('a')
 
 
 def test_a_failed_first_stage_leaves_the_next_try_online(box):

@@ -78,8 +78,9 @@ test -d "$root/$name/.git" || git clone -q --depth 1 "$url" "$root/$name"
 test -d "$root/$name/.git" && echo CLONED ok
 '''
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
-HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
-MARK_LOADED = 'touch /workspace/stage/loaded_once'
+LOADED = '/workspace/stage/loaded_{}'   # one marker per model: a box can be given a second model
+HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
+MARK_LOADED = f'touch {LOADED}'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
 RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_* and random_init
@@ -229,7 +230,8 @@ def key_route(entry: dict):
 
 def run_stage(entry: dict, step: str, command: list[str], extra_env=()) -> None:
     """Start one stage and wait for it. Online stages are started again after a Hub refusal."""
-    online = b'LOADED yes' not in remote.run(entry, HAS_LOADED).stdout
+    slug = entry['model'].rsplit('/', 1)[-1]
+    online = b'LOADED yes' not in remote.run(entry, HAS_LOADED.format(slug)).stdout
     for attempt, pause in enumerate((0, *HUB_WAITS_S)):
         if pause:
             say(entry, f'{step}: the Hub refused the load; waiting {pause}s before try {attempt + 1}')
@@ -240,7 +242,7 @@ def run_stage(entry: dict, step: str, command: list[str], extra_env=()) -> None:
         code = wait(entry, 'stage')
         say(entry, f'{step}: exit {code} after {time.time() - began:.0f}s')
         if code == 0:
-            remote.run(entry, MARK_LOADED)
+            remote.run(entry, MARK_LOADED.format(slug))
             return
         tail = log_tail(entry, 'stage')
         if not (online and any(mark in tail for mark in HUB_REFUSALS)):
