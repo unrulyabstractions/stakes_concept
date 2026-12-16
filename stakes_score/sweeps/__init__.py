@@ -1,0 +1,88 @@
+"""Layer and token-position sweeps of one model through the one evaluation (evaluate.py).
+
+    layers      every cached block at 'last': the full depth ('L<k>' for each block k)
+    positions   every cached position at the depths 0.4, 0.6, 0.7 and 0.8
+
+A sweep writes its configurations to <out_dir>/<model>/<sweep>_grid.yaml, runs
+`evaluate.py --grid` on it (rows already in the results table are reused unless --force), and
+collects their rows into <out_dir>/<model>__<sweep>.csv: the results-table columns plus
+    block   the 0-based decoder block read
+    depth   block / number of blocks (the depth '0.7' is block floor(0.7 x blocks))
+    label   the position's token as readable text (positions.py), or its name
+The cached blocks and positions are those of the model's first training cache.
+"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pandas as pd
+import yaml
+
+from .. import activations, corpora, results, sites
+from ..runs import RunSpec
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT_DIR = ROOT / 'out' / 'sweeps'
+DEPTHS = ('0.4', '0.6', '0.7', '0.8')
+SWEEPS = ('layers', 'positions')
+
+
+def cached_sites(model_dir):
+    """(blocks, positions, number of blocks) of the model's first training cache."""
+    first = next(name for name, kind in corpora.KINDS.items() if kind == 'training')
+    payload = sites.open_cache(activations.cache_path(model_dir, 'training', first))
+    if 'layers' not in payload:
+        raise ValueError(f'{model_dir} holds a legacy cache of one site; a sweep needs a '
+                         'multi-site cache (capture.py).')
+    return (payload['layers'], payload['positions'],
+            sites._num_layers(model_dir, payload['settings']))
+
+
+def specs(sweep, model, blocks, positions):
+    """The RunSpecs of `sweep` for `model`, cached at `blocks` and `positions`."""
+    if sweep == 'layers':
+        return [RunSpec(model, layer=f'L{block}') for block in blocks]
+    return [RunSpec(model, layer=depth, position=position)
+            for depth in DEPTHS for position in positions]
+
+
+def position_labels(model):
+    """{position name: readable token} of a model of models.MODELS (by slug), from its tokenizer;
+    {} for any other model."""
+    from .. import models, positions
+
+    spec = next((spec for spec in models.MODELS if spec.slug == model), None)
+    if spec is None:
+        return {}
+    tokenizer = models.load_tokenizer(spec, models.load_config(spec, None), None)
+    return {position.name: position.label for position in positions.named(tokenizer)}
+
+
+def run(sweep, model, models_dir, results_dir, out_dir=OUT_DIR, config=None, force=False):
+    """Run `sweep` of `model` through evaluate.py and write its table; return (table, ok): ok is
+    False if evaluate.py failed or left a configuration without a row."""
+    blocks, positions, num_layers = cached_sites(Path(models_dir) / model)
+    grid = specs(sweep, model, blocks, positions)
+    grid_path = Path(out_dir) / model / f'{sweep}_grid.yaml'
+    grid_path.parent.mkdir(parents=True, exist_ok=True)
+    grid_path.write_text(yaml.safe_dump([dict(model=s.model, layer=s.layer, position=s.position)
+                                         for s in grid]), encoding='utf-8')
+    command = [sys.executable, str(ROOT / 'evaluate.py'), '--grid', str(grid_path),
+               '--models-dir', str(models_dir), '--results-dir', str(results_dir)]
+    command += (['--config', str(config)] if config else []) + (['--force'] if force else [])
+    finished = subprocess.run(command, cwd=ROOT)
+    paths = [results.row_path(Path(results_dir), s.id) for s in grid]
+    rows = [json.loads(path.read_text(encoding='utf-8')) for path in paths if path.is_file()]
+    if not rows:
+        raise RuntimeError(f'evaluate.py wrote no row of the {sweep} sweep '
+                           f'(exit status {finished.returncode}).')
+    table = pd.DataFrame(rows, columns=results.COLUMNS)
+    table['block'] = [sites.layer_index(layer, num_layers) for layer in table['layer']]
+    table['depth'] = table['block'] / num_layers
+    labels = position_labels(model)
+    table['label'] = [labels.get(name, name) for name in table['position']]
+    path = Path(out_dir) / f'{model}__{sweep}.csv'
+    table.to_csv(path, index=False)
+    print(f'{sweep} sweep of {model}: {len(table)} of {len(grid)} rows in {path}', flush=True)
+    return table, finished.returncode == 0 and len(table) == len(grid)
