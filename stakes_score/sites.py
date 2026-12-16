@@ -18,8 +18,10 @@ name and returns reader(hidden, batch) -> (batch, hidden). `batch` holds the pad
 Cache layouts that `load` reads (see activations.py):
     multi-site  <corpus>.pt holds settings, records, fingerprint, layers, positions; <corpus>.npy
                 holds the activations (N, n_layers, n_positions, hidden) float16, memory-mapped
+                (or the .pt holds them itself, as small test caches do)
     legacy      <corpus>.pt holds settings, records, fingerprint and activations (N, hidden) of
                 one block at 'last'
+A depth fraction is resolved with settings['num_layers'], else activations/model.json.
 """
 import json
 import math
@@ -33,16 +35,19 @@ READERS = {}  # name regex -> factory(match) -> reader(hidden, batch)
 
 
 def layer_index(layer, num_layers):
-    """0-based block index of a layer name ('0.7', 'L28') or int, checked against num_layers."""
+    """0-based block index of a layer name ('0.7', 'L28') or int, checked against num_layers
+    (None: unknown, so only a block index or 'L<k>' resolves)."""
     if type(layer) is int:
         index = layer
     elif isinstance(layer, str) and re.fullmatch(r'L\d+', layer):
         index = int(layer[1:])
     elif isinstance(layer, str) and re.fullmatch(r'0?\.\d+|0|1(\.0*)?', layer):
+        if num_layers is None:
+            raise ValueError(f'Layer {layer!r} is a depth fraction, but the block count is unknown.')
         index = math.floor(Fraction(layer) * num_layers)
     else:
         raise ValueError(f"Layer {layer!r} is neither a depth fraction like '0.7' nor 'L<k>'.")
-    if not 0 <= index < num_layers:
+    if index < 0 or (num_layers is not None and index >= num_layers):
         raise ValueError(f'Layer {layer!r} is block {index}, outside [0, {num_layers}).')
     return index
 
@@ -81,7 +86,7 @@ def _from_end(match):
     k = int(match.group(1))
 
     def read(hidden, batch):
-        if not batch['attention_mask'][:, -1 - k].all():
+        if k >= hidden.shape[1] or not batch['attention_mask'][:, -1 - k].all():
             raise ValueError(f'A prompt has at most {k} tokens, so end-{k} would read padding.')
         return hidden[:, -1 - k]
     return read
@@ -110,9 +115,19 @@ def open_cache(path):
 
     path = Path(path)
     payload = torch.load(path, map_location='cpu', weights_only=True, mmap=True)
-    if 'layers' in payload:
+    if 'layers' in payload and 'activations' not in payload:
         payload['activations'] = np.load(path.with_suffix('.npy'), mmap_mode='r')
     return payload
+
+
+def _num_layers(model_dir, settings):
+    """The model's block count: from the cache settings, else model.json, else None."""
+    info = Path(model_dir) / 'activations' / 'model.json'
+    if 'num_layers' in settings:
+        return settings['num_layers']
+    if info.is_file():
+        return json.loads(info.read_text(encoding='utf-8'))['num_layers']
+    return None
 
 
 def load(model_dir, corpus_kind, corpus, layer, position):
@@ -120,19 +135,18 @@ def load(model_dir, corpus_kind, corpus, layer, position):
 
     `layer` and `position` are names as above. A legacy cache holds one block at 'last' only.
     """
-    model_dir = Path(model_dir)
-    payload = open_cache(model_dir / 'activations' / corpus_kind / f'{corpus}.pt')
-    settings = payload['settings']
+    payload = open_cache(Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt')
+    index = layer_index(layer, _num_layers(model_dir, payload['settings']))
     if 'layers' in payload:
-        index = layer_index(layer, settings['num_layers'])
         if index not in payload['layers'] or position not in payload['positions']:
             raise KeyError(f'{corpus}: site (block {index}, {position}) is not cached; cached are '
                            f"blocks {payload['layers']} at {payload['positions']}.")
         acts = payload['activations'][:, payload['layers'].index(index),
                                       payload['positions'].index(position)]
-        return payload['records'], np.asarray(acts, dtype=np.float32)
-    info = json.loads((model_dir / 'activations' / 'model.json').read_text(encoding='utf-8'))
-    index = layer_index(layer, info['num_layers'])
-    if index != settings['layer'] or position != 'last':
-        raise KeyError(f"{corpus}: a legacy cache holds only block {settings['layer']} at 'last'.")
-    return payload['records'], payload['activations'].float().numpy()
+    else:
+        if index != payload['settings']['layer'] or position != 'last':
+            raise KeyError(f"{corpus}: a legacy cache holds only block "
+                           f"{payload['settings']['layer']} at 'last'.")
+        acts = payload['activations']
+    acts = acts.float().numpy() if hasattr(acts, 'float') else np.asarray(acts, np.float32)
+    return payload['records'], acts

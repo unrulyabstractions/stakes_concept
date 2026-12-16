@@ -291,6 +291,11 @@ def layer_module_names(model, layers):
     return [names[id(blocks[layer])] for layer in layers]
 
 
+def layer_module_name(model, layer):
+    """Module path of decoder block `layer` of the text model."""
+    return layer_module_names(model, [layer])[0]
+
+
 def layer_module_names_without_weights(config, layers):
     """`layer_module_names` from the model's structure alone: the model is built from `config`
     on the meta device, so no weights are downloaded or allocated."""
