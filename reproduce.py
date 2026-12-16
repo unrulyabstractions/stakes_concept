@@ -46,8 +46,8 @@ def main(argv=None):
                              '(flash-linear-attention, causal-conv1d); Qwen3.8 then runs on the '
                              'slower PyTorch fallback')
     parser.add_argument('--models', nargs='+',
-                        help="models to run, by name, slug or label (default: the config's "
-                             "models entry, else the paper's four)")
+                        help="models to run, by name, slug, label or group (paper, extended) "
+                             "(default: the config's models entry, else the paper's four)")
     args = parser.parse_args(argv)
     if not args.config.is_file():
         parser.error(f'no such file: {args.config}')

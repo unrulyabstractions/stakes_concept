@@ -17,8 +17,8 @@ def main(argv=None):
     parser.add_argument('--config', type=Path, required=True,
                         help='path to a .yaml config with a capture section')
     parser.add_argument('--models', nargs='+',
-                        help="models to run, by name, slug or label (default: the config's "
-                             "models entry, else the paper's four)")
+                        help="models to run, by name, slug, label or group (paper, extended) "
+                             "(default: the config's models entry, else the paper's four)")
     parser.add_argument('--skip-kernels', action='store_true',
                         help='do not pip-install the linear-attention kernels some models use')
     args = parser.parse_args(argv)

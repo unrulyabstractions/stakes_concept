@@ -5,7 +5,7 @@
 
 output_dir: ../out/sites_layers
 hf_cache_dir: null
-models: []                   # empty: the paper's four; or names, slugs or labels
+models: []                   # empty: the paper's four; or names, slugs, labels or groups
 
 cache:
   max_batch_tokens: 32768
