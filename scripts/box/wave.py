@@ -121,7 +121,8 @@ def say(entry: dict, text: str) -> None:
 
 
 def stages(model: str, task_sets=()) -> dict[str, list[str]]:
-    return {'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model],
+    return {'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model,
+                             *RESPOND_EXTRA],
             'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
             'chat': ['python', 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
