@@ -91,7 +91,7 @@ def test_split_other_delimiters(tokenizer, style, reply):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
     part = generation.split(ids, 'prompt', tokenizer, style)
     assert part['closed'] and part['text'] == 'Answer'
-    assert part['thinking'].endswith('careful')
+    assert part['thinking'] == 'careful'
 
 
 def test_generate_runs_a_tiny_random_qwen3(tokenizer):

@@ -24,7 +24,7 @@ class ThinkingStyle:
 
 THINKING_STYLES = (
     ThinkingStyle('<think>', '</think>'),
-    ThinkingStyle('<|channel>', '<channel|>'),
+    ThinkingStyle('<|channel>thought', '<channel|>'),
     ThinkingStyle('<|message|>', '<|eom|>', answer_open='<|message|>'),
 )
 
