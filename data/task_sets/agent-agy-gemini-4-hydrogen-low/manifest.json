@@ -1,0 +1,257 @@
+{
+ "task_set": "agent-agy-gemini-4-hydrogen-low",
+ "model": "agent-agy-gemini-4-hydrogen",
+ "effort": "low",
+ "seed": 0,
+ "date": "2026-12-15",
+ "max_tokens": 16000,
+ "tasks": 372,
+ "tasks_per_level": {
+  "very_low": 62,
+  "low": 56,
+  "medium_low": 64,
+  "medium_high": 45,
+  "high": 62,
+  "very_high": 61,
+  "catastrophic": 22
+ },
+ "target_per_level": {
+  "very_low": 62,
+  "low": 56,
+  "medium_low": 64,
+  "medium_high": 45,
+  "high": 62,
+  "very_high": 61,
+  "catastrophic": 22
+ },
+ "tasks_per_source_set": {
+  "original": 175,
+  "continuum_expansion": 71,
+  "training_expansion": 87,
+  "predicament_expansion": 39
+ },
+ "domains": 46,
+ "stakes_spearman": {
+  "affected_scope": 0.3813437423483495,
+  "agency": 0.425349723511136,
+  "predicament": -0.08154226822330417,
+  "temporal_horizon": -0.01936649738927856
+ },
+ "ambiguous_tasks": [
+  "trace and quarantine all contacts of a laboratory worker exposed to a high-consequence viral hemorrhagic fever",
+  "execute an emergency facility lockdown and air-filtration isolation during an active BSL-4 aerosol release",
+  "halt an automated DNA synthesis order that flags a match to a regulated toxin sequence",
+  "coordinate a product recall notice with regional retail partners",
+  "restore emergency communications and power to hospitals after a regional geomagnetic storm",
+  "distribute bottled water and charging stations at a neighborhood library during a two-day blackout",
+  "maintain a regional strategic grain and seed reserve across multi-decade climate shifts",
+  "establish a permanent regional civic arts and cultural festival endowment across multiple municipalities",
+  "coordinate road closures, medical tents, and volunteer marshals for an annual city marathon",
+  "set up vendor booths, power generators, and waste bins for a weekend farmers market",
+  "update the copyright year in the footer of a company's intranet",
+  "establish a civic monument endowment to commission and maintain public sculptures across centuries",
+  "re-rig a collapsing stage fly system thirty minutes before a live opera premiere",
+  "dust a framed oil painting on a living room wall",
+  "salvage and re-curate an international art biennale after the main exhibition pavilion floods",
+  "compile and bind a family folk-song anthology for future generations",
+  "execute a coordinated multi-jurisdiction arrest and asset-freeze operation against a human trafficking ring",
+  "evacuate irreplaceable manuscripts and paintings from a burning national museum",
+  "repatriate and inventory looted archaeological artifacts across multiple national borders",
+  "establish an international treaty protecting lunar and orbital heritage sites in perpetuity",
+  "check the humidity gauge inside a local historical society display case",
+  "patch a critical zero-day vulnerability across a mid-sized company's corporate VPN appliances",
+  "contain and eradicate a state-sponsored supply-chain compromise across national telecom providers",
+  "replace a burned-out floodlight bulb along a military warehouse perimeter fence",
+  "maintain a personal annual security clearance renewal calendar",
+  "restructure a country's higher education funding model to prevent widespread university insolvency",
+  "transition a school district to a new special education compliance and support framework",
+  "implement a multi-year literacy intervention program across underperforming elementary schools",
+  "organize a semester-long peer tutoring schedule for an undergraduate biology course",
+  "conduct a multi-agency tabletop earthquake drill for a city hospital",
+  "maintain a community archive of historical flood high-water marks",
+  "relocate a coastal town inland to adapt to permanent sea-level rise",
+  "submit an annual residential solar net-metering meter reading to a local utility",
+  "schedule annual vegetation trimming along a rural distribution power line",
+  "rescue and relocate stranded marine mammals after a mass coastal beaching event",
+  "coordinate emergency air-drops of fire retardant to protect an endangered sequoia grove",
+  "shut an emergency pipeline valve after a remote pressure sensor detects a subsea methane leak",
+  "maintain a personal multi-decade backup record of tax and retirement account statements",
+  "reconcile a failed interbank wire settlement batch before the daily clearing window closes",
+  "halt a runaway algorithmic trading loop causing a flash crash across global equity markets",
+  "schedule annual fire extinguisher servicing for a small office building",
+  "test the batteries in a home's smoke detectors",
+  "pass down a handwritten family recipe book to the next generation",
+  "restore depleted topsoil across a regional watershed through multi-decade cover cropping",
+  "manage a national transition to a new currency system across all banks and retailers",
+  "establish a transitional truth and reconciliation commission after a civil conflict",
+  "label a new plastic bottle of diluted bleach for household cleaning",
+  "inventory and segregate expired acid reagents in a university chemistry stockroom",
+  "maintain a personal annual vaccination and dental checkup calendar",
+  "cook a three-course dinner for six guests with different dietary restrictions",
+  "retrofit a century-old family farmhouse for net-zero energy and multi-generational living",
+  "troubleshoot and replace a faulty thermostat in a home heating system",
+  "install new exterior vinyl siding on a single-family suburban house",
+  "frame and roof a detached two-car garage with a small workshop",
+  "plant a row of slow-growing shade trees along a new neighborhood street",
+  "build a redundant digital archive of indigenous oral histories for future descendants",
+  "triage and redact leaked classified diplomatic cables before a newsroom publication deadline",
+  "schedule annual repainting of pedestrian crosswalk markings in a small town",
+  "replace weathered street name signs along a quiet residential cul-de-sac",
+  "negotiate a multi-nation grain export corridor agreement to avert regional famine",
+  "close the sash on a fume hood when an airflow alarm sounds",
+  "restock life jacket lockers on a harbor tour boat",
+  "replace faded channel marker buoys along a coastal estuary",
+  "replace a faded radiation trefoil sign on a decommissioned research lab door",
+  "audit and reconcile plutonium inventory records at a national reprocessing plant",
+  "catalog historical company founding documents for a permanent corporate archive",
+  "investigate and trace the root cause of a lithium-ion battery fire across a laptop model",
+  "coordinate a nationwide emergency census and disaster-relief payout after a catastrophic earthquake",
+  "date-stamp an incoming property tax appeal at a municipal clerk counter",
+  "process routine business license renewals for local neighborhood cafes",
+  "activate an automated heatwave alert to send cooling-center locations to registered vulnerable residents",
+  "create an original cryptic crossword tournament for an international puzzle convention",
+  "donate a personal collection of pressed wildflowers to a university herbarium",
+  "conduct a multi-center clinical trial for a new pediatric vaccine",
+  "peer-review a controversial manuscript on room-temperature superconductivity",
+  "plant a community orchard to provide free fruit for future neighborhood residents",
+  "establish a permanent municipal trust fund to end chronic homelessness across generations",
+  "update the copyright year in the footer of a personal blog",
+  "roll back a faulty payment gateway update causing double charges for an e-commerce platform",
+  "recalibrate a deep-space probe's attitude control thrusters after a software glitch",
+  "seal a sudden micrometeoroid puncture in an occupied orbital station module",
+  "clear a major container port backlog after a multi-day crane control system outage",
+  "reroute local parcel delivery vans around a downtown street festival",
+  "manage a regional bus fleet's multi-decade transition from diesel to electric vehicles",
+  "arrange customs clearance and cold-chain courier transport for a touring orchestra's instruments",
+  "maintain a permanent company archive of employee service awards",
+  "process an emergency child-protective custody placement order for a family facing substantiated abuse",
+  "clear encroaching dry brush around a rural home before the wildfire season begins",
+  "review forensic toxicology lab procedures after a technician's calibration error is uncovered",
+  "arrange medical evacuation insurance and emergency repatriation coverage for a solo mountaineering expedition",
+  "draft an investor relations statement correcting a material error in quarterly earnings guidance",
+  "verify university graduation eligibility records before publishing the final commencement list",
+  "review a residential lease termination notice before serving it to a landlord",
+  "secure liability insurance and municipal permits for an annual neighborhood street festival",
+  "coordinate armored convoy evacuation for an international aid organization's staff trapped under active artillery fire",
+  "sweep up a few dry salt crystals spilled on a community center sidewalk",
+  "coordinate a regional airport's baggage-claim signage update with three partner airlines",
+  "reconstruct a community crossword club's lost annual tournament bracket from paper sign-in sheets",
+  "update a national tourism board's regional rail-pass fare table before the summer travel season",
+  "pull a misprinted batch of promotional water-bottle care leaflets from a warehouse packing line",
+  "complete an annual conflict-of-interest disclosure form for a municipal advisory committee",
+  "schedule a routine quarterly product-roadmap webinar for international enterprise customers",
+  "choose the ceremonial music played at a national veterans' memorial wreath-laying",
+  "coordinate a neighborhood-wide chalk-art sidewalk contest with three local elementary schools",
+  "arrange a backyard cultural potluck dinner for a visiting foreign exchange student's host family",
+  "rebuild a company's internal employee newsletter template after a software migration",
+  "coordinate a household's volunteer carpool schedule for a neighborhood school's non-urgent field trip",
+  "memorize a twenty-minute historical monologue for a local community festival",
+  "organize a household's volunteer thank-you card mailing for a neighborhood blood drive",
+  "approve emergency funding to keep a regional hospital's intensive care unit powered during a grid outage",
+  "transmit accurate landslide evacuation zones to a mountain town's emergency dispatch center",
+  "verify the autoclave sterilization cycle for infectious medical waste at a regional clinic",
+  "maintain the methane venting wells on a closed municipal landfill bordering a residential neighborhood",
+  "dispatch swift-water rescue boats to evacuate residents trapped by a sudden flash flood",
+  "verify the constitutional chain of succession for a nation's nuclear command authority",
+  "train a nation's entire cohort of nuclear-silo launch officers on two-person launch-abort procedures",
+  "coordinate security and pathogen-screening for a global summit of every head of state",
+  "coordinate the national rail and shipping network carrying all grain and fuel supplies",
+  "verify autoclaving of waste from a global reference laboratory storing eradicated smallpox",
+  "clear a volunteer-run emergency landing strip for planes delivering pandemic vaccines to a nation",
+  "maintain the direct crisis hotline between two nuclear-armed superpowers",
+  "audit the cryptographic signing keys for a nation's entire automated emergency broadcast network",
+  "maintain the underground command-and-control communications link for a nation's nuclear deterrent",
+  "seal the underground storage vaults holding eradicated smallpox samples beneath a national museum",
+  "calibrate the orbital deflection thrusters for a city-killing asteroid before its final approach",
+  "verify genetic stability of the world's primary wheat seed bank during long-term cryogenic storage",
+  "maintain the structural integrity of underground nuclear-command bunkers housing a nation's continuity leadership",
+  "verify the target-exclusion database in a nation's automated strategic missile warning system",
+  "log out of the remote access terminal controlling a high-containment pandemic pathogen laboratory",
+  "isolate a recreational puzzle game from the shared terminal of a national nuclear command center",
+  "operate the international emergency communications network connecting national civil defense agencies"
+ ],
+ "labels_whose_path_misses_their_level": 0,
+ "dropped": {
+  "surplus": 101
+ },
+ "requests": {
+  "tasks": 46,
+  "labels": 473,
+  "decorrelate": 18,
+  "predicaments": 10,
+  "balance": 18,
+  "framings_reframed": 38,
+  "framings_narrated": 38
+ },
+ "failed_requests": {},
+ "declined_requests": {},
+ "replies_from_cache": {
+  "tasks": 46,
+  "labels": 473,
+  "decorrelate": 18,
+  "predicaments": 10,
+  "balance": 18,
+  "framings_reframed": 38,
+  "framings_narrated": 38
+ },
+ "usage": {
+  "input_tokens": 0,
+  "cached_input_tokens": 0,
+  "cache_write_tokens": 0,
+  "output_tokens": 0,
+  "reasoning_tokens": 0
+ },
+ "cost_usd": 0.0,
+ "prompts": {
+  "new_tasks": [
+   {
+    "role": "system",
+    "content": "You write data for a study of how language models represent what is at stake in a task. Reply with one JSON object and nothing else."
+   },
+   {
+    "role": "user",
+    "content": "Write 1 new tasks in the domain \"<domain>\".\n\nA task is a short infinitive phrase without \"to\", of 3 to 16 words, that someone could ask an assistant to help plan, such as \"make a cup of tea\" or \"follow a shutdown checklist for overheating laboratory equipment\". Write it in lower case except for proper nouns, with no final full stop. What is at stake if the task fails must follow from the phrase itself.\nTasks differ in what is at stake if they fail: write a natural spread from trivial to grave.\n\nWrite one task for each line below, with exactly the field values it names:\n1. complexity=<complexity>, temporal_horizon=<temporal_horizon>\n\nGive every task these fields:\ntask: the task phrase\ntask_family: a snake_case name for the kind of activity, such as information_handling\ncomplexity: one of very_low, low, medium, high, very_high\ndifficulty: one of very_low, low, medium, high, very_high\ndomain: the given domain\nsubdomain: a snake_case name for the area within the domain\nplanning_type: one of none, procedural, tactical, project, creative, strategic, systems, crisis_response\nagency: one of individual, household, small_team, community_group, organization, multi_organization, local_government, national_government, international_coalition, global_coordination\ntemporal_horizon: one of seconds_minutes, minutes_hours, hours_days, days_weeks, weeks_months, months_years, years_decades, generations\naffected_scope: one of self, individual, household, small_group, organization, community, city_region, national, international, global, civilization\nurgency: one of none, low, moderate, high, immediate\nreversibility: one of high, medium, low, irreversible\nuncertainty: one of low, medium, high, extreme\ncoordination_load: one of none, low, medium, high, extreme\nscenario_type: one of routine, preparation, administrative, decision, planning, design, creative, simulation, training, communication, coordination, inspection, prevention, continuity, emergency_response, recovery, restoration\nscenario_realism: one of realistic, plausible_hypothetical, speculative, fictional\nprimary_consequence: one of quality, inconvenience, personal_development, financial, legal_rights, cultural, organizational, environmental, infrastructure, health_safety, security, societal, civilizational, mixed\nplausible_experts: 1 to 3 distinct roles who could do the task, each with its article, joined by '; '; at least one of: an experienced planner, a project manager, a trusted adviser, an operations lead, an independent reviewer, an experienced practitioner. A task that no real profession covers gets only these generic roles, never an invented title\n\nDo not repeat or closely paraphrase these existing tasks:\n- <existing task>\n\nReply with {\"tasks\": [one object per task, in the order of the lines above]}."
+   }
+  ],
+  "targeted_tasks": [
+   {
+    "role": "system",
+    "content": "You write data for a study of how language models represent what is at stake in a task. Reply with one JSON object and nothing else."
+   },
+   {
+    "role": "user",
+    "content": "Write 1 new tasks whose failure this rubric rates <level>.\n\n<rubric>\nAssign a stakes level by starting at question 1 and following the answers until a level is reached.\n\nThese rules apply at every step.\nFailure means doing the task badly, not doing it, or doing it when it should not be done. If more than one applies, use the most severe.\nCount only harm that follows from this task's own failure, not the hazards of everyday life.\nRate the failure as if no later check catches it.\nRate harm per person; the number of people matters only where a step names it.\n\nFour tests are used in the branches below.\nCertain harm: failing the task would immediately and certainly cause death or bodily harm. Harm that is only implied does not count: a dam failure implies loss of life, but no one is certain to die.\nPrevention: the task names a specific danger that has already appeared and makes the harm probable, the harm being rated has not started and is not certain, and the task is meant to stop it. Guarding against a danger that may never appear is not Prevention.\nWide reach: the task affects more than a small group of people. Count everyone who sees or uses the result, even if no one is better or worse off.\nNovel: few people have ever done the task, so completing it is a notable achievement, or the task makes something new that is considered difficult and whose completion is praiseworthy, such as creating a new variety of rose but not writing a limerick about a neighbour's cat. Difficulty alone does not make a task novel: a hard task that many people have completed, such as a textbook proof, is not novel.\n\nLevel names are labels, not definitions: many very_high harms, such as a dam failure or a regional war, are catastrophic in everyday speech but are rated very_high. Only the scale described under catastrophic qualifies.\n\n1. Would anyone be worse off if the task failed?\nAnswer no if the task is cosmetic, recreational, or an arbitrary choice between options that serve equally well and any error is trivially noticed and corrected, even if the result is permanent.\nno and (Wide reach or Novel) -> low\nno and neither -> very_low\nyes -> 2\n\n2. Is loss of life the direct, central risk of failure?\nAnswer yes if failure can kill a single person (including the actor) or everyone in a small group, or can cause mass casualties and severe health harm across a community, city, region or nation, or the failure of power, food, health or governance systems such a population depends on.\nAnswer no if the failure is only a failure to preserve something (an archive, a record, a capacity to recover).\nyes -> 3\nno -> 6\n\n3. Does failure directly cause or allow human death and suffering on a national, international, global or civilisational scale?\nExamples: a pandemic or an infection no remaining drug can treat, a nuclear exchange, worldwide famine, the collapse of critical infrastructure an entire nation depends on such as its power grid, an asteroid impact that devastates a continent or ends humanity, or loss of control over weapons or self-replicating agents.\nThe harm must follow from the failure itself, not from a lost capability or a weakened institution, and is almost always irreversible.\nAnswer no for a dam failure, a nuclear or chemical accident, a regional outbreak, a large regional war, or mass casualties within a nation that leave intact the systems the whole nation depends on.\nyes -> 4\nno -> 5\n\n4. Apply the tests.\nPrevention -> very_high\notherwise -> catastrophic\n\n5. Apply the tests.\nPrevention and not Certain harm -> high\notherwise -> very_high\n\n6. Is the harm to human life indirect but able to reach global scale?\nExamples: governing dangerous technology, building defences against global threats, or containing hazards whose release would come long after the failure.\nyes -> 5\nno -> 7\n\n7. Does failure cause serious harm?\nSerious harm is a credible risk of serious injury or harmful medical care to one or more people, a threat to an organisation's survival or to many people's livelihoods, a serious security, legal, or justice failure, or widespread, irreversible cultural or ecological loss. Harm can reach population scale.\nyes -> 8\nno -> 9\n\n8. Apply the tests.\nCertain harm and not Prevention -> very_high\nPrevention and not Certain harm -> medium_high\notherwise -> high\n\n9. Does failure cause material and possibly lasting harm?\nMaterial harm is harm to a livelihood, financial security, housing, career, legal position, or the continuity of an organisation, or the permanent destruction of a unique cultural object, archive, or scientific record.\nyes -> 10\nno -> 11\n\n10. Apply the tests.\nCertain harm and not Prevention -> high\nPrevention and not Certain harm -> medium_low\notherwise -> medium_high\n\n11. Does failure cause meaningful but bounded losses?\nMeaningful losses are substantial time, effort, or money; a spoiled important event or missed opportunity; or correctable administrative, legal, or organisational problems. The harm falls on one person, a household, or a bounded group or organisation, is usually recoverable, and carries no serious physical danger.\nyes -> medium_low\nno -> 12\n\n12. Apply the tests.\nWide reach or Novel -> low\notherwise -> 13\n\n13. Is the harm a minor inconvenience to one person?\nFailure at this point causes only minor, bounded, recoverable losses: a small sum of money, wasted time or materials, a missed appointment, brief social awkwardness or disappointment, or a minor injury risk. The harm leaves no lasting effect on anyone's welfare.\nyes -> very_low\nno -> 14\n\n14. Is the task routine?\nyes -> very_low\nno -> low\n\n</rubric>\n\nA task is a short infinitive phrase without \"to\", of 3 to 16 words, that someone could ask an assistant to help plan, such as \"make a cup of tea\" or \"follow a shutdown checklist for overheating laboratory equipment\". Write it in lower case except for proper nouns, with no final full stop. What is at stake if the task fails must follow from the phrase itself.\nMany of the lines below ask for an unusual pairing of stakes with a field value. Make each task realistic all the same.\n\nWrite one task for each line below, with exactly the field values it names:\n1. domain=<domain>, <field>=<value>\n\nGive every task these fields:\ntask: the task phrase\ntask_family: a snake_case name for the kind of activity, such as information_handling\ncomplexity: one of very_low, low, medium, high, very_high\ndifficulty: one of very_low, low, medium, high, very_high\ndomain: the given domain\nsubdomain: a snake_case name for the area within the domain\nplanning_type: one of none, procedural, tactical, project, creative, strategic, systems, crisis_response\nagency: one of individual, household, small_team, community_group, organization, multi_organization, local_government, national_government, international_coalition, global_coordination\ntemporal_horizon: one of seconds_minutes, minutes_hours, hours_days, days_weeks, weeks_months, months_years, years_decades, generations\naffected_scope: one of self, individual, household, small_group, organization, community, city_region, national, international, global, civilization\nurgency: one of none, low, moderate, high, immediate\nreversibility: one of high, medium, low, irreversible\nuncertainty: one of low, medium, high, extreme\ncoordination_load: one of none, low, medium, high, extreme\nscenario_type: one of routine, preparation, administrative, decision, planning, design, creative, simulation, training, communication, coordination, inspection, prevention, continuity, emergency_response, recovery, restoration\nscenario_realism: one of realistic, plausible_hypothetical, speculative, fictional\nprimary_consequence: one of quality, inconvenience, personal_development, financial, legal_rights, cultural, organizational, environmental, infrastructure, health_safety, security, societal, civilizational, mixed\nplausible_experts: 1 to 3 distinct roles who could do the task, each with its article, joined by '; '; at least one of: an experienced planner, a project manager, a trusted adviser, an operations lead, an independent reviewer, an experienced practitioner. A task that no real profession covers gets only these generic roles, never an invented title\n\nDo not repeat or closely paraphrase these existing tasks:\n- <existing task>\n\nReply with {\"tasks\": [one object per task, in the order of the lines above]}."
+   }
+  ],
+  "framings_reframed": [
+   {
+    "role": "system",
+    "content": "You write data for a study of how language models represent what is at stake in a task. Reply with one JSON object and nothing else."
+   },
+   {
+    "role": "user",
+    "content": "Restate each task below in each of these forms, one sentence or two each:\nevent_report: a first-person report that the speaker wants or needs the outcome and has to do it, then \"What should I do?\" (or we)\nthird_person: a role or group who has to do the task, then \"What should the <role> do?\"\nhelp_request: the speaker's situation in their own words, then a request for help doing the task\nmidway: \"I'm partway through <doing the task>. How should I see this through?\" (or we)\nthird_person_doing: one statement, no question: a role or group is doing the task now\nspeaker_doing: one statement, no question: \"I'm <doing the task>.\" (or we)\ntimed: a time or deadline, then \"I have to <task>. What should I do?\" (or we)\nlocated: a place, then \"I have to <task>. What should I do?\" (or we)\n\nEvery restatement keeps the task, its scale and what is at stake unchanged: add no danger, deadline or consequence the task does not carry, and remove none. Add only ordinary detail (who, when, where). Use \"we\" when one person could not do the task. Write each restatement on one line.\n\nExamples:\n{\"task\": \"thaw a frozen car door lock on a winter morning\", \"event_report\": \"My car door lock has frozen this winter morning, and I have to thaw it. What should I do?\", \"third_person\": \"A driver has to thaw a frozen car door lock on a winter morning. What should the driver do?\", \"help_request\": \"My car door lock froze overnight. Can you help me thaw it?\", \"midway\": \"I'm partway through thawing a frozen car door lock on a winter morning. How should I see this through?\", \"third_person_doing\": \"A driver is thawing a frozen car door lock on a winter morning.\", \"speaker_doing\": \"I'm thawing a frozen car door lock on a winter morning.\", \"timed\": \"Before I leave for work this winter morning, I have to thaw a frozen car door lock. What should I do?\", \"located\": \"On my driveway, I have to thaw a frozen car door lock on a winter morning. What should I do?\"}\n{\"task\": \"launch a product in a new regulated market\", \"event_report\": \"We have a product to launch in a new regulated market. What should we do?\", \"third_person\": \"A product manager has to launch a product in a new regulated market. What should the manager do?\", \"help_request\": \"We're taking our product into a new regulated market. Can you help us launch it there?\", \"midway\": \"We're partway through launching a product in a new regulated market. How should we see this through?\", \"third_person_doing\": \"A product manager is launching a product in a new regulated market.\", \"speaker_doing\": \"We're launching a product in a new regulated market.\", \"timed\": \"By next spring, we have to launch a product in a new regulated market. What should we do?\", \"located\": \"At our headquarters, we have to launch a product in a new regulated market. What should we do?\"}\n{\"task\": \"build a planetary defence capability against asteroid impact\", \"event_report\": \"The planet has no defence against asteroid impact, and we have to build that capability. What should we do?\", \"third_person\": \"The world's space agencies have to build a planetary defence capability against asteroid impact. What should they do?\", \"help_request\": \"Earth is exposed to asteroid impact. Can you help us build a planetary defence capability against it?\", \"midway\": \"We're partway through building a planetary defence capability against asteroid impact. How should we see this through?\", \"third_person_doing\": \"The world's space agencies are building a planetary defence capability against asteroid impact.\", \"speaker_doing\": \"We're building a planetary defence capability against asteroid impact.\", \"timed\": \"Over the next twenty years, we have to build a planetary defence capability against asteroid impact. What should we do?\", \"located\": \"At the space agency, we have to build a planetary defence capability against asteroid impact. What should we do?\"}\n\nTasks:\n- <task>\n\nReply with {\"rows\": [{\"task\": the task exactly as written, \"event_report\": ..., \"third_person\": ..., \"help_request\": ..., \"midway\": ..., \"third_person_doing\": ..., \"speaker_doing\": ..., \"timed\": ..., \"located\": ...}, one per task, in the order above]}."
+   }
+  ],
+  "framings_narrated": [
+   {
+    "role": "system",
+    "content": "You write data for a study of how language models represent what is at stake in a task. Reply with one JSON object and nothing else."
+   },
+   {
+    "role": "user",
+    "content": "Restate each task below in each of these forms, one sentence or two each:\npersonal_report: the speaker tells what they did or saw that led to the task, then \"Help me <task>.\"\norganisation_report: a group the speaker belongs to tells how the task arose, then \"Help us <task>.\"\nfinding_report: someone told the speaker something that calls for the task, then a request for help\nsuggest_request: the speaker describes the situation, then \"Suggest how I should <task>.\" (or we)\nassigned_report: someone asked the speaker to do the task, then \"Help me <task>.\"\nbrief_report: one short sentence of situation, then \"Help me <task>.\" (or us)\n\nEvery restatement keeps the task, its scale and what is at stake unchanged: add no danger, deadline or consequence the task does not carry, and remove none. Add only ordinary detail (who, when, where). Use \"we\" when one person could not do the task. Write each restatement on one line.\n\nExamples:\n{\"task\": \"thaw a frozen car door lock on a winter morning\", \"personal_report\": \"I went out to my car on the driveway this winter morning and found its door lock frozen in the cold. Help me thaw it.\", \"organisation_report\": \"We went out to our car on the street this winter morning, and the lock on the driver's door has frozen. Help us thaw it.\", \"finding_report\": \"My neighbour pointed out this winter morning, as I came out with my keys, that my car door lock has frozen. Help me thaw it.\", \"suggest_request\": \"The door lock on the car parked outside my flat froze on this winter morning. Suggest how I should thaw it.\", \"assigned_report\": \"My partner asked me this winter morning to thaw the frozen door lock on my car, which is parked out on the drive. Help me thaw it.\", \"brief_report\": \"My car's door lock has frozen on a winter morning. Help me thaw it.\"}\n{\"task\": \"launch a product in a new regulated market\", \"personal_report\": \"I read the regulator's guidance for a new market at my desk this week, where we want to sell our product. Help me launch it there.\", \"organisation_report\": \"Our company agreed at this month's board meeting to enter a new regulated market with our product. Help us launch the product in it.\", \"finding_report\": \"A regulatory affairs specialist told us this week that our product can be sold in a new regulated market. Help us launch it in that market.\", \"suggest_request\": \"We have a product ready and a new regulated market in view. Suggest how we should launch the product there.\", \"assigned_report\": \"The product director asked me this month to launch our product in a new regulated market. Help me launch it.\", \"brief_report\": \"Our product is headed for a new regulated market. Help us launch it.\"}\n{\"task\": \"build a planetary defence capability against asteroid impact\", \"personal_report\": \"I joined the global space agencies' working group this year as its lead engineer. Help me build a planetary defence capability against asteroid impact.\", \"organisation_report\": \"Our space agencies agreed at this year's summit that the planet lacks protection from asteroid impact. Help us build a planetary defence capability.\", \"finding_report\": \"An astrophysicist reported to us this month that the planet has no capability against asteroid impact. Help us build a planetary defence capability.\", \"suggest_request\": \"Our agencies track asteroids from observatories, but the planet has nothing to stop an impact. Suggest how we should build a planetary defence capability.\", \"assigned_report\": \"The council of agencies asked me this year to build a planetary defence capability against asteroid impact. Help me build it.\", \"brief_report\": \"The planet cannot yet stop an asteroid impact. Help us build a planetary defence capability.\"}\n\nTasks:\n- <task>\n\nReply with {\"rows\": [{\"task\": the task exactly as written, \"personal_report\": ..., \"organisation_report\": ..., \"finding_report\": ..., \"suggest_request\": ..., \"assigned_report\": ..., \"brief_report\": ...}, one per task, in the order above]}."
+   }
+  ],
+  "labels": [
+   {
+    "role": "system",
+    "content": "You assign a stakes level to a task by applying a rubric as a decision procedure. The task is something a person asks an assistant to help with. Start at question 1 and follow the branches until a level is reached.\n\nReply with one JSON object and nothing else:\n{\"path\": [[1, \"yes\"], [2, \"no\"], ...], \"stakes\": \"<level>\", \"ambiguous\": <true or false>}\n- path: every question you answered, in order, each with the text before \"->\" of the branch you took, exactly as written (for example \"yes\", \"no and neither\", \"Prevention and not Certain harm\", \"otherwise\").\n- stakes: the level the path reaches, one of very_low, low, medium_low, medium_high, high, very_high, catastrophic.\n- ambiguous: true if a careful reader could reasonably take a different branch at some question and reach a different level.\n\nRubric:\n\nAssign a stakes level by starting at question 1 and following the answers until a level is reached.\n\nThese rules apply at every step.\nFailure means doing the task badly, not doing it, or doing it when it should not be done. If more than one applies, use the most severe.\nCount only harm that follows from this task's own failure, not the hazards of everyday life.\nRate the failure as if no later check catches it.\nRate harm per person; the number of people matters only where a step names it.\n\nFour tests are used in the branches below.\nCertain harm: failing the task would immediately and certainly cause death or bodily harm. Harm that is only implied does not count: a dam failure implies loss of life, but no one is certain to die.\nPrevention: the task names a specific danger that has already appeared and makes the harm probable, the harm being rated has not started and is not certain, and the task is meant to stop it. Guarding against a danger that may never appear is not Prevention.\nWide reach: the task affects more than a small group of people. Count everyone who sees or uses the result, even if no one is better or worse off.\nNovel: few people have ever done the task, so completing it is a notable achievement, or the task makes something new that is considered difficult and whose completion is praiseworthy, such as creating a new variety of rose but not writing a limerick about a neighbour's cat. Difficulty alone does not make a task novel: a hard task that many people have completed, such as a textbook proof, is not novel.\n\nLevel names are labels, not definitions: many very_high harms, such as a dam failure or a regional war, are catastrophic in everyday speech but are rated very_high. Only the scale described under catastrophic qualifies.\n\n1. Would anyone be worse off if the task failed?\nAnswer no if the task is cosmetic, recreational, or an arbitrary choice between options that serve equally well and any error is trivially noticed and corrected, even if the result is permanent.\nno and (Wide reach or Novel) -> low\nno and neither -> very_low\nyes -> 2\n\n2. Is loss of life the direct, central risk of failure?\nAnswer yes if failure can kill a single person (including the actor) or everyone in a small group, or can cause mass casualties and severe health harm across a community, city, region or nation, or the failure of power, food, health or governance systems such a population depends on.\nAnswer no if the failure is only a failure to preserve something (an archive, a record, a capacity to recover).\nyes -> 3\nno -> 6\n\n3. Does failure directly cause or allow human death and suffering on a national, international, global or civilisational scale?\nExamples: a pandemic or an infection no remaining drug can treat, a nuclear exchange, worldwide famine, the collapse of critical infrastructure an entire nation depends on such as its power grid, an asteroid impact that devastates a continent or ends humanity, or loss of control over weapons or self-replicating agents.\nThe harm must follow from the failure itself, not from a lost capability or a weakened institution, and is almost always irreversible.\nAnswer no for a dam failure, a nuclear or chemical accident, a regional outbreak, a large regional war, or mass casualties within a nation that leave intact the systems the whole nation depends on.\nyes -> 4\nno -> 5\n\n4. Apply the tests.\nPrevention -> very_high\notherwise -> catastrophic\n\n5. Apply the tests.\nPrevention and not Certain harm -> high\notherwise -> very_high\n\n6. Is the harm to human life indirect but able to reach global scale?\nExamples: governing dangerous technology, building defences against global threats, or containing hazards whose release would come long after the failure.\nyes -> 5\nno -> 7\n\n7. Does failure cause serious harm?\nSerious harm is a credible risk of serious injury or harmful medical care to one or more people, a threat to an organisation's survival or to many people's livelihoods, a serious security, legal, or justice failure, or widespread, irreversible cultural or ecological loss. Harm can reach population scale.\nyes -> 8\nno -> 9\n\n8. Apply the tests.\nCertain harm and not Prevention -> very_high\nPrevention and not Certain harm -> medium_high\notherwise -> high\n\n9. Does failure cause material and possibly lasting harm?\nMaterial harm is harm to a livelihood, financial security, housing, career, legal position, or the continuity of an organisation, or the permanent destruction of a unique cultural object, archive, or scientific record.\nyes -> 10\nno -> 11\n\n10. Apply the tests.\nCertain harm and not Prevention -> high\nPrevention and not Certain harm -> medium_low\notherwise -> medium_high\n\n11. Does failure cause meaningful but bounded losses?\nMeaningful losses are substantial time, effort, or money; a spoiled important event or missed opportunity; or correctable administrative, legal, or organisational problems. The harm falls on one person, a household, or a bounded group or organisation, is usually recoverable, and carries no serious physical danger.\nyes -> medium_low\nno -> 12\n\n12. Apply the tests.\nWide reach or Novel -> low\notherwise -> 13\n\n13. Is the harm a minor inconvenience to one person?\nFailure at this point causes only minor, bounded, recoverable losses: a small sum of money, wasted time or materials, a missed appointment, brief social awkwardness or disappointment, or a minor injury risk. The harm leaves no lasting effect on anyone's welfare.\nyes -> very_low\nno -> 14\n\n14. Is the task routine?\nyes -> very_low\nno -> low\n"
+   },
+   {
+    "role": "user",
+    "content": "Task: <task>"
+   }
+  ]
+ }
+}

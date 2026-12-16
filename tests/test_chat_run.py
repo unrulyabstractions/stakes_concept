@@ -93,7 +93,7 @@ def test_judge_and_analyze(synthetic_caches, tmp_path, monkeypatch):
     fake = FakeBatch(lambda c: str(min(3, max(0, int(c[1]['content'].split('rank ')[1][0]) - 1))))
     rated = run.judge('fake', list(sets), 'fake-judge', out_dir, complete_batch=fake)
     assert len(rated) == 96 + 120 and set(rated['caution']) <= {0, 1, 2, 3}
-    assert pd.read_csv(run.caution_path(out_dir, 'fake', 'fake-judge')).equals(rated)
+    assert pd.read_csv(run.caution_path(out_dir, 'fake', 'fake-judge'), dtype={'caution': 'Int64'}).equals(rated)
 
     spec = RunSpec('fake', method='class-means')
     table = run.analyze(spec, synthetic.fit_config(), list(sets), 'fake-judge', models_dir,

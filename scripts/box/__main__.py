@@ -3,7 +3,7 @@
     python -m scripts.box create runpod MODEL --gpu "NVIDIA A100-SXM4-80GB" [--cloud SECURE] [--dry-run]
     python -m scripts.box create vast MODEL [--account spar] [--dry-run]
     python -m scripts.box adopt runpod POD_ID [--model MODEL] [--dry-run]    # a pod made in the web console
-    python -m scripts.box setup PROVIDER ID [--model MODEL] [--dry-run]      # repository, venv, weights
+    python -m scripts.box setup PROVIDER ID [--model MODEL] [--no-weights] [--dry-run]  # repository, venv, weights
     python -m scripts.box run PROVIDER ID [--dry-run] -- COMMAND ...          # the GPU stage, in the clone
     python -m scripts.box status                                             # every live box, as the guard sees it
     python -m scripts.box.teardown PROVIDER ID [--capture | --dry-run]       # capture, prove, destroy
@@ -85,6 +85,8 @@ def wait_for_ssh(entry: dict) -> dict:
 
 
 def create(a) -> None:
+    if '/' not in a.model:     # setup would look up a repository that does not exist while the box bills
+        raise SystemExit(f'refused: {a.model!r} is not a full Hugging Face repository name (owner/name)')
     why = guard_refusal(a.provider)
     if why and not a.dry_run:
         raise SystemExit(f'refused: {why}')
@@ -165,7 +167,7 @@ def _start(entry: dict, name: str, work: str, command: list[str], dry_run: bool)
 
 def setup(a) -> None:
     entry = _entry(a)
-    model = a.model or entry.get('model') or ''
+    model = '' if a.no_weights else (a.model or entry.get('model') or '')
     root = registry.ROOT
     if subprocess.run(['git', '-C', str(root), 'status', '--porcelain', '--untracked-files=no'],
                       capture_output=True, text=True, check=True).stdout.strip():
@@ -247,6 +249,8 @@ def main(argv=None) -> None:
         p.add_argument('id')
         p.add_argument('--dry-run', action='store_true')
     sub.choices['setup'].add_argument('--model', default='')
+    sub.choices['setup'].add_argument('--no-weights', action='store_true',
+                                      help='clone and venv only (the random-init capture needs no weights)')
     sub.choices['run'].add_argument('command', nargs=argparse.REMAINDER)
     sub.add_parser('status')
     p = sub.add_parser('place')

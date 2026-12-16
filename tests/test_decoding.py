@@ -105,6 +105,17 @@ def test_split_other_delimiters(tokenizer, style, reply):
     assert part['thinking'] == 'careful'
 
 
+@pytest.mark.parametrize('reply, thinking, text', [
+    (' to=user<|message|>Answer', '', 'Answer'),          # answered without a CoT
+    (' to=self<|message|>careful', 'careful', ''),        # CoT cut by the token cap
+])
+def test_split_reads_the_channel_of_the_first_message(tokenizer, reply, thinking, text):
+    ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
+    part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[2])
+    assert (part['thinking'], part['text'], part['closed']) == (thinking, text, False)
+    assert (part['cot_start'] is None) == (thinking == '')
+
+
 def test_generate_runs_a_tiny_random_qwen3(tokenizer):
     import torch
     from transformers import Qwen3Config, Qwen3ForCausalLM

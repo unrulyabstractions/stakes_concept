@@ -37,6 +37,7 @@ CONVERSATION = [{'role': 'user', 'content': 'Rate the stakes of this task.'}]
 @pytest.fixture(autouse=True)
 def setup(monkeypatch, tmp_path):
     monkeypatch.setenv('OPENROUTER_API_KEY', 'test-key')
+    monkeypatch.delenv('OPENROUTER_BASE_URL', raising=False)
     monkeypatch.setattr(client.time, 'sleep', lambda seconds: None)
     monkeypatch.chdir(tmp_path)
 
@@ -52,6 +53,17 @@ def test_complete_returns_text_usage_and_reported_cost(tmp_path):
     assert body == {'model': 'anthropic/claude-haiku-5.5', 'max_tokens': 50,
                     'messages': CONVERSATION,
                     'provider': {'only': ['anthropic'], 'allow_fallbacks': False}}
+
+
+def test_openrouter_base_url_redirects_the_request_but_not_the_cache_key(tmp_path, monkeypatch):
+    monkeypatch.setenv('OPENROUTER_BASE_URL', 'http://127.0.0.1:4321/api/v1/')
+    fake = FakeTransport(chat_reply('hello', cost=0.001))
+    llm.complete('haiku-5.5', CONVERSATION, max_tokens=50, budget=llm.Budget(1), cache_dir=tmp_path, transport=fake)
+    assert fake.requests[0][1] == 'http://127.0.0.1:4321/api/v1/chat/completions'
+    monkeypatch.delenv('OPENROUTER_BASE_URL')
+    again = llm.complete('haiku-5.5', CONVERSATION, max_tokens=50, budget=llm.Budget(1), cache_dir=tmp_path,
+                         transport=fake)
+    assert again.cached and len(fake.requests) == 1
 
 
 def test_cost_from_usage_prices_cached_tokens_as_cached(tmp_path):

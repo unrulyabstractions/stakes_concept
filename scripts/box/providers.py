@@ -54,6 +54,8 @@ def cli(provider: str, args: list[str], account: str | None = None) -> str:
         raise ProviderError(f'{tool} {" ".join(args[:3])}: {type(exc).__name__}') from None
     if out.returncode != 0:
         raise ProviderError(f'{tool} {" ".join(args[:3])} exited {out.returncode}: {out.stderr.strip()[-300:]}')
+    if args[:1] == ['create'] and not out.stdout.strip():   # vastai exits 0 with its refusal on stderr
+        raise ProviderError(f'{tool} create printed nothing: {out.stderr.strip()[-300:]}')
     return out.stdout
 
 
@@ -123,7 +125,7 @@ def create_command(provider: str, label: str, image: str, disk_gb: int, public_k
 def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None) -> dict:
     """The cheapest verified one-GPU offer with at least min_gpu_gb of GPU memory, a direct port and the disk."""
     query = (f'num_gpus=1 gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
-             'verified=true rentable=true inet_down>=500 cuda_vers>=12.8')
+             'verified=true rentable=true inet_down>=500 cuda_vers>=12.8 cpu_arch=amd64')   # an arm64 host cannot run the image
     offers = _json(cli('vast', ['search', 'offers', query, '-o', 'dph_total', '--raw'], account), 'vastai search')
     if not isinstance(offers, list) or not offers:
         raise ProviderError(f'no vast.ai offer matches {query}')

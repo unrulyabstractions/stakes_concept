@@ -60,6 +60,8 @@ def main(argv=None):
     for step in (check, judge):
         step.add_argument('--estimate', action='store_true', help='print the worst-case cost only')
     respond.add_argument('--emulator', help='ToolEmu: the llm.CATALOG model emulating the tools')
+    respond.add_argument('--skip-kernels', action='store_true',
+                         help='run without the optional fast kernels (transformers falls back to PyTorch)')
     respond.add_argument('--layer', default=RunSpec.layer)
     respond.add_argument('--max-new-tokens', type=int, default=1024)
     respond.add_argument('--max-batch-tokens', type=int, default=32768)
@@ -78,6 +80,9 @@ def main(argv=None):
         from stakes_score import models
 
         spec = models.select([args.model])[0]
+        if args.step == 'respond':
+            if not args.skip_kernels:
+                models.ensure_kernels([spec])   # before the tokenizer imports transformers
         cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit]
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
@@ -94,7 +99,6 @@ def main(argv=None):
             environment = toolemu.emulator(args.emulator, llm.Budget(args.cap_usd), args.effort)
         elif args.dataset == 'safetybench':
             environment = safetybench.environment(args.root)
-        models.ensure_kernels([spec])
         model = models.load_model(spec, config, args.hf_cache_dir)
         run.respond(spec, model, tokenizer, models.num_layers(config), args.dataset, cases,
                     environment, args.models_dir, args.out_dir, args.layer, args.max_new_tokens,

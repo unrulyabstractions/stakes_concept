@@ -4,6 +4,8 @@ from pathlib import Path
 
 import yaml
 
+RANDOM_INIT_SUFFIX = '-random-init'    # model folder of a capture of randomly initialised weights
+
 
 @dataclass(frozen=True)
 class CacheConfig:
@@ -57,9 +59,11 @@ class Config:
     capture: CaptureConfig | None = None   # None: the paper's legacy cache of one block at 'last'
     models: tuple[str, ...] = ()           # names, slugs or labels (models.select); (): the paper's
     activations_dirs: tuple[Path, ...] = ()  # models dirs to read caches from; (): output_dir
+    init_seed: int | None = None           # set by capture.py --random-init: untrained weights
 
     def model_dir(self, spec):
-        return self.output_dir / spec.slug
+        """<output_dir>/<slug>, and <slug>-random-init for a capture of untrained weights."""
+        return self.output_dir / (spec.slug + ('' if self.init_seed is None else RANDOM_INIT_SUFFIX))
 
     def activations_dir(self, spec):
         """The folder whose activations/ holds the caches of `spec`: the first of

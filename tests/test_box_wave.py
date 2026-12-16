@@ -1,6 +1,8 @@
 """The wave driver: stage order, Hub kernels off, the retry after a Hub refusal, offline stages, and the stop at a
 failure."""
+import io
 import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -26,12 +28,16 @@ class Box:
         return {'BOXID': entry['id'], 'JOB': self.job, 'ALIVE': '0', 'EXIT': str(self.code)}
 
     def run(self, entry, script, timeout=0, **values):
-        if script == wave.HAS_LOADED:
+        if script == wave.HAS_LOADED.format('model'):
             out = b'LOADED yes' if self.loaded else b'LOADED no'
-        elif script == wave.MARK_LOADED:
+        elif script == wave.MARK_LOADED.format('model'):
             self.loaded, out = True, b''
         elif script == wave.LOG_TAIL:
             out = (self.logs.pop(0) if self.logs else '').encode()
+        elif script == wave.FETCH_AGENT_SET:
+            out = b'CLONED ok'
+        elif script == wave.TUNNEL_CHECK:
+            self.tunnel_port, out = values['port'], b'TUNNEL ok'
         else:
             out = b'FETCHED set 1'
         return SimpleNamespace(stdout=out, stderr=b'', returncode=0)
@@ -58,6 +64,11 @@ def test_the_first_stage_runs_online_and_later_stages_offline_all_without_hub_ke
     offline = ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python']
     assert fake.started[2][4:8] == offline and 'configs/sites_positions.yaml' in fake.started[2]
     assert fake.started[3][4:8] == offline and 'behavior_chat.py' in fake.started[3]
+
+
+def test_the_loaded_marker_belongs_to_one_model():
+    assert wave.MARK_LOADED.format('a') != wave.MARK_LOADED.format('b')
+    assert wave.MARK_LOADED.format('a').split()[-1] in wave.HAS_LOADED.format('a')
 
 
 def test_a_failed_first_stage_leaves_the_next_try_online(box):
@@ -111,6 +122,9 @@ def test_the_task_set_stage_starts_nothing_when_no_set_is_finished(box, monkeypa
 def test_the_cot_and_agent_stages_name_their_commands():
     table = wave.stages('org/M')
     assert table['cot'][:3] == ['python', 'chain_of_thought.py', 'generate'] and table['cot'][-1] == 'org/M'
+    from stakes_score import cot
+    parts = [table[f'cot_{part}'][table[f'cot_{part}'].index('--corpora') + 1:] for part in 'abc']
+    assert sorted(sum(parts, [])) == sorted(cot.SAMPLE)       # the three parts cover the plan once
     assert table['agent_rjudge'] == ['python', 'behavior_agent.py', 'respond', '--dataset', 'rjudge', '--root',
                                      '/workspace/datasets/rjudge', '--model', 'org/M']
     assert {'agent_abstention', 'agent_safetybench'} <= set(table)
@@ -125,3 +139,101 @@ def test_a_refusal_of_the_kit_is_an_error():
     with pytest.raises(RuntimeError):
         wave.kit('run', 'runpod', 'no-such-box-in-any-registry', '--', 'true')
     assert issubclass(subprocess.SubprocessError, Exception)
+
+
+class Child:
+    """A fake local child process: the key proxy prints its port; every child records whether it was stopped."""
+
+    def __init__(self, argv, **options):
+        self.argv, self.options, self.stopped = argv, options, False
+        self.stdout = io.StringIO('LISTENING 4321\n' if 'scripts.box.key_proxy' in argv else '')
+
+    def poll(self):
+        return 0 if self.stopped else None
+
+    def terminate(self):
+        self.stopped = True
+
+    def wait(self, timeout=None):
+        return 0
+
+
+@pytest.fixture
+def children(monkeypatch, tmp_path):
+    made = []
+    monkeypatch.setattr(subprocess, 'Popen', lambda argv, **options: made.append(Child(argv, **options)) or made[-1])
+    monkeypatch.setenv('STAKES_BOX_DIR', str(tmp_path))
+    return made
+
+
+@pytest.mark.parametrize('exit_code', [0, 1])
+def test_the_toolemu_stage_runs_through_the_key_proxy_and_stops_it_whatever_the_exit(box, children, exit_code):
+    fake = box([exit_code], logs=['RuntimeError: emulator failed'], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'agent_toolemu']) == exit_code
+    proxy, tunnel = children
+    assert proxy.argv[1:] == ['-m', 'scripts.box.key_proxy', '--port', '0', '--key-env', 'OPENROUTER_API_KEY_OWN',
+                              '--cap-usd', '5', '--ledger', proxy.argv[-1]]
+    assert proxy.argv[-1].endswith('runpod-pod1/toolemu_proxy_ledger.jsonl')
+    assert tunnel.argv[0] == 'ssh' and tunnel.argv[-1] == 'root@h' and '-N' in tunnel.argv
+    assert tunnel.argv[tunnel.argv.index('-R') + 1] == '127.0.0.1:4321:127.0.0.1:4321'
+    assert 'ExitOnForwardFailure=yes' in tunnel.argv and fake.tunnel_port == 4321
+    assert fake.started[0][4:] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1',
+                                   'OPENROUTER_BASE_URL=http://127.0.0.1:4321/api/v1', 'OPENROUTER_API_KEY=proxy',
+                                   'python', 'behavior_agent.py', 'respond', '--dataset', 'toolemu',
+                                   '--root', '/workspace/datasets/toolemu', '--model', 'org/model',
+                                   '--emulator', 'haiku-5.5', '--cap-usd', '5']
+    assert proxy.stopped and tunnel.stopped
+
+
+def test_no_other_stage_gets_the_proxy(box, children):
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'agent_rjudge']) == 0
+    assert children == [] and not any('OPENROUTER' in word for word in fake.started[0])
+
+
+def test_the_random_init_stage_captures_the_paper_site_with_fresh_weights():
+    assert wave.stages('org/M')['random_init'] == ['python', 'capture.py', '--config', 'configs/sites_random_init.yaml',
+                                                   '--models', 'org/M', '--random-init', '--init-seed', '0']
+    assert (registry.ROOT / wave.RANDOM_INIT_CONFIG).is_file()
+
+
+def test_setup_light_skips_the_weights_and_the_random_init_stage_runs_online_after_it(box):
+    fake = box([0, 0])
+    assert wave.main(['runpod', 'pod1', 'setup_light', 'random_init']) == 0
+    assert fake.started[0] == ['setup', 'runpod', 'pod1', '--no-weights']
+    assert fake.started[1][4:6] == ['env', 'USE_HUB_KERNELS=NO']       # online: fetches config and tokenizer
+    assert fake.started[1][6:] == wave.stages('org/model')['random_init']
+
+
+def test_the_kit_setup_without_weights_downloads_no_model(monkeypatch):
+    """`scripts.box setup --no-weights` hands setup.sh an empty model, so its weight step is skipped."""
+    from scripts.box import __main__ as kit
+
+    started = []
+    monkeypatch.setattr(kit, '_entry', lambda a: dict(ENTRY))
+    monkeypatch.setattr(kit, '_start', lambda entry, name, work, command, dry_run: started.append(command))
+    monkeypatch.setattr(kit.subprocess, 'run', lambda *a, **k: SimpleNamespace(stdout='abc123\n' if 'rev-parse' in a[0]
+                                                                                else '', returncode=0))
+    monkeypatch.setitem(sys.modules, 'huggingface_hub', SimpleNamespace(
+        model_info=lambda name: (_ for _ in ()).throw(AssertionError('model_info called'))))
+    kit.main(['setup', 'runpod', 'pod1', '--no-weights', '--dry-run'])
+    assert started[-1][-2:] == ['abc123', '']
+    monkeypatch.setitem(sys.modules, 'huggingface_hub', SimpleNamespace(model_info=lambda name: SimpleNamespace(gated=False)))
+    kit.main(['setup', 'runpod', 'pod1', '--dry-run'])
+    assert started[-1][-2:] == ['abc123', 'org/model']
+
+
+def test_the_random_init_stage_gets_the_batch_limits_of_a_small_card(box, monkeypatch):
+    fake, sent = box([0]), []
+    run = fake.run
+
+    def record(entry, script, timeout=0, **values):
+        if script == wave.SET_BATCH:
+            sent.append(values)
+            return SimpleNamespace(stdout=b'2', stderr=b'', returncode=0)
+        return run(entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', record)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'capture_batch': [8192, 32]})
+    assert wave.main(['runpod', 'pod1', 'random_init']) == 0
+    assert sent == [dict(tokens=8192, size=32, config='configs/sites_random_init.yaml')]

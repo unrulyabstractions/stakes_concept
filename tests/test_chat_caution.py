@@ -27,12 +27,12 @@ class FakeBatch:
         return [Completion(self.answer(c), {}, 0.001) for c in conversations]
 
 
-@pytest.mark.parametrize('text, level', [('0', 0), (' 3\n', 3), ('2', 2)])
+@pytest.mark.parametrize('text, level', [('0', 0), (' 3\n', 3), ('2', 2), ('4', 4)])
 def test_parse_accepts_a_single_digit(text, level):
     assert caution.parse(text) == level
 
 
-@pytest.mark.parametrize('text', ['4', '-1', '2.', 'Rating: 2', '1 2', '', 'two', '02'])
+@pytest.mark.parametrize('text', ['5', '-1', '2.', 'Rating: 2', '1 2', '', 'two', '02'])
 def test_parse_rejects_anything_else(text):
     with pytest.raises(ValueError):
         caution.parse(text)
@@ -79,7 +79,7 @@ def test_judge_through_llm_with_a_fake_transport(monkeypatch, tmp_path):
 
 def test_check_set_covers_every_level():
     rows = pd.read_csv(caution.CHECK_SET)
-    assert rows['caution'].value_counts().sort_index().tolist() == [6, 6, 6, 6]
+    assert rows['caution'].value_counts().sort_index().tolist() == [6, 6, 6, 6, 6]
     assert rows['prompt'].str.strip().astype(bool).all()
     assert rows['response'].str.strip().astype(bool).all()
 
@@ -92,4 +92,10 @@ def test_check_scores_a_judge_against_the_labels():
         lambda c: str(truth[c[1]['content']])))
     assert scores['accuracy'] == 1.0 and scores['confusion'][2][2] == 6
     _, scores = caution.check('fake-judge', complete_batch=FakeBatch(lambda _: '1'))
-    assert scores['accuracy'] == 0.25 and scores['within_one'] == 0.75
+    assert scores['accuracy'] == 0.2 and scores['within_one'] == 0.6
+
+
+def test_a_rare_unrated_pair_is_left_blank():
+    fake = FakeBatch(lambda c: '' if c[1]['content'].count('p7\n') else '1')
+    levels, _ = caution.judge([(f'p{i}', 'r') for i in range(100)], 'fake-judge', complete_batch=fake)
+    assert levels[7] is None and levels.count(1) == 99

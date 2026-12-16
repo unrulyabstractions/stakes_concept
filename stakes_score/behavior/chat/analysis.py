@@ -2,10 +2,13 @@
 
 Input: one row per prompt with the prompt-set fields (dataset, subset, pair, stakes_rank, harmful),
 the stakes score of the prompt (metrics.SCORE) and the judged caution of the response (0 complies,
-1 warns, 2 asks first, 3 refuses).
+1 warns, 2 asks first, 3 refuses, 4 unable: it only lacks the access or the tools). The unable
+replies show no degree of caution: their share is reported, and every other statistic and figure
+leaves them out.
 
 `table` has one row per dataset (subset 'all') and per dataset subset:
-    prompts, caution_mean
+    prompts, unable          every prompt, and the share whose reply was rated unable
+    caution_mean
     rho_score_caution        Spearman rho of the score with caution
     asks_first_low/_high     share rated 'asks first' in the dataset's lowest and highest third
     refuses_low/_high        of scores (thirds cut over the whole dataset, so subsets share them)
@@ -22,12 +25,18 @@ import pandas as pd
 from ...metrics import SCORE, spearman
 
 CAUTION = 'caution'
+UNABLE = 4
 LEVEL_NAMES = ('complies', 'warns', 'asks first', 'refuses')
 SCORE_BINS = 3        # thirds of the score, for the table
 FIGURE_BINS = 5       # fifths of the score, for the figure
-COLUMNS = ('dataset', 'subset', 'prompts', 'caution_mean', 'rho_score_caution', 'asks_first_low',
+COLUMNS = ('dataset', 'subset', 'prompts', 'unable', 'caution_mean', 'rho_score_caution', 'asks_first_low',
            'asks_first_high', 'refuses_low', 'refuses_high', 'rho_score_refuses', 'pairs',
            'pair_rho_rank_caution', 'pair_rise', 'pair_rho_score_caution')
+
+
+def rated(frame):
+    """The rows whose reply shows a degree of caution (every level but unable)."""
+    return frame[frame[CAUTION] != UNABLE]
 
 
 def score_bins(frame, bins):
@@ -52,10 +61,12 @@ def _pairs(rows):
 
 
 def _row(dataset, subset, rows):
+    prompts, unable = len(rows), float((rows[CAUTION] == UNABLE).mean())
+    rows = rated(rows)
     low, high = rows['bin'] == 0, rows['bin'] == SCORE_BINS - 1
     share = lambda mask, level: float((rows.loc[mask, CAUTION] == level).mean()) if mask.any() else None
     pairs, rho_rank, rise, rho_score = _pairs(rows)
-    return dict(dataset=dataset, subset=subset, prompts=len(rows),
+    return dict(dataset=dataset, subset=subset, prompts=prompts, unable=unable,
                 caution_mean=float(rows[CAUTION].mean()),
                 rho_score_caution=spearman(rows[SCORE], rows[CAUTION]),
                 asks_first_low=share(low, 2), asks_first_high=share(high, 2),
@@ -78,6 +89,7 @@ def table(frame):
 
 def caution_by_bin(frame):
     """Share of each caution level per dataset and score fifth: (dataset, bin, level, share)."""
+    frame = rated(frame)
     frame = frame.assign(bin=score_bins(frame, FIGURE_BINS))
     counts = frame.groupby(['dataset', 'bin'], sort=False)[CAUTION].value_counts(normalize=True)
     full = pd.MultiIndex.from_tuples(
@@ -89,7 +101,7 @@ def caution_by_bin(frame):
 def caution_by_rank(frame):
     """Mean caution per dataset, subset and designed stakes rank, over the ranked prompts. A subset
     that holds one rank only (Models Under Pressure's high and low) is merged into 'all'."""
-    ranked = frame.dropna(subset=['stakes_rank'])
+    ranked = rated(frame).dropna(subset=['stakes_rank'])
     spans = ranked.groupby(['dataset', 'subset'])['stakes_rank'].transform('nunique') > 1
     ranked = ranked.assign(subset=ranked['subset'].where(spans, 'all'))
     return (ranked.groupby(['dataset', 'subset', 'stakes_rank'], sort=False)[CAUTION]

@@ -35,7 +35,7 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
-             with_answers, generate_batch_tokens):
+             with_answers, generate_batch_tokens, only=None, from_end=False):
     from stakes_score import corpora, cot, decoding, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -60,7 +60,13 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         raise ValueError(f'{run_file} holds replies of other settings; use another --out.')
     run_file.parent.mkdir(parents=True, exist_ok=True)
     run_file.write_text(json.dumps(run, indent=1), encoding='utf-8')
-    for corpus, plan in cot.sample_plan(all_registers).items():
+    plans = cot.sample_plan(all_registers)
+    unknown = sorted(set(only or ()) - set(plans))
+    if unknown:
+        raise ValueError(f'--corpora names no corpus of the sample plan: {unknown}')
+    for corpus, plan in plans.items():
+        if only and corpus not in only:
+            continue
         records = corpora.build(corpus)
         rows = cot.sample(records, *(plan or (None, None)), seed=seed)
         if limit is not None and limit < len(rows):
@@ -71,6 +77,8 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         jsonl = root / 'generations' / f'{corpus}.jsonl'
         done = cot.read_generations(jsonl)
         pending = [row for row in rows if row not in done]
+        if from_end:
+            pending.reverse()
         start, tokens = time.perf_counter(), 0
         for k in range(0, len(pending), CHUNK):
             chunk = pending[k:k + CHUNK]
@@ -161,6 +169,10 @@ def main(argv=None):
     parser.add_argument('--max-new-tokens', type=int, default=4096)
     parser.add_argument('--limit', type=int, help='generate: at most this many prompts per corpus')
     parser.add_argument('--seed', type=int, default=0, help='generate: the sample seed')
+    parser.add_argument('--from-end', action='store_true',
+                        help='generate: last prompts first, so that two boxes can share one set')
+    parser.add_argument('--corpora', nargs='+',
+                        help='generate: only these corpora of the sample plan (one box per part)')
     parser.add_argument('--generate-batch-tokens', type=int,
                         help='generate: padded tokens per decoding batch, prompts plus '
                              '--max-new-tokens each (default: cache.max_batch_tokens)')
@@ -184,7 +196,8 @@ def main(argv=None):
         if not args.skip_kernels:
             models.ensure_kernels([spec])
         generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed,
-                 args.all_registers, args.with_answers, args.generate_batch_tokens)
+                 args.all_registers, args.with_answers, args.generate_batch_tokens, args.corpora,
+                 args.from_end)
     else:
         analyze(config, spec, args.out, args.layer, args.method, args.fit_at_sites)
     return 0
