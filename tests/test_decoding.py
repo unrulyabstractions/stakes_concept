@@ -131,3 +131,32 @@ def test_generate_records_its_progress_per_batch(tokenizer, tmp_path, monkeypatc
     lines = [line.split('\t') for line in path.read_text().splitlines()]
     assert len(lines) == 2 and sum(int(p) for _, p, _ in lines) == 3
     assert sum(int(t) for _, _, t in lines) == sum(r['n_tokens'] for r in out)
+
+
+def test_generate_halves_a_batch_that_runs_out_of_gpu_memory(tokenizer, capsys):
+    import torch
+
+    replies = {name: f'{name} done.<|im_end|>' for name in ('alpha', 'beta', 'gamma', 'delta', 'epsilon')}
+
+    class SmallCard(ScriptedModel):
+        sizes = []
+
+        def generate(self, input_ids, **kwargs):
+            self.sizes.append(len(input_ids))
+            if len(input_ids) > 2:
+                raise torch.cuda.OutOfMemoryError('CUDA out of memory.')
+            return super().generate(input_ids, **kwargs)
+
+    model = SmallCard(tokenizer, replies)
+    out = decoding.generate(model, tokenizer, list(replies), max_new_tokens=8, max_batch_size=5)
+    assert [reply['text'] for reply in out] == [f'{name} done.' for name in replies]
+    assert model.sizes == [5, 2, 2, 1]
+    assert 'out of GPU memory at 5 prompts' in capsys.readouterr().out
+    model.sizes.clear()   # the same model keeps the size that fitted
+    decoding.generate(model, tokenizer, list(replies), max_new_tokens=8, max_batch_size=5)
+    assert model.sizes == [2, 2, 1]
+    with pytest.raises(torch.cuda.OutOfMemoryError):   # one prompt that does not fit is an error
+        class NoRoom(ScriptedModel):
+            def generate(self, input_ids, **kwargs):
+                raise torch.cuda.OutOfMemoryError('CUDA out of memory.')
+        decoding.generate(NoRoom(tokenizer, replies), tokenizer, ['alpha'], max_new_tokens=8)
