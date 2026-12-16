@@ -14,7 +14,7 @@ from scipy.linalg import eigh
 from ..fit import classes, fit_bcpc, fit_deflated, ordinal_weights
 from ..fitting import ordinal
 from ..fitting.weights import register_weights
-from .readout import Linear, Scorer, deflated, linear_scorer, select_probe
+from .readout import Linear, Scorer, linear_scorer, select_probe
 
 LDA_RIDGE = 1e-6    # added to the within-class scatter, in units of its trace / dimension
 
@@ -91,6 +91,6 @@ def arc_length(X, rows, fit):
     geometry = fit_bcpc(fit, rows, stages.D, stages.weights)
 
     def function(A):
-        return geometry.arc_length(geometry.scores(deflated(stages, A)))
+        return geometry.arc_length(geometry.scores(stages.coordinates(A)[1]))
 
     return Scorer.fitted(function, X, dict(deflated=int(stages.filters.shape[1])))

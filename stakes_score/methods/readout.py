@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ..fit import classes, fit_deflated, ordinal_weights, readout_model, training_scale
-from ..fitting import deflation, ordinal, pca
+from ..fitting import ordinal
 from ..fitting.weights import register_weights
 
 
@@ -53,12 +53,6 @@ def linear_scorer(stages, readout, info):
     model = readout_model(stages, readout)
     return Scorer(affine(model['weight'], float(model['bias'])), float(model['scale_low']),
                   float(model['scale_high']), info)
-
-
-def deflated(stages, X):
-    """Deflated coordinates of raw activations X under the fitted PCA and deflation."""
-    Z = pca.transform(np.asarray(X, np.float64), stages.pca_mean, stages.pca_components)
-    return deflation.transform(Z, stages.filters, stages.patterns)
 
 
 def uniform_weights(rows, multiplicity=None):

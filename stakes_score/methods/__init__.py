@@ -1,10 +1,12 @@
-"""Readout methods by name: the paper's and every ablation of it.
+"""Stakes readout methods by name: the paper's and every ablation of it.
 
-A method is fit(X_train, rows, fit_config) -> scorer, with X_train (N, hidden) raw training
-activations, rows the training rows of fit.load_training (register, template, task, stakes, ...)
-and fit_config a config.FitConfig; scorer(X) gives one stakes_score per row of raw activations
-and scorer.info what the fit chose. Every method rescales its score so the training prompts' 5th
-and 95th percentiles map to 0 and 1, as the paper's does.
+A method is a function fit(X_train, rows, fit_config) -> scorer, in METHODS under its name (add
+one with @register(name)). X_train is the (N, hidden) float64 training activations, `rows` the
+training rows of fit.training_rows (register, task, stakes, template, ...) with the run's labels,
+and fit_config a config.FitConfig. scorer(X) returns one score per row of X, higher meaning
+higher stakes. The methods here return a readout.Scorer, whose `info` holds what the fit chose;
+each rescales its score so the training prompts' 5th and 95th percentiles map to 0 and 1, as the
+paper's stakes_score does.
 
     paper                       weighted PCA, template deflation, ordinal probe (the paper)
     labels-binary, labels-3, labels-4, labels-5
@@ -30,6 +32,16 @@ from .readout import paper, uniform_weights
 def _with(**changes):
     """The paper's readout with these FitConfig fields changed."""
     return lambda X, rows, fit: paper(X, rows, replace(fit, **changes))
+
+
+def register(name):
+    """Decorator: add a method's fit function to METHODS under `name`."""
+    def add(function):
+        if name in METHODS:
+            raise ValueError(f'Method {name!r} is already registered.')
+        METHODS[name] = function
+        return function
+    return add
 
 
 METHODS = {
