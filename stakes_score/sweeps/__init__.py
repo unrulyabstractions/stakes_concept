@@ -48,12 +48,13 @@ def specs(sweep, model, blocks, positions):
 
 
 def position_labels(model):
-    """{position name: readable token} of a model of models.MODELS (by slug), from its tokenizer;
-    {} for any other model."""
+    """{position name: readable token} of a registered model (models.select), from its
+    tokenizer; {} for any other model."""
     from .. import models, positions
 
-    spec = next((spec for spec in models.MODELS if spec.slug == model), None)
-    if spec is None:
+    try:
+        spec, = models.select([model])
+    except ValueError:
         return {}
     tokenizer = models.load_tokenizer(spec, models.load_config(spec, None), None)
     return {position.name: position.label for position in positions.named(tokenizer)}

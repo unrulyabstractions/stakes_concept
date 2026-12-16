@@ -22,14 +22,14 @@ def draw(out_dir):
     folder = out_dir / 'figures'
     folder.mkdir(parents=True, exist_ok=True)
     written = []
-    layers = {path.name.split('__')[0]: pd.read_csv(path)
+    layers = {path.name.split('__')[0]: pd.read_csv(path, dtype={'layer': str})
               for path in sorted(out_dir.glob('*__layers.csv'))}
     if layers:
         written.append(folder / 'depth_lines.pdf')
         written[-1].write_bytes(pdf(figures.depth_lines(layers)))
     for path in sorted(out_dir.glob('*__positions.csv')):
         written.append(folder / f'{path.stem}.pdf')
-        written[-1].write_bytes(pdf(figures.position_heatmap(pd.read_csv(path))))
+        written[-1].write_bytes(pdf(figures.position_heatmap(pd.read_csv(path, dtype={'layer': str}))))
     return written
 
 

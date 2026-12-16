@@ -7,7 +7,7 @@ tokens after the user content of every prompt (for ChatML: <|im_end|> \\n <|im_s
 ends in a CoT open delimiter (<think> and the newline after it) also gets 'think-open' (that
 newline) and 'think-open-1' (the delimiter): read from that thinking prompt, not the paper's.
 
-    python -m stakes_score.positions     # every model's positions, checked on every corpus prompt
+    python -m stakes_score.positions [model ...]   # positions, checked on every corpus prompt
 """
 from dataclasses import dataclass
 
@@ -117,12 +117,13 @@ def check(chat_tokenizer, texts):
             raise ValueError('The last column of a padded batch is not the final prompt token.')
 
 
-def main():
-    """Print every model's named positions after checking them on every corpus prompt."""
+def main(names):
+    """Print the named positions of the models `names` (default: the paper's four) after checking
+    them on every corpus prompt."""
     from . import corpora, models
 
     texts = [record['text'] for records in corpora.build_all().values() for record in records]
-    for spec in models.MODELS:
+    for spec in models.select(names):
         config = models.load_config(spec, None)
         chat_tokenizer = models.load_tokenizer(spec, config, None)
         check(chat_tokenizer, texts)
@@ -133,4 +134,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    import sys
+
+    main(sys.argv[1:])
