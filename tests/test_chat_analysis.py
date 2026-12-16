@@ -63,3 +63,13 @@ def test_bins_and_figures():
     figures = analysis.figures(frame)
     assert set(figures) == {'caution_by_score', 'caution_by_rank'}
     assert len(figures['caution_by_score'].data) == 2 * len(analysis.LEVEL_NAMES)
+
+
+def test_unable_replies_are_counted_and_left_out():
+    frame = ladder_frame()
+    extra = frame.assign(pair=frame['pair'] + 'x', caution=analysis.UNABLE)
+    every = analysis.table(pd.concat([frame, extra], ignore_index=True)).set_index('subset').loc['all']
+    assert every['prompts'] == 48 and every['unable'] == 0.5 and every['pairs'] == 6
+    assert every['caution_mean'] == frame['caution'].mean()
+    assert every['pair_rho_rank_caution'] == pytest.approx(1.0)
+    assert analysis.caution_by_rank(pd.concat([frame, extra]))['mean'].max() == 3.0
