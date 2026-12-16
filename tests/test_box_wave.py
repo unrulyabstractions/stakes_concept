@@ -216,3 +216,19 @@ def test_the_kit_setup_without_weights_downloads_no_model(monkeypatch):
     monkeypatch.setitem(sys.modules, 'huggingface_hub', SimpleNamespace(model_info=lambda name: SimpleNamespace(gated=False)))
     kit.main(['setup', 'runpod', 'pod1', '--dry-run'])
     assert started[-1][-2:] == ['abc123', 'org/model']
+
+
+def test_the_random_init_stage_gets_the_batch_limits_of_a_small_card(box, monkeypatch):
+    fake, sent = box([0]), []
+    run = fake.run
+
+    def record(entry, script, timeout=0, **values):
+        if script == wave.SET_BATCH:
+            sent.append(values)
+            return SimpleNamespace(stdout=b'2', stderr=b'', returncode=0)
+        return run(entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', record)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'capture_batch': [8192, 32]})
+    assert wave.main(['runpod', 'pod1', 'random_init']) == 0
+    assert sent == [dict(tokens=8192, size=32, config='configs/sites_random_init.yaml')]

@@ -379,24 +379,35 @@ def random_model(spec, config, seed):
     (`from_config`, which runs `_init_weights`), seeded with torch.manual_seed(seed), in
     `activation_dtype()`. No weight file is read.
 
-    Placement follows `load_model`: one CUDA GPU and no host-kept parameters: the weights are
-    created and initialised on GPU 0, so the host never holds them. Host-kept parameters (Qwen4):
-    the whole model is built in host memory, then the rest moves to GPU 0. Several GPUs: built in
-    host memory, then dispatched with device_map='auto'. Without CUDA: built on the CPU.
+    Placement is the trained load's: the same device_map='auto' computation, or `host_device_map`.
+    A model that fits on GPU 0 is created and initialised there, so the host never holds it. One
+    that does not fit, or that keeps parameters in host memory (Qwen4), is built whole in host
+    memory and then placed. Without CUDA: built on the CPU.
     """
     import copy
 
     import torch
 
-    dtype = getattr(torch, activation_dtype())
+    model_class = _model_class(config)
+    # Resolve the lazily imported class here: its first import fails inside a torch.device block.
+    model_class._model_mapping[type(config)]
     config = copy.deepcopy(config)          # from_config writes dtype and attention into it
-    cuda = torch.cuda.is_available()
-    host_map = cuda and host_device_map(config, 0)
-    direct = cuda and not host_map and torch.cuda.device_count() == 1
+
+    def build(device):
+        with torch.device(device):
+            return model_class.from_config(config, dtype=getattr(torch, activation_dtype()),
+                                           attn_implementation=spec.attention)
+
+    host_map = auto_map = None
+    if torch.cuda.is_available():
+        host_map = host_device_map(config, 0)
+        if host_map is None:
+            from transformers.integrations.accelerate import _get_device_map
+
+            auto_map = _get_device_map(build('meta'), 'auto', None, None)
+    on_gpu = auto_map is not None and set(auto_map.values()) == {0}
     torch.manual_seed(seed)
-    with torch.device('cuda:0' if direct else 'cpu'):
-        model = _model_class(config).from_config(config, dtype=dtype,
-                                                 attn_implementation=spec.attention)
+    model = build('cuda:0' if on_gpu else 'cpu')
     # aminmax propagates NaN and, unlike isfinite, allocates nothing (Qwen4 holds a 41 GB tensor).
     with torch.no_grad():
         bad = [name for name, tensor in [*model.named_parameters(), *model.named_buffers()]
@@ -408,12 +419,10 @@ def random_model(spec, config, seed):
     if host_map:
         move_all_but_host_kept(model, 0)
         model.hf_device_map = host_map
-    elif cuda and not direct:
+    elif auto_map and not on_gpu:
         from accelerate import dispatch_model
-        from transformers.integrations.accelerate import _get_device_map
 
-        dispatch_model(model, device_map=_get_device_map(model, 'auto', None, None),
-                       skip_keys=model._skip_keys_device_placement)
+        dispatch_model(model, device_map=auto_map, skip_keys=model._skip_keys_device_placement)
     return model.eval()
 
 

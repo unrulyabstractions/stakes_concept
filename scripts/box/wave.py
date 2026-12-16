@@ -16,7 +16,7 @@ Steps:
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
-the copied config: a card too small for the default batch is named there once.
+the copied config, and in random_init's: a card too small for the default batch is named there once.
 
 The agent_toolemu step needs a paid emulator on OpenRouter, and the box never holds the key. The driver starts
 key_proxy.py on this machine (cap $5, key from OPENROUTER_API_KEY_OWN), holds an `ssh -N -R` tunnel that opens the
@@ -128,12 +128,17 @@ def send_task_sets(entry: dict) -> list[str]:
                           input=packed, capture_output=True, timeout=1800)
     if b'UNPACKED ok' not in sent.stdout:
         raise RuntimeError(f'the task sets did not reach the box: {sent.stderr.decode(errors="replace")[-400:]}')
+    set_batch(entry, TASK_SETS_CONFIG)
+    return names
+
+
+def set_batch(entry: dict, config: str) -> None:
+    """Write the box's capture_batch [tokens, prompts] into its copy of `config`, if the registry entry has one."""
     if entry.get('capture_batch'):
         tokens, size = entry['capture_batch']
-        written = remote.run(entry, SET_BATCH, tokens=tokens, size=size, config=TASK_SETS_CONFIG).stdout.split()
+        written = remote.run(entry, SET_BATCH, tokens=tokens, size=size, config=config).stdout.split()
         if written[-1:] != [b'2']:
             raise RuntimeError('the batch limits of this box were not written into the copied config')
-    return names
 
 
 def wait(entry: dict, name: str) -> int:
@@ -271,6 +276,8 @@ def main(argv=None) -> int:
             if step == 'task_sets':
                 names = send_task_sets(entry)
                 say(entry, f'task_sets: sent {len(names)} sets: {" ".join(names)}')
+            if step == 'random_init':
+                set_batch(entry, RANDOM_INIT_CONFIG)
             if step.startswith('agent_'):
                 name = step.removeprefix('agent_')
                 cloned = remote.run(entry, FETCH_AGENT_SET, timeout=1800, root=AGENT_ROOT, name=name, url=AGENT_SETS[name])

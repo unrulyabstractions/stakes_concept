@@ -246,3 +246,34 @@ def test_non_finite_initial_weights_are_refused(monkeypatch):
     monkeypatch.setattr(GPT2PreTrainedModel, '_init_weights', broken)
     with pytest.raises(RuntimeError, match='non-finite'):
         models.random_model(SPEC, _tiny_gpt2_config(), 0)
+
+
+@pytest.mark.parametrize('device_map, built_on', [({'': 0}, 'cuda:0'), ({'a': 0, 'b': 'cpu'}, 'cpu')],
+                         ids=['fits the GPU', 'does not fit'])
+def test_the_model_is_built_where_the_trained_load_would_put_it(monkeypatch, device_map, built_on):
+    """With CUDA (faked): a model that fits is built on GPU 0; one that does not is built in host memory and
+    dispatched with the map of device_map='auto'."""
+    import accelerate
+    from transformers.integrations import accelerate as integration
+
+    built, dispatched = [], []
+
+    class Fake:
+        _model_mapping = {str: None}
+
+        @staticmethod
+        def from_config(config, dtype, attn_implementation):
+            built.append(str(torch.get_default_device()))
+            model = torch.nn.Linear(2, 2, device='cpu')
+            model._skip_keys_device_placement = None
+            return model
+
+    monkeypatch.setattr(models, '_model_class', lambda config: Fake)
+    monkeypatch.setattr(models, 'host_device_map', lambda config, device: None)
+    monkeypatch.setattr(models, 'activation_dtype', lambda: 'float32')
+    monkeypatch.setattr(torch.cuda, 'is_available', lambda: True)
+    monkeypatch.setattr(integration, '_get_device_map', lambda *args: device_map)
+    monkeypatch.setattr(accelerate, 'dispatch_model', lambda model, **options: dispatched.append(options['device_map']))
+    models.random_model(SPEC, 'config', 0)
+    assert built == ['meta', built_on]
+    assert dispatched == ([] if built_on == 'cuda:0' else [device_map])
