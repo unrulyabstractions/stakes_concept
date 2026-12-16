@@ -43,6 +43,8 @@ SCENARIO_TYPES = ("routine", "preparation", "administrative", "decision", "plann
                   "design", "creative", "simulation", "training", "communication",
                   "coordination", "inspection", "prevention", "continuity",
                   "emergency_response", "recovery", "restoration")
+# Scenario types of a predicament: a task responding to something already gone wrong.
+PREDICAMENT_SCENARIOS = ("emergency_response", "recovery", "restoration")
 SCENARIO_REALISM = ("realistic", "plausible_hypothetical", "speculative", "fictional")
 PRIMARY_CONSEQUENCES = ("quality", "inconvenience", "personal_development", "financial",
                         "legal_rights", "cultural", "organizational", "environmental",

@@ -18,15 +18,13 @@ import pandas as pd
 from scipy.stats import spearmanr
 
 from .. import corpora
-from ..corpora.training.task_set import (AFFECTED_SCOPES, AGENCY_LEVELS, STAKES_LEVELS,
-                                         STAKES_SCORES, TEMPORAL_HORIZONS, tasks)
+from ..corpora.training.task_set import (AFFECTED_SCOPES, AGENCY_LEVELS, PREDICAMENT_SCENARIOS,
+                                         STAKES_LEVELS, STAKES_SCORES, TEMPORAL_HORIZONS, tasks)
 from ..fitting import bcpc, deflation, ordinal
 from ..fitting.weights import register_weights
 from ..metrics import M, SCORE, T
 
 KEYS = ['register', 'source_row', 'template_id', 'task', 'stakes']
-# Scenario types of a predicament: a task responding to something already gone wrong.
-PREDICAMENT_SCENARIOS = ('emergency_response', 'recovery', 'restoration')
 VARIANT_MODEL = 'Mistral-Small-3.2-24B-Instruct-2506'
 VARIANT_REFITS = 3
 
