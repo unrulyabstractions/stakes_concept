@@ -28,9 +28,10 @@ from .readout import Linear, linear_scorer, paper, select_probe
 CONFOUNDS = ('people_affected', 'actors_involved', 'predicament', 'time_horizon')
 
 
-def confound_table(task_names):
-    """The four confound codes of each task in `task_names`, one row each."""
-    table = pd.DataFrame.from_dict(tasks, orient='index')
+def confound_table(task_names, task_table=tasks):
+    """The four confound codes of each task in `task_names`, one row each, from `task_table`
+    ({task: metadata}; default the shipped task set)."""
+    table = pd.DataFrame.from_dict(task_table, orient='index')
     missing = sorted(set(task_names) - set(table.index))
     if missing:
         raise ValueError(f'tasks without confound metadata: {missing[:3]}')
@@ -47,13 +48,13 @@ def _residual(values, design):
     return values - design @ np.linalg.lstsq(design, values, rcond=None)[0]
 
 
-def selectivity(score, rows):
+def selectivity(score, rows, task_table=tasks):
     """Task-level rho of `score` with stakes and each confound, and its partial rho with stakes
     given the confounds; rows with a NaN score are left out."""
     keep = ~np.isnan(score)
     means = pd.DataFrame(dict(task=rows['task'].to_numpy()[keep], score=score[keep],
                               stakes=classes(rows)[keep])).groupby('task').mean()
-    confounds = confound_table(means.index)
+    confounds = confound_table(means.index, task_table)
     design = np.column_stack([np.ones(len(means))]
                              + [rankdata(confounds[c]) for c in CONFOUNDS])
     partial = spearman(_residual(rankdata(means['score']), design),
