@@ -56,8 +56,8 @@ def collect_openrouter(batch_id, base, h, transport, poll_seconds):
     answers, cursor = {}, None
     while True:
         url = f'{base}/batches/{batch_id}/results?limit=500' + (f'&cursor={cursor}' if cursor else '')
-        status, text = send(transport, 'GET', url, h, ok=(200, 409))
-        if status == 409:
+        status, text = send(transport, 'GET', url, h, ok=(200, 409, 503))
+        if status != 200:   # 409: still running; 503: just accepted, not readable yet
             time.sleep(poll_seconds)
             continue
         page = json.loads(text)

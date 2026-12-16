@@ -403,3 +403,52 @@ def test_large_batches_are_split(monkeypatch, tmp_path):
                              budget=llm.Budget(5), cache_dir=tmp_path, transport=server,
                              use_batch_api=True)
     assert sorted(submitted) == [1, 2, 2] and [c.text for c in out] == ['b'] * 5
+
+
+def test_repeated_conversations_are_asked_once(tmp_path):
+    fake = FakeTransport(chat_reply('same', cost=0.001))
+    budget = llm.Budget(1)
+    out = llm.complete_batch('haiku-5.5', [CONVERSATION] * 4, max_tokens=10, budget=budget,
+                             cache_dir=tmp_path, transport=fake, use_batch_api=False)
+    assert [c.text for c in out] == ['same'] * 4 and len(fake.requests) == 1
+    assert budget.spent_usd == pytest.approx(0.001)
+
+
+def test_unreadable_answer_is_charged_its_worst_case(tmp_path):
+    budget = llm.Budget(1)
+    with pytest.raises(json.JSONDecodeError):
+        llm.complete('haiku-5.5', CONVERSATION, max_tokens=100, budget=budget,
+                     cache_dir=tmp_path, transport=lambda *a: (200, 'not json'))
+    assert budget.spent_usd == pytest.approx(llm.estimate('haiku-5.5', [CONVERSATION], 100).usd)
+
+
+def test_real_http_transport_against_a_local_server(monkeypatch, tmp_path):
+    import http.server
+    import threading
+    seen = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            seen.append((self.path, self.headers['Authorization'],
+                         json.loads(self.rfile.read(int(self.headers['Content-Length'])))))
+            status, data = (429, {}) if len(seen) == 1 else chat_reply('local', cost=0.0001)
+            self.send_response(status)
+            self.end_headers()
+            self.wfile.write(json.dumps(data).encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(('127.0.0.1', 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    local = llm.providers.Provider('chat', f'http://127.0.0.1:{server.server_port}/api/v1',
+                                   'OPENROUTER_API_KEY', 'max_tokens')
+    monkeypatch.setitem(llm.providers.PROVIDERS, 'openrouter', local)
+    try:
+        out = llm.complete('gpt-6-luna', CONVERSATION, effort='none', max_tokens=20,
+                           budget=llm.Budget(1), cache_dir=tmp_path)
+    finally:
+        server.shutdown()
+    assert out.text == 'local' and len(seen) == 2
+    assert seen[1][0] == '/api/v1/chat/completions' and seen[1][1] == 'Bearer test-key'
+    assert seen[1][2]['reasoning'] == {'effort': 'none'}

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import random
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -82,7 +83,7 @@ def write_cache(cache_dir, key, url, body, response):
         return
     path = cache_path(cache_dir, key)
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(f'.{os.getpid()}.tmp')
+    tmp = path.with_suffix(f'.{os.getpid()}.{threading.get_ident()}.tmp')
     tmp.write_text(json.dumps({'url': url, 'request': body, 'response': response}))
     tmp.replace(path)
 
@@ -114,13 +115,13 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
         charged = worst
         try:
             status, text = transport('POST', url, request_headers, payload)
-            charged = 0.0
             if status == 200:
                 data = json.loads(text)
                 answer, usage, provider_cost = parse_response(chosen.provider, data)
                 charged = usage_cost(chosen.price, usage) if provider_cost is None else provider_cost
                 write_cache(cache_dir, key, url, body, data)
                 return Completion(answer, usage, charged)
+            charged = 0.0   # a refused request is not billed
             error = CallFailed(f'{chosen.provider} {chosen.model_id}: HTTP {status}: {text[:500]}')
             if status not in RETRY_STATUSES:
                 raise error
@@ -136,15 +137,16 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
 def complete_batch(model, conversations, effort=None, max_tokens=1024, budget=None, *,
                    provider=None, key_env=None, cache_dir=DEFAULT_CACHE_DIR,
                    transport=http_transport, workers=8, use_batch_api=None, poll_seconds=60):
-    """One Completion per conversation, in order.
+    """One Completion per conversation, in order; a repeated conversation is asked once.
 
     use_batch_api: None decides from estimate(): the batch API when it saves more than
     BATCH_SAVING_THRESHOLD_USD on the conversations not yet cached.
     """
     chosen = route(model, provider)
     url = endpoint(chosen)
-    uncached = [c for c in conversations if read_cache(
-        cache_dir, request_hash(url, request_body(chosen, c, max_tokens, effort))) is None]
+    keys = [request_hash(url, request_body(chosen, c, max_tokens, effort)) for c in conversations]
+    unique = dict(zip(keys, conversations))
+    uncached = [c for key, c in unique.items() if read_cache(cache_dir, key) is None]
     if use_batch_api is None:
         use_batch_api = (estimate(model, uncached, max_tokens, provider).batch_saving_usd
                          > BATCH_SAVING_THRESHOLD_USD)
@@ -155,16 +157,13 @@ def complete_batch(model, conversations, effort=None, max_tokens=1024, budget=No
                             cache_dir=cache_dir, transport=transport, poll_seconds=poll_seconds)
     options = dict(effort=effort, max_tokens=max_tokens, budget=budget, provider=provider,
                    key_env=key_env, cache_dir=cache_dir, transport=transport)
-
-    def one(conversation):
-        key = request_hash(url, request_body(chosen, conversation, max_tokens, effort))
-        return batched.get(key) or complete(model, conversation, **options)
-
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(one, c) for c in conversations]
+        futures = {key: pool.submit(lambda k, c: batched.get(k) or complete(model, c, **options),
+                                    key, c) for key, c in unique.items()}
         try:
-            return [f.result() for f in futures]
+            answers = {key: f.result() for key, f in futures.items()}
         except BaseException:
-            for f in futures:
+            for f in futures.values():
                 f.cancel()
             raise
+    return [answers[key] for key in keys]
