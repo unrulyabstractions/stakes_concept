@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import corpora, fit, results, sites
+from . import corpora, fit, progress, results, sites
 from .activations import _StopForward, fingerprint, token_batches
 from .corpora.training.task_set import STAKES_LEVELS
 from .evaluation.corpora import score_corpora
@@ -153,6 +153,7 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
             if not torch.isfinite(block).all():
                 raise RuntimeError(f'Non-finite float16 activation in record {i}.')
             out[starts[i]:starts[i + 1]] = block.numpy()
+        progress.record(len(indices), sum(len(sequences[i]) for i in indices))
 
 
 def write_store(path, records, rows, generations, prompt_ids, layers, module_names, settings,

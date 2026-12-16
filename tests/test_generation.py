@@ -108,3 +108,15 @@ def test_generate_runs_a_tiny_random_qwen3(tokenizer):
     out = generation.generate(model, tokenizer, texts, max_new_tokens=5, thinking=True)
     for row in out:
         assert 1 <= row['n_tokens'] <= 5 and len(row['token_ids']) == row['n_tokens']
+
+
+def test_generate_records_its_progress_per_batch(tokenizer, tmp_path, monkeypatch):
+    """Each batch appends its prompts and generated tokens to the box guard's progress file."""
+    path = tmp_path / 'progress.tsv'
+    monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
+    replies = {'alpha': 'No.<|im_end|>', 'beta': 'Sure, gladly.<|im_end|>', 'gamma': 'Fine.<|im_end|>'}
+    out = generation.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies), max_new_tokens=8,
+                              max_batch_size=2)
+    lines = [line.split('\t') for line in path.read_text().splitlines()]
+    assert len(lines) == 2 and sum(int(p) for _, p, _ in lines) == 3
+    assert sum(int(t) for _, _, t in lines) == sum(r['n_tokens'] for r in out)

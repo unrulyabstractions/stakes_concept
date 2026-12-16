@@ -19,7 +19,7 @@ def test_sample_takes_an_equal_share_per_stratum():
     assert len(cot.sample(records, 20, 'task_metadata.labels')) == 30
 
 
-def test_capture_matches_the_hidden_states_of_a_plain_forward_pass():
+def test_capture_matches_the_hidden_states_of_a_plain_forward_pass(tmp_path, monkeypatch):
     torch = pytest.importorskip('torch')
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
@@ -32,7 +32,9 @@ def test_capture_matches_the_hidden_states_of_a_plain_forward_pass():
     layers = [0, 1]   # hidden_states[-1] is after the final norm, so not the last block
     names = [f'model.layers.{k}' for k in layers]
     out = np.zeros((sum(steps), len(layers), 32), dtype=np.float16)
+    monkeypatch.setenv('STAKES_PROGRESS_FILE', str(tmp_path / 'progress.tsv'))
     cot.capture(model, names, sequences, steps, out, max_batch_tokens=1000, max_batch_size=8)
+    assert [line.split('\t')[1:] for line in (tmp_path / 'progress.tsv').read_text().splitlines()] == [['2', '17']]
     start = 0
     for sequence, n in zip(sequences, steps):
         with torch.inference_mode():

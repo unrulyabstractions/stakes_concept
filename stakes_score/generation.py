@@ -12,6 +12,7 @@ Mistral Small 3.2 and Olmo 3.1 32B Instruct have no thinking template.
 """
 from dataclasses import dataclass
 
+from . import progress
 from .activations import token_batches
 
 
@@ -123,4 +124,5 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, max_batch_
             ids = ids[:end]
             results[i] = dict(n_tokens=len(ids), token_ids=ids,
                               **split(ids, prompts[i], tokenizer, style))
+        progress.record(len(indices), sum(results[i]['n_tokens'] for i in indices))
     return results

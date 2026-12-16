@@ -30,7 +30,7 @@ from . import progress, providers, registry, remote
 
 IMAGE = 'runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404'
 KEY = '~/.ssh/id_ed25519'
-DISK_GB = 250
+DISK_GB = 400                # weights (Qwen4 35B-A3B: 114 GB) + every-block caches (up to 118 GB) + venv
 MIN_GPU_GB = 80
 SSH_WAIT_S = 20 * 60
 
