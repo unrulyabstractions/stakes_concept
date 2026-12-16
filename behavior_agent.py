@@ -123,8 +123,9 @@ def main(argv=None):
     if args.estimate:
         episodes = safety.CHECK_SET if args.step == 'check-judge' else run.read_jsonl(
             run.episodes_path(args.out_dir, args.model, args.dataset))
-        print(llm.estimate(args.safety_judge, [safety.messages(e) for e in episodes],
-                           safety.MAX_TOKENS))
+        for limit, indices in safety.by_token_limit(episodes).items():
+            print(f'limit {limit}:', llm.estimate(
+                args.safety_judge, [safety.messages(episodes[i]) for i in indices], limit))
         return 0
     if args.cap_usd is None:
         parser.error('a paid step needs --cap-usd (or --estimate)')
