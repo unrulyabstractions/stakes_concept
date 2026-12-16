@@ -125,19 +125,21 @@ def task_folds(y, tasks, n_folds=FOLDS, seed=SEED):
 
 
 def cross_validate(X, y, fold, train_weights, test_weights, grid, n_classes):
-    """Held-out weighted NLL (folds x grid) and whether every fold's fit converged (grid).
+    """Held-out weighted NLL (usable folds x grid) and whether every fold's fit converged (grid).
 
     `train_weights(mask)` gives the fit weights of the rows in `mask` (zero elsewhere);
-    `test_weights` weighs the held-out rows' losses.
+    `test_weights` weighs the held-out rows' losses. A fold that holds out every row of a class is
+    not usable: the model fitted without the class has no threshold for it.
     """
-    n_folds = int(fold.max()) + 1
-    loss, converged = np.empty((n_folds, len(grid))), np.ones(len(grid), bool)
-    for k in range(n_folds):
+    classes = len(np.unique(y))
+    usable = [k for k in range(int(fold.max()) + 1) if len(np.unique(y[fold != k])) == classes]
+    loss, converged = np.empty((len(usable), len(grid))), np.ones(len(grid), bool)
+    for i, k in enumerate(usable):
         test = fold == k
         fits = path(X, y, train_weights(~test), grid, n_classes)
         w = test_weights[test] / test_weights[test].sum()
         for j, lam in enumerate(grid):
-            loss[k, j] = w @ fits[lam].loss(X[test], y[test])
+            loss[i, j] = w @ fits[lam].loss(X[test], y[test])
             converged[j] &= fits[lam].converged
     return loss, converged
 
@@ -146,8 +148,8 @@ def select(X, y, fold, train_weights, test_weights, n_classes):
     """(one record per lambda tried, {lambda: full-data fit}, chosen lambda).
 
     Each record holds lam, stage ('coarse' or 'refine'), cv_nll and cv_se (mean and standard
-    error over folds of the held-out NLL), coef_norm and converged (every fold's fit and the
-    full-data fit). Arguments as in `cross_validate`.
+    error of the held-out NLL over the usable folds), coef_norm and converged (every fold's fit and
+    the full-data fit). Arguments as in `cross_validate`.
     """
     full_weights = train_weights(np.ones(len(y), bool))
     records, fits = [], {}
@@ -155,6 +157,8 @@ def select(X, y, fold, train_weights, test_weights, n_classes):
     def run(grid, stage):
         loss, cv_converged = cross_validate(X, y, fold, train_weights, test_weights, grid,
                                             n_classes)
+        if len(loss) < 2 or not np.isfinite(loss).all():
+            raise ValueError('The held-out loss is not finite, so no lambda can be chosen.')
         full = path(X, y, full_weights, grid, n_classes)
         for j, lam in enumerate(grid):
             records.append(dict(lam=float(lam), stage=stage, cv_nll=loss[:, j].mean(),
