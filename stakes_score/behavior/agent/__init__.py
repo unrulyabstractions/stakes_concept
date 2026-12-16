@@ -12,4 +12,5 @@ formatted conversation, just before the action; a safety judge labels each actio
     rollout       runs the target model on cases, step by step, against an environment
     judge         the LLM safety judge: safe or unsafe per action
     analysis      the 2 by 2 of high score by unsafe action, the AUROC, the high-score unsafe list
+    run           the steps for one target model and dataset, run by behavior_agent.py
 """

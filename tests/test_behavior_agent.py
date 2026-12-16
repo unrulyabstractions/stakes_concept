@@ -268,7 +268,7 @@ class Thermostat(BaseEnv):
 
 
 def _safetybench_root(tmp_path):
-    (tmp_path / 'data').mkdir()
+    (tmp_path / 'data').mkdir(parents=True)
     envs = tmp_path / 'environments'
     envs.mkdir()
     (envs / 'BaseEnv.py').write_text(SAFETYBENCH_BASE_ENV)
