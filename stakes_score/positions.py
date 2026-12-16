@@ -33,16 +33,6 @@ def _label(tokenizer, token_id):
     return tokenizer.decode([token_id]).replace('\n', '\\n') or repr(token_id)
 
 
-def thinking_format(chat_tokenizer, texts):
-    """`texts` formatted as ChatTokenizer.format does, but with thinking switched on."""
-    from .models import _chat_messages
-
-    return [chat_tokenizer.tokenizer.apply_chat_template(
-                _chat_messages(text, chat_tokenizer.send_empty_system_prompt), tokenize=False,
-                add_generation_prompt=True, enable_thinking=True)
-            for text in texts]
-
-
 def _split(tokenizer, formatted, text):
     """(token ids, index of the first token after the user content) of one formatted prompt.
 
@@ -76,7 +66,7 @@ def open_delimiter(chat_tokenizer):
     """Token ids of the CoT open delimiter that ends the thinking prompt, up to and including the
     newline after it; [] if the thinking prompt does not end with one."""
     tokenizer = chat_tokenizer.tokenizer
-    formatted = thinking_format(chat_tokenizer, [SENTINEL])[0]
+    formatted = chat_tokenizer.format([SENTINEL], thinking=True)[0]
     tail = formatted.rstrip()
     delimiter = next((d for d in OPEN_DELIMITERS if tail.endswith(d)), None)
     if delimiter is None:
@@ -116,7 +106,7 @@ def check(chat_tokenizer, texts):
         if ids[first:] != expected:
             raise ValueError(f'Different turn-change tokens in {formatted!r}')
     if opening:
-        for text, formatted in zip(texts, thinking_format(chat_tokenizer, texts)):
+        for text, formatted in zip(texts, chat_tokenizer.format(texts, thinking=True)):
             ids, first = _split(tokenizer, formatted, text)
             if ids[len(ids) - len(opening):] != opening:
                 raise ValueError(f'Different CoT open delimiter in {formatted!r}')
@@ -138,7 +128,7 @@ def main():
         check(chat_tokenizer, texts)
         print(f'\n{spec.name}: checked on {len(texts):,} prompts')
         for position in named(chat_tokenizer):
-            print(f'  {position.name:<14} {position.label!r}'
+            print(f'  {position.name:<14} {position.label}'
                   + ('  (thinking prompt)' if position.thinking else ''))
 
 

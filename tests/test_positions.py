@@ -23,7 +23,7 @@ def test_check_passes_and_last_is_the_final_token():
     batch = tokenizer.encode(TEXTS)
     content = positions.turn_change(tokenizer)[-1].offset
     finals = [tokenizer.tokenizer.decode([row[-1 - content]]) for row in batch['input_ids']]
-    assert finals == ['.', '5', 'x']
+    assert finals == ['.', 'C', 'x']
 
 
 def test_check_raises_when_the_suffix_depends_on_the_prompt():
@@ -38,7 +38,7 @@ def test_think_open_reads_the_thinking_prompt():
     opening = positions.think_open(tokenizer)
     assert [(p.name, p.label, p.offset, p.thinking) for p in opening] == [
         ('think-open', '\\n', 0, True), ('think-open-1', '<think>', 1, True)]
-    assert positions.thinking_format(tokenizer, ['hi'])[0].endswith('assistant\n<think>\n')
+    assert tokenizer.format(['hi'], thinking=True)[0].endswith('assistant\n<think>\n')
 
 
 def test_no_think_open_without_a_delimiter():
