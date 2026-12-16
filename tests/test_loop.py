@@ -160,7 +160,7 @@ def test_run_caches_and_loads_appendix_l_sites(tmp_path, monkeypatch):
     model = tiny_model(config)
     monkeypatch.setattr(models, 'load_config', lambda spec, cache_dir: config)
     monkeypatch.setattr(models, 'load_tokenizer', lambda spec, config, cache_dir: tokenizer)
-    monkeypatch.setattr(models, 'load_model', lambda spec, config, cache_dir: model)
+    monkeypatch.setattr(models, 'load_model', lambda spec, config, cache_dir, init_seed=None: model)
     monkeypatch.setattr(cache.corpora, 'KINDS', {'bare': 'training'})
     run_config = load_config('configs/smoke.yaml')
     run_config = type(run_config)(**{

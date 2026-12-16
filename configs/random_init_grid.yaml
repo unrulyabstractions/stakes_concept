@@ -1,0 +1,18 @@
+# The random-weights control at the paper's site: one run per model folder that
+# `capture.py --config configs/sites_random_init.yaml --random-init` writes.
+#   python evaluate.py --grid configs/random_init_grid.yaml --models-dir out/sites_random_init \
+#       --results-dir out/ablations/random_init/results
+#   python scripts/random_init_table.py
+# The trained rows of the same configurations are in out/results/table.csv.
+- model:
+    - Mistral-Small-3.2-24B-Instruct-2506-random-init
+    - gemma-4-31B-it-random-init
+    - Qwen3.8-27B-random-init
+    - Muse-Glimmer-30B-random-init
+    - Qwen4-35B-A3B-random-init
+    - NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16-random-init
+    - Olmo-3.1-32B-Instruct-random-init
+    - Inkling-2-Mini-random-init
+  layer: '0.7'
+  position: last
+  method: paper
