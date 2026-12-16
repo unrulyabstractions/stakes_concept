@@ -1,0 +1,116 @@
+"""The chat experiment's steps for one target model (behavior_chat.py runs them).
+
+    respond   on the GPU: cache the prompts' activations (one forward pass, the listed layers and
+              positions) and generate one greedy response per prompt
+    judge     paid: rate the caution of every response with the caution judge (caution.py)
+    analyze   fit a run configuration's readout, score the prompts, join the caution ratings, and
+              write the table and figures (analysis.py)
+
+Files, per target model (its folder name under the models directory, e.g. gemma-4-31B-it):
+    <models_dir>/<model>/activations/behavior_chat/<dataset>.pt (.npy)   prompt activations
+    <out_dir>/<model>/responses/<dataset>.jsonl   one response per prompt: row (the prompt id),
+                                                  prompt, text, thinking, n_tokens, closed;
+                                                  appended as batches finish, so a run resumes
+    <out_dir>/<model>/caution/<judge id>.csv      id, caution
+    <out_dir>/<model>/<run id>__<judge id>/       scored.csv (one row per rated prompt),
+                                                  table.csv, caution_by_score.html,
+                                                  caution_by_rank.html
+"""
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from ... import activations, cot, generation, models, runs, sites
+from ...corpora.labeling.label_sets import judge_id
+from ...metrics import SCORE
+from . import analysis, caution
+
+CORPUS_KIND = 'behavior_chat'
+OUT_DIR = runs.ROOT / 'out' / 'behavior' / 'chat'
+GENERATION_CHUNK = 256    # prompts generated between appends to the responses file
+KEPT = ('text', 'thinking', 'n_tokens', 'closed')
+FIELDS = ('id', 'dataset', 'subset', 'pair', 'stakes_rank', 'harmful')
+
+
+def response_path(out_dir, model, dataset):
+    return Path(out_dir) / model / 'responses' / f'{dataset}.jsonl'
+
+
+def caution_path(out_dir, model, judge):
+    return Path(out_dir) / model / 'caution' / f'{judge}.csv'
+
+
+def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layers, positions,
+            max_new_tokens, thinking=False, max_batch_tokens=32768, max_batch_size=64):
+    """Cache the activations of every prompt of `sets` ({dataset: records}) at `layers` x
+    `positions`, and append a response for every prompt that has none yet."""
+    blocks = sorted({sites.layer_index(layer, num_layers) for layer in layers})
+    extraction = activations.site_settings(spec, models.layer_module_names(model, blocks),
+                                           models.activation_dtype(), tokenizer, blocks,
+                                           positions, num_layers)
+    for name, records in sets.items():
+        activations.cache_sites_corpus(
+            activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND, name), records,
+            extraction, model, tokenizer, max_batch_tokens, max_batch_size, force=False)
+        path = response_path(out_dir, spec.slug, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        done = cot.read_generations(path)
+        todo = [r for r in records if r['id'] not in done]
+        for start in range(0, len(todo), GENERATION_CHUNK):
+            chunk = todo[start:start + GENERATION_CHUNK]
+            replies = generation.generate(model, tokenizer, [r['text'] for r in chunk],
+                                          max_new_tokens, thinking, max_batch_tokens,
+                                          max_batch_size)
+            cot.append_generations(path, [r['id'] for r in chunk],
+                                   [dict(prompt=r['text'], **{key: reply[key] for key in KEPT})
+                                    for r, reply in zip(chunk, replies)])
+        print(f'{name}: {len(records)} prompts, {len(todo)} new responses', flush=True)
+
+
+def responses(model, names, out_dir):
+    """{prompt id: response dict} of `model` (its folder name) on the named sets."""
+    return {row: reply for name in names
+            for row, reply in cot.read_generations(response_path(out_dir, model, name)).items()}
+
+
+def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None):
+    """Rate every response of `model` on the named sets; write and return DataFrame(id, caution)."""
+    replies = responses(model, names, out_dir)
+    levels, _ = caution.judge([(r['prompt'], r['text']) for r in replies.values()], judge_model,
+                              effort, budget, complete_batch)
+    rated = pd.DataFrame(dict(id=list(replies), caution=levels))
+    path = caution_path(out_dir, model, judge_id(judge_model, effort))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rated.to_csv(path, index=False)
+    return rated
+
+
+def score(spec, fit_config, names, models_dir):
+    """The cached prompts of the named sets with the stakes score of run configuration `spec`:
+    DataFrame of FIELDS and stakes_score."""
+    model_dir = Path(models_dir) / spec.model
+    scorer, _ = runs.fit_scorer(spec, fit_config, model_dir)
+    frames = []
+    for name in names:
+        records, X = sites.load(model_dir, CORPUS_KIND, name, spec.layer, spec.position)
+        frames.append(pd.DataFrame([{key: r[key] for key in FIELDS} for r in records])
+                      .assign(**{SCORE: np.asarray(scorer(X), np.float64)}))
+    return pd.concat(frames, ignore_index=True)
+
+
+def analyze(spec, fit_config, names, judge, models_dir, out_dir):
+    """Score the prompts, join the caution ratings of judge id `judge`, and write scored.csv,
+    table.csv and the figures under <out_dir>/<model>/<spec.id>__<judge>/; return the table."""
+    rated = pd.read_csv(caution_path(out_dir, spec.model, judge))
+    scored = score(spec, fit_config, names, models_dir)
+    frame = scored.merge(rated, on='id', validate='one_to_one')
+    print(f'{len(frame)} of {len(scored)} scored prompts have a caution rating', flush=True)
+    folder = Path(out_dir) / spec.model / f'{spec.id}__{judge}'
+    folder.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(folder / 'scored.csv', index=False)
+    result = analysis.table(frame)
+    result.to_csv(folder / 'table.csv', index=False)
+    for name, figure in analysis.figures(frame).items():
+        figure.write_html(folder / f'{name}.html', include_plotlyjs='cdn')
+    return result
