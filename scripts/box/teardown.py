@@ -34,7 +34,8 @@ from pathlib import Path
 from . import providers, registry, remote
 
 HUNG_S = 1800
-EXEMPT_DIRS = ('/workspace/hf/', '/workspace/venv/', '/root/.cache/')
+EXEMPT_DIRS = ('/workspace/hf/', '/workspace/venv/', '/workspace/vllm/', '/workspace/.cache/uv/',
+               '/workspace/.cache/pip/', '/root/.cache/')
 EXEMPT_FILES = ('/workspace/stage/repo.bundle',)
 EXEMPT_NAMES = ('.git', '__pycache__')
 FREE_MARGIN_BYTES = 20 * 2**30
