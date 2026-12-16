@@ -1,4 +1,4 @@
-"""Load and validate config.yaml."""
+"""Load and validate config.yaml and the configs in configs/."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -11,6 +11,14 @@ class CacheConfig:
     max_batch_size: int
     delete_weights: bool
     force: bool
+
+
+@dataclass(frozen=True)
+class CaptureConfig:
+    """Multi-site capture: every listed block at every listed position, in one forward pass."""
+    layers: str | tuple             # 'all', or layer names ('0.7', 'L12') and block indices
+    positions: tuple[str, ...]      # position names (sites.py)
+    limit: int | None               # prompts kept per corpus, evenly spaced; None: all
 
 
 @dataclass(frozen=True)
@@ -46,6 +54,8 @@ class Config:
     cache: CacheConfig
     fit: FitConfig
     evaluate: EvaluateConfig
+    capture: CaptureConfig | None = None   # None: the paper's legacy cache of one block at 'last'
+    models: tuple[str, ...] = ()           # names, slugs or labels (models.select); (): the paper's
 
     def model_dir(self, spec):
         return self.output_dir / spec.slug
@@ -57,6 +67,8 @@ class Config:
 
 
 KEYS = {'output_dir', 'hf_cache_dir', 'cache', 'fit', 'evaluate'}
+OPTIONAL_KEYS = {'capture', 'models'}
+CAPTURE_KEYS = {'layers', 'positions', 'limit'}
 EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 'workers'}
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
 FIT_KEYS = {'pca_components', 'deflation', 'bcpc', 'ordinal', 'bootstrap'}
@@ -70,10 +82,10 @@ MAX_BCPC = 6           # one fewer than the stakes classes
 MAX_CURVE_DEGREE = 5   # the curve is fitted to 7 centroids
 
 
-def _check_keys(mapping, required, where):
+def _check_keys(mapping, required, where, optional=frozenset()):
     if not isinstance(mapping, dict):
         raise ValueError(f'{where} must be a mapping.')
-    unknown, missing = set(mapping) - required, required - set(mapping)
+    unknown, missing = set(mapping) - required - optional, required - set(mapping)
     if unknown or missing:
         raise ValueError(f'{where}: unknown keys {sorted(unknown)}, missing keys {sorted(missing)}.')
 
@@ -126,6 +138,27 @@ def _per_bcpc(value, components, where):
     if len(value) != components:
         raise ValueError(f'{where} must be one value or a list of {components}, one per BCPC.')
     return value
+
+
+def _capture(raw):
+    from . import sites
+
+    _check_keys(raw, CAPTURE_KEYS, 'capture')
+    layers = raw['layers']
+    if layers != 'all':
+        if (not isinstance(layers, list) or not layers
+                or not all(type(v) in (int, str) for v in layers)):
+            raise ValueError("capture.layers must be 'all' or a nonempty list of layer names "
+                             "('0.7', 'L12') and block indices.")
+        for layer in layers:
+            sites.layer_index(layer, 10**6)
+        layers = tuple(layers)
+    positions = _str_list(raw['positions'], 'capture.positions')
+    if not positions:
+        raise ValueError('capture.positions must list at least one position.')
+    return CaptureConfig(
+        layers=layers, positions=sites.check_positions(positions),
+        limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'))
 
 
 def _cache(raw):
@@ -202,7 +235,7 @@ def load_config(path):
     """Parse `path` into a Config. Relative paths resolve against the config file's folder."""
     path = Path(path)
     raw = yaml.safe_load(path.read_text(encoding='utf-8'))
-    _check_keys(raw, KEYS, str(path))
+    _check_keys(raw, KEYS, str(path), OPTIONAL_KEYS)
     base = path.resolve().parent
     return Config(
         output_dir=_path(raw['output_dir'], 'output_dir', base),
@@ -211,4 +244,6 @@ def load_config(path):
         cache=_cache(raw['cache']),
         fit=_fit(raw['fit']),
         evaluate=_evaluate(raw['evaluate']),
+        capture=None if raw.get('capture') is None else _capture(raw['capture']),
+        models=_str_list(raw.get('models'), 'models'),
     )

@@ -1,14 +1,26 @@
-"""Capture the final-prompt-token output of one decoder block and cache it, one file per corpus.
+"""Capture decoder-block outputs at the prompt's tokens and cache them, one cache per corpus.
 
-Cache payload (`torch.save`, loadable with `weights_only=True`):
+Legacy cache (the paper's: one block at the final prompt token), <corpus>.pt (`torch.save`,
+loadable with `weights_only=True`):
     settings      extraction settings (model, tokenizer, layer, module, dtype, chat formatting)
     records       the corpus's prompt records, in order
     activations   (len(records), hidden_size) tensor, row i belonging to records[i]
     fingerprint   sha256 of records and settings
+
+Multi-site cache (several blocks and positions from one forward pass): <corpus>.pt holds
+settings (with the layers, positions and num_layers), records, fingerprint, layers (0-based block
+indices) and positions (names, see sites.py); <corpus>.npy holds the activations
+(len(records), n_layers, n_positions, hidden_size) float16, written batch by batch to a memory
+map so the corpus is never held in memory. The .pt is written last, so it marks a finished cache.
 """
 import hashlib
 import json
+import time
 from pathlib import Path
+
+import numpy as np
+
+from . import sites
 
 
 def settings(spec, module_name, dtype, tokenizer):
@@ -16,6 +28,15 @@ def settings(spec, module_name, dtype, tokenizer):
                 module=module_name, position=-1, dtype=dtype, system_prompt='',
                 empty_system_message=tokenizer.send_empty_system_prompt, enable_thinking=False,
                 add_generation_prompt=True)
+
+
+def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_layers):
+    """Extraction settings of a multi-site capture: `settings` with the block indices `layers`,
+    their `module_names`, the position names and the model's block count."""
+    out = settings(spec, None, dtype, tokenizer)
+    del out['layer'], out['module'], out['position']
+    return out | dict(layers=list(layers), modules=list(module_names), positions=list(positions),
+                      num_layers=num_layers, storage_dtype='float16')
 
 
 def fingerprint(records, settings):
@@ -52,16 +73,79 @@ class _StopForward(Exception):
     """Raised once the hooked block has run, so later blocks are skipped."""
 
 
-def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_size):
-    """(len(records), hidden_size) final-token outputs of `module_name`."""
+def _report(corpus, prompts, tokens, padded_tokens, seconds):
+    """Print the throughput of one corpus's capture, from which GPU time is priced."""
+    print(f'{corpus}: {prompts:,} prompts, {tokens:,} tokens, {padded_tokens:,} padded tokens, '
+          f'{seconds:.1f} s, {prompts / seconds:.1f} prompts/s, {tokens / seconds:,.0f} tokens/s, '
+          f'{padded_tokens / seconds:,.0f} padded tokens/s', flush=True)
+
+
+def capture_sites(model, tokenizer, module_names, positions, records, out, max_batch_tokens,
+                  max_batch_size, corpus=''):
+    """Write the outputs of the blocks `module_names` at the position names `positions` into
+    `out[i, layer, position]` for record i, in one forward pass per batch; `out` is a writable
+    (len(records), len(module_names), len(positions), hidden_size) float16 array.
+
+    Blocks after the deepest one listed are skipped. Prints the corpus's throughput.
+    """
+    import torch
+
+    modules = dict(model.named_modules())
+    readers = [sites.reader(name) for name in positions]
+    texts = [record['text'] for record in records]
+    lengths = tokenizer.lengths(texts)
+    padded, start = 0, time.perf_counter()
+    for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
+        batch = {key: value.to(model.device)
+                 for key, value in tokenizer.encode_with_content([texts[i] for i in indices]).items()}
+        padded += batch['input_ids'].numel()
+        captured = {}
+
+        def hook_for(j):
+            def hook(_module, _inputs, output):
+                hidden = output[0] if isinstance(output, (tuple, list)) else output
+                captured[j] = torch.stack([read(hidden, batch) for read in readers], 1).half()
+                if len(captured) == len(module_names):
+                    raise _StopForward
+            return hook
+
+        handles = [modules[name].register_forward_hook(hook_for(j))
+                   for j, name in enumerate(module_names)]
+        try:
+            with torch.inference_mode():
+                model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'],
+                      use_cache=False)
+        except _StopForward:
+            pass
+        finally:
+            for handle in handles:
+                handle.remove()
+        if len(captured) != len(module_names):
+            raise RuntimeError(f'Captured {len(captured)} of {len(module_names)} blocks.')
+        rows = torch.stack([captured[j].cpu() for j in range(len(module_names))], 1)
+        if not torch.isfinite(rows).all():
+            bad = (~torch.isfinite(rows)).nonzero()[0].tolist()
+            raise RuntimeError(f'Non-finite float16 activation at block {module_names[bad[1]]}, '
+                               f'position {positions[bad[2]]}.')
+        order = np.argsort(indices)
+        out[np.asarray(indices)[order]] = rows.numpy()[order]
+    _report(corpus, len(records), sum(lengths), padded, time.perf_counter() - start)
+
+
+def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_size,
+            corpus=''):
+    """(len(records), hidden_size) final-token outputs of `module_name`. Prints the corpus's
+    throughput."""
     import torch
 
     module = dict(model.named_modules())[module_name]
     texts = [record['text'] for record in records]
-    acts = None
-    for indices in token_batches(tokenizer.lengths(texts), max_batch_tokens, max_batch_size):
+    lengths = tokenizer.lengths(texts)
+    acts, padded, start = None, 0, time.perf_counter()
+    for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
         inputs = {key: value.to(model.device)
                   for key, value in tokenizer.encode([texts[i] for i in indices]).items()}
+        padded += inputs['input_ids'].numel()
         captured = []
 
         def hook(_module, _inputs, output):
@@ -82,6 +166,7 @@ def capture(model, tokenizer, module_name, records, max_batch_tokens, max_batch_
         if acts is None:
             acts = torch.empty((len(records), captured[0].shape[-1]), dtype=captured[0].dtype)
         acts[torch.tensor(indices)] = captured[0]
+    _report(corpus, len(records), sum(lengths), padded, time.perf_counter() - start)
     return acts
 
 
@@ -97,10 +182,17 @@ def reusable(path, records, extraction, force):
     path = Path(path)
     if force or not path.exists():
         return False
-    cached = torch.load(path, map_location='cpu', weights_only=True, mmap=True)
+    multi = 'layers' in extraction
+    if multi and not path.with_suffix('.npy').exists():
+        raise RuntimeError(f'{path} has no {path.with_suffix(".npy").name}; set force: true to '
+                           'rebuild it.')
+    cached = sites.open_cache(path) if multi else torch.load(path, map_location='cpu',
+                                                             weights_only=True, mmap=True)
     acts = cached.get('activations')
+    shape = ((len(records), len(extraction['layers']), len(extraction['positions']))
+             if multi else (len(records),))
     valid = (cached.get('fingerprint') == fingerprint(records, extraction) and acts is not None
-             and acts.ndim == 2 and acts.shape[0] == len(records))
+             and acts.ndim == len(shape) + 1 and tuple(acts.shape[:-1]) == shape)
     del cached, acts
     if not valid:
         raise RuntimeError(f'Stale cache {path}; set force: true to rebuild it.')
@@ -122,12 +214,46 @@ def cache_corpus(path, records, extraction, model, tokenizer, max_batch_tokens, 
 
     digest = fingerprint(records, extraction)
     acts = capture(model, tokenizer, extraction['module'], records, max_batch_tokens,
-                   max_batch_size)
+                   max_batch_size, corpus=path.stem)
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix('.pt.tmp')
     torch.save(dict(settings=extraction, records=records, activations=acts, fingerprint=digest),
                temporary)
     temporary.replace(path)
     print(f'Cached: {path} ({len(records):,} prompts, {path.stat().st_size / 2**20:.1f} MiB)',
+          flush=True)
+    return path
+
+
+def cache_sites_corpus(path, records, extraction, model, tokenizer, max_batch_tokens,
+                       max_batch_size, force):
+    """Write the multi-site cache of one corpus (`extraction` from `site_settings`), or reuse a
+    valid existing one; return the path of its .pt.
+
+    An existing cache with a different fingerprint raises unless `force`.
+    """
+    import torch
+
+    path = Path(path)
+    if reusable(path, records, extraction, force):
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    array_path = path.with_suffix('.npy')
+    temporary = path.with_suffix('.npy.tmp')
+    shape = (len(records), len(extraction['layers']), len(extraction['positions']),
+             model.config.get_text_config().hidden_size)
+    out = np.lib.format.open_memmap(temporary, mode='w+', dtype=np.float16, shape=shape)
+    capture_sites(model, tokenizer, extraction['modules'], extraction['positions'], records, out,
+                  max_batch_tokens, max_batch_size, corpus=path.stem)
+    out.flush()
+    del out
+    path.unlink(missing_ok=True)
+    temporary.replace(array_path)
+    meta = path.with_suffix('.pt.tmp')
+    torch.save(dict(settings=extraction, records=records, layers=extraction['layers'],
+                    positions=extraction['positions'],
+                    fingerprint=fingerprint(records, extraction)), meta)
+    meta.replace(path)
+    print(f'Cached: {array_path} ({shape}, {array_path.stat().st_size / 2**20:.1f} MiB)',
           flush=True)
     return path

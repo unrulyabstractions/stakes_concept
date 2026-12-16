@@ -1,8 +1,12 @@
 """Stage 1: cache activations for every model and corpus.
 
 Per model, under `<output_dir>/<model slug>/`:
-    activations/{training,inference}/<corpus>.pt   one activation cache per corpus
+    activations/{training,inference}/<corpus>.pt   one activation cache per corpus (and its .npy
+                                                   for a multi-site capture; see activations.py)
     activations/model.json                         the model's name, cached layer and layer count
+
+Without a `capture` section in the config, each cache holds the model's one layer at the final
+prompt token (the paper's). With one, it holds every listed layer at every listed position.
 
 Models run in order, each loaded at most once. Before a model is loaded, its existing caches are
 checked against their fingerprints, which need only the model's config and tokenizer. A model
@@ -12,35 +16,57 @@ when an interrupted run resumes. A failed model does not stop later ones.
 import json
 import traceback
 
-from . import activations, corpora, models
+from . import activations, corpora, models, sites
+
+
+def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer):
+    """Extraction settings: legacy (one block at 'last') without a capture section."""
+    if config.capture is None:
+        return activations.settings(spec, module_names[0], dtype, tokenizer)
+    return activations.site_settings(spec, module_names, dtype, tokenizer, layers,
+                                     config.capture.positions, num_layers)
+
+
+def _layers(config, spec, num_layers):
+    """0-based blocks to cache: the spec's layer, or the capture section's list."""
+    if config.capture is None:
+        return [spec.layer_index(num_layers)]
+    if config.capture.layers == 'all':
+        return list(range(num_layers))
+    return sorted({sites.layer_index(layer, num_layers) for layer in config.capture.layers})
 
 
 def run_model(config, spec, records):
     model_config = models.load_config(spec, config.hf_cache_dir)
-    layers = models.num_layers(model_config)
-    if not spec.layer < layers:
-        raise ValueError(f'{spec.name}: layer {spec.layer} is outside [0, {layers}).')
+    num_layers = models.num_layers(model_config)
+    layer = spec.layer_index(num_layers)
+    layers = _layers(config, spec, num_layers)
     model_dir = config.model_dir(spec)
     info = model_dir / 'activations' / 'model.json'
     info.parent.mkdir(parents=True, exist_ok=True)
-    info.write_text(json.dumps(dict(name=spec.name, layer=spec.layer, num_layers=layers), indent=2),
+    info.write_text(json.dumps(dict(name=spec.name, layer=layer, num_layers=num_layers), indent=2),
                     encoding='utf-8')
+    write = (activations.cache_corpus if config.capture is None
+             else activations.cache_sites_corpus)
 
     tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)
     dtype = models.activation_dtype()
-    print(f'\n=== {spec.name}: layer {spec.layer} of {layers} ===', flush=True)
+    print(f'\n=== {spec.name}: layer {layer} of {num_layers}'
+          + ('' if config.capture is None else
+             f'; capturing {len(layers)} layers at {list(config.capture.positions)}') + ' ===',
+          flush=True)
     try:
-        module_name = models.layer_module_name_without_weights(model_config, spec.layer)
+        module_names = models.layer_module_names_without_weights(model_config, layers)
     except Exception as exc:
-        # Without the module name the caches cannot be checked before loading the model;
-        # cache_corpus still checks each one once the model is loaded.
+        # Without the module names the caches cannot be checked before loading the model;
+        # the cache writers still check each one once the model is loaded.
         print(f'WARNING: could not build {spec.name} without its weights '
               f'({type(exc).__name__}: {exc}); loading it to check the caches.', flush=True)
-        module_name = None
-    if module_name is None:
+        module_names = None
+    if module_names is None:
         pending = list(corpora.KINDS.items())
     else:
-        extraction = activations.settings(spec, module_name, dtype, tokenizer)
+        extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer)
         pending = [(name, kind) for name, kind in corpora.KINDS.items()
                    if not activations.reusable(activations.cache_path(model_dir, kind, name),
                                                records[name], extraction, config.cache.force)]
@@ -53,41 +79,48 @@ def run_model(config, spec, records):
     model = None
     try:
         model = models.load_model(spec, model_config, config.hf_cache_dir)
-        loaded_name = models.layer_module_name(model, spec.layer)
-        if module_name is not None and loaded_name != module_name:
-            raise RuntimeError(f'{spec.name}: layer {spec.layer} is {loaded_name} in the loaded '
-                               f'model but {module_name} in the model built without weights.')
-        print(f'Loaded {spec.name} to cache {len(pending)} corpora; layer module {loaded_name}',
-              flush=True)
+        loaded_names = models.layer_module_names(model, layers)
+        if module_names is not None and loaded_names != module_names:
+            raise RuntimeError(f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
+                               f'model but {module_names} in the model built without weights.')
+        print(f'Loaded {spec.name} to cache {len(pending)} corpora; layer modules '
+              f'{loaded_names[0]}{" ..." if len(loaded_names) > 1 else ""}', flush=True)
         models.report_placement(model)
-        extraction = activations.settings(spec, loaded_name, dtype, tokenizer)
+        extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer)
         for name, kind in pending:
             path = activations.cache_path(model_dir, kind, name)
-            activations.cache_corpus(path, records[name], extraction, model, tokenizer,
-                                     config.cache.max_batch_tokens, config.cache.max_batch_size,
-                                     config.cache.force)
+            write(path, records[name], extraction, model, tokenizer, config.cache.max_batch_tokens,
+                  config.cache.max_batch_size, config.cache.force)
             models.free_memory()
     finally:
         del model, tokenizer
         models.free_memory()
 
 
-def existing(config):
+def existing(config, specs):
     """{model name: outcome} without loading any model: 'complete' if every corpus has a cache
     file, else the missing ones. Fingerprints are not checked, since that needs the tokenizer."""
     status = {}
-    for spec in models.MODELS:
+    for spec in specs:
         missing = [name for name, kind in corpora.KINDS.items()
                    if not activations.cache_path(config.model_dir(spec), kind, name).is_file()]
         status[spec.name] = 'complete' if not missing else f'missing caches: {missing}'
     return status
 
 
-def run(config):
-    """Cache every corpus for every model; return {model name: outcome}."""
-    records = corpora.build_all()
+def subsample(records, limit):
+    """At most `limit` records, evenly spaced through `records`; all of them if limit is None."""
+    if limit is None or len(records) <= limit:
+        return records
+    return [records[i * len(records) // limit] for i in range(limit)]
+
+
+def run(config, specs):
+    """Cache every corpus for every model in `specs`; return {model name: outcome}."""
+    limit = None if config.capture is None else config.capture.limit
+    records = {name: subsample(corpus, limit) for name, corpus in corpora.build_all().items()}
     status = {}
-    for spec in models.MODELS:
+    for spec in specs:
         try:
             run_model(config, spec, records)
             status[spec.name] = 'complete'

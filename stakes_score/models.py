@@ -1,4 +1,10 @@
-"""The four models of the paper: specs, kernel setup, loading, and weight cleanup."""
+"""Model registry (the paper's four models and others), kernel setup, loading, and weight cleanup.
+
+Adding a model: append a ModelSpec to EXTRA_MODELS (or define a tuple of your own and join it into
+REGISTRY). A spec gives its cached layer as a 0-based block index (the paper's entries) or as a
+layer name such as '0.7' (a depth fraction; see sites.layer_index). A run picks models by name,
+slug or label with `select`; by default it runs MODELS, the paper's four.
+"""
 import gc
 import importlib
 import json
@@ -9,6 +15,8 @@ from collections import Counter
 from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
+
+from . import sites
 
 
 @dataclass(frozen=True)
@@ -30,7 +38,7 @@ QWEN_KERNELS = (
 @dataclass(frozen=True)
 class ModelSpec:
     name: str                         # Hugging Face repo
-    layer: int                        # 0-based decoder block cached at the final prompt token
+    layer: int | str                  # cached block: 0-based index, or a layer name like '0.7'
     label: str                        # the model's name in the manuscript
     tokenizer: str | None = None      # repo for the tokenizer and chat template (default: name)
     kernels: tuple[Kernel, ...] = ()  # packages to install before transformers is imported
@@ -40,6 +48,10 @@ class ModelSpec:
         """Output folder name: the last path part of the model name, sanitised."""
         return re.sub(r'[^A-Za-z0-9._-]+', '-', self.name.rsplit('/', 1)[-1])
 
+    def layer_index(self, num_layers):
+        """The cached block's 0-based index in a model of `num_layers` blocks."""
+        return sites.layer_index(self.layer, num_layers)
+
 
 MODELS = (
     ModelSpec('mistralai/Mistral-Small-3.2-24B-Instruct-2506', 28, 'Mistral Small 3.2 24B',
@@ -48,6 +60,26 @@ MODELS = (
     ModelSpec('Qwen/Qwen3.8-27B', 44, 'Qwen3.8 27B', kernels=QWEN_KERNELS),
     ModelSpec('meta-models/Muse-Glimmer-30B', 36, 'Muse Glimmer 30B'),
 )
+
+EXTRA_MODELS = (
+    # Tiny chat model for smoke runs on a laptop (configs/smoke.yaml).
+    ModelSpec('HuggingFaceTB/SmolLM2-135M-Instruct', '0.7', 'SmolLM2 135M Instruct'),
+)
+
+REGISTRY = {spec.slug: spec for spec in MODELS + EXTRA_MODELS}
+
+
+def select(names=None):
+    """The specs named in `names` (each a repo name, slug or label), in that order; MODELS if
+    `names` is empty or None."""
+    if not names:
+        return MODELS
+    by_name = {key: spec for spec in REGISTRY.values()
+               for key in (spec.name, spec.slug, spec.label)}
+    unknown = [name for name in names if name not in by_name]
+    if unknown:
+        raise ValueError(f'Unknown models {unknown}; known: {sorted(REGISTRY)}.')
+    return tuple(by_name[name] for name in names)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -106,6 +138,9 @@ def _cache_dir(hf_cache_dir):
     return None if hf_cache_dir is None else str(hf_cache_dir)
 
 
+SENTINEL = 'Stakes sentinel 7f3a'  # a user text that marks where the content sits in a template
+
+
 def _chat_messages(text, send_empty_system_prompt):
     system = [{'role': 'system', 'content': ''}] if send_empty_system_prompt else []
     return system + [{'role': 'user', 'content': text}]
@@ -141,6 +176,36 @@ class ChatTokenizer:
         """Padded `input_ids` and `attention_mask` tensors."""
         return self.tokenizer(self.format(texts, thinking), add_special_tokens=False,
                               return_tensors='pt', padding=True)
+
+    def content_affixes(self):
+        """(prefix, suffix): the formatted prompt's text before and after the user content, read
+        from the formatted prompt of a sentinel text."""
+        formatted = self.format([SENTINEL])[0]
+        if formatted.count(SENTINEL) != 1:
+            raise ValueError('The chat template does not keep the user content verbatim.')
+        prefix, _, suffix = formatted.partition(SENTINEL)
+        return prefix, suffix
+
+    def encode_with_content(self, texts):
+        """`encode` plus `content_mask`: True on the tokens that overlap the user content (the
+        formatted prompt minus the template's prefix and suffix), False on padding."""
+        import torch
+
+        prefix, suffix = self.content_affixes()
+        formatted = self.format(texts)
+        if not all(f.startswith(prefix) and f.endswith(suffix) for f in formatted):
+            raise ValueError('A formatted prompt does not share the sentinel prompt\'s prefix and '
+                             'suffix, so its user-content span is unknown.')
+        encoded = self.tokenizer(formatted, add_special_tokens=False, return_tensors='pt',
+                                 padding=True, return_offsets_mapping=True)
+        offsets = encoded.pop('offset_mapping')
+        start = len(prefix)
+        end = torch.tensor([len(f) - len(suffix) for f in formatted]).unsqueeze(1)
+        encoded['content_mask'] = ((offsets[..., 1] > start) & (offsets[..., 0] < end)
+                                   & encoded['attention_mask'].bool())
+        if not encoded['content_mask'].any(1).all():
+            raise ValueError('A prompt has no user-content tokens.')
+        return encoded
 
 
 def _injects_system_prompt(tokenizer):
@@ -219,21 +284,22 @@ def load_model(spec, config, hf_cache_dir):
         attn_implementation='sdpa', cache_dir=_cache_dir(hf_cache_dir)).eval()
 
 
-def layer_module_name(model, layer):
-    """Module path of decoder block `layer` of the text model."""
-    target = model.get_decoder().layers[layer]
-    return next(name for name, module in model.named_modules() if module is target)
+def layer_module_names(model, layers):
+    """Module paths of decoder blocks `layers` (0-based indices) of the text model."""
+    blocks = model.get_decoder().layers
+    names = {id(module): name for name, module in model.named_modules()}
+    return [names[id(blocks[layer])] for layer in layers]
 
 
-def layer_module_name_without_weights(config, layer):
-    """`layer_module_name` from the model's structure alone: the model is built from `config`
+def layer_module_names_without_weights(config, layers):
+    """`layer_module_names` from the model's structure alone: the model is built from `config`
     on the meta device, so no weights are downloaded or allocated."""
     import torch
 
     with torch.device('meta'):
         model = _model_class(config).from_config(config)
     try:
-        return layer_module_name(model, layer)
+        return layer_module_names(model, layers)
     finally:
         del model
 

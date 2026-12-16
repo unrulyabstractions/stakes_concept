@@ -5,6 +5,7 @@
     python reproduce.py --skip-cache         # load no model; refit from an earlier run's caches
     python reproduce.py --skip-bootstrap     # no bootstrap refits or resamples, so no intervals
     python reproduce.py --skip-qwen-kernels  # do not install Qwen3.8's kernels; it runs slower
+    python reproduce.py --models gemma-4-31B-it  # only these models (name, slug or label)
 
 Stages:
     1. cache      final-prompt-token activations of every model on every corpus
@@ -44,38 +45,45 @@ def main(argv=None):
                         help="do not pip-install Qwen3.8's linear-attention kernels "
                              '(flash-linear-attention, causal-conv1d); Qwen3.8 then runs on the '
                              'slower PyTorch fallback')
+    parser.add_argument('--models', nargs='+',
+                        help="models to run, by name, slug or label (default: the config's "
+                             "models entry, else the paper's four)")
     args = parser.parse_args(argv)
     if not args.config.is_file():
         parser.error(f'no such file: {args.config}')
 
-    # Kernels go in before anything imports transformers, which caches their availability.
     from stakes_score import models
+    from stakes_score.config import load_config
+
+    config = load_config(args.config)
+    if config.capture is not None:
+        parser.error(f'{args.config} has a capture section; run capture.py with it instead.')
+    specs = models.select(args.models or config.models)
+    # Kernels go in before anything imports transformers, which caches their availability.
     # Not needed when no model runs (--skip-cache), or when the user opts out.
     if not (args.skip_cache or args.skip_qwen_kernels):
         try:
-            models.ensure_kernels(models.MODELS)
+            models.ensure_kernels(specs)
         except Exception as exc:
             parser.exit(1, f'\nInstalling the Qwen3.8 kernels failed: {type(exc).__name__}: '
                            f'{exc}\nRerun with --skip-qwen-kernels to run Qwen3.8 on the slower '
                            'PyTorch fallback instead.\n')
 
     from stakes_score import cache, evaluation, figures, fit
-    from stakes_score.config import load_config
 
-    config = load_config(args.config)
     if args.skip_bootstrap:
         config = config.without_bootstrap()
 
     if args.skip_cache:
         print('== Stage 1: skipped; using the existing caches ==', flush=True)
-        cached = cache.existing(config)
+        cached = cache.existing(config, specs)
     else:
         print('== Stage 1: caching activations ==', flush=True)
-        cached = cache.run(config)
+        cached = cache.run(config, specs)
 
     print('\n== Stage 2: fitting the stakes readout ==', flush=True)
     # A failed weight cleanup ('complete; weight cleanup failed: ...') still leaves the caches.
-    ready = [spec for spec in models.MODELS if cached[spec.name].startswith('complete')]
+    ready = [spec for spec in specs if cached[spec.name].startswith('complete')]
     fitted = fit.run(config, ready)
 
     ready = [spec for spec in ready if fitted[spec.name] == 'complete']
@@ -94,7 +102,7 @@ def main(argv=None):
 
     print('\nSummary:')
     status = {}
-    for spec in models.MODELS:
+    for spec in specs:
         if spec.name in evaluated:
             status[spec.name] = f'evaluate {evaluated[spec.name]}'
         elif spec.name in fitted:
