@@ -119,7 +119,16 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
             status, text = transport('POST', url, request_headers, payload)
             if status == 200:
                 data = json.loads(text)
-                answer, usage, provider_cost = parse_response(chosen.provider, data)
+                try:
+                    answer, usage, provider_cost = parse_response(chosen.provider, data)
+                except (KeyError, IndexError, TypeError):
+                    # A provider can answer 200 with an error object and no completion. It is asked again.
+                    charged = 0.0
+                    error = CallFailed(f'{chosen.provider} {chosen.model_id}: HTTP 200 without a completion: '
+                                       f'{text[:500]}')
+                    if attempt < retries:
+                        time.sleep(backoff(attempt))
+                    continue
                 charged = usage_cost(chosen.price, usage) if provider_cost is None else provider_cost
                 write_cache(cache_dir, key, url, body, data)
                 return Completion(answer, usage, charged)

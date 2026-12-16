@@ -134,6 +134,20 @@ def test_a_moderation_refusal_is_an_empty_reply_that_costs_nothing(tmp_path):
                      transport=FakeTransport((403, {'error': 'key disabled'})))
 
 
+def test_a_200_without_a_completion_is_asked_again(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm.client.time, 'sleep', lambda s: None)
+    fake = FakeTransport((200, {'error': {'message': 'Provider returned error', 'code': 502}}),
+                         chat_reply('done', cost=0.001))
+    budget = llm.Budget(1)
+    out = llm.complete('haiku-5.5', CONVERSATION, max_tokens=100, budget=budget, cache_dir=tmp_path,
+                       transport=fake)
+    assert out.text == 'done' and len(fake.requests) == 2
+    assert budget.spent_usd == pytest.approx(0.001) and budget.reserved_usd == 0
+    with pytest.raises(llm.CallFailed, match='HTTP 200 without a completion'):
+        llm.complete('haiku-5.5', [{'role': 'user', 'content': 'other'}], budget=budget, cache_dir=tmp_path,
+                     transport=FakeTransport((200, {'error': {'message': 'down'}})), retries=1)
+
+
 def test_retries_give_up(tmp_path):
     fake = FakeTransport((500, {}))
     with pytest.raises(llm.CallFailed, match='HTTP 500'):
