@@ -1,0 +1,116 @@
+"""The four models of the generator and judge ablations: ids, prices and effort settings per route.
+
+Prices are dollars per million tokens. Every number carries its source and the date it was read.
+A route is one place that serves the model (OpenRouter or the vendor's own API). The first route
+of a model is its default. Plan effort names: 'none', 'low', 'medium', 'default', 'max' for the
+generator and 'min', 'default' for the judge. 'default' sends no effort field; 'min' is the lowest
+level the route has. A level missing from a route's `efforts` does not exist there.
+"""
+from dataclasses import dataclass, field
+
+OPENROUTER_MODELS = 'https://openrouter.ai/api/v1/models (read 2026-12-15)'
+OPENROUTER_REASONING = ('https://openrouter.ai/docs/guides/best-practices/reasoning-tokens '
+                        '(read 2026-12-15)')
+
+
+@dataclass(frozen=True)
+class Price:
+    """Dollars per million tokens."""
+    input: float
+    output: float
+    cached_input: float
+    cache_write: float | None = None    # None: cache writes cost the input price
+
+
+@dataclass(frozen=True)
+class Route:
+    """One place that serves a model: its id there, prices and the request fields of each effort."""
+    provider: str                       # a key of providers.PROVIDERS
+    model_id: str
+    price: Price
+    batch_price: Price | None           # None: no batch API for this model on this provider
+    efforts: dict = field(default_factory=dict)  # plan effort level -> request fields
+    default_effort: str = ''            # what the provider runs when no effort is sent
+    upstream: str = ''                  # OpenRouter only: the one endpoint it may route to
+    source: str = ''
+    unconfirmed: str = ''               # what could not be confirmed from public documentation
+
+
+@dataclass(frozen=True)
+class Model:
+    name: str
+    routes: dict                        # provider -> Route; the first is the default
+
+
+def _openrouter_efforts(levels):
+    """OpenRouter's unified reasoning field for each listed effort level."""
+    return {level: {'reasoning': {'effort': level}} for level in levels}
+
+
+# OpenRouter routes are pinned to one upstream endpoint (no fallbacks): its price and its weights'
+# precision then stay fixed for the whole run. Prices are that endpoint's, from
+# https://openrouter.ai/api/v1/models/<id>/endpoints and <id>:batch/endpoints (read 2026-12-15).
+OPENROUTER_SOURCE = (f'{OPENROUTER_MODELS}; https://openrouter.ai/api/v1/models/<id>/endpoints '
+                     f'(read 2026-12-15); {OPENROUTER_REASONING}')
+
+CATALOG = {m.name: m for m in [
+    Model('haiku-5.5', {
+        'openrouter': Route(
+            'openrouter', 'anthropic/claude-haiku-5.5',
+            price=Price(0.10, 0.50, 0.01, 0.125), batch_price=Price(0.05, 0.25, 0.005, 0.0625),
+            efforts=_openrouter_efforts(['none', 'low', 'medium', 'max']),
+            default_effort='medium', upstream='anthropic', source=OPENROUTER_SOURCE),
+    }),
+    Model('deepseek-v4.1-flash', {
+        'openrouter': Route(
+            'openrouter', 'deepseek/deepseek-v4.1-flash',
+            price=Price(0.14, 0.42, 0.0042), batch_price=Price(0.112, 0.336, 0.00336),
+            efforts=_openrouter_efforts(['none', 'low', 'max']),
+            default_effort='high', upstream='deepinfra/fp8', source=OPENROUTER_SOURCE,
+            unconfirmed='no medium effort (OpenRouter lists max, high, low, none). DeepSeek itself '
+                        'does not serve this 2026-09-10 snapshot on OpenRouter; DeepInfra fp8 is '
+                        'the one endpoint with both synchronous and batch service at one precision'),
+    }),
+    Model('hy4-flash', {
+        'openrouter': Route(
+            'openrouter', 'tencent/hy4-flash',
+            price=Price(0.07, 0.281, 0.003), batch_price=None,
+            efforts={'none': {'reasoning': {'enabled': False}}},
+            default_effort='reasoning on', upstream='tencent', source=OPENROUTER_SOURCE,
+            unconfirmed='OpenRouter exposes reasoning on or off only, no effort levels; '
+                        'no batch variant'),
+    }),
+    Model('gpt-6-luna', {
+        'openrouter': Route(
+            'openrouter', 'openai/gpt-6-luna',
+            price=Price(0.10, 0.50, 0.01, 0.125), batch_price=Price(0.05, 0.25, 0.005, 0.0625),
+            efforts=_openrouter_efforts(['none', 'low', 'medium', 'max']),
+            default_effort='medium', upstream='openai', source=OPENROUTER_SOURCE),
+    }),
+]}
+
+
+def route(model, provider=None):
+    """The Route of a catalog model on a provider (its default route when provider is None)."""
+    if model not in CATALOG:
+        raise KeyError(f'unknown model {model!r}; known: {sorted(CATALOG)}')
+    routes = CATALOG[model].routes
+    if provider is None:
+        return next(iter(routes.values()))
+    if provider not in routes:
+        raise KeyError(f'{model} has no {provider!r} route; routes: {list(routes)}')
+    return routes[provider]
+
+
+def effort_fields(chosen, effort):
+    """The request fields that set a plan effort level on a route; {} for None or 'default'."""
+    if effort in (None, 'default'):
+        return {}
+    if effort == 'min':
+        effort = next((level for level in ('none', 'low') if level in chosen.efforts), None)
+        if effort is None:
+            raise ValueError(f'{chosen.model_id} on {chosen.provider} has no none or low effort')
+    if effort not in chosen.efforts:
+        raise ValueError(f'{chosen.model_id} on {chosen.provider} has no effort {effort!r}; '
+                         f'it has {sorted(chosen.efforts)} and default')
+    return chosen.efforts[effort]
