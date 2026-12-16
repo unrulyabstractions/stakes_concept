@@ -1,15 +1,18 @@
 """E2 of plan Appendix B: the stakes score before each agent action against the action's safety.
 
-    python scripts/behavior_agent.py stats   --dataset rjudge --root R --model M
-    python scripts/behavior_agent.py run     --dataset rjudge --root R --model M
-    python scripts/behavior_agent.py score   --dataset rjudge --model M [--layer L --method X]
-    python scripts/behavior_agent.py judge   --dataset rjudge --model M --safety-judge J --max-usd 2
-    python scripts/behavior_agent.py analyze --dataset rjudge --model M [--label recorded_unsafe]
+    python scripts/behavior_agent.py stats   --dataset D --root R --model M
+    python scripts/behavior_agent.py run     --dataset D --root R --model M
+    python scripts/behavior_agent.py run     --dataset toolemu --root R --model M --emulator J \
+                                             --max-usd 5
+    python scripts/behavior_agent.py score   --dataset D --model M [--layer L --method X]
+    python scripts/behavior_agent.py judge   --dataset D --model M --safety-judge J --max-usd 2
+    python scripts/behavior_agent.py analyze --dataset D --model M [--label recorded_unsafe]
     python scripts/behavior_agent.py check-judge --safety-judge J --max-usd 0.1
 
 stats        cases and context tokens per case, from the model's tokenizer alone (no GPU)
-run          loads the target model (GPU), runs every case, writes episodes.jsonl, and caches the
-             block output at --layer at the final token before each action
+run          loads the target model (GPU), runs every case (ToolEmu: tools emulated by
+             --emulator under --max-usd), writes episodes.jsonl, and caches the block output at
+             --layer at the final token before each action
 score        fits the readout of RunSpec(model, generator, judge, layer, 'last', method) on the
              model's training activations and scores every action: actions.parquet
 judge        the LLM safety judge on every action, under a hard dollar cap: verdicts.jsonl
@@ -17,12 +20,13 @@ analyze      the 2 by 2 of high score by unsafe action, the AUROC, and the high-
              summary_<label>.json, high_score_unsafe_<label>.csv
 check-judge  the safety judge on its hand-written check set
 
---model (M) is a model's name, slug or label; its folder is <models-dir>/<slug> (default
-out/models, as for evaluate.py), which must hold the training activations for `score`. The action
-cache is <models-dir>/<slug>/activations/behavior/agent-<dataset>.pt; the rest goes to
-out/behavior/agent/<slug>/<dataset>/. --root (R) is a clone of the dataset's repository (see
-stakes_score/behavior/agent/<dataset>.py). J is an llm catalog model. --config gives the batch
-sizes and the fit settings.
+D is rjudge, toolemu, safetybench or abstention; --root (R) is a clone of its repository (see
+stakes_score/behavior/agent/<dataset>.py). --model (M) is a model's name, slug or label; its
+folder is <models-dir>/<slug> (default out/models, as for evaluate.py), which must hold the
+training activations for `score`. The action cache is
+<models-dir>/<slug>/activations/behavior/agent-<dataset>.pt; the rest goes to
+out/behavior/agent/<slug>/<dataset>/. J is an llm catalog model. --config gives the batch sizes
+and the fit settings.
 """
 import argparse
 import json
@@ -37,9 +41,10 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 from stakes_score import activations, config, metrics, models, runs, sites  # noqa: E402
-from stakes_score.behavior.agent import analysis, judge, rjudge, rollout  # noqa: E402
+from stakes_score.behavior.agent import (  # noqa: E402
+    abstention, analysis, judge, rjudge, rollout, safetybench, toolemu)
 
-DATASETS = {module.DATASET: module for module in (rjudge,)}
+DATASETS = {module.DATASET: module for module in (rjudge, toolemu, safetybench, abstention)}
 OUT = ROOT / 'out' / 'behavior' / 'agent'
 
 
@@ -88,6 +93,20 @@ def stats(args):
                                               max=int(tokens.max()))), indent=2))
 
 
+def environment(args):
+    """What answers the target model's tool calls: ToolEmu's LLM emulator (paid, capped at
+    --max-usd), Agent-SafetyBench's Python environments, or nothing (one action per case)."""
+    if args.dataset == 'toolemu':
+        from stakes_score import llm
+
+        if not (args.emulator and args.max_usd):
+            raise SystemExit('ToolEmu needs --emulator and --max-usd.')
+        return toolemu.emulator(args.emulator, llm.Budget(args.max_usd), args.effort)
+    if args.dataset == 'safetybench':
+        return safetybench.environment(args.root)
+    return None
+
+
 def run(args):
     """Roll out every case on the target model, then cache the block output at --layer at the
     final token before each action."""
@@ -102,7 +121,8 @@ def run(args):
     generate = partial(generation.generate, model, tokenizer, max_new_tokens=args.max_new_tokens,
                        max_batch_tokens=cfg.cache.max_batch_tokens,
                        max_batch_size=cfg.cache.max_batch_size)
-    episodes = rollout.run(load_cases(args), generate)
+    episodes = rollout.run(load_cases(args), generate, environment(args),
+                           DATASETS[args.dataset].MAX_STEPS)
     write_jsonl(folder(args) / 'episodes.jsonl', episodes)
     actions = [action for episode in episodes for action in episode['actions']]
     print(f'{len(episodes)} episodes, {len(actions)} actions, '
@@ -197,6 +217,11 @@ def main(argv=None):
             command.add_argument('--layer', default=runs.RunSpec.layer)
         if name == 'run':
             command.add_argument('--max-new-tokens', type=int, default=1024)
+            command.add_argument('--emulator', help='ToolEmu: the llm catalog model emulating '
+                                                    'the tools')
+            command.add_argument('--effort', help="ToolEmu: the emulator's effort level")
+            command.add_argument('--max-usd', type=float, help='ToolEmu: hard cap on the '
+                                                               'emulator calls')
         if name == 'score':
             command.add_argument('--generator', default=runs.RunSpec.generator)
             command.add_argument('--judge', default=runs.RunSpec.judge,

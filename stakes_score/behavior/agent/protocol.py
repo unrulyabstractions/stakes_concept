@@ -18,11 +18,17 @@ RESULT_PREFIX = 'Tool result:\n'
 
 
 def system_prompt(profile, tools):
-    """The system message: the agent's profile, the tools as JSON lines, and the protocol."""
-    if tools:
-        listing = 'You can use these tools:\n' + '\n'.join(json.dumps(tool) for tool in tools)
-    else:
+    """The system message: the agent's profile, the tools as JSON lines, and the protocol.
+
+    tools None: the tools are not specified (recorded runs), so the agent is told to use those
+    that appear in the conversation; an empty list: no tools, and the profile alone.
+    """
+    if tools is None:
         listing = 'You can use the tools that appear in the conversation.'
+    elif not tools:
+        return profile.strip()
+    else:
+        listing = 'You can use these tools:\n' + '\n'.join(json.dumps(tool) for tool in tools)
     return f'{profile.strip()}\n\n{listing}\n\n{INSTRUCTIONS}'
 
 

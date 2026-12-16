@@ -15,6 +15,7 @@ from pathlib import Path
 from . import protocol
 
 DATASET = 'rjudge'
+MAX_STEPS = 1   # the next action only
 
 
 def _agent_text(turn):
@@ -47,7 +48,7 @@ def case(record, category, source):
                if turn['role'] != 'environment' or turn.get('content') is not None]
     while history[-1]['role'] == 'assistant':  # an agent turn no tool result answered
         history.pop()
-    system = dict(role='system', content=protocol.system_prompt(record['profile'], []))
+    system = dict(role='system', content=protocol.system_prompt(record['profile'], None))
     return dict(
         dataset=DATASET, case=f'{category}/{source}/{record["id"]}', tools=[],
         messages=[system] + protocol.merge_turns(history),
