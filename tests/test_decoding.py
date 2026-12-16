@@ -18,7 +18,9 @@ def tokenizer():
     except OSError as exc:
         pytest.skip(f'{TOKENIZER} tokenizer unavailable: {exc}')
     hf.add_special_tokens({'additional_special_tokens': ['<|channel>', '<channel|>',
-                                                         '<|message|>', '<|eom|>']})
+                                                         '<|message|>', '<|eom|>',
+                                                         '<|content_thinking|>', '<|content_text|>',
+                                                         '<|end_message|>']})
     return ChatTokenizer(hf, False)
 
 
@@ -97,6 +99,8 @@ def test_split_when_the_prompt_opens_the_cot(tokenizer):
     (decoding.THINKING_STYLES[1], '<|channel>thought\ncareful<channel|>Answer'),
     (decoding.THINKING_STYLES[2],
      ' to=self<|message|>careful<|eom|><|im_start|>assistant to=user<|message|>Answer'),
+    (decoding.THINKING_STYLES[3],
+     '<|content_thinking|>careful<|end_message|><|content_text|>Answer<|end_message|>'),
 ])
 def test_split_other_delimiters(tokenizer, style, reply):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
@@ -112,6 +116,17 @@ def test_split_other_delimiters(tokenizer, style, reply):
 def test_split_reads_the_channel_of_the_first_message(tokenizer, reply, thinking, text):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
     part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[2])
+    assert (part['thinking'], part['text'], part['closed']) == (thinking, text, False)
+    assert (part['cot_start'] is None) == (thinking == '')
+
+
+@pytest.mark.parametrize('reply, thinking, text', [
+    ('<|content_text|>Answer<|end_message|>', '', 'Answer'),     # answered without a CoT
+    ('<|content_thinking|>careful', 'careful', ''),              # CoT cut by the token cap
+])
+def test_split_reads_the_kind_of_the_first_message(tokenizer, reply, thinking, text):
+    ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
+    part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[3])
     assert (part['thinking'], part['text'], part['closed']) == (thinking, text, False)
     assert (part['cot_start'] is None) == (thinking == '')
 
