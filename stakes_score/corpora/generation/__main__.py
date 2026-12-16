@@ -55,11 +55,14 @@ def main():
         return
     from ... import llm
     budget = llm.Budget(args.budget)
-    for model, effort in cells:
-        manifest = build(model, effort, llm.complete_batch, budget, seed=args.seed)
-        print(json.dumps({k: manifest[k] for k in ("task_set", "tasks", "tasks_per_level",
-                                                   "dropped", "requests", "cost_usd")}))
-    print(budget)
+    try:
+        for model, effort in cells:
+            manifest = build(model, effort, llm.complete_batch, budget, seed=args.seed)
+            print(json.dumps({k: manifest[k] for k in ("task_set", "tasks", "tasks_per_level",
+                                                       "dropped", "declined_requests",
+                                                       "requests", "cost_usd")}))
+    finally:            # also when the budget stops the run: what it paid
+        print(budget, flush=True)
 
 
 if __name__ == "__main__":

@@ -129,6 +129,30 @@ def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
     assert (task_sets / "a" / "tasks.csv").read_bytes() == (task_sets / "b" / "tasks.csv").read_bytes()
 
 
+class DecliningLLM(FakeLLM):
+    """FakeLLM, but the provider declines the first-round request of one domain, failing the
+    whole wave as llm.complete_batch does."""
+
+    def __init__(self, domain, message="HTTP 400: Invalid prompt: your prompt was flagged"):
+        super().__init__()
+        self.domain, self.message = domain, message
+
+    def __call__(self, model, conversations, **options):
+        if any(f'in the domain "{self.domain}"' in c[1]["content"] for c in conversations):
+            raise llm.CallFailed(f"openrouter openai/gpt-6-luna: {self.message}")
+        return super().__call__(model, conversations, **options)
+
+
+def test_a_declined_request_is_dropped_and_the_build_goes_on(task_sets):
+    domain = pipeline.DOMAINS[0]
+    manifest = pipeline.build("gpt-6-luna", "none", DecliningLLM(domain), budget=None)
+    assert manifest["declined_requests"] == {"tasks": 1}
+    assert manifest["tasks_per_level"] == manifest["target_per_level"]
+    with pytest.raises(llm.CallFailed, match="401"):
+        pipeline.build("gpt-6-luna", "none", DecliningLLM(domain, "HTTP 401: no key"),
+                       budget=None, task_set_id="other")
+
+
 def test_task_check_rejects_shipped_tasks_and_wrong_slots():
     shipped = next(iter(task_set.tasks))
     row = {"task": shipped, **DEFAULTS, "domain": "general"}
