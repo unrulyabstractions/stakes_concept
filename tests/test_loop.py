@@ -161,7 +161,7 @@ def test_run_caches_and_loads_appendix_l_sites(tmp_path, monkeypatch):
     monkeypatch.setattr(models, 'load_config', lambda spec, cache_dir: config)
     monkeypatch.setattr(models, 'load_tokenizer', lambda spec, config, cache_dir: tokenizer)
     monkeypatch.setattr(models, 'load_model', lambda spec, config, cache_dir: model)
-    monkeypatch.setattr(cache.corpora, 'KINDS', {'severity_null': 'inference'})
+    monkeypatch.setattr(cache.corpora, 'KINDS', {'bare': 'training'})
     run_config = load_config('configs/smoke.yaml')
     run_config = type(run_config)(**{
         **run_config.__dict__, 'output_dir': tmp_path,
@@ -169,7 +169,7 @@ def test_run_caches_and_loads_appendix_l_sites(tmp_path, monkeypatch):
     assert cache.run(run_config, [SPEC]) == {SPEC.name: 'complete'}
 
     model_dir = run_config.model_dir(SPEC)
-    payload = sites.open_cache(model_dir / 'activations' / 'inference' / 'severity_null.pt')
+    payload = sites.open_cache(model_dir / 'activations' / 'training' / 'bare.pt')
     assert payload['layers'] == list(range(48))
     assert payload['settings']['loop'] == dict(num_layers=24, core_start=6, core_end=18,
                                                num_passes=3)
@@ -177,17 +177,17 @@ def test_run_caches_and_loads_appendix_l_sites(tmp_path, monkeypatch):
     assert acts.shape == (6, 48, 2, 32)
     for name in loop.appendix_l(INKLING).values():
         applications, pool = loop.resolve(INKLING, name)
-        records, X = sites.load(model_dir, 'inference', 'severity_null', name, 'mean')
+        records, X = sites.load(model_dir, 'training', 'bare', name, 'mean')
         assert len(records) == 6
         expected = acts[:, applications, 1]
         if pool == 'mean':
             np.testing.assert_allclose(X, expected.mean(axis=1), rtol=1e-6)
         else:
             np.testing.assert_array_equal(X, expected.reshape(6, -1))
-    _, X = sites.load(model_dir, 'inference', 'severity_null', '0.7', 'last')
+    _, X = sites.load(model_dir, 'training', 'bare', '0.7', 'last')
     np.testing.assert_array_equal(X, acts[:, 40, 0])
     with pytest.raises(KeyError):
-        sites.load(model_dir, 'inference', 'severity_null', '0.7', 'end-1')
+        sites.load(model_dir, 'training', 'bare', '0.7', 'end-1')
 
 
 def test_looped_model_needs_a_capture_section():
