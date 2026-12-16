@@ -6,6 +6,11 @@
     python reproduce.py --skip-bootstrap     # no bootstrap refits or resamples, so no intervals
     python reproduce.py --skip-qwen-kernels  # do not install Qwen3.8's kernels; it runs slower
     python reproduce.py --models gemma-4-31B-it  # only these models (name, slug or label)
+    python reproduce.py --fit-only           # stop after stage 2 (fit models in parallel runs)
+    python reproduce.py --skip-fit           # evaluate and draw from an earlier run's fits
+    python reproduce.py --skip-cache --activations-dir out/sites_layers --output-dir out/paper_tables
+                                             # fit from caches in other models dirs (several
+                                             # allowed), e.g. capture.py's multi-site caches
 
 Stages:
     1. cache      final-prompt-token activations of every model on every corpus
@@ -20,7 +25,11 @@ Outputs go under `output_dir` of the config, one folder per model. Finished cach
 reused, so an interrupted run resumes where it stopped; a model whose caches are all finished
 is not loaded, so its weights are not downloaded again. No activation caches or fits are
 shipped, only the manuscript's values and figures under artifacts/manuscript, so the first
-run must cache (stage 1); --skip-cache then reruns stages 2-4 from those caches. A model whose caching fails is not
+run must cache (stage 1); --skip-cache then reruns stages 2-4 from those caches.
+--activations-dir reads each model's caches from <dir>/<model slug>/activations/ of the first
+listed dir that has them, instead of output_dir; a multi-site cache is read at the model's
+layer (its registry entry, e.g. '0.7') and the final prompt token. Fits and values are still
+written under output_dir. A model whose caching fails is not
 fitted, and one whose fit fails is neither evaluated nor drawn. The exit status is nonzero if
 any model failed at any stage, or any figure could not be drawn.
 """
@@ -45,6 +54,17 @@ def main(argv=None):
                         help="do not pip-install Qwen3.8's linear-attention kernels "
                              '(flash-linear-attention, causal-conv1d); Qwen3.8 then runs on the '
                              'slower PyTorch fallback')
+    parser.add_argument('--activations-dir', nargs='+', type=Path,
+                        help='models dirs holding <model slug>/activations/ to fit from, '
+                             'searched in order (needs --skip-cache)')
+    parser.add_argument('--output-dir', type=Path,
+                        help="where fits and values go (default: the config's output_dir)")
+    stages = parser.add_mutually_exclusive_group()
+    stages.add_argument('--fit-only', action='store_true',
+                        help='stop after stage 2, so models can be fitted in parallel runs')
+    stages.add_argument('--skip-fit', action='store_true',
+                        help='use the fits already in output_dir (from --fit-only runs) and run '
+                             'stages 3 and 4 on every model that has one')
     parser.add_argument('--models', nargs='+',
                         help="models to run, by name, slug, label or group (paper, extended) "
                              "(default: the config's models entry, else the paper's four)")
@@ -56,6 +76,14 @@ def main(argv=None):
     from stakes_score.config import load_config
 
     config = load_config(args.config)
+    if args.activations_dir and not args.skip_cache:
+        parser.error('--activations-dir reads existing caches; add --skip-cache.')
+    if args.activations_dir or args.output_dir:
+        from dataclasses import replace
+
+        config = replace(config, activations_dirs=tuple(
+            d.resolve() for d in args.activations_dir or ()),
+            output_dir=(args.output_dir or config.output_dir).resolve())
     if config.capture is not None:
         parser.error(f'{args.config} has a capture section; run capture.py with it instead.')
     specs = models.select(args.models or config.models)
@@ -81,12 +109,22 @@ def main(argv=None):
         print('== Stage 1: caching activations ==', flush=True)
         cached = cache.run(config, specs)
 
-    print('\n== Stage 2: fitting the stakes readout ==', flush=True)
     # A failed weight cleanup ('complete; weight cleanup failed: ...') still leaves the caches.
     ready = [spec for spec in specs if cached[spec.name].startswith('complete')]
-    fitted = fit.run(config, ready)
+    if args.skip_fit:
+        print('\n== Stage 2: skipped; using the existing fits ==', flush=True)
+        fitted = fit.existing(config, ready)
+    else:
+        print('\n== Stage 2: fitting the stakes readout ==', flush=True)
+        fitted = fit.run(config, ready)
 
     ready = [spec for spec in ready if fitted[spec.name] == 'complete']
+    if args.fit_only:
+        print('\nSummary (--fit-only; stages 3 and 4 not run):')
+        for spec in specs:
+            outcome = fitted.get(spec.name, f'cache {cached[spec.name]}')
+            print(f'  {spec.name}: {outcome}')
+        return 0 if len(ready) == len(specs) else 1
     if ready:
         print('\n== Stage 3: evaluating ==', flush=True)
         evaluated = evaluation.run(config, ready, config.evaluate.workers or os.cpu_count() or 1)

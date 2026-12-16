@@ -52,7 +52,7 @@ def _model(config, spec, store, workers, references):
     from ..fit import load_training
 
     log(f'{spec.slug}: refit stability')
-    rows, X, settings = load_training(config.model_dir(spec))
+    rows, X, settings = load_training(config.activations_dir(spec), spec.layer)
     entry['refit_stability'] = diagnostics.refit_stability(config, spec, X)
     if spec.slug == diagnostics.VARIANT_MODEL and evaluation.variants:
         log(f'{spec.slug}: Bayesian and fixed-k bootstrap refits')

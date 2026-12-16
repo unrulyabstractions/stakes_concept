@@ -1,6 +1,8 @@
 """Stage 2: fit the ordinal stakes readout from each model's cached activations.
 
-Reads `<output_dir>/<model>/activations/{training,inference}/*.pt` and writes, per model:
+Reads `<output_dir>/<model>/activations/{training,inference}/*.pt` (or the caches of another
+folder, `config.activations_dir`; a multi-site cache is read at the model's site, its layer
+and 'last') and writes, per model:
     pca/        model.npz (mean, components; total_variance and component_variance, the weighted
                 variance of the training activations and of each component's scores);
                 training.parquet, inference/<corpus>.parquet (PC_*)
@@ -62,11 +64,12 @@ import shutil
 import time
 import traceback
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from . import corpora
+from . import corpora, sites
 from .corpora.training.task_set import STAKES_LEVELS, STAKES_SCORES
 from .fitting import bcpc, deflation, ordinal, pca
 from .fitting.weights import register_weights
@@ -81,19 +84,32 @@ N_CLASSES = len(STAKES_LEVELS)
 AXIS = T + 'axis'
 
 
-def load_cache(path, settings=None):
-    """(records, activations tensor, settings) of one cache; `settings`, if given, must match."""
+def load_cache(path, settings=None, layer=None, position='last'):
+    """(records, activations tensor, settings) of one cache; `settings`, if given, must match.
+
+    A legacy cache holds one site and `layer` is ignored. A multi-site cache (activations.py) is
+    read at the site (`layer`, `position`), names as in sites.py, through sites.load; its
+    settings then also record the site, as `site_layer` and `site_position`."""
     import torch
 
-    cache = torch.load(path, map_location='cpu', weights_only=True, mmap=True)
+    path = Path(path)
+    cache = sites.open_cache(path)
+    if 'layers' in cache:
+        if layer is None:
+            raise ValueError(f'{path} is a multi-site cache; give the layer to read.')
+        records, acts = sites.load(path.parents[2], path.parent.name, path.stem, layer, position)
+        cache = dict(records=records, activations=torch.from_numpy(acts),
+                     settings=cache['settings'] | dict(site_layer=layer, site_position=position))
     if settings is not None and cache['settings'] != settings:
         raise ValueError(f'{path} was cached with different settings.')
     return cache['records'], cache['activations'], cache['settings']
 
 
-def load_training(model_dir):
-    """(rows, X float64, settings) of every training corpus, in registry order."""
-    caches = {name: load_cache(model_dir / 'activations' / 'training' / f'{name}.pt')
+def load_training(model_dir, layer=None):
+    """(rows, X float64, settings) of every training corpus, in registry order; a multi-site
+    cache is read at `layer` and 'last' (load_cache)."""
+    model_dir = Path(model_dir)
+    caches = {name: load_cache(model_dir / 'activations' / 'training' / f'{name}.pt', layer=layer)
               for name in corpora.TRAINING}
     settings = next(iter(caches.values()))[2]
     X, offset = None, 0
@@ -412,9 +428,11 @@ def ladder_sweep(reference, D, fits):
 
 # ---------------------------------------------------------------- driver
 
-def run_model(fit, model_dir):
-    """Fit and write one model; returns its lambda sweep."""
-    rows, X, settings = load_training(model_dir)
+def run_model(fit, model_dir, source_dir=None, layer=None):
+    """Fit and write one model into `model_dir` from the caches under `source_dir` (default
+    `model_dir`), a multi-site cache read at `layer`; returns its lambda sweep."""
+    source_dir = Path(model_dir if source_dir is None else source_dir)
+    rows, X, settings = load_training(source_dir, layer)
     print(f'\n=== {model_dir.name}: {len(rows):,} training rows x {X.shape[1]:,} features ===',
           flush=True)
     unknown = sorted(set(fit.ordinal_exclude_tasks) - set(rows['task']))
@@ -473,8 +491,8 @@ def run_model(fit, model_dir):
 
     ladders = None
     for name in corpora.INFERENCE:
-        records, acts, _ = load_cache(model_dir / 'activations' / 'inference' / f'{name}.pt',
-                                      settings)
+        records, acts, _ = load_cache(source_dir / 'activations' / 'inference' / f'{name}.pt',
+                                      settings, layer)
         acts = acts.double().numpy()
         Z, D = stages.coordinates(acts)
         eta = probe.score(D)
@@ -514,12 +532,30 @@ def run_model(fit, model_dir):
     return sweep
 
 
+def existing(config, specs):
+    """{model name: outcome} without fitting: 'complete' if the model's folder holds a full fit
+    (ordinal/model.npz and every inference score, and ordinal/bootstrap.npz when the config asks
+    for bootstrap refits), else what is missing."""
+    status = {}
+    for spec in specs:
+        root = config.model_dir(spec)
+        needed = ['ordinal/model.npz', *[f'ordinal/inference/{name}.parquet'
+                                         for name in corpora.INFERENCE]]
+        if config.fit.bootstrap_replicates:
+            needed.append('ordinal/bootstrap.npz')
+        missing = [name for name in needed if not (root / name).is_file()]
+        status[spec.name] = 'complete' if not missing else f'missing fit outputs: {missing}'
+    return status
+
+
 def run(config, specs):
     """Fit every model in `specs`; return {model name: outcome}."""
     status, sweeps = {}, []
     for spec in specs:
         try:
-            sweeps.append(run_model(config.fit, config.model_dir(spec)).assign(model=spec.slug))
+            sweeps.append(run_model(config.fit, config.model_dir(spec),
+                                    config.activations_dir(spec), spec.layer)
+                          .assign(model=spec.slug))
             status[spec.name] = 'complete'
         except Exception as exc:
             traceback.print_exc()

@@ -150,8 +150,13 @@ def existing(config, specs):
     file, else the missing ones. Fingerprints are not checked, since that needs the tokenizer."""
     status = {}
     for spec in specs:
+        try:
+            source = config.activations_dir(spec)
+        except FileNotFoundError as exc:
+            status[spec.name] = f'missing caches: {exc}'
+            continue
         missing = [name for name, kind in corpora.KINDS.items()
-                   if not activations.cache_path(config.model_dir(spec), kind, name).is_file()]
+                   if not activations.cache_path(source, kind, name).is_file()]
         status[spec.name] = 'complete' if not missing else f'missing caches: {missing}'
     return status
 
