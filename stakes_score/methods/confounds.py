@@ -23,7 +23,7 @@ from ..corpora.training.task_set import (AFFECTED_SCOPES, AGENCY_LEVELS, TEMPORA
 from ..evaluation.diagnostics import PREDICAMENT_SCENARIOS, _rank
 from ..fit import classes, fit_deflated, ordinal_weights
 from ..metrics import spearman
-from .readout import Linear, linear_scorer, paper, select_probe
+from .paper import Linear, linear_scorer, paper, select_probe
 
 CONFOUNDS = ('people_affected', 'actors_involved', 'predicament', 'time_horizon')
 

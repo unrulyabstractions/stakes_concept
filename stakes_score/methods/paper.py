@@ -1,5 +1,5 @@
-"""The pieces every method shares: the scorer, the paper's fit with its parts exchangeable, and
-the readouts made linear on raw activations.
+"""The paper's readout and the pieces every method shares: the scorer, the paper's fit with its
+parts exchangeable, and the readouts made linear on raw activations.
 
 A scorer maps raw activations X (N, hidden) to one stakes_score per row: a function of X
 rescaled so that the training prompts' SCALE_QUANTILES of it map to 0 and 1, as the paper's

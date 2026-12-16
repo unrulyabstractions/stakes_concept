@@ -4,7 +4,7 @@ A method is a function fit(X_train, rows, fit_config) -> scorer, in METHODS unde
 one with @register(name)). X_train is the (N, hidden) float64 training activations, `rows` the
 training rows of fit.training_rows (register, task, stakes, template, ...) with the run's labels,
 and fit_config a config.FitConfig. scorer(X) returns one score per row of X, higher meaning
-higher stakes. The methods here return a readout.Scorer, whose `info` holds what the fit chose;
+higher stakes. The methods here return a paper.Scorer, whose `info` holds what the fit chose;
 each rescales its score so the training prompts' 5th and 95th percentiles map to 0 and 1, as the
 paper's stakes_score does.
 
@@ -30,7 +30,7 @@ from dataclasses import replace
 from functools import partial
 
 from . import confounds, generalization, labels, readouts
-from .readout import paper, uniform_weights
+from .paper import paper, uniform_weights
 
 
 def _with(**changes):

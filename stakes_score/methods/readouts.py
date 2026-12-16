@@ -14,7 +14,7 @@ from scipy.linalg import eigh
 from ..fit import classes, fit_bcpc, fit_deflated, ordinal_weights
 from ..fitting import ordinal
 from ..fitting.weights import register_weights
-from .readout import Linear, Scorer, linear_scorer, select_probe
+from .paper import Linear, Scorer, linear_scorer, select_probe
 
 LDA_RIDGE = 1e-6    # added to the within-class scatter, in units of its trace / dimension
 

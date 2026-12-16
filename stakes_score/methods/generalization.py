@@ -19,7 +19,7 @@ import pandas as pd
 from ..fit import classes, fit_deflated
 from ..fitting import ordinal
 from ..metrics import spearman
-from .readout import select_probe
+from .paper import select_probe
 
 FOLDS = ordinal.FOLDS
 CURVE_SHARES = (0.1, 0.25, 0.5, 0.75)
