@@ -74,24 +74,27 @@ def evaluation_data(spec, model_dir):
     return out
 
 
-def evaluate(spec, fit_config, models_dir=MODELS_DIR, results_dir=RESULTS_DIR):
-    """Fit `spec.method` on the configuration's training activations, score every evaluation
-    set, write its row (results.write_row) and return the row.
-
-    fit_config.ordinal_exclude_tasks is kept for the tasks the task set holds."""
+def fit_scorer(spec, fit_config, model_dir):
+    """(scorer, training rows): `spec.method` fitted on the configuration's training activations
+    in `model_dir`. fit_config.ordinal_exclude_tasks is kept for the tasks the task set holds."""
     if spec.method not in methods.METHODS:
         raise ValueError(f'Unknown method {spec.method!r}; registered: {sorted(methods.METHODS)}')
-    model_dir = Path(models_dir) / spec.model
     rows, X = training_data(spec, model_dir)
     present = set(rows['task'])
     fit_config = replace(fit_config, ordinal_exclude_tasks=tuple(
         t for t in fit_config.ordinal_exclude_tasks if t in present))
-    scorer = methods.METHODS[spec.method](X, rows, fit_config)
-    del X
+    return methods.METHODS[spec.method](X, rows, fit_config), rows
+
+
+def evaluate(spec, fit_config, models_dir=MODELS_DIR, results_dir=RESULTS_DIR):
+    """Fit `spec.method` on the configuration's training activations (fit_scorer), score every
+    evaluation set, write its row (results.write_row) and return the row."""
+    model_dir = Path(models_dir) / spec.model
+    scorer, rows = fit_scorer(spec, fit_config, model_dir)
     frames = {name: rows_.assign(**{SCORE: np.asarray(scorer(X_), np.float64)})
               for name, (rows_, X_) in evaluation_data(spec, model_dir).items()}
     scored, errors = score_corpora(frames)
-    row = results.make_row(spec, scored, errors, len(rows), len(present),
+    row = results.make_row(spec, scored, errors, len(rows), rows['task'].nunique(),
                            {name: len(frame) for name, frame in frames.items()})
     results.write_row(Path(results_dir), row)
     return row
