@@ -5,6 +5,8 @@
 Steps:
   setup      the kit's setup (clone, venv, weights)
   setup_light  the kit's setup without the weights (clone, venv): enough for random_init
+  mup_baseline  capture.py --config configs/sites_mup_baseline.yaml   the sites of mup_baseline.py: the authors' 8,000
+                                                                training prompts first, then every paper corpus
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
@@ -17,7 +19,12 @@ Steps:
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
-the copied config, and in random_init's: a card too small for the default batch is named there once.
+the copied config, and in random_init's and mup_baseline's: a card too small for the default batch is named there
+once.
+
+The mup_baseline step first downloads the authors' prompts and the four external test sets, and checks that they share
+no prompt. It needs this commit on the box: on a box set up at an older one, run setup again before it, which moves the
+clone to this checkout's commit and keeps the weights.
 
 The agent_toolemu step needs a paid emulator on OpenRouter, and the box never holds the key. The driver starts
 key_proxy.py on this machine (cap $5, key from OPENROUTER_API_KEY_OWN), holds an `ssh -N -R` tunnel that opens the
@@ -60,9 +67,17 @@ for name in datasets.DATASETS:
     print('FETCHED', name, len(datasets.build(name, None, 0)))
 "
 '''
+FETCH_MUP_SETS = r'''
+cd /workspace/stakes && HF_HOME=/workspace/hf HF_HUB_DISABLE_TELEMETRY=1 /workspace/venv/bin/python -c "
+from stakes_score import corpora
+for name in corpora.EXTRA:
+    print('FETCHED', name, len(corpora.build_extra(name)))
+"
+'''
 TASK_SETS = registry.ROOT / 'data' / 'task_sets'
 TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
 RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
+MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 UNPACK_TASK_SETS = ('mkdir -p /workspace/stakes/data/task_sets && '
                     'tar -xzf - -C /workspace/stakes/data/task_sets && echo UNPACKED ok')
 SET_BATCH = r'''
@@ -106,7 +121,8 @@ def say(entry: dict, text: str) -> None:
 
 
 def stages(model: str, task_sets=()) -> dict[str, list[str]]:
-    return {'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
+    return {'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model],
+            'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
             'chat': ['python', 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
@@ -282,6 +298,13 @@ def main(argv=None) -> int:
                 if fetched.returncode != 0:
                     raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
                 say(entry, 'chat: public sets fetched')
+            if step == 'mup_baseline':
+                fetched = remote.run(entry, FETCH_MUP_SETS, timeout=1800)
+                if fetched.returncode != 0 or b'FETCHED mup_training' not in fetched.stdout:
+                    raise RuntimeError('the Models Under Pressure prompts did not download: '
+                                       f'{fetched.stderr.decode(errors="replace")[-600:]}')
+                say(entry, 'mup_baseline: prompts fetched')
+                set_batch(entry, MUP_BASELINE_CONFIG)
             names = ()
             if step == 'task_sets':
                 names = send_task_sets(entry)

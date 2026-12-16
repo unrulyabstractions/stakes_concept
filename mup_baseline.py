@@ -8,7 +8,8 @@ training prompts (the corpus mup_training) and score the paper's four external t
 readout is fitted on our training prompts and read from the same cached activations.
 
 Probes (a_s is the activation of token s, w and b are learned):
-    mean         mean over every token of w.a_s + b, which equals w.mean(a) + b
+    mean         mean over every token of w.a_s + b, which equals w.mean(a) + b. The mean runs over
+                 the prompt without its generation prompt
     last_token   w.a + b at the last token of the prompt without its generation prompt, as they
                  read it, and again at 'last', the site of our readout
 Their other probes (attention, softmax, max, max of rolling means) weigh or compare tokens with
@@ -24,12 +25,28 @@ We differ from them in these points:
     layer        block 0.7 of the depth, our paper's, where theirs is 31 of 80
     validation   a tenth of their training pairs. Theirs is the synthetic test split, which is one of
                  our four test sets, so no test prompt is used for fitting or early stopping
-    input        'residual' is the block's output, as their paper says. Their code probes the output
-                 of the next block's input norm; 'rms' stands in for it: each vector (the mean
-                 vector, for the mean probe) divided by its root mean square, without learned gains
     precision    float32, where theirs is bfloat16
+    TPR          at 1% FPR, our repository's rule (metrics.tpr_at_fpr): the share of high-stakes
+                 prompts strictly above the interpolated 99th percentile of the low-stakes scores of
+                 the same test set. The share of low-stakes prompts above it can differ slightly
+                 from 1% in a small set. Theirs is the TPR of the ROC point whose FPR is nearest to
+                 1%, so the two are not directly comparable
     test sets    our paper's versions: the user message alone, without the system prompt, and
                  single-turn chats of Anthropic HH only
+
+Inputs. Their paper and their code disagree on what a_s is, so each probe is fitted on both:
+    raw_residual            the block's output, as their paper says
+    input_normed_residual   the block's output after the next block's input norm, with its learned
+                            gains, as their code reads it. The norm is applied to every token on its
+                            own in the capture, and the mean probe averages the normalised tokens
+    unit_rms_residual       takes the place of input_normed_residual in a model whose next block
+                            has no input norm: every token divided by its root mean square, with
+                            no learned gains, again before the average
+The input norm is input_layernorm for Llama, Mistral, Gemma, Qwen3.8 and Muse, norm for Nemotron,
+and attn_hyper_connection.hc_norm for Qwen4, which normalises each of its 4 residual streams. Olmo
+normalises only what a block adds to the residual, and Inkling normalises a mix of several blocks'
+outputs, so both get unit_rms_residual. The column input_norm names the module of each row. The table
+always reports both inputs and picks neither. Our readout reads the raw residual in every row.
 
 Writes <out-dir>/<model>.csv and rebuilds <out-dir>/table.csv: one row per model, probe, position,
 input and test set. auroc and tpr_1pct_fpr are means over --seeds fits. Each has a percentile
@@ -51,8 +68,6 @@ LAYER = '0.7'
 RECIPE = dict(epochs=200, batch=16, accumulate=4, lr=5e-3, final_lr=1e-4, weight_decay=1e-3,
               patience=50, clip=1.0)
 VALIDATION_SHARE = 0.1
-INPUTS = {'residual': lambda X: X,
-          'rms': lambda X: X / np.sqrt(np.mean(np.square(X), axis=1, keepdims=True))}
 METRICS = ('auroc', 'tpr_1pct_fpr')
 
 
@@ -149,6 +164,19 @@ def probe_sites(positions):
             *(('last_token', p) for p in dict.fromkeys([end_name(int(ends[0])), 'last']))]
 
 
+def probe_inputs(cached, position):
+    """[(input, input norm, cached position)] of the probes at `position`: the raw residual, then
+    the normalised tokens, named after the norm that the capture's settings record."""
+    from stakes_score import sites
+    from stakes_score.models import UNIT_RMS
+
+    if len(cached['settings']['input_norms']) != 1:
+        raise ValueError(f'Expected a capture of one layer, {LAYER}.')
+    norm, = cached['settings']['input_norms']
+    name = 'unit_rms_residual' if norm == UNIT_RMS else 'input_normed_residual'
+    return [('raw_residual', '-', position), (name, norm, position + sites.NORMED)]
+
+
 def run_model(model, fit_config, args):
     """The table rows of one model."""
     from stakes_score import corpora, runs, sites
@@ -159,22 +187,25 @@ def run_model(model, fit_config, args):
     y, held_out = high_stakes(records), validation_mask(records)
     rows = []
     for probe, position in probe_sites(cached['positions']):
-        _, X = sites.load(model_dir, corpora.EXTRA_KIND, CORPUS, LAYER, position)
         tests = {name: sites.load(model_dir, 'inference', name, LAYER, position)
                  for name in corpora.EXTERNAL}
         corpora.check_disjoint(records, {name: test for name, (test, _) in tests.items()})
-        readout, _ = runs.fit_scorer(runs.RunSpec(model, layer=LAYER, position=position),
-                                     fit_config, model_dir)
-        for name, scale in INPUTS.items():
-            A = scale(X)
-            fits = [fit_probe(A[~held_out], y[~held_out], A[held_out], y[held_out], seed)
+        scorer, _ = runs.fit_scorer(runs.RunSpec(model, layer=LAYER, position=position),
+                                    fit_config, model_dir)
+        readout = {test: np.asarray(scorer(X.astype(np.float64))) for test, (_, X) in tests.items()}
+        for name, norm, site in probe_inputs(cached, position):
+            _, X = sites.load(model_dir, corpora.EXTRA_KIND, CORPUS, LAYER, site)
+            fits = [fit_probe(X[~held_out], y[~held_out], X[held_out], y[held_out], seed)
                     for seed in range(args.seeds)]
-            for test, (test_records, X_test) in tests.items():
-                B = scale(X_test).astype(np.float64)
+            for test, (test_records, _) in tests.items():
+                _, X_test = sites.load(model_dir, 'inference', test, LAYER, site)
+                X_test = X_test.astype(np.float64)
                 rows.append(dict(
-                    model=model, probe=probe, position=position, input=name, test_set=test,
-                    **evaluate(high_stakes(test_records), np.array([B @ w + b for w, b, *_ in fits]),
-                               np.asarray(readout(X_test.astype(np.float64))), args.resamples, 0),
+                    model=model, probe=probe, position=position, input=name, input_norm=norm,
+                    test_set=test,
+                    **evaluate(high_stakes(test_records),
+                               np.array([X_test @ w + b for w, b, *_ in fits]), readout[test],
+                               args.resamples, 0),
                     validation_auroc=np.mean([f[2] for f in fits]),
                     best_epochs=' '.join(str(f[3]) for f in fits), fits=len(fits),
                     n_train=int((~held_out).sum()), n_validation=int(held_out.sum())))

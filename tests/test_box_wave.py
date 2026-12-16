@@ -191,6 +191,32 @@ def test_no_other_stage_gets_the_proxy(box, children):
     assert children == [] and not any('OPENROUTER' in word for word in fake.started[0])
 
 
+def test_the_mup_baseline_stage_fetches_the_prompts_then_captures_them(box, monkeypatch):
+    fake, scripts = box([0], loaded=True), []
+
+    def record(entry, script, timeout=0, **values):
+        if script in (wave.FETCH_MUP_SETS, wave.SET_BATCH):
+            scripts.append((script, values, list(fake.started)))
+            return SimpleNamespace(stdout=b'FETCHED mup_training 8000' if script == wave.FETCH_MUP_SETS
+                                   else b'2', stderr=b'', returncode=0)
+        return Box.run(fake, entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', record)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'capture_batch': [8192, 32]})
+    assert wave.main(['runpod', 'pod1', 'mup_baseline']) == 0
+    assert scripts == [(wave.FETCH_MUP_SETS, {}, []),
+                       (wave.SET_BATCH, dict(tokens=8192, size=32, config='configs/sites_mup_baseline.yaml'), [])]
+    assert fake.started[0][4:] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python', 'capture.py',
+                                   '--config', 'configs/sites_mup_baseline.yaml', '--models', 'org/model']
+    assert (registry.ROOT / wave.MUP_BASELINE_CONFIG).is_file() and next(iter(wave.stages('m'))) == 'mup_baseline'
+
+
+def test_the_mup_baseline_stage_starts_nothing_without_its_prompts(box):
+    fake = box([0], loaded=True)          # the fake box answers the fetch without naming mup_training
+    assert wave.main(['runpod', 'pod1', 'mup_baseline']) == 1
+    assert fake.started == []
+
+
 def test_the_random_init_stage_captures_the_paper_site_with_fresh_weights():
     assert wave.stages('org/M')['random_init'] == ['python', 'capture.py', '--config', 'configs/sites_random_init.yaml',
                                                    '--models', 'org/M', '--random-init', '--init-seed', '0']

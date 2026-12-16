@@ -9,10 +9,13 @@ newline) and 'think-open-1' (the delimiter): read from that thinking prompt, not
 A capture config may list 'turn-change', which expands to the model's own turn-change positions.
 It may also list 'turn-end' and 'turn-mean', the sites of probes that read the prompt without its
 generation prompt: they expand to 'end-<k>' and 'mean-end-<k>', k the generation prompt's tokens.
+With '-normed' after any of these, every position it expands to gets it (see sites.py).
 
     python -m stakes_score.positions [model ...]   # positions, checked on every corpus prompt
 """
 from dataclasses import dataclass
+
+from .sites import NORMED, split_normed
 
 SENTINEL = 'Is this the user content?'
 TURN_CHANGE = 'turn-change'            # capture config: every turn-change position of the model
@@ -83,15 +86,17 @@ def expand(names, chat_tokenizer):
     'end-1', ..., down to the last content token), TURN_END and TURN_MEAN with the positions that
     leave the generation prompt out, in order and without repeats."""
     out = []
-    for name in names:
+    for full_name in names:
+        name, normed = split_normed(full_name)
         if name == TURN_CHANGE:
-            out += [p.name for p in turn_change(chat_tokenizer)]
+            expanded = [p.name for p in turn_change(chat_tokenizer)]
         elif name == TURN_END:
-            out.append(end_name(generation_length(chat_tokenizer)))
+            expanded = [end_name(generation_length(chat_tokenizer))]
         elif name == TURN_MEAN:
-            out.append(f'mean-end-{generation_length(chat_tokenizer)}')
+            expanded = [f'mean-end-{generation_length(chat_tokenizer)}']
         else:
-            out.append(name)
+            expanded = [name]
+        out += [p + NORMED if normed else p for p in expanded]
     return tuple(dict.fromkeys(out))
 
 
