@@ -1,4 +1,5 @@
 """Judge labeling with a fake LLM: rubric procedure, label sets, resume, relabeling, agreement."""
+import functools
 import json
 from types import SimpleNamespace
 
@@ -164,6 +165,7 @@ def test_compare_and_table(folders):
     rows, confusion = agreement.table(["opus-5.5", "gen-x"], ["opus-5.5", "fake"])
     assert list(zip(rows["task_set"], rows["judge"])) == [
         ("opus-5.5", "opus-5.5"), ("opus-5.5", "fake"), ("gen-x", "opus-5.5")]
+    assert list(rows["reference"]) == ["opus-5.5", "opus-5.5", "gen-x"]
     assert len(confusion) == 3 * 49 and confusion["count"].sum() == 2 * len(tasks) + 10
 
 
@@ -189,3 +191,34 @@ def test_evaluate_refits_on_the_judges_labels(folders, synthetic_caches, monkeyp
     assert (judged["stakes"] == paper["stakes"].map(up)).all()
     assert judged_fit.ordinal_exclude_tasks == paper_fit.ordinal_exclude_tasks
     assert dropped_fit.ordinal_exclude_tasks == (*paper_fit.ordinal_exclude_tasks, flagged)
+
+
+def test_label_through_llm_with_a_fake_transport(folders, monkeypatch):
+    """The real llm.complete_batch, its budget and its response cache, over a fake transport."""
+    from stakes_score import llm
+
+    requests = []
+
+    def transport(method, url, headers, body=None):
+        request = json.loads(body)
+        requests.append(request)
+        task = request["messages"][-1]["content"].removeprefix("Task: ")
+        usage = dict(prompt_tokens=1400, completion_tokens=60)
+        return 200, json.dumps(dict(choices=[dict(message=dict(content=reply(task)))],
+                                    usage=usage))
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    batch = functools.partial(llm.complete_batch, cache_dir=folders / "llm", transport=transport,
+                              use_batch_api=False)
+    budget = llm.Budget(1.0)
+    labels = label.label("gen-x", "haiku-5.5", "min", budget=budget, complete_batch=batch)
+    assert len(requests) == 10 and 0 < budget.spent_usd < 0.01
+    assert requests[0]["messages"][0]["content"] == label.INSTRUCTIONS
+    assert dict(zip(labels["task"], labels["stakes"])) == {
+        t: tasks[t]["stakes"] for t in labels["task"]}
+    label.label("gen-x", "haiku-5.5", "min", budget=budget, complete_batch=batch)
+    assert len(requests) == 10                                     # resumed from the cache
+    with pytest.raises(llm.BudgetExceeded):
+        label.label("opus-5.5", "haiku-5.5", "min", budget=llm.Budget(0.001),
+                    complete_batch=batch)
+    assert len(requests) == 10                                     # refused before any call
+    assert requests[0]["reasoning"] == {"effort": "none"}          # 'min' on this route

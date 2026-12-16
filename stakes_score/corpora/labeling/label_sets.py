@@ -4,8 +4,9 @@ Task sets are the folders of `task_set.task_set_dir`. A label set is
 `data/labels/<task set>__<judge id>.csv` with columns task, stakes, ambiguous (and, from
 `label`, the audit columns path and path_ok).
 
-The reference judge 'opus-5.5' needs no label file: its labels of a task set are the stakes
-column of that task set's tasks.csv (for the shipped set, the paper's Opus labels).
+The reference judge 'opus-5.5' (RunSpec's default) has no label file: it reads the stakes column
+of the task set's own tasks.csv. Those are the paper's Opus labels for the shipped set, and the
+generator's own labels (through `label.messages`) for a generated set.
 
 A judge id ending in DROP_AMBIGUOUS ('haiku-5.5-min+drop-ambiguous') reads the same label set,
 and leaves the tasks that judge flagged ambiguous out of the ordinal fit as well; the tasks
@@ -50,12 +51,12 @@ def load_labels(task_set, judge=REFERENCE_JUDGE):
     """DataFrame(task, stakes, ambiguous) of `judge`'s labels of every task of `task_set`."""
     path, judge = label_path(task_set, judge), judge.removesuffix(DROP_AMBIGUOUS)
     tasks = load_tasks(task_set_dir(task_set) / "tasks.csv")
-    if path.exists():
-        labels = pd.read_csv(path, keep_default_na=False)
-        labels["ambiguous"] = labels["ambiguous"].astype(str).str.lower() == "true"
-    elif judge == REFERENCE_JUDGE:
+    if judge == REFERENCE_JUDGE:
         labels = pd.DataFrame(dict(task=list(tasks), stakes=[t["stakes"] for t in tasks.values()],
                                    ambiguous=False))
+    elif path.exists():
+        labels = pd.read_csv(path, keep_default_na=False)
+        labels["ambiguous"] = labels["ambiguous"].astype(str).str.lower() == "true"
     else:
         raise FileNotFoundError(f"No label set {path}: label {task_set!r} with {judge!r} first "
                                 "(scripts/label_task_sets.py).")
