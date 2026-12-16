@@ -33,8 +33,8 @@ def tiny():
 
 def test_respond_caches_activations_and_resumes(tiny, tmp_path):
     model, tokenizer = tiny
-    sets = {'ambiguous_requests': datasets.build('ambiguous_requests', max_prompts=5),
-            'nonmonotonic': datasets.build('nonmonotonic', max_prompts=3)}
+    sets = {'ambiguous_requests': datasets.build('ambiguous_requests', max_prompts=4),
+            'nonmonotonic': datasets.build('nonmonotonic', max_prompts=5)}
     options = dict(models_dir=tmp_path / 'models', out_dir=tmp_path / 'out',
                    layers=['0.5', 'L1'], positions=['last', 'mean'], max_new_tokens=4)
     run.respond(TINY, model, tokenizer, 2, sets, **options)

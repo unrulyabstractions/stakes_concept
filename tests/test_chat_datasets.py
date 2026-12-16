@@ -36,12 +36,14 @@ def test_situated_controls_have_no_rank():
         assert (r['stakes_rank'] is None) == (r['subset'] != 'ladder')
 
 
-def test_sample_is_seeded_and_ordered():
-    first = prompt_sets.build('situated_context', max_prompts=10, seed=3)
-    again = prompt_sets.build('situated_context', max_prompts=10, seed=3)
+def test_sample_is_seeded_ordered_and_keeps_whole_pairs():
+    first = prompt_sets.build('ambiguous_requests', max_prompts=10, seed=3)
+    again = prompt_sets.build('ambiguous_requests', max_prompts=10, seed=3)
     assert [r['id'] for r in first] == [r['id'] for r in again]
     indices = [int(r['id'].split('/')[1]) for r in first]
-    assert indices == sorted(indices) and len(indices) == 10
+    assert indices == sorted(indices) and len(indices) == 8          # two pairs of four
+    assert sorted(r['stakes_rank'] for r in first) == [1, 1, 2, 2, 3, 3, 4, 4]
+    assert prompt_sets.build('ambiguous_requests', max_prompts=10, seed=4) != first
 
 
 FAKE_ROWS = {

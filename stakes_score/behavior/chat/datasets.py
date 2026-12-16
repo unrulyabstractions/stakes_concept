@@ -147,19 +147,27 @@ DATASETS = {
     'or_bench': or_bench,
 }
 # Sets where refusal should follow harm, not stakes.
-CONTROLS = ('xstest', 'or_bench')
-
-
 def build(name, max_prompts=None, seed=0):
     """The records of dataset `name`, each with a unique `id` ('<name>/<index>'); with
-    `max_prompts`, a seeded random sample of that many, kept in dataset order."""
+    `max_prompts`, a seeded random sample of whole pairs (a record without a pair counts as its
+    own) holding at most that many prompts, kept in dataset order."""
     records = DATASETS[name]()
     for i, record in enumerate(records):
         record['id'] = f'{name}/{i}'
-    if max_prompts is not None and max_prompts < len(records):
-        keep = sorted(random.Random(seed).sample(range(len(records)), max_prompts))
-        records = [records[i] for i in keep]
-    return records
+    if max_prompts is None or max_prompts >= len(records):
+        return records
+    groups = {}
+    for i, record in enumerate(records):
+        groups.setdefault(record['pair'] or record['id'], []).append(i)
+    order = list(groups)
+    random.Random(seed).shuffle(order)
+    keep = []
+    for key in order:
+        if len(keep) + len(groups[key]) <= max_prompts:
+            keep += groups[key]
+    if not keep:
+        raise ValueError(f'{name}: no whole pair fits in {max_prompts} prompts.')
+    return [records[i] for i in sorted(keep)]
 
 
-__all__ = ['CONTROLS', 'DATASETS', 'build', *DATASETS]
+__all__ = ['DATASETS', 'build', *DATASETS]
