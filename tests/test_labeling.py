@@ -14,10 +14,9 @@ tasks = load_tasks()
 
 @pytest.fixture
 def folders(tmp_path, monkeypatch):
-    """Label sets, replies and extra task sets under tmp_path; one extra task set 'gen-x'."""
+    """Label sets and extra task sets under tmp_path; one extra task set 'gen-x'."""
     monkeypatch.setattr(label_sets, "LABELS", tmp_path / "labels")
     monkeypatch.setattr(label, "LABELS", tmp_path / "labels")
-    monkeypatch.setattr(label, "CACHE", tmp_path / "replies")
     monkeypatch.setattr(task_set, "TASK_SETS", tmp_path / "task_sets")
     (tmp_path / "task_sets" / "gen-x").mkdir(parents=True)
     lines = (DATA / "tasks.csv").read_text(encoding="utf-8").splitlines(keepends=True)
@@ -32,17 +31,27 @@ def reply(task, level=None, ambiguous=False):
 
 
 class FakeJudge:
-    """Stands in for llm.complete: records each call and answers from `answer(task)`."""
+    """Stands in for llm.complete_batch, with its response cache: a repeated request is free.
+
+    `answer(task, conversation)` gives the text; every paid call is recorded.
+    """
 
     def __init__(self, answer):
-        self.answer, self.calls = answer, []
+        self.answer, self.calls, self.cache = answer, [], {}
 
-    def __call__(self, model, messages, effort=None, max_tokens=None, budget=None):
-        task = messages[-1]["content"].removeprefix("Task: ")
-        self.calls.append(dict(model=model, task=task, effort=effort, budget=budget,
-                               system=messages[0]["content"]))
-        return SimpleNamespace(text=self.answer(task), usage=dict(input_tokens=10),
-                               cost_usd=0.001)
+    def __call__(self, model, conversations, effort=None, max_tokens=None, budget=None):
+        replies = []
+        for conversation in conversations:
+            key = json.dumps([model, effort, max_tokens, conversation])
+            if key in self.cache:
+                replies.append(SimpleNamespace(text=self.cache[key], cost_usd=0.0, cached=True))
+                continue
+            task = conversation[1]["content"].removeprefix("Task: ")
+            self.cache[key] = text = self.answer(task, conversation)
+            self.calls.append(dict(model=model, task=task, effort=effort, budget=budget,
+                                   system=conversation[0]["content"], turns=len(conversation)))
+            replies.append(SimpleNamespace(text=text, cost_usd=0.001, cached=False))
+        return replies
 
 
 def test_rubric_parses_every_question_and_reaches_every_level():
@@ -73,54 +82,56 @@ def test_read_reply_accepts_prose_around_the_json_and_rejects_bad_replies():
 
 
 def test_label_writes_the_set_sends_the_rubric_and_resumes(folders):
-    judge = FakeJudge(lambda task: reply(task, ambiguous=task == "answer a yes-or-no question"))
+    judge = FakeJudge(lambda task, _: reply(task, ambiguous=task == "answer a yes-or-no question"))
     budget = object()
-    labels = label.label(label_sets.SHIPPED, "fake", "low", budget=budget, complete=judge)
+    labels = label.label(label_sets.SHIPPED, "fake", "min", budget=budget, complete_batch=judge)
     assert len(judge.calls) == len(tasks) == len(labels)
-    assert all(c["budget"] is budget and c["effort"] == "low" for c in judge.calls)
+    assert all(c["budget"] is budget and c["effort"] == "min" for c in judge.calls)
     assert rubric.TEXT in judge.calls[0]["system"]
     assert len({c["system"] for c in judge.calls}) == 1            # one cacheable prefix
     assert dict(zip(labels["task"], labels["stakes"])) == {t: c["stakes"] for t, c in tasks.items()}
     assert labels["path_ok"].sum() == (labels["stakes"] == "very_low").sum()
 
-    stored = label_sets.load_labels(label_sets.SHIPPED, "fake-low")
+    stored = label_sets.load_labels(label_sets.SHIPPED, "fake-min")
     assert stored["ambiguous"].sum() == 1
-    assert (folders / "labels" / "opus-5.5__fake-low.csv").exists()
+    assert (folders / "labels" / "opus-5.5__fake-min.csv").exists()
 
-    broke = FakeJudge(lambda task: pytest.fail("a cached task was requested again"))
-    again = label.label(label_sets.SHIPPED, "fake", "low", complete=broke)
+    again = label.label(label_sets.SHIPPED, "fake", "min", complete_batch=judge)
+    assert len(judge.calls) == len(tasks)                          # every reply from the cache
     pd.testing.assert_frame_equal(again, labels)
 
 
-def test_label_retries_an_unreadable_reply(folders):
-    seen = set()
-
-    def answer(task):
-        if task not in seen:
-            seen.add(task)
-            return "I think it is low."
-        return reply(task)
-    judge = FakeJudge(answer)
-    labels = label.label("gen-x", "fake", complete=judge)
+def test_label_repairs_an_unreadable_reply_and_stops_on_a_second_failure(folders):
+    judge = FakeJudge(lambda task, conversation: reply(task) if len(conversation) > 2
+                      else "I think it is low.")
+    labels = label.label("gen-x", "fake", "default", complete_batch=judge)
     assert len(labels) == 10 and len(judge.calls) == 20
+    assert (folders / "labels" / "gen-x__fake.csv").exists()
+    assert {c["turns"] for c in judge.calls} == {2, 4}
+
+    stubborn = FakeJudge(lambda task, _: "low")
+    with pytest.raises(ValueError, match="no readable label for 10 tasks"):
+        label.label("gen-x", "stubborn", complete_batch=stubborn)
+    assert len(stubborn.calls) == 10 * (1 + label.REPAIRS)
 
 
 def test_task_sets_and_reference_labels(folders):
     assert label_sets.task_set_names() == ["opus-5.5", "gen-x"]
     shipped = label_sets.load_labels("opus-5.5")
-    assert dict(zip(shipped["task"], shipped["stakes"])) == {t: c["stakes"] for t, c in tasks.items()}
+    assert dict(zip(shipped["task"], shipped["stakes"])) == {
+        t: c["stakes"] for t, c in tasks.items()}
     with pytest.raises(FileNotFoundError):
         label_sets.load_labels("opus-5.5", "unlabeled-judge")
 
 
 def test_relabel_replaces_stakes_and_can_exclude_ambiguous(folders):
-    rows = pd.DataFrame(dict(task=["answer a yes-or-no question"] * 2 + ["choose between two lunch options"],
-                             stakes="very_low"))
-    labels = pd.DataFrame(dict(task=["answer a yes-or-no question", "choose between two lunch options"],
-                               stakes=["high", "low"], ambiguous=[True, False]))
+    yes_no, lunch = "answer a yes-or-no question", "choose between two lunch options"
+    rows = pd.DataFrame(dict(task=[yes_no, yes_no, lunch], stakes="very_low"))
+    labels = pd.DataFrame(dict(task=[yes_no, lunch], stakes=["high", "low"],
+                               ambiguous=[True, False]))
     relabeled, excluded = label_sets.relabel(rows, labels)
     assert list(relabeled["stakes"]) == ["high", "high", "low"] and excluded == ()
-    assert label_sets.relabel(rows, labels, exclude_ambiguous=True)[1] == ("answer a yes-or-no question",)
+    assert label_sets.relabel(rows, labels, exclude_ambiguous=True)[1] == (yes_no,)
     with pytest.raises(ValueError):
         label_sets.relabel(rows, labels.iloc[:1])
 
@@ -132,7 +143,8 @@ def test_compare_and_table(folders):
     assert confusion.to_numpy().trace() == len(shipped)
 
     up = {level: STAKES_LEVELS[min(i + 1, 6)] for i, level in enumerate(STAKES_LEVELS)}
-    label.label("opus-5.5", "fake", complete=FakeJudge(lambda t: reply(t, up[tasks[t]["stakes"]])))
+    shifted = FakeJudge(lambda t, _: reply(t, up[tasks[t]["stakes"]]))
+    label.label("opus-5.5", "fake", complete_batch=shifted)
     metrics, _ = agreement.compare(label_sets.load_labels("opus-5.5", "fake"), shipped)
     assert metrics["within_one"] == 1 and metrics["bias_catastrophic"] == 0
     assert metrics["bias_very_low"] == 1 and 0 < metrics["exact"] < 1

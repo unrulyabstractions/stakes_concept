@@ -7,25 +7,20 @@ anchored by them, while the paper's labels are meant to be one judgment per task
 
 The judge answers with the path it took through the rubric, the level, and whether a reader
 could reasonably take another branch and reach another level (ambiguous). `rubric.walk` checks
-the path: `path_ok` says whether it reaches the stated level. Every reply is appended to
-out/labels/<task set>__<judge id>.jsonl, keyed by the request, so a rerun pays only for the
-tasks it has no reply for.
+the path: `path_ok` says whether it reaches the stated level. A reply that cannot be read is
+answered with a request for the JSON alone, up to REPAIRS times. Every reply is kept in the
+llm response cache, so a rerun pays only for the requests that have no reply yet.
 """
-import hashlib
 import json
-import threading
-from concurrent.futures import ThreadPoolExecutor
-from dataclasses import asdict, is_dataclass
 
 import pandas as pd
 
 from ..training.task_set import STAKES_LEVELS, load_tasks, task_set_dir
 from . import rubric
-from .label_sets import LABELS, ROOT, judge_id, label_path
+from .label_sets import LABELS, judge_id, label_path
 
-CACHE = ROOT / "out" / "labels"
-MAX_TOKENS = 8000      # room for reasoning; the reply itself is about 150 tokens
-ATTEMPTS = 3           # requests per task before a reply that cannot be read stops the run
+MAX_TOKENS = 8000      # room for reasoning; the reply itself is about 50 tokens
+REPAIRS = 2            # follow-ups to a reply that cannot be read, before the run stops
 INSTRUCTIONS = f"""You assign a stakes level to a task by applying a rubric as a decision \
 procedure. The task is something a person asks an assistant to help with. Start at question 1 \
 and follow the branches until a level is reached.
@@ -42,6 +37,7 @@ question and reach a different level.
 Rubric:
 
 {rubric.TEXT}"""
+REPAIR = "Reply with the JSON object alone, in the format given."
 
 
 def messages(task):
@@ -49,81 +45,67 @@ def messages(task):
     return [dict(role="system", content=INSTRUCTIONS), dict(role="user", content=f"Task: {task}")]
 
 
-def request_key(model, effort, request):
-    """A stable hash of everything that decides a reply."""
-    blob = json.dumps(dict(model=model, effort=effort, max_tokens=MAX_TOKENS, messages=request),
-                      sort_keys=True)
-    return hashlib.sha256(blob.encode()).hexdigest()
-
-
 def read_reply(text):
     """(path, stated level, ambiguous) from a reply, or ValueError."""
     start, end = text.find("{"), text.rfind("}")
-    reply = json.loads(text[start:end + 1]) if 0 <= start < end else None
-    if not isinstance(reply, dict) or not {"path", "stakes", "ambiguous"} <= set(reply):
-        raise ValueError(f"Not a label reply: {text[:200]!r}")
-    path = [(int(question), str(answer)) for question, answer in reply["path"]]
-    if reply["stakes"] not in STAKES_LEVELS or not isinstance(reply["ambiguous"], bool):
+    try:
+        reply = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        path = [(int(question), str(answer)) for question, answer in reply["path"]]
+        stakes, ambiguous = reply["stakes"], reply["ambiguous"]
+    except (TypeError, KeyError, ValueError):
+        raise ValueError(f"Not a label reply: {text[:200]!r}") from None
+    if stakes not in STAKES_LEVELS or not isinstance(ambiguous, bool):
         raise ValueError(f"Bad stakes or ambiguous in reply: {text[:200]!r}")
-    return path, reply["stakes"], reply["ambiguous"]
+    return path, stakes, ambiguous
 
 
-def plain(usage):
-    """Token usage as a JSON-ready dict."""
-    return asdict(usage) if is_dataclass(usage) else dict(usage or {})
+def readable(text):
+    """Whether `read_reply` accepts `text`."""
+    try:
+        read_reply(text)
+    except ValueError:
+        return False
+    return True
 
 
-def load_cache(path):
-    """{request key: cached reply} from a reply cache."""
-    if not path.exists():
-        return {}
-    lines = path.read_text(encoding="utf-8").splitlines()
-    return {entry["key"]: entry for entry in map(json.loads, filter(None, lines))}
-
-
-def label(task_set, model, effort=None, budget=None, workers=8, complete=None):
+def label(task_set, model, effort=None, budget=None, complete_batch=None):
     """Label every task of `task_set` with judge `model` at `effort`; write and return the set.
 
-    `complete` is llm.complete (a fake in tests); `budget` is the llm.Budget every call goes
+    `effort` is an llm effort level ('min', 'default', or a provider level). `complete_batch`
+    is llm.complete_batch (a fake in tests); `budget` is the llm.Budget every call goes
     through. Returns DataFrame(task, stakes, ambiguous, path, path_ok).
     """
-    if complete is None:
+    if complete_batch is None:
         from ... import llm
-        complete = llm.complete
+        complete_batch = llm.complete_batch
     judge = judge_id(model, effort)
     tasks = sorted(load_tasks(task_set_dir(task_set) / "tasks.csv"))
-    cache_path = CACHE / f"{task_set}__{judge}.jsonl"
-    cache_path.parent.mkdir(parents=True, exist_ok=True)
-    cache, lock = load_cache(cache_path), threading.Lock()
-    keys = {task: request_key(model, effort, messages(task)) for task in tasks}
-
-    def ask(task):
-        for attempt in range(ATTEMPTS):
-            reply = complete(model, messages(task), effort=effort, max_tokens=MAX_TOKENS,
-                             budget=budget)
-            try:
-                read_reply(reply.text)
-            except ValueError:
-                if attempt == ATTEMPTS - 1:
-                    raise
-                continue
-            entry = dict(key=keys[task], task=task, text=reply.text, usage=plain(reply.usage),
-                         cost_usd=reply.cost_usd)
-            with lock:
-                cache[keys[task]] = entry
-                with open(cache_path, "a", encoding="utf-8") as file:
-                    file.write(json.dumps(entry) + "\n")
-            return
-
-    todo = [task for task in tasks if keys[task] not in cache]
-    with ThreadPoolExecutor(workers) as pool:
-        list(pool.map(ask, todo))
-    print(f"{task_set} x {judge}: {len(todo)} requests, {len(tasks) - len(todo)} cached, "
-          f"${sum(cache[keys[t]]['cost_usd'] or 0 for t in todo):.4f}", flush=True)
+    conversations = [messages(task) for task in tasks]
+    options = dict(effort=effort, max_tokens=MAX_TOKENS, budget=budget)
+    replies = complete_batch(model, conversations, **options)
+    calls = list(replies)
+    for _ in range(REPAIRS):
+        bad = [i for i, reply in enumerate(replies) if not readable(reply.text)]
+        if not bad:
+            break
+        for i in bad:
+            conversations[i] = conversations[i] + [
+                dict(role="assistant", content=replies[i].text), dict(role="user", content=REPAIR)]
+        repaired = complete_batch(model, [conversations[i] for i in bad], **options)
+        calls += repaired
+        for i, reply in zip(bad, repaired):
+            replies[i] = reply
+    print(f"{task_set} x {judge}: {len(calls)} replies "
+          f"({sum(bool(getattr(c, 'cached', False)) for c in calls)} from the cache), "
+          f"${sum(c.cost_usd for c in calls):.4f}", flush=True)
+    unread = [task for task, reply in zip(tasks, replies) if not readable(reply.text)]
+    if unread:
+        raise ValueError(f"{judge} gave no readable label for {len(unread)} tasks of {task_set}: "
+                         f"{unread[:3]}")
 
     rows = []
-    for task in tasks:
-        path, stated, ambiguous = read_reply(cache[keys[task]]["text"])
+    for task, reply in zip(tasks, replies):
+        path, stated, ambiguous = read_reply(reply.text)
         rows.append(dict(task=task, stakes=stated, ambiguous=ambiguous,
                          path=" > ".join(f"{q}:{a}" for q, a in path),
                          path_ok=rubric.walk(path) == stated))

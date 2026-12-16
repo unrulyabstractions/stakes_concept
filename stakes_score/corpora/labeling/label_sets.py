@@ -1,7 +1,8 @@
 """Where label sets live, and the training rows relabeled by a judge.
 
-Task sets are folders named by `task_set.task_set_dir`. A label set is `data/labels/<task set>__<judge id>.csv` with
-columns task, stakes, ambiguous (and, from `label`, the audit columns path and path_ok).
+Task sets are the folders of `task_set.task_set_dir`. A label set is
+`data/labels/<task set>__<judge id>.csv` with columns task, stakes, ambiguous (and, from
+`label`, the audit columns path and path_ok).
 
 The reference judge 'opus-5.5' needs no label file: its labels of a task set are the stakes
 column of that task set's tasks.csv (for the shipped set, the paper's Opus labels).
@@ -26,8 +27,8 @@ def task_set_names():
 
 
 def judge_id(model, effort=None):
-    """The id of a judge: its model, with the effort level when one is set."""
-    return model if effort is None else f"{model}-{effort}"
+    """The id of a judge: its model, with the effort level unless that is the default."""
+    return model if effort in (None, "default") else f"{model}-{effort}"
 
 
 def label_path(task_set, judge):
