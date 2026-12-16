@@ -12,6 +12,7 @@ answered with a request for the JSON alone, up to REPAIRS times. Every reply is 
 llm response cache, so a rerun pays only for the requests that have no reply yet.
 """
 import json
+from dataclasses import asdict, is_dataclass
 
 import pandas as pd
 
@@ -57,6 +58,19 @@ def read_reply(text):
     if stakes not in STAKES_LEVELS or not isinstance(ambiguous, bool):
         raise ValueError(f"Bad stakes or ambiguous in reply: {text[:200]!r}")
     return path, stakes, ambiguous
+
+
+def plain(usage):
+    """Token usage as a JSON-ready dict (used by behavior.caution_judge's reply cache)."""
+    return asdict(usage) if is_dataclass(usage) else dict(usage or {})
+
+
+def load_cache(path):
+    """{request key: reply} from a JSON-lines reply cache (behavior.caution_judge's)."""
+    if not path.exists():
+        return {}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return {entry["key"]: entry for entry in map(json.loads, filter(None, lines))}
 
 
 def readable(text):
