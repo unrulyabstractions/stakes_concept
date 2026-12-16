@@ -13,6 +13,7 @@ Steps:
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
   random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
                                                                 the paper's site, randomly initialised weights
+  token_probes  token_probes.py                                 Models Under Pressure's token-pooling probes
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
@@ -73,6 +74,7 @@ AGENT_SETS = {'rjudge': 'https://github.com/Lordog/R-Judge',
               'safetybench': 'https://github.com/thu-coai/Agent-SafetyBench',
               'toolemu': 'https://github.com/ryoungj/ToolEmu'}
 AGENT_ROOT = '/workspace/datasets'
+TOKEN_STORE = '/workspace/hf/token_store'      # beside the weights: teardown leaves it, a rerun rebuilds it
 FETCH_AGENT_SET = r'''
 test -d "$root/$name/.git" || git clone -q --depth 1 "$url" "$root/$name"
 test -d "$root/$name/.git" && echo CLONED ok
@@ -83,7 +85,7 @@ HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
 MARK_LOADED = f'touch {LOADED}'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
-RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_* and random_init
+RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, random_init and token_probes
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
              'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes
              'c': ['models_under_pressure']}
@@ -111,6 +113,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                           '--task-sets', *task_sets],
             'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
                             '--random-init', '--init-seed', '0', *RESPOND_EXTRA],
+            'token_probes': ['python', 'token_probes.py', '--models', model, '--store-dir', TOKEN_STORE,
+                             *RESPOND_EXTRA],
             'cot': COT + ['--model', model],
             **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
             **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,

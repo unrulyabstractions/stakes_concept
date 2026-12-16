@@ -197,6 +197,14 @@ def test_the_random_init_stage_captures_the_paper_site_with_fresh_weights():
     assert (registry.ROOT / wave.RANDOM_INIT_CONFIG).is_file()
 
 
+def test_the_token_probes_stage_keeps_its_store_out_of_the_teardown_capture():
+    from scripts.box import teardown
+
+    command = wave.stages('org/M')['token_probes']
+    assert command[:4] == ['python', 'token_probes.py', '--models', 'org/M']
+    assert teardown.exempt(command[command.index('--store-dir') + 1] + '/M/store/mup_training.npy')
+
+
 def test_setup_light_skips_the_weights_and_the_random_init_stage_runs_online_after_it(box):
     fake = box([0, 0])
     assert wave.main(['runpod', 'pod1', 'setup_light', 'random_init']) == 0
