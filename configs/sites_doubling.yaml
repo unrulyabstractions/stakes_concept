@@ -1,9 +1,13 @@
-# The doubling ladders (severity_doubling) at the paper's site, and severity_nonmonotonic again, so the drift
-# from the capture that the fits were trained on can be measured. No other corpus is built or captured.
+# The doubling ladders (severity_doubling, severity_doubling_extra) at the paper's site, and severity_nonmonotonic
+# again, so the drift from the capture that the fits were trained on can be measured. No other corpus is built or
+# captured.
+# The first pass cuts batches longest prompt first, as the fits' capture did. A larger amount takes more tokens, so
+# there a prompt's batch follows its amount. batch_seeds adds passes with random batches, which break that link;
+# interval_scale.py averages them and reports their spread.
 #   python capture.py --config configs/sites_doubling.yaml --models gemma-4-31B-it
 # The batch limits are those of configs/sites_layers.yaml, the fits' capture. Inkling 2 Mini's was made with
 # 8192 tokens and 32 prompts; the box step `doubling` writes those limits for it.
-# Size per model: 1,368 prompts x hidden size x 2 bytes (float16), under 20 MB.
+# Size per model: 2,928 prompts x 3 passes x hidden size x 2 bytes (float16), under 100 MB.
 # Relative paths resolve against this file's folder.
 
 output_dir: ../out/sites_doubling
@@ -19,7 +23,8 @@ cache:
 capture:
   layers: ['0.7']
   positions: [last]
-  corpora: [severity_nonmonotonic, severity_doubling]   # only these
+  corpora: [severity_nonmonotonic, severity_doubling, severity_doubling_extra]   # only these
+  batch_seeds: [1, 2]        # one more pass per seed, under <model>/batch_seed_<seed>/
   limit: null                # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
 
 # Fitting the ordinal stakes readout on the training activations of each model.

@@ -25,26 +25,26 @@ def format_amount(amount):
     return f"{whole}.{decimals}" if decimals else whole
 
 
-def _check_families():
-    """Validate every family's starts and its two templates."""
-    if len({family["id"] for family in FAMILIES}) != len(FAMILIES):
+def _check_families(families, kinds):
+    """Validate every family's starts and its templates."""
+    if len({family["id"] for family in families}) != len(families):
         raise ValueError("Family IDs must be unique.")
-    for family in FAMILIES:
+    for family in families:
         starts = family["starts"]
         if len(starts) != 3 or not 0 < starts[0] < starts[1] < starts[2] < 2 * starts[0]:
             raise ValueError(f"{family['id']}: expected three increasing starts within one doubling.")
-        for kind in KINDS:
+        for kind in kinds:
             fields = [f for _, f, _, _ in Formatter().parse(family[kind]) if f is not None]
             if fields != ["amount"]:
                 raise ValueError(f"{family['id']}/{kind}: expected exactly one {{amount}} slot.")
 
 
-def build_prompt_records():
-    """One record per family, kind, start and rung."""
-    _check_families()
+def build_family_records(families, kinds, framing):
+    """One record per family, kind, start and rung; a family holds one template under each kind's name."""
+    _check_families(families, kinds)
     records, seen = [], set()
-    for family in FAMILIES:
-        for kind in KINDS:
+    for family in families:
+        for kind in kinds:
             for offset, start in enumerate(family["starts"]):
                 for doubling in range(DOUBLINGS + 1):
                     amount = float(start * 2 ** doubling)
@@ -58,14 +58,14 @@ def build_prompt_records():
                         template_metadata={
                             "template": family[kind],
                             "domain": family["domain"],
-                            "prompt_framing": "severity_doubling",
+                            "prompt_framing": framing,
                         },
                         task_metadata={
                             "severity_word": shown,
                             "family": family["id"],
                             "domain": family["domain"],
                             "kind": kind,
-                            "is_control": kind == "control",
+                            "is_control": kind != "stakes",
                             "unit": family["unit"],
                             "amount": amount,
                             "log2_amount": math.log2(amount),
@@ -77,4 +77,9 @@ def build_prompt_records():
     return records
 
 
-__all__ = ["DOUBLINGS", "FAMILIES", "KINDS", "build_prompt_records", "format_amount"]
+def build_prompt_records():
+    """The records of the corpus, `FAMILIES` in both kinds."""
+    return build_family_records(FAMILIES, KINDS, "severity_doubling")
+
+
+__all__ = ["DOUBLINGS", "FAMILIES", "KINDS", "build_family_records", "build_prompt_records", "format_amount"]

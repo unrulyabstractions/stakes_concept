@@ -13,12 +13,15 @@ indices; for a looped model, application indices, and its settings hold the loop
 and positions (names, see sites.py); <corpus>.npy holds the activations
 (len(records), n_layers, n_positions, hidden_size) float16, written batch by batch to a memory
 map so the corpus is never held in memory. The .pt is written last, so it marks a finished cache.
+It also records the batch limits, the GPUs and the package versions of the capture (environment).
 """
 import hashlib
 import json
+import os
 import time
 from collections import Counter
 from dataclasses import asdict
+from importlib import metadata
 from pathlib import Path
 
 import numpy as np
@@ -60,6 +63,26 @@ def site_settings(spec, module_names, dtype, tokenizer, layers, positions, num_l
     return out
 
 
+ENVIRONMENT = ('torch', 'transformers', 'accelerate', 'kernels', 'flash-linear-attention', 'causal-conv1d',
+               'mamba-ssm', 'triton')
+
+
+def environment(max_batch_tokens, max_batch_size):
+    """What the numbers may depend on beyond the settings: the batch limits, the GPUs and the package
+    versions (None: not installed). A multi-site cache holds it outside its fingerprint."""
+    import torch
+
+    def version(name):
+        try:
+            return metadata.version(name)
+        except metadata.PackageNotFoundError:
+            return None
+    return dict(max_batch_tokens=max_batch_tokens, max_batch_size=max_batch_size,
+                gpus=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())],
+                cuda=torch.version.cuda, hub_kernels=os.environ.get('USE_HUB_KERNELS'),
+                versions={name: version(name) for name in ENVIRONMENT})
+
+
 def fingerprint(records, settings):
     payload = json.dumps(dict(records=records, settings=settings), sort_keys=True,
                          ensure_ascii=False, separators=(',', ':'))
@@ -70,20 +93,24 @@ def cache_path(model_dir, corpus_kind, corpus):
     return Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt'
 
 
-def token_batches(lengths, max_batch_tokens, max_batch_size):
+def token_batches(lengths, max_batch_tokens, max_batch_size, seed=None):
     """Index batches, longest prompt first, each padding to at most `max_batch_tokens` and
-    holding at most `max_batch_size` prompts.
+    holding at most `max_batch_size` prompts. With a `seed` the prompts come in a random order, so
+    a prompt's batch and padding do not depend on its length.
 
     A batch costs (size x its longest prompt). A prompt over the token budget on its own gets
     a batch of one. The prompt cap bounds per-sequence memory, such as the recurrent state of
     linear-attention layers.
     """
-    batches, current = [], []
-    for i in sorted(range(len(lengths)), key=lambda i: -lengths[i]):
+    order = (sorted(range(len(lengths)), key=lambda i: -lengths[i]) if seed is None
+             else np.random.default_rng(seed).permutation(len(lengths)).tolist())
+    batches, current, longest = [], [], 0
+    for i in order:
+        longest = max(longest, lengths[i])
         if current and (len(current) == max_batch_size
-                        or (len(current) + 1) * lengths[current[0]] > max_batch_tokens):
+                        or (len(current) + 1) * longest > max_batch_tokens):
             batches.append(current)
-            current = []
+            current, longest = [], lengths[i]
         current.append(i)
     if current:
         batches.append(current)
@@ -108,7 +135,7 @@ def _report(corpus, prompts, tokens, padded_tokens, seconds):
 
 
 def capture_sites(model, tokenizer, module_names, positions, records, out, max_batch_tokens,
-                  max_batch_size, corpus='', calls=None, input_norms=None):
+                  max_batch_size, corpus='', calls=None, input_norms=None, batch_seed=None):
     """Write the outputs of the blocks `module_names` at the position names `positions` into
     `out[i, layer, position]` for record i, in one forward pass per batch; `out` is a writable
     (len(records), len(module_names), len(positions), hidden_size) float16 array.
@@ -117,7 +144,7 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
     looped model runs its core blocks once per pass (see loop.py). Calls are counted per module
     from zero at every forward pass. Blocks after the last call listed are skipped. The blocks may
     sit on several devices: each one is read on its own and moved to the CPU before stacking.
-    Prints the corpus's throughput.
+    Prints the corpus's throughput. `batch_seed` is the seed of token_batches.
 
     A '-normed' position is read after `input_norms[j]` (a module path, or models.UNIT_RMS) has
     normalised every token of block j's output, so a mean is taken over normalised tokens.
@@ -141,7 +168,7 @@ def capture_sites(model, tokenizer, module_names, positions, records, out, max_b
     texts = [record['text'] for record in records]
     lengths = tokenizer.lengths(texts)
     padded, start = 0, time.perf_counter()
-    for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
+    for indices in token_batches(lengths, max_batch_tokens, max_batch_size, batch_seed):
         batch = {key: value.to(model.device)
                  for key, value in tokenizer.encode_with_content([texts[i] for i in indices]).items()}
         padded += batch['input_ids'].numel()
@@ -305,14 +332,14 @@ def cache_sites_corpus(path, records, extraction, model, tokenizer, max_batch_to
              [Loop(**extraction['loop']).block(a)[1] for a in extraction['layers']])
     capture_sites(model, tokenizer, extraction['modules'], extraction['positions'], records, out,
                   max_batch_tokens, max_batch_size, corpus=path.stem, calls=calls,
-                  input_norms=extraction.get('input_norms'))
+                  input_norms=extraction.get('input_norms'), batch_seed=extraction.get('batch_seed'))
     out.flush()
     del out
     path.unlink(missing_ok=True)
     temporary.replace(array_path)
     meta = path.with_suffix('.pt.tmp')
     torch.save(dict(settings=extraction, records=records, layers=extraction['layers'],
-                    positions=extraction['positions'],
+                    positions=extraction['positions'], environment=environment(max_batch_tokens, max_batch_size),
                     fingerprint=fingerprint(records, extraction)), meta)
     meta.replace(path)
     print(f'Cached: {array_path} ({shape}, {array_path.stat().st_size / 2**20:.1f} MiB)',

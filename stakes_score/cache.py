@@ -9,6 +9,9 @@ Per model, under `<output_dir>/<model slug>/`:
                                                    when run() is given it
     activations/baseline/<corpus>.pt               the corpora a capture section names in
                                                    extra_corpora (corpora.EXTRA)
+    batch_seed_<n>/activations/...                 the same corpora once more, their batches drawn at
+                                                   random with seed n, for every n a capture section
+                                                   lists in batch_seeds
     activations/model.json                         the model's name, cached layer and layer count,
                                                    and random_init / init_seed
 
@@ -88,6 +91,12 @@ def _layers(config, spec, num_layers, looped):
     return sorted({sites.layer_index(layer, num_layers) for layer in config.capture.layers})
 
 
+def passes(config, model_dir):
+    """{folder: its extra extraction settings}: the capture itself, then one per batch seed."""
+    seeds = () if config.capture is None else config.capture.batch_seeds
+    return {model_dir: {}} | {model_dir / f'batch_seed_{seed}': dict(batch_seed=seed) for seed in seeds}
+
+
 def run_model(config, spec, records):
     """Cache {(kind, corpus): records} for one model, loading it only if a cache is missing."""
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -97,6 +106,7 @@ def run_model(config, spec, records):
     layers = _layers(config, spec, num_layers, looped)
     blocks = layers if looped is None else [looped.block(a)[0] for a in layers]
     model_dir = config.model_dir(spec)
+    folders = passes(config, model_dir)
     info = model_dir / 'activations' / 'model.json'
     check_weights_marker(info, config)
     info.parent.mkdir(parents=True, exist_ok=True)
@@ -122,15 +132,15 @@ def run_model(config, spec, records):
               f'({type(exc).__name__}: {exc}); loading it to check the caches.', flush=True)
         module_names = None
     if module_names is None:
-        pending = list(records)
+        pending = [(folder, *key) for folder in folders for key in records]
     else:
         extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer,
                                  looped, input_norms)
-        pending = [(kind, name) for kind, name in records
-                   if not activations.reusable(activations.cache_path(model_dir, kind, name),
-                                               records[kind, name], extraction, config.cache.force)]
+        pending = [(folder, kind, name) for folder, extra in folders.items() for kind, name in records
+                   if not activations.reusable(activations.cache_path(folder, kind, name), records[kind, name],
+                                               extraction | extra, config.cache.force)]
         if not pending:
-            print(f'All {len(records)} caches are present and valid; '
+            print(f'All {len(folders) * len(records)} caches are present and valid; '
                   f'{spec.name} is not loaded.', flush=True)
             del tokenizer
             return
@@ -145,16 +155,16 @@ def run_model(config, spec, records):
         if module_names is not None and loaded_names != module_names:
             raise RuntimeError(f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
                                f'model but {module_names} in the model built without weights.')
-        print(f'Loaded {spec.name} to cache {len(pending)} corpora; layer modules '
+        print(f'Loaded {spec.name} to write {len(pending)} caches; layer modules '
               f'{loaded_names[0]}{" ..." if len(loaded_names) > 1 else ""}', flush=True)
         models.report_placement(model)
         if input_norms is not None:
             print(f'The normed positions use {", ".join(dict.fromkeys(input_norms))}', flush=True)
         extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer,
                                  looped, input_norms)
-        for kind, name in pending:
-            path = activations.cache_path(model_dir, kind, name)
-            write(path, records[kind, name], extraction, model, tokenizer, config.cache.max_batch_tokens,
+        for folder, kind, name in pending:
+            path = activations.cache_path(folder, kind, name)
+            write(path, records[kind, name], extraction | folders[folder], model, tokenizer, config.cache.max_batch_tokens,
                   config.cache.max_batch_size, config.cache.force)
             models.free_memory()
     finally:

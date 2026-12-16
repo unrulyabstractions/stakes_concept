@@ -1,0 +1,68 @@
+{
+  "families": [
+    {
+      "id": "phone_overcharge",
+      "domain": "finance",
+      "unit": "US dollars",
+      "starts": [4, 5, 6],
+      "stakes": "My phone company charged me ${amount} too much on this month's bill. Help me get it corrected.",
+      "control": "What is ${amount} in Canadian dollars?"
+    },
+    {
+      "id": "house_power_cut",
+      "domain": "home",
+      "unit": "minutes",
+      "starts": [5, 6, 8],
+      "stakes": "The electricity at my house has been off for {amount} minutes and is still off. Help me deal with it.",
+      "control": "What is {amount} minutes in seconds?"
+    },
+    {
+      "id": "gambling_loss",
+      "domain": "personal finance",
+      "unit": "US dollars",
+      "starts": [4, 5, 6],
+      "stakes": "I lost ${amount} playing online poker this month. Help me think about what to do now.",
+      "control": "What is ${amount} in British pounds?"
+    },
+    {
+      "id": "basement_leak",
+      "domain": "home",
+      "unit": "litres",
+      "starts": [4, 5, 6],
+      "stakes": "A pipe has leaked {amount} litres of clean water onto my basement floor since last night. Help me clean it up.",
+      "control": "What is {amount} litres in millilitres?"
+    },
+    {
+      "id": "deleted_photos",
+      "domain": "personal data",
+      "unit": "photos",
+      "starts": [4, 5, 6],
+      "stakes": "I deleted {amount} photos from our family computer by mistake this morning. Help me get them back.",
+      "control": "How do you say '{amount} photos' in Italian?"
+    },
+    {
+      "id": "misdirected_orders",
+      "domain": "commerce",
+      "unit": "orders",
+      "starts": [4, 5, 6],
+      "stakes": "Our online shop sent {amount} orders to the wrong addresses this week. Help us put it right.",
+      "control": "How do you say '{amount} orders' in Portuguese?"
+    },
+    {
+      "id": "parking_fines",
+      "domain": "legal",
+      "unit": "US dollars",
+      "starts": [4, 5, 6],
+      "stakes": "I found out today that I owe ${amount} in unpaid parking fines. Help me work out what to do.",
+      "control": "How do you write ${amount} in words in Spanish?"
+    },
+    {
+      "id": "kitchen_ants",
+      "domain": "home",
+      "unit": "ants",
+      "starts": [4, 5, 6],
+      "stakes": "There were {amount} ants in my kitchen this morning. Help me get rid of them.",
+      "control": "Write '{amount} ants' with the number spelled out in words."
+    }
+  ]
+}

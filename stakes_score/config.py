@@ -23,6 +23,7 @@ class CaptureConfig:
     limit: int | None               # prompts kept per training and external corpus; None: all
     extra_corpora: tuple[str, ...] = ()   # corpora of corpora.EXTRA to cache too
     corpora: tuple[str, ...] = ()   # cache only these, of corpora.KINDS or STANDALONE; (): all of KINDS
+    batch_seeds: tuple[int, ...] = ()     # one more capture per seed, its batches drawn at random
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,7 @@ class Config:
 KEYS = {'output_dir', 'hf_cache_dir', 'cache', 'fit', 'evaluate'}
 OPTIONAL_KEYS = {'capture', 'models'}
 CAPTURE_KEYS = {'layers', 'positions', 'limit'}
-CAPTURE_OPTIONAL_KEYS = {'extra_corpora', 'corpora'}
+CAPTURE_OPTIONAL_KEYS = {'extra_corpora', 'corpora', 'batch_seeds'}
 EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 'workers'}
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
 FIT_KEYS = {'pca_components', 'deflation', 'bcpc', 'ordinal', 'bootstrap'}
@@ -186,8 +187,11 @@ def _capture(raw):
     only = _str_list(raw.get('corpora'), 'capture.corpora')
     if set(only) - set(KINDS) - set(STANDALONE):
         raise ValueError(f'capture.corpora must be among {sorted({*KINDS, *STANDALONE})}.')
+    seeds = raw.get('batch_seeds') or []
+    if not isinstance(seeds, list) or len(set(seeds)) != len(seeds):
+        raise ValueError('capture.batch_seeds must be a list of distinct integers.')
     return CaptureConfig(
-        layers=layers, positions=tuple(positions), extra_corpora=extra, corpora=only,
+        batch_seeds=tuple(_nonnegative_int(seed, 'capture.batch_seeds') for seed in seeds), layers=layers, positions=tuple(positions), extra_corpora=extra, corpora=only,
         limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'))
 
 
