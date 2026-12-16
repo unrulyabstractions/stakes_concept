@@ -77,7 +77,7 @@ Give every task these fields:
 Reply with {{"tasks": [one object per task, in the order of the lines above]}}.""")
 
 
-def targeted_tasks(level, slots, domains, existing):
+def targeted_tasks(level, slots, existing):
     """Ask for tasks whose failure the rubric rates `level`, one per slot of forced field values."""
     wanted = _slots(slots)
     return _messages(f"""Write {len(slots)} new tasks whose failure this rubric rates {level}.
@@ -93,8 +93,7 @@ Write one task for each line below, with exactly the field values it names:
 {wanted}
 
 Give every task these fields:
-{_field_list()}
-Choose each domain from: {', '.join(domains)}.{_avoid(existing)}
+{_field_list()}{_avoid(existing)}
 
 Reply with {{"tasks": [one object per task, in the order of the lines above]}}.""")
 
@@ -154,7 +153,7 @@ def all_instructions():
     slot = {"complexity": "<complexity>", "temporal_horizon": "<temporal_horizon>"}
     return {
         "new_tasks": new_tasks("<domain>", [slot], ["<existing task>"]),
-        "targeted_tasks": targeted_tasks("<level>", [{"<field>": "<value>"}], ["<domain>"],
+        "targeted_tasks": targeted_tasks("<level>", [{"domain": "<domain>", "<field>": "<value>"}],
                                          ["<existing task>"]),
         **{f"framings_{register}": framings(register, ["<task>"]) for register in FRAMINGS},
     }

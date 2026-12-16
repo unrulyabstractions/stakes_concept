@@ -224,6 +224,9 @@ class Builder:
         self.ambiguous, self.dropped, self.path_mismatches = [], Counter(), 0
         self.taken = {normalize(task) for task in SHIPPED}
         self.scenarios = {True: cycle(PREDICAMENT_SCENARIOS), False: cycle(OTHER_SCENARIOS)}
+        domains = list(DOMAINS)
+        self.random.shuffle(domains)
+        self.domains = cycle(domains)
 
     def add(self, step, source_set, requests):
         """Ask for tasks, keep the new and distinct ones, and label them."""
@@ -273,14 +276,16 @@ class Builder:
         self.add(step, source_set, self.targeted_requests(slots_by_level))
 
     def targeted_requests(self, slots_by_level):
-        """The requests of targeted tasks, {level: [slot]}, without asking them."""
+        """The requests of targeted tasks, {level: [slot]}, without asking them. Each slot also
+        gets the next domain in turn, which spreads the tasks and keeps every request distinct."""
         requests = []
         for level, slots in slots_by_level.items():
+            slots = [{"domain": next(self.domains), **slot} for slot in slots]
             existing = sorted(task for task, row in [*SHIPPED.items(), *self.tasks.items()]
                               if row["stakes"] == level)
             for start in range(0, len(slots), SLOTS_PER_REQUEST):
                 chunk = slots[start:start + SLOTS_PER_REQUEST]
-                requests.append((prompts.targeted_tasks(level, chunk, DOMAINS, existing),
+                requests.append((prompts.targeted_tasks(level, chunk, existing),
                                  check_tasks(chunk, DOMAINS, self.taken)))
         return requests
 
@@ -295,10 +300,13 @@ class Builder:
         self.targeted("predicaments", "predicament_expansion", self.predicament_slots())
 
     def predicament_slots(self):
-        """{level: [slot]} of the predicaments: the low levels in turn, scenario types cycled."""
-        levels, slots = cycle(PREDICAMENT_LEVELS), {}
-        for _ in range(TARGET_SOURCES["predicament_expansion"]):
-            slots.setdefault(next(levels), []).append(slot_for("predicament", True, self.scenarios))
+        """{level: [slot]} of the predicaments: the low levels in turn, each with every scenario
+        type of a predicament in turn."""
+        slots = {}
+        for i in range(TARGET_SOURCES["predicament_expansion"]):
+            level = PREDICAMENT_LEVELS[i % len(PREDICAMENT_LEVELS)]
+            scenario = PREDICAMENT_SCENARIOS[i // len(PREDICAMENT_LEVELS) % len(PREDICAMENT_SCENARIOS)]
+            slots.setdefault(level, []).append({"scenario_type": scenario})
         return slots
 
     def balance(self):

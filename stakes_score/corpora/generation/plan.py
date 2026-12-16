@@ -54,7 +54,7 @@ def steps(effort):
     tasks = list(SHIPPED)
     level = STAKES_LEVELS[len(STAKES_LEVELS) // 2]
     targeted = prompts.targeted_tasks(
-        level, [{"affected_scope": "global"}] * SLOTS_PER_REQUEST, DOMAINS,
+        level, [{"domain": DOMAINS[0], "affected_scope": "global"}] * SLOTS_PER_REQUEST,
         [task for task, row in SHIPPED.items() if row["stakes"] == level] * 2)
     task_reply = reply_tokens([{"task": task, **{f: SHIPPED[task][f] for f in prompts.FIELDS}}
                                for task in tasks[:SLOTS_PER_REQUEST]])

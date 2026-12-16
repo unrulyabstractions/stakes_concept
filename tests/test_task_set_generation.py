@@ -1,4 +1,5 @@
 """The generator pipeline with a fake LLM that returns canned JSON."""
+import functools
 import json
 import re
 from itertools import count
@@ -7,10 +8,14 @@ from types import SimpleNamespace
 import pytest
 
 from stakes_score import llm
+from stakes_score.corpora.generation import __main__ as cli
 from stakes_score.corpora.generation import pipeline, plan, prompts
 from stakes_score.corpora.labeling import label
 from stakes_score.corpora.training import generate_prompts, task_set
 from stakes_score.corpora.training.task_set import STAKES_LEVELS, load_tasks
+
+# The fake tasks share most field values, so some confound correlations are undefined.
+pytestmark = pytest.mark.filterwarnings("ignore::scipy.stats.ConstantInputWarning")
 
 DEFAULTS = {"task_family": "fake_family", "subdomain": "fake_area", "complexity": "low",
             "difficulty": "low", "planning_type": "none", "agency": "individual",
@@ -52,14 +57,14 @@ class FakeLLM:
         if match := re.search(r'in the domain "(\w+)"', first):
             domain, level = match[1], None
         else:
-            domain = re.search(r"Choose each domain from: (\w+)", first)[1]
+            domain = None
             level = re.search(r"this rubric rates (\w+)\.", first)[1]
         rows = []
         for slot in slots:
             n = next(self.ids)
             rated = level or STAKES_LEVELS[n % len(STAKES_LEVELS)]
             rows.append({"task": f"do fake task {n} rated {rated}", **DEFAULTS,
-                         "domain": domain, **slot})
+                         **({"domain": domain} if domain else {}), **slot})
         if match and not self.broke and len(conversation) == 2:
             self.broke = True
             rows[0]["urgency"] = "whenever"
@@ -91,6 +96,37 @@ def test_build_matches_the_shipped_counts_and_loads(task_sets):
     assert json.loads((folder / "manifest.json").read_text())["model"] == "haiku-5.5"
     with pytest.raises(FileExistsError):
         pipeline.build("haiku-5.5", "low", fake, budget=None)
+
+
+def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
+        task_sets, tmp_path, monkeypatch):
+    """The real llm.complete_batch on a fake HTTP transport: effort fields, cost, cache."""
+    fake, bodies = FakeLLM(), []
+
+    def transport(method, url, headers, body=None, timeout=600):
+        request = json.loads(body)
+        bodies.append(request)
+        usage = {"prompt_tokens": 1000, "completion_tokens": 100, "cost": 0.0001}
+        return 200, json.dumps({"choices": [{"message": {"content": fake.reply(
+            request["messages"])}}], "usage": usage})
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "not-a-key")
+    complete_batch = functools.partial(llm.complete_batch, transport=transport,
+                                       cache_dir=tmp_path / "cache")
+    with pytest.raises(llm.BudgetExceeded):
+        pipeline.build("gpt-6-luna", "max", complete_batch, llm.Budget(0.001))
+    budget = llm.Budget(1.0)
+    manifest = pipeline.build("gpt-6-luna", "max", complete_batch, budget, task_set_id="a")
+    assert manifest["tasks"] == 372 and manifest["dropped"].get("unlabeled", 0) == 0
+    assert {b["model"] for b in bodies} == {"openai/gpt-6-luna"}
+    assert {json.dumps(b["reasoning"]) for b in bodies} == {'{"effort": "max"}'}
+    assert manifest["cost_usd"] == pytest.approx(budget.spent_usd)
+    assert manifest["cost_usd"] == pytest.approx(0.0001 * sum(manifest["requests"].values()))
+    calls = len(bodies)
+    fake.ids = count()                          # the same replies again
+    again = pipeline.build("gpt-6-luna", "max", complete_batch, budget, task_set_id="b")
+    assert len(bodies) == calls and again["cost_usd"] == 0.0
+    assert (task_sets / "a" / "tasks.csv").read_bytes() == (task_sets / "b" / "tasks.csv").read_bytes()
 
 
 def test_task_check_rejects_shipped_tasks_and_wrong_slots():
@@ -133,3 +169,10 @@ def test_plan_counts_every_step():
     assert steps["labels"][1] == label.MAX_TOKENS
     estimate = llm.estimate("haiku-5.5", [plan.steps("none")[0][1][0]], 8000, output_tokens=700)
     assert estimate.usd > 0
+
+
+def test_dry_run_prices_the_grid_and_calls_nothing(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["generation", "--grid", "--budget", "40", "--dry-run"])
+    monkeypatch.setattr(llm, "complete_batch", None)
+    cli.main()
+    assert capsys.readouterr().out.splitlines()[-1].startswith("14 builds: expected $")
