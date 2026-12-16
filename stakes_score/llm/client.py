@@ -55,6 +55,13 @@ def http_transport(method, url, headers, body=None, timeout=600):
         return error.code, error.read().decode('utf-8', errors='replace')
 
 
+def send_url(url):
+    """Where a request to `url` is sent: OPENROUTER_BASE_URL, when set, replaces OpenRouter's base URL (a local
+    key proxy on a GPU box). The cache key keeps the real URL, so a cached reply is found either way."""
+    base, default = os.environ.get('OPENROUTER_BASE_URL'), PROVIDERS['openrouter'].base_url
+    return base.rstrip('/') + url[len(default):] if base and url.startswith(default) else url
+
+
 def api_key(provider_name, key_env=None):
     """The key from the environment variable key_env (default: the provider's); never logged."""
     name = key_env or PROVIDERS[provider_name].key_env
@@ -116,7 +123,7 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
         budget.reserve(worst)
         charged = worst
         try:
-            status, text = transport('POST', url, request_headers, payload)
+            status, text = transport('POST', send_url(url), request_headers, payload)
             if status == 200:
                 data = json.loads(text)
                 try:

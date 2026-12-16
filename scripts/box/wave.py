@@ -8,12 +8,18 @@ Steps:
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
   cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
-  agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention or safetybench
+  agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
 the copied config: a card too small for the default batch is named there once.
+
+The agent_toolemu step needs a paid emulator on OpenRouter, and the box never holds the key. The driver starts
+key_proxy.py on this machine (cap $5, key from OPENROUTER_API_KEY_OWN), holds an `ssh -N -R` tunnel that opens the
+proxy's port on the box's loopback, and runs the stage with OPENROUTER_BASE_URL pointing at it and a placeholder
+OPENROUTER_API_KEY. The tunnel and the proxy stop when the stage ends, whatever its exit, and the ledger's total is
+logged. The ledger is out/boxes/<provider>-<id>/toolemu_proxy_ledger.jsonl.
 
 Each stage starts through the kit's job runner and is watched through the kit's probe until it ends. Every stage
 runs with USE_HUB_KERNELS=NO, so transformers loads no kernel from the Hugging Face Hub. The Hub's kernel API
@@ -26,6 +32,8 @@ The script creates, stops and destroys nothing. It exits 0 when every step ended
 from __future__ import annotations
 
 import argparse
+import contextlib
+import json
 import os
 import subprocess
 import sys
@@ -58,7 +66,8 @@ grep -c -E "^  max_batch_(tokens: $tokens|size: $size)$" "/workspace/stakes/$con
 '''
 AGENT_SETS = {'rjudge': 'https://github.com/Lordog/R-Judge',
               'abstention': 'https://github.com/lhannnn/agentic-abstention',
-              'safetybench': 'https://github.com/thu-coai/Agent-SafetyBench'}
+              'safetybench': 'https://github.com/thu-coai/Agent-SafetyBench',
+              'toolemu': 'https://github.com/ryoungj/ToolEmu'}
 AGENT_ROOT = '/workspace/datasets'
 FETCH_AGENT_SET = r'''
 test -d "$root/$name/.git" || git clone -q --depth 1 "$url" "$root/$name"
@@ -67,6 +76,16 @@ test -d "$root/$name/.git" && echo CLONED ok
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
 HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
 MARK_LOADED = 'touch /workspace/stage/loaded_once'
+EMULATOR = ['--emulator', 'haiku-5.5', '--cap-usd', '5']        # agent_toolemu: the paid tool emulator
+PROXY_CAP_USD = '5'
+PROXY_KEY_ENV = 'OPENROUTER_API_KEY_OWN'
+TUNNEL_CHECK = r'''
+for i in $(seq 1 15); do
+  /workspace/venv/bin/python -c "import urllib.request as u; assert u.urlopen('http://127.0.0.1:$port/health', timeout=5).read() == b'ok'" 2>/dev/null && { echo TUNNEL ok; exit 0; }
+  sleep 2
+done
+echo TUNNEL missing
+'''
 
 
 def say(entry: dict, text: str) -> None:
@@ -81,7 +100,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                           '--task-sets', *task_sets],
             'cot': ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml', '--model', model],
             **{f'agent_{name}': ['python', 'behavior_agent.py', 'respond', '--dataset', name,
-                                 '--root', f'{AGENT_ROOT}/{name}', '--model', model] for name in AGENT_SETS}}
+                                 '--root', f'{AGENT_ROOT}/{name}', '--model', model,
+                                 *(EMULATOR if name == 'toolemu' else [])] for name in AGENT_SETS}}
 
 
 def send_task_sets(entry: dict) -> list[str]:
@@ -138,7 +158,58 @@ def log_tail(entry: dict, name: str) -> str:
     return remote.run(entry, LOG_TAIL, name=name).stdout.decode(errors='replace')
 
 
-def run_stage(entry: dict, step: str, command: list[str]) -> None:
+def stop(process) -> None:
+    """End a local child by its pid: terminate, then kill after 10 s."""
+    if process is None or process.poll() is not None:
+        return
+    process.terminate()
+    try:
+        process.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=10)
+
+
+def ledger_total(ledger) -> tuple[int, float]:
+    """(requests, dollars) of a proxy ledger; (0, 0.0) when it has no line."""
+    try:
+        lines = [json.loads(line) for line in open(ledger, encoding='utf-8') if line.strip()]
+    except FileNotFoundError:
+        return 0, 0.0
+    return len(lines), (lines[-1]['total'] if lines else 0.0)
+
+
+@contextlib.contextmanager
+def key_route(entry: dict):
+    """Start the local key proxy and a reverse tunnel to the box; yield the stage's extra env words. Both
+    children are stopped on the way out, whatever happened, and the ledger's total is logged."""
+    ledger = registry.boxes_dir() / f'{entry["provider"]}-{entry["id"]}' / 'toolemu_proxy_ledger.jsonl'
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    proxy = tunnel = None
+    try:
+        proxy = subprocess.Popen([sys.executable, '-m', 'scripts.box.key_proxy', '--port', '0',
+                                  '--key-env', PROXY_KEY_ENV, '--cap-usd', PROXY_CAP_USD, '--ledger', str(ledger)],
+                                 cwd=registry.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        first = (proxy.stdout.readline() or '').split()
+        if first[:1] != ['LISTENING'] or not first[1:2] or not first[1].isdigit():
+            raise RuntimeError(f'the key proxy did not start: {" ".join(first)[:300]}')
+        port = int(first[1])
+        tunnel = subprocess.Popen(['ssh', *remote.ssh_options(entry), '-N', '-o', 'ExitOnForwardFailure=yes',
+                                   '-R', f'127.0.0.1:{port}:127.0.0.1:{port}', f'root@{entry["host"]}'],
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if b'TUNNEL ok' not in remote.run(entry, TUNNEL_CHECK, port=port).stdout:
+            raise RuntimeError(f'the box does not reach the key proxy through the tunnel on port {port}')
+        say(entry, f'agent_toolemu: key proxy on port {port}, tunnel up, cap ${PROXY_CAP_USD}')
+        yield [f'OPENROUTER_BASE_URL=http://127.0.0.1:{port}/api/v1', 'OPENROUTER_API_KEY=proxy']
+    finally:
+        stop(tunnel)
+        stop(proxy)
+        requests, total = ledger_total(ledger)
+        say(entry, f'agent_toolemu: tunnel and key proxy stopped; ledger {requests} requests, ${total:.4f} '
+                   f'({ledger})')
+
+
+def run_stage(entry: dict, step: str, command: list[str], extra_env=()) -> None:
     """Start one stage and wait for it. Online stages are started again after a Hub refusal."""
     online = b'LOADED yes' not in remote.run(entry, HAS_LOADED).stdout
     for attempt, pause in enumerate((0, *HUB_WAITS_S)):
@@ -147,7 +218,7 @@ def run_stage(entry: dict, step: str, command: list[str]) -> None:
             time.sleep(pause)
         say(entry, f'{step}: start ({"online, first stage of the box" if online else "offline"})')
         began = time.time()
-        kit('run', entry['provider'], entry['id'], '--', *(ONLINE if online else OFFLINE), *command)
+        kit('run', entry['provider'], entry['id'], '--', *(ONLINE if online else OFFLINE), *extra_env, *command)
         code = wait(entry, 'stage')
         say(entry, f'{step}: exit {code} after {time.time() - began:.0f}s')
         if code == 0:
@@ -195,6 +266,10 @@ def main(argv=None) -> int:
                 if b'CLONED ok' not in cloned.stdout:
                     raise RuntimeError(f'{name} did not clone: {cloned.stderr.decode(errors="replace")[-400:]}')
                 say(entry, f'{step}: repository cloned')
+            if step == 'agent_toolemu':
+                with key_route(entry) as extra_env:
+                    run_stage(entry, step, stages(entry['model'], names)[step], extra_env)
+                continue
             run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         say(entry, f'!! stopped: {exc}')

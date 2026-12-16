@@ -1,5 +1,6 @@
 """The wave driver: stage order, Hub kernels off, the retry after a Hub refusal, offline stages, and the stop at a
 failure."""
+import io
 import subprocess
 from types import SimpleNamespace
 
@@ -32,6 +33,10 @@ class Box:
             self.loaded, out = True, b''
         elif script == wave.LOG_TAIL:
             out = (self.logs.pop(0) if self.logs else '').encode()
+        elif script == wave.FETCH_AGENT_SET:
+            out = b'CLONED ok'
+        elif script == wave.TUNNEL_CHECK:
+            self.tunnel_port, out = values['port'], b'TUNNEL ok'
         else:
             out = b'FETCHED set 1'
         return SimpleNamespace(stdout=out, stderr=b'', returncode=0)
@@ -125,3 +130,53 @@ def test_a_refusal_of_the_kit_is_an_error():
     with pytest.raises(RuntimeError):
         wave.kit('run', 'runpod', 'no-such-box-in-any-registry', '--', 'true')
     assert issubclass(subprocess.SubprocessError, Exception)
+
+
+class Child:
+    """A fake local child process: the key proxy prints its port; every child records whether it was stopped."""
+
+    def __init__(self, argv, **options):
+        self.argv, self.options, self.stopped = argv, options, False
+        self.stdout = io.StringIO('LISTENING 4321\n' if 'scripts.box.key_proxy' in argv else '')
+
+    def poll(self):
+        return 0 if self.stopped else None
+
+    def terminate(self):
+        self.stopped = True
+
+    def wait(self, timeout=None):
+        return 0
+
+
+@pytest.fixture
+def children(monkeypatch, tmp_path):
+    made = []
+    monkeypatch.setattr(subprocess, 'Popen', lambda argv, **options: made.append(Child(argv, **options)) or made[-1])
+    monkeypatch.setenv('STAKES_BOX_DIR', str(tmp_path))
+    return made
+
+
+@pytest.mark.parametrize('exit_code', [0, 1])
+def test_the_toolemu_stage_runs_through_the_key_proxy_and_stops_it_whatever_the_exit(box, children, exit_code):
+    fake = box([exit_code], logs=['RuntimeError: emulator failed'], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'agent_toolemu']) == exit_code
+    proxy, tunnel = children
+    assert proxy.argv[1:] == ['-m', 'scripts.box.key_proxy', '--port', '0', '--key-env', 'OPENROUTER_API_KEY_OWN',
+                              '--cap-usd', '5', '--ledger', proxy.argv[-1]]
+    assert proxy.argv[-1].endswith('runpod-pod1/toolemu_proxy_ledger.jsonl')
+    assert tunnel.argv[0] == 'ssh' and tunnel.argv[-1] == 'root@h' and '-N' in tunnel.argv
+    assert tunnel.argv[tunnel.argv.index('-R') + 1] == '127.0.0.1:4321:127.0.0.1:4321'
+    assert 'ExitOnForwardFailure=yes' in tunnel.argv and fake.tunnel_port == 4321
+    assert fake.started[0][4:] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1',
+                                   'OPENROUTER_BASE_URL=http://127.0.0.1:4321/api/v1', 'OPENROUTER_API_KEY=proxy',
+                                   'python', 'behavior_agent.py', 'respond', '--dataset', 'toolemu',
+                                   '--root', '/workspace/datasets/toolemu', '--model', 'org/model',
+                                   '--emulator', 'haiku-5.5', '--cap-usd', '5']
+    assert proxy.stopped and tunnel.stopped
+
+
+def test_no_other_stage_gets_the_proxy(box, children):
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'agent_rjudge']) == 0
+    assert children == [] and not any('OPENROUTER' in word for word in fake.started[0])
