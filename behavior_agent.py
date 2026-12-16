@@ -78,7 +78,9 @@ def main(argv=None):
         from stakes_score import models
 
         spec = models.select([args.model])[0]
-        cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit]
+        if args.step == 'respond':
+            models.ensure_kernels([spec])   # before the tokenizer imports transformers
+        cases =run.DATASETS[args.dataset].cases(args.root)[:args.limit]
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
         if args.step == 'stats':
@@ -94,7 +96,6 @@ def main(argv=None):
             environment = toolemu.emulator(args.emulator, llm.Budget(args.cap_usd), args.effort)
         elif args.dataset == 'safetybench':
             environment = safetybench.environment(args.root)
-        models.ensure_kernels([spec])
         model = models.load_model(spec, config, args.hf_cache_dir)
         run.respond(spec, model, tokenizer, models.num_layers(config), args.dataset, cases,
                     environment, args.models_dir, args.out_dir, args.layer, args.max_new_tokens,
