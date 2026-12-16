@@ -3,10 +3,11 @@
     python chain_of_thought.py generate --config configs/sites.yaml --model Qwen3.8-27B
     python chain_of_thought.py analyze --config configs/sites.yaml --model Qwen3.8-27B
 
-generate (GPU) takes the prompts of cot.SAMPLE (--limit: at most that many per corpus; with
---all-registers every training register at one prompt per task), writes a
-greedy reply with thinking on for each (resumable), runs one teacher-forced pass that keeps the
-blocks --layers at every step from the prompt's final token on, and caches the CoT sites:
+generate (GPU) takes the prompts of cot.SAMPLE (with --all-registers, every training register at
+one prompt per task; --limit: that many per corpus), writes a greedy reply with
+thinking on for each, which stops at the CoT's close delimiter unless --with-answers (resumable;
+--max-new-tokens caps it), runs one teacher-forced pass that keeps the blocks --layers at
+every step from the prompt's final token on, and caches the CoT sites:
     <out>/<slug>/generations/<corpus>.jsonl, settings.json (a rerun must match it)
     <out>/<slug>/trajectories/<corpus>.pt, .npy         (cot.py)
     <out>/<slug>/sites/<slug>/activations/<kind>/<corpus>.pt, .npy
@@ -33,7 +34,8 @@ ROOT = Path(__file__).resolve().parent
 CHUNK = 256   # prompts generated between appends to the .jsonl
 
 
-def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers):
+def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
+             with_answers):
     from stakes_score import corpora, cot, generation, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -50,7 +52,8 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
     batch = dict(max_batch_tokens=config.cache.max_batch_tokens,
                  max_batch_size=config.cache.max_batch_size)
     root = out / spec.slug
-    run = dict(model_name=spec.name, thinking=True, max_new_tokens=max_new_tokens, seed=seed)
+    run = dict(model_name=spec.name, thinking=True, max_new_tokens=max_new_tokens, seed=seed,
+               until_close=not with_answers)
     run_file = root / 'generations' / 'settings.json'
     if run_file.is_file() and json.loads(run_file.read_text(encoding='utf-8')) != run:
         raise ValueError(f'{run_file} holds replies of other settings; use another --out.')
@@ -58,7 +61,12 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
     run_file.write_text(json.dumps(run, indent=1), encoding='utf-8')
     for corpus, plan in cot.sample_plan(all_registers).items():
         records = corpora.build(corpus)
-        rows = cot.sample(records, *(plan or (None, None)), seed=seed)[:limit]
+        rows = cot.sample(records, *(plan or (None, None)), seed=seed)
+        if limit is not None and limit < len(rows):
+            # the first prompts of a whole set keep its first ladders whole; a sampled set is
+            # spaced evenly, so every stratum stays
+            rows = (rows[:limit] if plan is None
+                    else [rows[k * len(rows) // limit] for k in range(limit)])
         jsonl = root / 'generations' / f'{corpus}.jsonl'
         done = cot.read_generations(jsonl)
         pending = [row for row in rows if row not in done]
@@ -66,7 +74,8 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         for k in range(0, len(pending), CHUNK):
             chunk = pending[k:k + CHUNK]
             replies = generation.generate(model, tokenizer, [records[r]['text'] for r in chunk],
-                                          max_new_tokens, thinking=True, **batch)
+                                          max_new_tokens, thinking=True,
+                                          until_close=not with_answers, **batch)
             cot.append_generations(jsonl, chunk, replies)
             tokens += sum(reply['n_tokens'] for reply in replies)
             seconds = time.perf_counter() - start
@@ -146,9 +155,11 @@ def main(argv=None):
                         help='generate: blocks kept along the CoT (layer names, sites.py)')
     parser.add_argument('--layer', default='0.7', help='analyze: the readout block')
     parser.add_argument('--method', default='paper', help='analyze: the readout method')
-    parser.add_argument('--max-new-tokens', type=int, default=2048)
+    parser.add_argument('--max-new-tokens', type=int, default=4096)
     parser.add_argument('--limit', type=int, help='generate: at most this many prompts per corpus')
     parser.add_argument('--seed', type=int, default=0, help='generate: the sample seed')
+    parser.add_argument('--with-answers', action='store_true',
+                        help='generate: keep decoding after the CoT closes, through the answer')
     parser.add_argument('--all-registers', action='store_true',
                         help='generate: one prompt per task from every training register')
     parser.add_argument('--fit-at-sites', action='store_true',
@@ -167,7 +178,7 @@ def main(argv=None):
         if not args.skip_kernels:
             models.ensure_kernels([spec])
         generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed,
-                 args.all_registers)
+                 args.all_registers, args.with_answers)
     else:
         analyze(config, spec, args.out, args.layer, args.method, args.fit_at_sites)
     return 0

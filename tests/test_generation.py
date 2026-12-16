@@ -70,6 +70,17 @@ def test_generate_splits_thinking_and_answer(tokenizer):
     assert third['cot_end'] == 12 and third['thinking'].startswith('still thinking')
 
 
+def test_generate_until_close_ends_each_reply_at_the_close_delimiter(tokenizer):
+    replies = {'alpha': '<think>\nweigh the risk\n</think>\n\nNo.<|im_end|>',
+               'beta': 'Sure.<|im_end|>'}
+    out = generation.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies),
+                              max_new_tokens=12, thinking=True, until_close=True)
+    hf = tokenizer.tokenizer
+    assert hf.decode(out[0]['token_ids'][-1]) == '</think>' and out[0]['closed']
+    assert (out[0]['thinking'], out[0]['text']) == ('weigh the risk', '')
+    assert out[1]['text'] == 'Sure.' and out[1]['cot_start'] is None
+
+
 def test_split_when_the_prompt_opens_the_cot(tokenizer):
     hf = tokenizer.tokenizer
     style = generation.THINKING_STYLES[0]

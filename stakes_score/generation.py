@@ -93,14 +93,15 @@ def _stop_ids(model):
     return set() if eos is None else set(eos if isinstance(eos, (list, tuple)) else [eos])
 
 
-def generate(model, tokenizer, texts, max_new_tokens, thinking=False, max_batch_tokens=32768,
-             max_batch_size=64):
+def generate(model, tokenizer, texts, max_new_tokens, thinking=False, until_close=False,
+             max_batch_tokens=32768, max_batch_size=64):
     """Greedy continuation of each prompt in `texts`, one dict per input, in order.
 
     Each prompt is formatted as one user turn by `tokenizer` (a models.ChatTokenizer) with
     enable_thinking=`thinking`, and decoded for at most `max_new_tokens` tokens. A dict holds
     text (the answer), thinking (the CoT, '' if none), n_tokens (tokens generated, the end-of-turn
-    token included), token_ids (those tokens), and cot_start, cot_end, closed from `split`.
+    token included), token_ids (those tokens), and cot_start, cot_end, closed from `split`. With
+    `until_close`, a reply stops at the CoT's close delimiter, which it then ends with (no answer).
     Batches are sized like the activation passes: at most `max_batch_size` prompts and
     `max_batch_tokens` padded tokens, counting the new tokens.
     """
@@ -109,6 +110,10 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, max_batch_
     prompts = tokenizer.format(texts, thinking)
     style = thinking_style(tokenizer)
     stop = _stop_ids(model)
+    if until_close:
+        if style is None:
+            raise ValueError('until_close needs a thinking chat template.')
+        stop |= set(tokenizer.tokenizer.encode(style.close, add_special_tokens=False)[-1:])
     lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
     results = [None] * len(texts)
     for indices in token_batches(lengths, max_batch_tokens, max_batch_size):
@@ -117,6 +122,7 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, max_batch_
         with torch.inference_mode():
             output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                                     temperature=None, top_p=None, top_k=None,
+                                    eos_token_id=sorted(stop) or None,
                                     pad_token_id=tokenizer.tokenizer.pad_token_id)
         for row, i in enumerate(indices):
             ids = output[row, inputs['input_ids'].shape[1]:].tolist()
