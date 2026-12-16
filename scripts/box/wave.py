@@ -7,6 +7,11 @@ Steps:
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
+  task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
+
+The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
+manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
+the copied config: a card too small for the default batch is named there once.
 
 Each stage starts through the kit's job runner and is watched through the kit's probe until it ends. Every stage
 runs with USE_HUB_KERNELS=NO, so transformers loads no kernel from the Hugging Face Hub. The Hub's kernel API
@@ -19,6 +24,7 @@ The script creates, stops and destroys nothing. It exits 0 when every step ended
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 import time
@@ -40,6 +46,14 @@ for name in datasets.DATASETS:
     print('FETCHED', name, len(datasets.build(name, None, 0)))
 "
 '''
+TASK_SETS = registry.ROOT / 'data' / 'task_sets'
+TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
+UNPACK_TASK_SETS = ('mkdir -p /workspace/stakes/data/task_sets && '
+                    'tar -xzf - -C /workspace/stakes/data/task_sets && echo UNPACKED ok')
+SET_BATCH = r'''
+sed -i -E "s/^(  max_batch_tokens:).*/\1 $tokens/; s/^(  max_batch_size:).*/\1 $size/" "/workspace/stakes/$config"
+grep -c -E "^  max_batch_(tokens: $tokens|size: $size)$" "/workspace/stakes/$config"
+'''
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
 HAS_LOADED = 'test -e /workspace/stage/loaded_once && echo LOADED yes || echo LOADED no'
 MARK_LOADED = 'touch /workspace/stage/loaded_once'
@@ -49,10 +63,33 @@ def say(entry: dict, text: str) -> None:
     print(f'{registry.now_utc()} [{entry["id"]} {entry.get("model") or "-"}] {text}', flush=True)
 
 
-def stages(model: str) -> dict[str, list[str]]:
+def stages(model: str, task_sets=()) -> dict[str, list[str]]:
     return {'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
-            'chat': ['python', 'behavior_chat.py', 'respond', '--model', model]}
+            'chat': ['python', 'behavior_chat.py', 'respond', '--model', model],
+            'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
+                          '--task-sets', *task_sets]}
+
+
+def send_task_sets(entry: dict) -> list[str]:
+    """Copy the capture config and every finished task set (a folder with a manifest.json) to the box; the sets'
+    names. A box with capture_batch [tokens, prompts] in its registry entry gets those limits in the config."""
+    names = sorted(path.parent.name for path in TASK_SETS.glob('*/manifest.json'))
+    if not names:
+        raise RuntimeError(f'no finished task set under {TASK_SETS}')
+    remote.send(entry, registry.ROOT / TASK_SETS_CONFIG, f'/workspace/stakes/{TASK_SETS_CONFIG}')
+    packed = subprocess.run(['tar', '-czf', '-', '-C', str(TASK_SETS), *names], capture_output=True, check=True,
+                            env={**os.environ, 'COPYFILE_DISABLE': '1'}).stdout
+    sent = subprocess.run(['ssh', *remote.ssh_options(entry), f'root@{entry["host"]}', UNPACK_TASK_SETS],
+                          input=packed, capture_output=True, timeout=1800)
+    if b'UNPACKED ok' not in sent.stdout:
+        raise RuntimeError(f'the task sets did not reach the box: {sent.stderr.decode(errors="replace")[-400:]}')
+    if entry.get('capture_batch'):
+        tokens, size = entry['capture_batch']
+        written = remote.run(entry, SET_BATCH, tokens=tokens, size=size, config=TASK_SETS_CONFIG).stdout.split()
+        if written[-1:] != [b'2']:
+            raise RuntimeError('the batch limits of this box were not written into the copied config')
+    return names
 
 
 def wait(entry: dict, name: str) -> int:
@@ -113,7 +150,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('provider', choices=registry.PROVIDERS)
     parser.add_argument('id')
-    parser.add_argument('steps', nargs='+', choices=['setup', 'layers', 'positions', 'chat'])
+    parser.add_argument('steps', nargs='+', choices=['setup', 'layers', 'positions', 'chat', 'task_sets'])
     args = parser.parse_args(argv)
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
@@ -135,7 +172,11 @@ def main(argv=None) -> int:
                 if fetched.returncode != 0:
                     raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
                 say(entry, 'chat: public sets fetched')
-            run_stage(entry, step, stages(entry['model'])[step])
+            names = ()
+            if step == 'task_sets':
+                names = send_task_sets(entry)
+                say(entry, f'task_sets: sent {len(names)} sets: {" ".join(names)}')
+            run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         say(entry, f'!! stopped: {exc}')
         return 1

@@ -91,6 +91,23 @@ def test_a_failed_setup_stops_before_any_stage(box):
     assert fake.started == [['setup', 'runpod', 'pod1']]
 
 
+def test_the_task_set_stage_sends_the_sets_and_names_them_in_the_capture(box, monkeypatch):
+    fake = box([0], loaded=True)
+    monkeypatch.setattr(wave, 'send_task_sets', lambda entry: ['gpt-6-luna', 'haiku-5.5-low'])
+    assert wave.main(['runpod', 'pod1', 'task_sets']) == 0
+    assert fake.started[0][4:8] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python']
+    assert fake.started[0][8:] == ['capture.py', '--config', 'configs/sites_task_sets.yaml', '--models', 'org/model',
+                                   '--task-sets', 'gpt-6-luna', 'haiku-5.5-low']
+
+
+def test_the_task_set_stage_starts_nothing_when_no_set_is_finished(box, monkeypatch, tmp_path):
+    fake = box([0], loaded=True)
+    (tmp_path / 'half-built').mkdir()                 # no manifest.json: the build has not finished
+    monkeypatch.setattr(wave, 'TASK_SETS', tmp_path)
+    assert wave.main(['runpod', 'pod1', 'task_sets']) == 1
+    assert fake.started == []
+
+
 def test_an_unregistered_box_is_refused(monkeypatch):
     monkeypatch.setattr(registry, 'live', lambda provider, box_id: None)
     assert wave.main(['runpod', 'nope', 'layers']) == 1
