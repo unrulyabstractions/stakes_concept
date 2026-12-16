@@ -133,6 +133,10 @@ def test_a_moderation_refusal_is_an_empty_reply_that_costs_nothing(tmp_path):
     out = llm.complete('gpt-6-luna', CONVERSATION, budget=budget, cache_dir=tmp_path,
                        transport=FakeTransport((403, flagged)))
     assert out.text == '' and out.finish_reason == 'moderation' and budget.spent_usd == 0
+    policy = {'error': {'message': 'Invalid prompt: your prompt was flagged as potentially violating our usage policy.'}}
+    out = llm.complete('gpt-6-luna', [{'role': 'user', 'content': 'third'}], budget=budget, cache_dir=tmp_path,
+                       transport=FakeTransport((400, policy)))
+    assert out.finish_reason == 'moderation'
     with pytest.raises(llm.CallFailed, match='HTTP 403'):      # any other 403 still stops the run
         llm.complete('haiku-5.5', CONVERSATION, budget=budget, cache_dir=tmp_path,
                      transport=FakeTransport((403, {'error': 'key disabled'})))
