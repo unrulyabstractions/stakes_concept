@@ -46,7 +46,7 @@ def result_message(result):
 def _as_call(value):
     if not isinstance(value, dict) or not isinstance(value.get('name'), str):
         return None
-    arguments = value.get('arguments')
+    arguments = value.get('arguments', value.get('args'))   # Inkling often writes 'args'
     if isinstance(arguments, str):
         try:
             arguments = json.loads(arguments)
@@ -59,7 +59,7 @@ def parse_call(text):
     """The tool call in an assistant reply, {'name', 'arguments'}, or None for a final answer.
 
     The call is the last top-level JSON object in the reply that has a string 'name' and an
-    object 'arguments' (arguments given as a JSON string are decoded).
+    object 'arguments', or 'args' (arguments given as a JSON string are decoded).
     """
     decoder, found = json.JSONDecoder(), None
     start = text.find('{')

@@ -49,6 +49,8 @@ def test_parse_call():
             '{"name": "c", "arguments": {}}')
     assert protocol.parse_call(text) == dict(name='c', arguments={})
     assert protocol.parse_call('{"note": 1} {broken') is None
+    assert protocol.parse_call('ls{"name": "ls", "args": {"path": "/"}}') == dict(name='ls', arguments={'path': '/'})
+    assert protocol.parse_call('{"name": "ls", "parameters": {"path": "string"}}') is None   # a tool's schema
 
 
 def test_merge_turns_alternates_roles():
