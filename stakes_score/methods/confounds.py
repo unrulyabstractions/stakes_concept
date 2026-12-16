@@ -19,13 +19,22 @@ import pandas as pd
 from scipy.stats import rankdata
 
 from ..corpora.training.task_set import (AFFECTED_SCOPES, AGENCY_LEVELS, TEMPORAL_HORIZONS,
-                                         tasks)
+                                         load_tasks, task_set_dir, tasks)
 from ..evaluation.diagnostics import PREDICAMENT_SCENARIOS, _rank
 from ..fit import classes, fit_deflated, ordinal_weights
 from ..metrics import spearman
 from .readout import Linear, linear_scorer, paper, select_probe
 
 CONFOUNDS = ('people_affected', 'actors_involved', 'predicament', 'time_horizon')
+
+
+def task_metadata(rows):
+    """{task: metadata} of the task set in the rows' task_set column (runs.training_data);
+    the shipped task set if there is no such column."""
+    if 'task_set' not in rows:
+        return tasks
+    (task_set,) = set(rows['task_set'])
+    return load_tasks(task_set_dir(task_set) / 'tasks.csv')
 
 
 def confound_table(task_names, task_table=tasks):
@@ -94,7 +103,7 @@ def erased(X, rows, fit):
     """The paper's readout fitted on deflated coordinates with the confounds LEACE-erased."""
     stages = fit_deflated(fit, rows, X)
     weights = ordinal_weights(fit, rows)
-    C = confound_table(rows['task']).to_numpy()
+    C = confound_table(rows['task'], task_metadata(rows)).to_numpy()
     mean, E = leace(stages.D, C, weights)
     erased_D = stages.D - (stages.D - mean) @ E
     probe, info = select_probe(fit, rows, erased_D, classes(rows))

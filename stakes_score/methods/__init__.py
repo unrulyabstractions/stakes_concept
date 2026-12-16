@@ -21,11 +21,15 @@ paper's stakes_score does.
     unweighted                  every row weighted equally in every stage
     ordinal-bcpc, lda, linear, arc-length
                                 other readouts of the deflated coordinates (readouts)
+
+A runner (RUNNERS, generalization.py) is not one fit but the paper's method refitted on each
+split of the training tasks: registers, domains, nested, curve-10 .. curve-75. evaluate.py takes
+a runner's name as its method too; its row holds the mean over splits of each split's metrics.
 """
 from dataclasses import replace
 from functools import partial
 
-from . import confounds, labels, readouts
+from . import confounds, generalization, labels, readouts
 from .readout import paper, uniform_weights
 
 
@@ -43,6 +47,8 @@ def register(name):
         return function
     return add
 
+
+RUNNERS = generalization.RUNNERS
 
 METHODS = {
     'paper': paper,

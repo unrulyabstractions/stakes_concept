@@ -13,8 +13,8 @@ from pathlib import Path
 def main(argv=None):
     from stakes_score import runs
     from stakes_score.config import load_config
-    from stakes_score.methods import METHODS
-    from stakes_score.methods.grid import OUTPUT_DIR, RUNNERS, run
+    from stakes_score.methods import METHODS, RUNNERS
+    from stakes_score.methods.grid import OUTPUT_DIR, run
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--model', required=True, help="the model's folder under --models-dir")

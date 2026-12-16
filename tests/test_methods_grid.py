@@ -38,7 +38,18 @@ def test_method_row_is_evaluate_row(ablations, synthetic_caches, tmp_path):
     for column in results.METRIC_COLUMNS:
         assert entry[column] == pytest.approx(row[column], abs=1e-9), column
     assert entry['train_rho_stakes'] > 0.9 and 'info_lam' in entry
-    assert len(pd.read_csv(out / 'results' / 'table.csv')) == 4    # the four methods
+    assert sorted(pd.read_csv(out / 'results' / 'table.csv')['method']) == sorted(NAMES)
+
+
+def test_evaluate_runs_a_runner_as_its_method(ablations, synthetic_caches, tmp_path):
+    out, _ = ablations
+    spec = RunSpec(synthetic_caches.name, method='nested')
+    entry = json.loads((out / 'ablations' / 'entries' / f'{spec.id}.json').read_text())
+    row = evaluate(spec, synthetic.fit_config(), synthetic_caches.parent, tmp_path)
+    assert list(row) == results.COLUMNS and row['n_train_rows'] == 3518
+    for column in results.METRIC_COLUMNS:
+        assert entry[column] == pytest.approx(row[column], abs=1e-9), column
+    assert pd.read_csv(tmp_path / 'table.csv')['method'].tolist() == ['nested']
 
 
 def test_runner_entries_hold_out_tasks(ablations, synthetic_caches):
