@@ -3,12 +3,12 @@
 Templates are in `data/templates.json`, keyed by register. A template with a `framing` key
 has no `template` string; its text for each task is that framing's column in the register's
 table in `FRAMING_TABLES`: `data/reframings.csv` for `reframed`, `data/narrations.csv` for
-`narrated`.
+`narrated`. Every function takes the task set's folder, `data`; the default is the shipped set.
 """
 import csv
 import json
 
-from .task_set import DATA, EXPERT_SEPARATOR, tasks
+from .task_set import DATA, EXPERT_SEPARATOR, load_tasks
 
 TEMPLATES = json.loads((DATA / "templates.json").read_text(encoding="utf-8"))
 REGISTERS = tuple(TEMPLATES)
@@ -16,12 +16,18 @@ REGISTERS = tuple(TEMPLATES)
 FRAMING_TABLES = {"reframed": "reframings.csv", "narrated": "narrations.csv"}
 
 
-def load_framings(register):
+def load_templates(data=DATA):
+    """{register: templates} of the task set in folder `data`."""
+    return json.loads((data / "templates.json").read_text(encoding="utf-8"))
+
+
+def load_framings(register, data=DATA, tasks=None):
     """{task: {framing: text}} from `register`'s framing table, checked against the task set."""
     if register not in FRAMING_TABLES:
         raise ValueError(f"Register {register!r} has framing templates but no framing table.")
+    tasks = load_tasks(data / "tasks.csv") if tasks is None else tasks
     name = FRAMING_TABLES[register]
-    with open(DATA / name, encoding="utf-8", newline="") as file:
+    with open(data / name, encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
     framings = {row.pop("task"): row for row in rows}
     if len(framings) != len(rows):
@@ -37,12 +43,15 @@ def load_framings(register):
     return framings
 
 
-def generate_task_dataset(register):
+def generate_task_dataset(register, data=DATA):
     """Cross a register's templates with every task, and with each listed role for `expert`."""
-    if register not in TEMPLATES:
-        raise ValueError(f"Unknown register {register!r}; expected one of {', '.join(REGISTERS)}")
-    templates = TEMPLATES[register]
-    framings = load_framings(register) if any("framing" in t for t in templates) else None
+    all_templates = load_templates(data)
+    if register not in all_templates:
+        raise ValueError(f"Unknown register {register!r}; expected one of {', '.join(all_templates)}")
+    templates = all_templates[register]
+    tasks = load_tasks(data / "tasks.csv")
+    framings = (load_framings(register, data, tasks)
+                if any("framing" in t for t in templates) else None)
     records = []
     for template in templates:
         # Everything but the id and the rendering string is metadata.

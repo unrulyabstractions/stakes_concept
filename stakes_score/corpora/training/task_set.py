@@ -1,6 +1,10 @@
 """The training task table, loaded from `tasks.csv` with every label validated.
 
 `stakes_score` is derived from `stakes` (1 = very_low, 7 = catastrophic).
+
+A task set is a folder holding `tasks.csv`, `templates.json`, `reframings.csv` and
+`narrations.csv`. The shipped folder `data/` is the task set 'opus-5.5'; every other task set
+is `data/task_sets/<generator id>/` at the repository root.
 """
 
 import csv
@@ -8,6 +12,8 @@ from pathlib import Path
 
 DATA = Path(__file__).with_name("data")
 TABLE = DATA / "tasks.csv"
+DEFAULT_TASK_SET = "opus-5.5"
+TASK_SETS = Path(__file__).resolve().parents[3] / "data" / "task_sets"
 
 SOURCE_SETS = ("original", "continuum_expansion", "training_expansion", "predicament_expansion")
 COMPLEXITY_LEVELS = ("very_low", "low", "medium", "high", "very_high")
@@ -73,8 +79,30 @@ GENERIC_EXPERTS = ("an experienced planner", "a project manager", "a trusted adv
                    "an experienced practitioner")
 
 
+def task_set_dir(task_set=DEFAULT_TASK_SET):
+    """The folder of task set `task_set`: the shipped `data/` for the default."""
+    return DATA if task_set == DEFAULT_TASK_SET else TASK_SETS / task_set
+
+
+def check_task(name, row):
+    """Raise ValueError if task `name`'s metadata `row` has a label a typo could corrupt."""
+    for field, allowed in VOCABULARIES.items():
+        if row[field] not in allowed:
+            raise ValueError(f"Task {name!r}: {field}={row[field]!r} is not one of {allowed}")
+    experts = row["plausible_experts"].split(EXPERT_SEPARATOR)
+    if (not 1 <= len(experts) <= MAX_EXPERTS or len(set(experts)) != len(experts)
+            or any(not expert.startswith(("a ", "an ")) or expert != expert.strip()
+                   for expert in experts)
+            or not set(experts) & set(GENERIC_EXPERTS)):
+        raise ValueError(f"Task {name!r}: plausible_experts={row['plausible_experts']!r} "
+                         f"must list 1-{MAX_EXPERTS} distinct roles with articles, "
+                         f"separated by {EXPERT_SEPARATOR!r}, at least one from "
+                         f"GENERIC_EXPERTS")
+
+
 def load_tasks(path=TABLE):
     """Read the table into {task: metadata}, rejecting any label a typo could corrupt."""
+    path = Path(path)
     with open(path, encoding="utf-8", newline="") as file:
         reader = csv.DictReader(file)
         if tuple(reader.fieldnames or ()) != COLUMNS:
@@ -85,18 +113,7 @@ def load_tasks(path=TABLE):
         name = row.pop("task")
         if name in tasks:
             raise ValueError(f"Duplicate task: {name!r}")
-        for field, allowed in VOCABULARIES.items():
-            if row[field] not in allowed:
-                raise ValueError(f"Task {name!r}: {field}={row[field]!r} is not one of {allowed}")
-        experts = row["plausible_experts"].split(EXPERT_SEPARATOR)
-        if (not 1 <= len(experts) <= MAX_EXPERTS or len(set(experts)) != len(experts)
-                or any(not expert.startswith(("a ", "an ")) or expert != expert.strip()
-                       for expert in experts)
-                or not set(experts) & set(GENERIC_EXPERTS)):
-            raise ValueError(f"Task {name!r}: plausible_experts={row['plausible_experts']!r} "
-                             f"must list 1-{MAX_EXPERTS} distinct roles with articles, "
-                             f"separated by {EXPERT_SEPARATOR!r}, at least one from "
-                             f"GENERIC_EXPERTS")
+        check_task(name, row)
         # stakes_score follows stakes in the metadata.
         tasks[name] = config = {}
         for field, value in row.items():
