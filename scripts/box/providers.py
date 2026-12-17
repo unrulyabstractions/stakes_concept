@@ -127,7 +127,7 @@ def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None, gpus: 
     """The cheapest verified offer of `gpus` GPUs with at least min_gpu_gb of memory each, a direct port and the disk,
     other than the ids in `skip`; or, of those offers, the one whose id is `offer`."""
     query = (f'num_gpus={gpus} gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
-             'verified=true rentable=true inet_down>=500 cuda_vers>=12.8 cpu_arch=amd64')   # an arm64 host cannot run the image
+             'verified=true rentable=true inet_down>=500 inet_down_cost<=0.02 cuda_vers>=12.8 cpu_arch=amd64')   # an arm64 host cannot run the image; a model's download costs at most $0.02 a GB
     offers = _json(cli('vast', ['search', 'offers', query, '-o', 'dph_total', '--raw'], account), 'vastai search')
     if not isinstance(offers, list) or not offers:
         raise ProviderError(f'no vast.ai offer matches {query}')

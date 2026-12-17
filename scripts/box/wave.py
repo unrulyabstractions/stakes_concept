@@ -120,6 +120,14 @@ DEFAULT_FIT_BATCH = [32768, 128]
 FIT_PACKAGES = ['transformers==5.27.1', 'accelerate==1.16.0']
 FIT_TORCH = {'Qwen/Qwen4-35B-A3B', 'thinkingmachines/Inkling-2-Mini', 'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16'}
 FIT_KERNELS = {'Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-27B'}    # flash-linear-attention 0.6.1
+# The kernels compile against the image's CUDA, so they are built before the fit's torch replaces the image's.
+BUILD_KERNELS = r'''
+cd /workspace/stakes && /workspace/venv/bin/python -c "
+from stakes_score import models
+models.ensure_kernels(models.select(['$model']))
+print('KERNELS ok')
+"
+'''
 INSTALL_FIT_PACKAGES = r'''
 /workspace/venv/bin/python -m pip install -q $packages && echo INSTALLED ok
 '''
@@ -414,6 +422,10 @@ def drive(args, entry: dict) -> int:
                 batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
                 set_batch({**entry, 'capture_batch': batch}, AS_THE_FIT[step])
             if step in FIT_VERSIONS:
+                if entry['model'] in FIT_TORCH & FIT_KERNELS and not any(w == '--skip-kernels' for w in RESPOND_EXTRA):
+                    built = remote.run(entry, BUILD_KERNELS, timeout=3600, model=entry['model'])
+                    if b'KERNELS ok' not in built.stdout:
+                        raise RuntimeError(f'the kernels did not build: {built.stderr.decode(errors="replace")[-600:]}')
                 packages = ' '.join(fit_packages(entry['model']))
                 installed = remote.run(entry, INSTALL_FIT_PACKAGES, timeout=1800, packages=packages)
                 if b'INSTALLED ok' not in installed.stdout:

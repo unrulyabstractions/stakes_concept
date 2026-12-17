@@ -379,3 +379,24 @@ def test_steer_tears_the_box_down_whether_it_succeeds_or_fails(box, monkeypatch,
     capsys.readouterr()
     assert wave.main(['runpod', 'pod1', 'steer', '--teardown']) == 1 and calls == [gone] * wave.TEARDOWN_TRIES
     assert 'STILL BILLS' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('model,expected', [('Qwen/Qwen4-35B-A3B', ['kernels', 'torch']),
+                                            ('Qwen/Qwen3.8-27B', ['packages'])])    # Qwen3.8 keeps the image's torch
+def test_the_kernels_are_built_before_the_fits_torch(box, monkeypatch, model, expected):
+    """Qwen4's causal-conv1d compiles against the image's CUDA, so it must be built before torch 2.15 replaces it."""
+    fake, order = box([0], loaded=True), []
+
+    def run(entry, script, timeout=0, **values):
+        if script == wave.BUILD_KERNELS:
+            order.append('kernels')
+            return SimpleNamespace(stdout=b'KERNELS ok', stderr=b'', returncode=0)
+        if script == wave.INSTALL_FIT_PACKAGES:
+            order.append('torch' if 'torch==2.15.0' in values['packages'] else 'packages')
+            return SimpleNamespace(stdout=b'INSTALLED ok', stderr=b'', returncode=0)
+        if script == wave.FETCH_MUP_SETS:
+            return SimpleNamespace(stdout=b'FETCHED mup_training 8000', stderr=b'', returncode=0)
+        return Box.run(fake, entry, script, timeout, **values)
+    monkeypatch.setattr(wave.remote, 'run', run)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'model': model})
+    assert wave.main(['runpod', 'pod1', 'ask']) == 0 and order == expected
