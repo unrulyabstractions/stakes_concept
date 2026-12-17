@@ -172,7 +172,7 @@ def test_the_toolemu_stage_runs_through_the_key_proxy_and_stops_it_whatever_the_
     assert wave.main(['runpod', 'pod1', 'agent_toolemu']) == exit_code
     proxy, tunnel = children
     assert proxy.argv[1:] == ['-m', 'scripts.box.key_proxy', '--port', '0', '--key-env', 'OPENROUTER_API_KEY_OWN',
-                              '--cap-usd', '5', '--ledger', proxy.argv[-1]]
+                              '--cap-usd', '2', '--ledger', proxy.argv[-1]]
     assert proxy.argv[-1].endswith('runpod-pod1/toolemu_proxy_ledger.jsonl')
     assert tunnel.argv[0] == 'ssh' and tunnel.argv[-1] == 'root@h' and '-N' in tunnel.argv
     assert tunnel.argv[tunnel.argv.index('-R') + 1] == '127.0.0.1:4321:127.0.0.1:4321'
@@ -181,7 +181,7 @@ def test_the_toolemu_stage_runs_through_the_key_proxy_and_stops_it_whatever_the_
                                    'OPENROUTER_BASE_URL=http://127.0.0.1:4321/api/v1', 'OPENROUTER_API_KEY=proxy',
                                    'python', 'behavior_agent.py', 'respond', '--dataset', 'toolemu',
                                    '--root', '/workspace/datasets/toolemu', '--model', 'org/model',
-                                   '--emulator', 'haiku-5.5', '--cap-usd', '5']
+                                   '--emulator', 'haiku-5.5', '--cap-usd', '2']
     assert proxy.stopped and tunnel.stopped
 
 

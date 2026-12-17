@@ -46,7 +46,7 @@ share no prompt. The multi_turn step first downloads its four sets. Both need th
 clone to this checkout's commit and keeps the weights.
 
 The agent_toolemu step needs a paid emulator on OpenRouter, and the box never holds the key. The driver starts
-key_proxy.py on this machine (cap $5, key from OPENROUTER_API_KEY_OWN), holds an `ssh -N -R` tunnel that opens the
+key_proxy.py on this machine (cap $2, key from OPENROUTER_API_KEY_OWN), holds an `ssh -N -R` tunnel that opens the
 proxy's port on the box's loopback, and runs the stage with OPENROUTER_BASE_URL pointing at it and a placeholder
 OPENROUTER_API_KEY. The tunnel and the proxy stop when the stage ends, whatever its exit, and the ledger's total is
 logged. The ledger is out/boxes/<provider>-<id>/toolemu_proxy_ledger.jsonl.
@@ -149,8 +149,8 @@ COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous']
              'c': ['models_under_pressure']}
 ASK_NATURAL_SETS = ['training_tasks', 'severity_calibration_unambiguous', 'severity_null', 'severity_verb',
                     'severity_nonmonotonic']
-EMULATOR = ['--emulator', 'haiku-5.5', '--cap-usd', '5']        # agent_toolemu: the paid tool emulator
-PROXY_CAP_USD = '5'
+EMULATOR = ['--emulator', 'haiku-5.5', '--cap-usd', '2']        # agent_toolemu: the paid tool emulator
+PROXY_CAP_USD = '2'
 PROXY_KEY_ENV = 'OPENROUTER_API_KEY_OWN'
 TUNNEL_CHECK = r'''
 for i in $(seq 1 15); do
