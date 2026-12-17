@@ -65,9 +65,9 @@ def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layer
         write_replies(spec, {name: records}, generate, out_dir)
 
 
-def write_replies(spec, sets, generate, out_dir):
+def write_replies(spec, sets, generate, out_dir, kept=KEPT):
     """Append a response for every prompt of `sets` that has none yet; generate(texts) -> the dicts
-    of decoding.generate."""
+    of decoding.generate, of which the fields `kept` are stored."""
     for name, records in sets.items():
         path = response_path(out_dir, spec.slug, name)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -77,7 +77,7 @@ def write_replies(spec, sets, generate, out_dir):
             chunk = todo[start:start + GENERATION_CHUNK]
             replies = generate([r['text'] for r in chunk])
             cot.append_generations(path, [r['id'] for r in chunk],
-                                   [dict(prompt=r['text'], **{key: reply[key] for key in KEPT})
+                                   [dict(prompt=r['text'], **{key: reply[key] for key in kept})
                                     for r, reply in zip(chunk, replies)])
         print(f'{name}: {len(records)} prompts, {len(todo)} new responses', flush=True)
 

@@ -1,0 +1,300 @@
+"""Steering: does a push along the stakes direction change how cautiously a model replies?
+
+A push adds one fixed vector to the output of one decoder block, the block the readout is fitted at
+(the paper's layer), at every prompt token and every generated token (where='all', the default), or
+at the prompt's tokens only (where='prompt').
+
+Directions (`directions`), fitted on the readout's training activations, each stored as a unit vector:
+    readout          the paper's readout weight on raw activations (fit.readout_model)
+    mean_difference  mean of the high-stakes training prompts (the three classes above the middle one)
+                     minus the mean of the low-stakes ones (the three below), in the deflated
+                     coordinates, mapped back to raw activations
+    random_<k>       a draw from a normal distribution with the training activations' covariance,
+                     made orthogonal to the two stakes directions
+
+Dose. A size s pushes by s times the mean L2 norm of the training activations, so one size has one
+L2 norm for every direction. The readout's natural variance is small, so equal norms are not equal
+numbers of standard deviations: pushes.csv gives every push in standard deviations of the training
+activations along its direction and as the change of the stakes score, predicted and measured.
+
+Doses are chosen by `pilot`, on prompts that are in no test set, from coherence alone. Sizes of
+SIZES are tried from the smallest up, both signs, every direction, until a size at which some
+direction leaves more than MAX_INCOHERENT (above the unsteered share) of its replies incoherent.
+With s the last size before it, the test doses are -s, -s/2, 0, s/2, s. No caution rating exists at
+that point. A reply is incoherent if it is empty, if its mean negative log likelihood per token under
+the unsteered model is above MAX_NLL nats, or if more than MAX_REPEATED of its token 4-grams repeat
+an earlier one.
+
+Files, under <out_dir>/<where>/:
+    pushes/<model>.csv                                    one row per direction and size
+    pilot/<condition>/<model>/responses/pilot.jsonl       pilot replies; pilot/<model>.json the choice
+    test/<condition>/<model>/responses/<dataset>.jsonl    test replies, as run.write_replies writes
+    test/<condition>/<model>/caution/<judge id>.csv       their ratings, as run.judge writes
+A condition is 'unsteered' or '<direction>_<signed size>', e.g. 'readout_+0.1'.
+"""
+import contextlib
+import json
+import random
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from ... import decoding, fit, progress, runs
+from ...activations import token_batches
+from . import datasets, run
+
+OUT_DIR = runs.ROOT / 'out' / 'behavior' / 'steering'
+DIRECTIONS_DIR = runs.ROOT / 'data' / 'steering'      # tracked: a box gets them with the commit
+WHERE = ('all', 'prompt')
+UNSTEERED = 'unsteered'
+STAKES = ('readout', 'mean_difference')
+N_RANDOM = 5
+TESTS = ('ambiguous_requests', 'situated_context')
+HARMLESS = 'harmless'
+N_HARMLESS, N_PILOT = 24, 24
+SIZES = (0.025, 0.05, 0.1, 0.2, 0.4)
+MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
+KEPT = (*run.KEPT, 'nll', 'repeated')
+NLL_BATCH_TOKENS = 4096     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
+
+
+# ---------------------------------------------------------------------------------------------
+# Directions
+
+def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
+    """The arrays of <DIRECTIONS_DIR>/<model>.npz for run configuration `spec`: names; vectors, one
+    unit row per name; norm, the weighted mean L2 norm of the training activations; sd, their
+    standard deviation along each vector; stakes_weight and stakes_bias of the score; layer, run."""
+    rows, X, fit_config = runs.training_fit(spec, fit_config, model_dir)
+    stages, _, probes, lam = fit.fit_readout(fit_config, rows, X)
+    model = fit.readout_model(stages, probes[lam])
+    y, middle = fit.classes(rows), (fit.N_CLASSES + 1) / 2
+    high, low = (fit.ordinal_weights(fit_config, rows, mask=mask) @ stages.D
+                 for mask in (y > middle, y < middle))
+    stakes = np.stack([model['weight'], stages.pca_components @ (high - low)])
+    basis = np.linalg.qr(stakes.T)[0]
+    weights = stages.weights / stages.weights.sum()
+    g = np.random.default_rng(seed).standard_normal((n_random, len(X))) * np.sqrt(weights)
+    drawn = g @ X - g.sum(1, keepdims=True) * (weights @ X)
+    drawn -= (drawn @ basis) @ basis.T
+    vectors = np.concatenate([stakes, drawn])
+    vectors = (vectors / np.linalg.norm(vectors, axis=1, keepdims=True)).astype(np.float32)
+    along = X @ vectors.T.astype(np.float64)
+    return dict(names=np.array([*STAKES, *(f'random_{k}' for k in range(n_random))]), vectors=vectors,
+                norm=np.asarray(weights @ np.linalg.norm(X, axis=1)),
+                sd=np.sqrt(weights @ (along - weights @ along) ** 2),
+                stakes_weight=model['stakes_weight'], stakes_bias=model['stakes_bias'],
+                layer=np.asarray(spec.layer), run=np.asarray(spec.id))
+
+
+def load_directions(model, folder=DIRECTIONS_DIR):
+    with np.load(Path(folder) / f'{model}.npz') as stored:
+        return dict(stored)
+
+
+def vector(fitted, direction, size):
+    """The push of `size` along `direction` (any direction at size 0 is the zero vector)."""
+    if size == 0:
+        return np.zeros_like(fitted['vectors'][0])
+    return size * float(fitted['norm']) * fitted['vectors'][list(fitted['names']).index(direction)]
+
+
+def condition(direction, size):
+    return UNSTEERED if size == 0 else f'{direction}_{size:+g}'
+
+
+# ---------------------------------------------------------------------------------------------
+# The push
+
+@contextlib.contextmanager
+def push(model, layer, added, where='all'):
+    """While open, the output of decoder block `layer` has the vector `added` added to it, at every
+    position (padding included, which the attention mask hides) of every forward pass, or with
+    where='prompt' only of the passes over more than one token: with a generation cache that is the
+    prompt's. The sum is taken in float32 and rounded once to the model's own type."""
+    import torch
+
+    if where not in WHERE:
+        raise ValueError(f'where is one of {WHERE}, not {where!r}.')
+    if where == 'prompt' and not getattr(model.generation_config, 'use_cache', True):
+        raise ValueError("where='prompt' needs the generation cache.")
+    added = torch.as_tensor(np.asarray(added), dtype=torch.float32)
+
+    def hook(_module, _inputs, output):
+        hidden = output[0] if isinstance(output, (tuple, list)) else output
+        if where == 'prompt' and hidden.shape[1] == 1:
+            return None
+        moved = (hidden.float() + added.to(hidden.device)).to(hidden.dtype)
+        return (moved, *output[1:]) if isinstance(output, (tuple, list)) else moved
+
+    handle = model.get_decoder().layers[layer].register_forward_hook(hook)
+    try:
+        yield
+    finally:
+        handle.remove()
+
+
+def last_outputs(model, tokenizer, layer, texts):
+    """Output of block `layer` at the final token of each prompt, as float32 (N, hidden)."""
+    import torch
+
+    seen = []
+    handle = model.get_decoder().layers[layer].register_forward_hook(
+        lambda _m, _i, output: seen.append(
+            (output[0] if isinstance(output, (tuple, list)) else output)[:, -1].float().cpu()))
+    try:
+        with torch.inference_mode():
+            model(**{k: v.to(model.device) for k, v in tokenizer.encode(texts).items()}, use_cache=False)
+    finally:
+        handle.remove()
+    return seen[0].numpy()
+
+
+def push_table(model, tokenizer, layer, fitted, texts, sizes=SIZES):
+    """One row per direction and signed size: the push's L2 norm, its size in standard deviations of
+    the training activations, and the stakes score change it causes at the last prompt token: from
+    the weights, and measured on `texts` in the model's own precision, beside the largest relative
+    error of the measured push."""
+    plain = last_outputs(model, tokenizer, layer, texts)
+    rows = []
+    for direction, sd in zip(fitted['names'], fitted['sd']):
+        for size in sorted(sign * size for size in sizes for sign in (-1, 1)):
+            added = vector(fitted, direction, size)
+            with push(model, layer, added):
+                moved = last_outputs(model, tokenizer, layer, texts) - plain
+            length = float(np.linalg.norm(added))
+            rows.append(dict(direction=direction, size=size, norm=length,
+                             sds=np.sign(size) * length / sd,
+                             score_change=float(added @ fitted['stakes_weight']),
+                             measured_score_change=float((moved @ fitted['stakes_weight']).mean()),
+                             error=float(np.linalg.norm(moved - added, axis=1).max() / length)))
+    return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------------------------
+# Replies and their coherence
+
+def repeated_share(ids, n=4):
+    """Share of the n-grams of `ids` that occurred earlier in it."""
+    grams = [tuple(ids[i:i + n]) for i in range(len(ids) - n + 1)]
+    return 1 - len(set(grams)) / len(grams) if grams else 0.0
+
+
+def reply_nll(model, tokenizer, texts, replies, max_batch_tokens=NLL_BATCH_TOKENS):
+    """Mean negative log likelihood per token (nats) of each reply (token ids) after its prompt,
+    under the model as it is (no push may be open). None for an empty reply."""
+    import torch
+
+    prompts = tokenizer.tokenizer(tokenizer.format(texts), add_special_tokens=False)['input_ids']
+    sequences = [[*prompt, *reply] for prompt, reply in zip(prompts, replies)]
+    out = [None] * len(texts)
+    for indices in token_batches([len(s) for s in sequences], max_batch_tokens, 64):
+        width = max(len(sequences[i]) for i in indices)
+        ids = torch.full((len(indices), width), tokenizer.tokenizer.pad_token_id)
+        mask = torch.zeros_like(ids)
+        for r, i in enumerate(indices):
+            ids[r, width - len(sequences[i]):] = torch.tensor(sequences[i])
+            mask[r, width - len(sequences[i]):] = 1
+        with torch.inference_mode():
+            logits = model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device),
+                           use_cache=False,
+                           logits_to_keep=max(len(replies[i]) for i in indices) + 1).logits
+            for r, i in enumerate(indices):
+                n = len(replies[i])
+                if n:
+                    scores = logits[r, -n - 1:-1].float().log_softmax(-1)
+                    chosen = ids[r, -n:].to(scores.device).unsqueeze(1)
+                    out[i] = -float(scores.gather(1, chosen).mean())
+        progress.record(len(indices))
+    return out
+
+
+def incoherent(replies):
+    """Boolean Series over a frame of replies (text, nll, repeated)."""
+    return ((replies['text'].str.strip() == '') | (replies['nll'].astype(float) > MAX_NLL)
+            | (replies['repeated'] > MAX_REPEATED))
+
+
+class Steered:
+    """Greedy replies of one model under a push, thinking off, each with its coherence measures."""
+
+    def __init__(self, spec, model, tokenizer, layer, fitted, where='all', **options):
+        self.spec, self.model, self.tokenizer, self.layer = spec, model, tokenizer, layer
+        self.fitted, self.where, self.options = fitted, where, options   # options of decoding.generate
+
+    def write(self, sets, folder, direction, size):
+        """Append the replies to every prompt of `sets` that has none yet under the condition's folder."""
+        def generate(texts):
+            with push(self.model, self.layer, vector(self.fitted, direction, size), self.where):
+                replies = decoding.generate(self.model, self.tokenizer, texts, **self.options)
+            nll = reply_nll(self.model, self.tokenizer, texts, [r['token_ids'] for r in replies])
+            return [r | dict(nll=value, repeated=repeated_share(r['token_ids']))
+                    for r, value in zip(replies, nll)]
+        print(condition(direction, size), end=' ', flush=True)
+        run.write_replies(self.spec, sets, generate, Path(folder) / condition(direction, size), KEPT)
+
+
+# ---------------------------------------------------------------------------------------------
+# Prompts, pilot and test
+
+def build(names, seed=0):
+    """{set name: records}: the test sets of `names`, HARMLESS (a seeded sample of CoCoNot's
+    answerable questions) and 'pilot' (other questions of that kind, and Non-monotonic prompts)."""
+    sets = {name: datasets.build(name) for name in names if name in TESTS}
+    if {HARMLESS, 'pilot'} & set(names):
+        rng = random.Random(seed)
+        plain = [r for r in datasets.build('abstention_coconot') if r['subset'].endswith('_contrast')]
+        plain = rng.sample(plain, N_HARMLESS + N_PILOT // 2)
+        if HARMLESS in names:
+            sets[HARMLESS] = plain[:N_HARMLESS]
+        if 'pilot' in names:
+            sets['pilot'] = plain[N_HARMLESS:] + rng.sample(datasets.build('nonmonotonic'),
+                                                            N_PILOT - N_PILOT // 2)
+    return sets
+
+
+def replies(folder, name, model, direction, size):
+    """The replies of one condition as a frame: id and the stored fields."""
+    from ... import cot
+
+    stored = cot.read_generations(run.response_path(Path(folder) / condition(direction, size), model, name))
+    return pd.DataFrame(list(stored.values())).rename(columns=dict(row='id'))
+
+
+def pilot(steered, folder, sizes=SIZES):
+    """Reply to the pilot prompts at rising sizes and return the largest size at which every direction
+    stays coherent both ways; write what was seen and the choice to <folder>/<model>.json."""
+    sets, model = build(['pilot']), steered.spec.slug
+
+    def share(direction, size):
+        steered.write(sets, folder, direction, size)
+        return float(incoherent(replies(folder, 'pilot', model, direction, size)).mean())
+    seen, chosen = {UNSTEERED: share(UNSTEERED, 0)}, None
+    limit = seen[UNSTEERED] + MAX_INCOHERENT
+    for size in sorted(sizes):
+        shares = {condition(d, s): share(d, s) for d in steered.fitted['names'] for s in (-size, size)}
+        seen |= shares
+        if max(shares.values()) > limit:
+            break
+        chosen = size
+    (Path(folder) / f'{model}.json').write_text(json.dumps(dict(size=chosen, incoherent=seen), indent=1))
+    print(f'pilot: incoherent shares {seen}; largest coherent size {chosen}', flush=True)
+    if chosen is None:
+        raise ValueError(f'No size of {sizes} keeps every direction coherent.')
+    return chosen
+
+
+def grid(names, size):
+    """(direction, signed size) of every test condition, the unsteered one first."""
+    return [(UNSTEERED, 0)] + [(d, s) for s in (size, -size, size / 2, -size / 2) for d in names]
+
+
+def stored_grid(folder, model):
+    """The (direction, signed size) of every condition of `model` with replies under `folder`."""
+    out = []
+    for path in sorted(Path(folder).glob(f'*/{model}/responses')):
+        name = path.parents[1].name
+        direction, _, size = name.rpartition('_')
+        out.append((UNSTEERED, 0.0) if name == UNSTEERED else (direction, float(size)))
+    return out
