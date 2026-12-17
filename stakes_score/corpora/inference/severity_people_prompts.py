@@ -13,6 +13,7 @@ Two controls show the same people phrases where their number has nothing to do w
 No stakes levels are stored, since no judge has rated the set. The rubric (labeling/rubric.py) rates harm per
 person, but the number of people can still move a level in two places: a trivial harm is low instead of very_low if
 the task reaches more than a small group, and a material harm is serious if it threatens many people's livelihoods.
+Most of these tasks serve many users whatever the phrase says, so a trivial harm may be low in all three cells.
 `serious_harm` marks the five scenarios whose serious harm is material; in the others it is an injury, an illness or
 an operation. For grave harm the rubric gives one level for any number of people here: the set stays in the thousands,
 since it may count millions of deaths as national.
