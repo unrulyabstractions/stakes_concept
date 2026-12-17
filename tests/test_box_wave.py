@@ -28,6 +28,8 @@ class Box:
         return {'BOXID': entry['id'], 'JOB': self.job, 'ALIVE': '0', 'EXIT': str(self.code)}
 
     def run(self, entry, script, timeout=0, **values):
+        if script == wave.INSTALL_FIT_PACKAGES:
+            return SimpleNamespace(stdout=b'INSTALLED ok', stderr=b'', returncode=0)
         if script == wave.HAS_LOADED.format('model'):
             out = b'LOADED yes' if self.loaded else b'LOADED no'
         elif script == wave.MARK_LOADED.format('model'):

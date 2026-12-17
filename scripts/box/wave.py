@@ -33,6 +33,9 @@ manifest.json) to the box. A box whose registry entry has capture_batch [tokens,
 the copied config, and in random_init's and mup_baseline's: a card too small for the default batch is named there
 once.
 
+The ask, ask_natural and steer steps also install the package versions of the model's fit (FIT_PACKAGES): the
+mixture-of-experts models fail on the torch of the image.
+
 The doubling and severity_people steps repeat the capture that the model's fit was trained on. Each installs that
 capture's package versions (FIT_PACKAGES, read from the box's file listing) and writes its batch limits (FIT_BATCH), ignoring
 capture_batch: the prompts are short enough for any card, and versions and batches change the numerics. Run the two
@@ -110,6 +113,7 @@ MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
+FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', 'steer'}   # steps that install the fit's package versions first
 FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}   # batch limits of each fit's capture
 DEFAULT_FIT_BATCH = [32768, 128]
 # The packages of each fit's capture. Its box used torch 2.15.0 where FIT_TORCH names it, else the image's torch.
@@ -409,6 +413,7 @@ def drive(args, entry: dict) -> int:
             if step in AS_THE_FIT:
                 batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
                 set_batch({**entry, 'capture_batch': batch}, AS_THE_FIT[step])
+            if step in FIT_VERSIONS:
                 packages = ' '.join(fit_packages(entry['model']))
                 installed = remote.run(entry, INSTALL_FIT_PACKAGES, timeout=1800, packages=packages)
                 if b'INSTALLED ok' not in installed.stdout:
