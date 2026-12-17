@@ -112,7 +112,7 @@ _FITTING_BATCH = {}   # id(model) -> the batch size that follows its last out-of
 
 
 def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_close=False,
-             max_batch_tokens=32768, max_batch_size=64):
+             max_batch_tokens=32768, max_batch_size=64, read_logits=None):
     """Greedy continuation of each prompt in `texts`, one dict per input, in order.
 
     Each prompt is formatted as one user turn by `tokenizer` (a models.ChatTokenizer) with
@@ -123,7 +123,8 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
     Batches are sized like the activation passes: at most `max_batch_size` prompts and
     `max_batch_tokens` padded tokens, counting the new tokens. A batch that runs out of GPU memory
     is decoded again in batches of half its size, and later calls with the same model keep that
-    size.
+    size. `read_logits(token_ids, logits)`, if given, is called on each reply with the raw logits of
+    its steps (a list of vocabulary-sized tensors), and what it returns is kept under `read`.
     """
     import torch
 
@@ -148,6 +149,8 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
                 output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                                         temperature=None, top_p=None, top_k=None,
                                         eos_token_id=sorted(stop) or None,
+                                        **(dict(return_dict_in_generate=True, output_logits=True)
+                                           if read_logits else {}),
                                         pad_token_id=tokenizer.tokenizer.pad_token_id)
         except torch.cuda.OutOfMemoryError:
             if len(indices) == 1:
@@ -161,11 +164,14 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
             pending = [[left[j] for j in batch] for batch in
                        token_batches([lengths[i] for i in left], max_batch_tokens, cap)]
             continue
+        sequences = output.sequences if read_logits else output
         for row, i in enumerate(indices):
-            ids = output[row, inputs['input_ids'].shape[1]:].tolist()
+            ids = sequences[row, inputs['input_ids'].shape[1]:].tolist()
             end = next((k + 1 for k, token in enumerate(ids) if token in stop), len(ids))
             ids = ids[:end]
             results[i] = dict(n_tokens=len(ids), token_ids=ids,
                               **split(ids, prompts[i], tokenizer, style))
+            if read_logits:
+                results[i]['read'] = read_logits(ids, [step[row] for step in output.logits])
         progress.record(len(indices), sum(results[i]['n_tokens'] for i in indices))
     return results

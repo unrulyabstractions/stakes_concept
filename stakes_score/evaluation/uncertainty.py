@@ -90,7 +90,7 @@ def _test_chunk(frames, indices, seed):
     trees, failed = [], {}
     for i in indices:
         rng, tree = np.random.default_rng([seed, i]), {}
-        for name in corpora.INFERENCE:
+        for name in (name for name in corpora.INFERENCE if name in frames):
             rows, copies = resample_corpus(frames[name], name, rng)
             context = frames
             if copies and name != REFERENCE:

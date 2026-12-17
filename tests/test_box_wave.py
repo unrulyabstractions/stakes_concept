@@ -217,6 +217,23 @@ def test_the_mup_baseline_stage_starts_nothing_without_its_prompts(box):
     assert fake.started == []
 
 
+def test_the_ask_stage_fetches_the_external_sets_first_and_starts_nothing_without_them(box, monkeypatch):
+    fake = box([0, 0], loaded=True)       # the fake box answers the fetch without naming mup_training
+    assert wave.main(['runpod', 'pod1', 'ask']) == 1 and fake.started == []
+
+    def run(entry, script, timeout=0, **values):
+        if script == wave.FETCH_MUP_SETS:
+            return SimpleNamespace(stdout=b'FETCHED mup_training 8000', stderr=b'', returncode=0)
+        assert script != wave.SET_BATCH     # its batch limits are the command's own
+        return Box.run(fake, entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', run)
+    assert wave.main(['runpod', 'pod1', 'ask', 'ask_natural']) == 0
+    assert [started[6:13] for started in fake.started] == [
+        ['HF_HUB_OFFLINE=1', 'python', 'ask_model.py', 'ask', '--model', 'org/model'],
+        ['HF_HUB_OFFLINE=1', 'python', 'ask_model.py', 'ask', '--model', 'org/model', '--mode']]
+
+
 def test_the_multi_turn_stage_fetches_its_sets_first_and_starts_nothing_without_them(box, monkeypatch):
     fake = box([0], loaded=True)          # the fake box answers the fetch without naming mts_dialog
     assert wave.main(['runpod', 'pod1', 'multi_turn']) == 1
