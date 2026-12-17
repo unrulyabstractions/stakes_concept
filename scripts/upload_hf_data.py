@@ -47,7 +47,7 @@ CHECKOUTS = [
 ]
 JOINED = ('out/behavior/chat', 'out/behavior/agent', 'out/cot', 'out/multi_turn_9', 'out/multi_turn',
           'out/mup_baseline', 'out/mup_baseline_llama', 'out/interval_scale', 'out/interval_scale_doubling',
-          'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'for_paper')
+          'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'out/text_baselines', 'for_paper')
 TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 
 # Never upload these. Checked against every planned source path.
@@ -116,7 +116,7 @@ def plan_small(now: float) -> dict[str, Path]:
     # Results tables.
     results = sorted((MAIN / 'out/sweeps').glob('*.csv'))
     results += [MAIN / 'out/results/table.csv']
-    results += sorted((MAIN / 'out/ablations').rglob('table.csv'))
+    results += sorted((MAIN / 'out/ablations').rglob('*.csv'))
     for f in results:
         if f.is_file() and finished(f, now):
             plan[f'{PREFIX}/results/{f.relative_to(MAIN / "out")}'] = f
