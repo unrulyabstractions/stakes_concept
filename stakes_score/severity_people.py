@@ -6,7 +6,9 @@ A scenario gives a 3 x 3 table of scores, rows by severity (trivial, serious, gr
 scenarios, unless it says otherwise:
     severity_effect     least-squares slope of the score per severity step
     people_effect       the same per people step
-    people_effect_trivial, _serious, _grave    the people slope in one row
+    people_effect_trivial, _serious, _grave    the people slope in one row. The rubric gives a
+                        grave harm one level for any number of people here, so the last should be 0 for a
+                        readout of the rubric's stakes; see the corpus module for the other two rows
     people_over_severity   people_effect / severity_effect, a ratio of the two means. A step of severity and a
                         step of people have no common unit, so it compares these levels only. It says nothing
                         when the interval of severity_effect holds 0
@@ -19,8 +21,6 @@ scenarios, unless it says otherwise:
     incidental_effect   people slope where the people phrase is beside the point, in a prompt with stakes
     phrase_effect       people slope where the people phrase is only text
     people_net          people_effect - incidental_effect
-    rubric_people_effect   people slope of the rubric's own levels, scaled to this readout by the severity slope:
-                        the people effect that a readout faithful to the rubric would have
 
 Intervals are 95% percentile intervals over 2,000 resamples of whole scenarios within each cell of order and
 notation. `se_fit` is the standard deviation over the bootstrap refits of the probe. `low_total` and
@@ -37,7 +37,6 @@ import pandas as pd
 
 from . import corpora
 from .corpora.inference.severity_people_prompts import PEOPLE, SEVERITIES
-from .corpora.training.task_set import STAKES_SCORES
 
 CORPUS = 'severity_people'
 DRIFT_CORPUS = 'severity_nonmonotonic'
@@ -97,12 +96,11 @@ def _ratio(top, bottom):
         return np.where(np.abs(bottom) > 1e-12, top / bottom, np.nan)
 
 
-def _means(values, rubric, index):
-    """{quantity: mean over the scenarios `index` (draws, scenarios)}, with the two ratios of means."""
+def _means(values, index):
+    """{quantity: mean over the scenarios `index` (draws, scenarios)}, with the ratio of means."""
     out = {name: own[index].mean(-1) for name, own in values.items()}
     out['people_over_severity'] = _ratio(out['people_effect'], out['severity_effect'])
-    scale = _ratio(out['severity_effect'], rubric['severity_effect'][index].mean(-1))
-    return out | dict(rubric_people_effect=scale * rubric['people_effect'][index].mean(-1))
+    return out
 
 
 def draws(strata, resamples=RESAMPLES, seed=0):
@@ -115,17 +113,13 @@ def draws(strata, resamples=RESAMPLES, seed=0):
 def analyse(rows, scores, resamples=RESAMPLES, seed=0):
     """One row per quantity. `scores` is (prompts,) or (prompts, 1 + refits) with the full fit first."""
     scores = np.asarray(scores, float).reshape(len(rows), -1)
-    grid = rows['kind'].eq('grid').to_numpy()
-    expected, _ = cubes(rows[grid], rows.loc[grid, 'expected_stakes'].map(STAKES_SCORES))
-    expected |= {kind: np.zeros((len(expected['grid']), 3)) for kind in ('incidental', 'phrase')}
-    rubric = per_scenario(expected)
     values, everyone = [], None
     for column in scores.T:
         cube, strata = cubes(rows, column)
         everyone = np.arange(len(strata))[None]
         values.append(per_scenario(cube))
-    found = [{k: float(v[0]) for k, v in _means(own, rubric, everyone).items()} for own in values]
-    resampled = _means(values[0], rubric, draws(strata, resamples, seed))
+    found = [{k: float(v[0]) for k, v in _means(own, everyone).items()} for own in values]
+    resampled = _means(values[0], draws(strata, resamples, seed))
     out = []
     for name, estimate in found[0].items():
         own = resampled[name][np.isfinite(resampled[name])]

@@ -71,11 +71,9 @@ def test_the_controls_show_the_phrases_of_the_grid_away_from_the_stakes():
             assert r.people_phrase not in at_stake and not re.search(r'\d', at_stake)
 
 
-def test_the_rubric_levels_change_with_people_only_for_a_trivial_harm():
-    levels = GRID.groupby(['severity', 'people'])['expected_stakes'].agg(set)
-    assert levels['trivial', 'one'] == {'very_low'} and levels['trivial', 'many'] == {'low'}
-    assert set().union(*levels['grave']) == {'very_high'}
-    assert GRID[GRID['severity'] == 'serious'].groupby('scenario')['expected_stakes'].nunique().eq(1).all()
+def test_the_set_stores_no_stakes_level_and_marks_material_harm():
+    assert not {'stakes', 'stakes_score', 'expected_stakes'} & set(ROWS)
+    assert GRID.drop_duplicates('scenario')['serious_harm'].value_counts().to_dict() == dict(injury=35, material=5)
 
 
 def test_no_prompt_repeats_a_training_task_or_another_corpus():
@@ -122,13 +120,6 @@ def test_severity_alone_people_alone_and_both_alike():
     assert len(analysis.CONFLICTING) == len(analysis.AGREEING) == 9
 
 
-def test_a_readout_that_gives_the_rubrics_levels_has_the_rubrics_people_effect():
-    from stakes_score.corpora.training.task_set import STAKES_SCORES
-    out = found(ROWS['expected_stakes'].map(STAKES_SCORES) * 0.3 + 1)['estimate']
-    assert out['people_effect'] == pytest.approx(out['rubric_people_effect']) == pytest.approx(0.3 / 6)
-    assert out['people_effect_serious'] == out['people_effect_grave'] == 0 and out['conflict_by_severity'] == 1
-
-
 def test_the_intervals_cover_the_planted_effects():
     hits = {name: 0 for name in ('severity_effect', 'people_effect', 'people_over_severity')}
     for seed in range(60):
@@ -149,7 +140,7 @@ def test_the_refits_widen_the_total_interval_only():
 def test_length_in_words_gives_no_answer():
     out = analysis.length_baselines(ROWS)
     words = out[out['readout'] == 'words'].set_index('quantity')
-    effects = [name for name in words.index if name.endswith('_effect') and not name.startswith('rubric')]
+    effects = [name for name in words.index if name.endswith('_effect')]
     assert (words.loc[effects, ['estimate', 'low', 'high']] == 0).all(axis=None)
     assert words.loc['conflict_by_severity', 'estimate'] == 0.5 and np.isnan(words.loc['people_over_severity', 'estimate'])
 

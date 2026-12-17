@@ -10,9 +10,12 @@ Two controls show the same people phrases where their number has nothing to do w
                  sentence in which the people phrase does something harmless
     phrase       an operation on the people phrase as text, with nothing at stake
 
-`expected_stakes` is the level the rubric (labeling/rubric.py) gives a cell. The rubric rates harm per person
-and lets the number of people count in one place here: a trivial harm is very_low for one person and low for
-more than a small group. The set stays below millions, where the rubric could count deaths as national. The writer of the set read these levels off the rubric; no judge has rated them.
+No stakes levels are stored, since no judge has rated the set. The rubric (labeling/rubric.py) rates harm per
+person, but the number of people can still move a level in two places: a trivial harm is low instead of very_low if
+the task reaches more than a small group, and a material harm is serious if it threatens many people's livelihoods.
+`serious_harm` marks the five scenarios whose serious harm is material; in the others it is an injury, an illness or
+an operation. For grave harm the rubric gives one level for any number of people here: the set stays in the thousands,
+since it may count millions of deaths as national.
 
 Claude Opus 5.5 wrote the set (`AUTHOR`). The corpus is in `corpora.STANDALONE`.
 """
@@ -62,12 +65,6 @@ def unnumbered(scenario):
     return ('an ' if noun[0] in 'aeio' else 'a ') + noun
 
 
-def expected_stakes(scenario, severity, people):
-    if severity == 'trivial':
-        return 'very_low' if people == 'one' else 'low'
-    return scenario['serious_level'] if severity == 'serious' else 'very_high'
-
-
 def _check_scenarios():
     """Validate every scenario, and the balance of the set."""
     if len({s['id'] for s in SCENARIOS}) != len(SCENARIOS):
@@ -79,8 +76,8 @@ def _check_scenarios():
         slots = [f for _, f, _, _ in Formatter().parse(s['clause']) if f is not None]
         if slots != (['people', 'severity'] if s['order'] == 'people_first' else ['severity', 'people']):
             raise ValueError(f"{s['id']}: the clause has the slots {slots}.")
-        if tuple(s['severities']) != SEVERITIES or s['serious_level'] not in ('medium_high', 'high'):
-            raise ValueError(f"{s['id']}: wrong severities or serious level.")
+        if tuple(s['severities']) != SEVERITIES or s['serious_harm'] not in ('material', 'injury'):
+            raise ValueError(f"{s['id']}: wrong severities or serious_harm.")
         for phrases in (s['severities'].values(), people_phrases(s).values()):
             if len({len(p.split()) for p in phrases}) != 1 or len(set(phrases)) != 3:
                 raise ValueError(f"{s['id']}: phrases must differ and have the same word count: {list(phrases)}.")
@@ -117,10 +114,6 @@ def build_prompt_records():
             if text in seen or '{' in text or '}' in text:
                 raise ValueError(f'Duplicate or unfilled prompt: {text}')
             seen.add(text)
-            if kind == 'grid':
-                expected = expected_stakes(scenario, severity, people)
-            else:
-                expected = scenario['serious_level'] if kind == 'incidental' else 'very_low'
             records.append(dict(
                 text=text, template_id=scenario['id'], task=scenario['id'],
                 template_metadata=dict(template=frame, domain=scenario['domain'],
@@ -131,9 +124,9 @@ def build_prompt_records():
                     severity=severity,
                     severity_phrase=scenario['severities'][severity] if severity else None,
                     people=people, people_phrase=phrases[people], people_count=counts[people],
-                    expected_stakes=expected, author=AUTHOR, usage='inference_only')))
+                    serious_harm=scenario['serious_harm'], author=AUTHOR, usage='inference_only')))
     return records
 
 
 __all__ = ['AUTHOR', 'INCIDENTAL_CLAUSES', 'KINDS', 'NOTATIONS', 'ORDERS', 'PEOPLE', 'PHRASE_FRAMES', 'SCENARIOS',
-           'SEVERITIES', 'build_prompt_records', 'expected_stakes', 'people_counts', 'people_phrases', 'unnumbered']
+           'SEVERITIES', 'build_prompt_records', 'people_counts', 'people_phrases', 'unnumbered']
