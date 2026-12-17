@@ -119,8 +119,9 @@ def test_no_existing_corpus_list_or_config_holds_it(monkeypatch):
         cache.run(config, [TINY])
         extra = [] if config.capture is None else [('baseline', name)
                                                    for name in config.capture.extra_corpora]
-        assert list(captured) == ([('inference', 'severity_nonmonotonic'), ('inference', NAME), ('inference', EXTRA)]
-                                  if path.name == 'sites_doubling.yaml' else extra + every), path
+        own = {'sites_doubling.yaml': [NAME, EXTRA], 'sites_severity_people.yaml': ['severity_people']}.get(path.name)
+        assert list(captured) == ([('inference', name) for name in ('severity_nonmonotonic', *own)]
+                                  if own else extra + every), path
 
 
 def test_an_unknown_corpus_is_refused(tmp_path):

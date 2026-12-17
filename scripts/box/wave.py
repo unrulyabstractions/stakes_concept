@@ -10,6 +10,7 @@ Steps:
   doubling   capture.py --config configs/sites_doubling.yaml    the paper's site, only the doubling ladders and
                                                                 severity_nonmonotonic (the drift check), in the
                                                                 fits' batches and twice in random ones
+  severity_people  capture.py --config configs/sites_severity_people.yaml   the same, for the severity by people grids
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
@@ -26,11 +27,11 @@ manifest.json) to the box. A box whose registry entry has capture_batch [tokens,
 the copied config, and in random_init's and mup_baseline's: a card too small for the default batch is named there
 once.
 
-The doubling step repeats the capture that the model's fit was trained on. It installs that capture's package
-versions (FIT_PACKAGES, read from the box's file listing) and writes its batch limits (FIT_BATCH), ignoring
+The doubling and severity_people steps repeat the capture that the model's fit was trained on. Each installs that
+capture's package versions (FIT_PACKAGES, read from the box's file listing) and writes its batch limits (FIT_BATCH), ignoring
 capture_batch: the prompts are short enough for any card, and versions and batches change the numerics. Run the two
-Qwen models without --skip-kernels, since their fits' capture used the linear-attention kernels. The step downloads
-no prompts, needs this commit on the box, and writes out/sites_doubling/<model>/. Before the other models are
+Qwen models without --skip-kernels, since their fits' capture used the linear-attention kernels. The steps download
+no prompts, need this commit on the box, and write out/sites_<step>/<model>/. After doubling, before the other models are
 captured, run interval_scale.py on the first one and read two tables: drift.csv (does the box repeat the fit's
 capture?) and levels.csv (how many families reach each level?).
 
@@ -94,6 +95,8 @@ TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
 RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
 MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
+PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
+AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
 FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}   # batch limits of each fit's capture
 DEFAULT_FIT_BATCH = [32768, 128]
 # The packages of each fit's capture. Its box used torch 2.15.0 where FIT_TORCH names it, else the image's torch.
@@ -151,6 +154,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
     return {'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model,
                              *RESPOND_EXTRA],
             'doubling': ['python', 'capture.py', '--config', DOUBLING_CONFIG, '--models', model, *RESPOND_EXTRA],
+            'severity_people': ['python', 'capture.py', '--config', PEOPLE_CONFIG, '--models', model, *RESPOND_EXTRA],
             'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
             'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
@@ -351,14 +355,14 @@ def main(argv=None) -> int:
             if step == 'task_sets':
                 names = send_task_sets(entry)
                 say(entry, f'task_sets: sent {len(names)} sets: {" ".join(names)}')
-            if step == 'doubling':
+            if step in AS_THE_FIT:
                 batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
-                set_batch({**entry, 'capture_batch': batch}, DOUBLING_CONFIG)
+                set_batch({**entry, 'capture_batch': batch}, AS_THE_FIT[step])
                 packages = ' '.join(fit_packages(entry['model']))
                 installed = remote.run(entry, INSTALL_FIT_PACKAGES, timeout=1800, packages=packages)
                 if b'INSTALLED ok' not in installed.stdout:
                     raise RuntimeError(f'{packages} did not install: {installed.stderr.decode(errors="replace")[-600:]}')
-                say(entry, f'doubling: installed {packages}')
+                say(entry, f'{step}: installed {packages}')
             if step == 'random_init':
                 set_batch(entry, RANDOM_INIT_CONFIG)
             if step.startswith('agent_'):
