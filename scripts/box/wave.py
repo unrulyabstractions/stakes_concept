@@ -53,7 +53,13 @@ refuses anonymous requests from a shared address, and the Hub's linear-attention
 triton of the pod image. The first stage of a box runs online and fetches the public datasets. It is started again
 after a wait when its log shows a Hub refusal. Every later stage runs with HF_HUB_OFFLINE=1. The public datasets
 of the chat experiment are fetched before it.
-The script creates, stops and destroys nothing. It exits 0 when every step ended with exit 0.
+The script creates and stops nothing, and destroys a box only with --teardown. It exits 0 when every step ended with
+exit 0.
+
+--teardown runs the kit's teardown (capture every file, prove it, destroy the box) as soon as the steps end, whether
+they succeeded or failed, so the box never waits for a person. steer refuses to start without it. If the driver gave
+up while the job still runs, or the capture cannot be proven, the teardown refuses and the box stays: the last line says
+so, the exit is 1, and the cloud box guard tears it down once it has done no work for 30 minutes.
 """
 from __future__ import annotations
 
@@ -68,6 +74,7 @@ import time
 from . import registry, remote
 
 POLL_S = 20
+TEARDOWN_TRIES = 3
 LOST_POLLS = 15                # this many probes without an answer in a row: give up on the box
 STEP_TIMEOUT_S = float(os.environ.get('WAVE_STEP_HOURS', 4)) * 3600   # the driver stops watching after this
 HUB_REFUSALS = ('429 Too Many Requests', 'could not verify publisher trust status', 'rate limit')
@@ -320,11 +327,42 @@ def main(argv=None) -> int:
     parser.add_argument('provider', choices=registry.PROVIDERS)
     parser.add_argument('id')
     parser.add_argument('steps', nargs='+', choices=['setup', 'setup_light', *stages('-')])
+    parser.add_argument('--teardown', action='store_true',
+                        help='when the steps end, well or not, capture the box, prove the capture and destroy the box')
     args = parser.parse_args(argv)
+    if 'steer' in args.steps and not args.teardown:
+        print('refused: steer needs --teardown, so that the box is not left idle when it ends')
+        return 1
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
         print(f'refused: the registry lists no live {args.provider} {args.id} with an ssh endpoint and a model')
         return 1
+    code = 1
+    try:
+        code = drive(args, entry)
+    finally:             # also after an error nobody foresaw
+        if args.teardown and not tear_down(entry):
+            code = 1
+    return code
+
+
+def tear_down(entry: dict) -> bool:
+    """Capture, prove and destroy the box through the kit; True when it is gone."""
+    for attempt in range(TEARDOWN_TRIES):
+        if attempt:
+            time.sleep(60)
+        say(entry, 'teardown: capture, proof, destroy')
+        done = subprocess.run([sys.executable, '-m', 'scripts.box.teardown', entry['provider'], entry['id']],
+                              cwd=registry.ROOT)
+        if done.returncode == 0:
+            say(entry, 'teardown: the box is gone')
+            return True
+    say(entry, '!! THE BOX STILL BILLS: the teardown refused; read its last line above')
+    return False
+
+
+def drive(args, entry: dict) -> int:
+    """Run the steps in order; 0 when all ended well, 1 at the first that failed."""
     try:
         for step in args.steps:
             if step in ('setup', 'setup_light'):

@@ -325,3 +325,38 @@ def test_a_repeat_of_the_fits_capture_uses_its_batch_limits(box, monkeypatch, mo
     assert fake.started[0][4:] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python', 'capture.py',
                                    '--config', f'configs/sites_{step}.yaml', '--models', model]
     assert (registry.ROOT / wave.AS_THE_FIT[step]).is_file()
+
+
+def test_steer_tears_the_box_down_whether_it_succeeds_or_fails(box, monkeypatch, capsys):
+    calls, answers = [], []
+
+    def teardown(command, **options):
+        calls.append(command[-3:])
+        return SimpleNamespace(returncode=answers.pop(0))
+    monkeypatch.setattr(wave.subprocess, 'run', teardown)
+    gone = ['scripts.box.teardown', 'runpod', 'pod1']
+
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer']) == 1 and not fake.started         # refused without --teardown
+    assert wave.main(['runpod', 'pod1', 'layers']) == 0 and not calls               # other steps keep the box
+
+    answers[:] = [0]
+    box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer', '--teardown']) == 0 and calls == [gone]
+
+    calls.clear(), answers.append(0)                        # the stage fails: the exit says so, the box still goes
+    box([1], logs=['RuntimeError: CUDA out of memory'], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer', '--teardown']) == 1 and calls == [gone]
+
+    calls.clear(), answers.append(0)                        # an error nobody foresaw
+    fake = box([0], loaded=True)
+    monkeypatch.setattr(wave, 'run_stage', lambda *a, **k: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        wave.main(['runpod', 'pod1', 'steer', '--teardown'])
+    assert calls == [gone]
+
+    calls.clear(), answers.extend([1] * wave.TEARDOWN_TRIES)    # a refused teardown is never reported as success
+    monkeypatch.setattr(wave, 'run_stage', lambda *a, **k: None)
+    capsys.readouterr()
+    assert wave.main(['runpod', 'pod1', 'steer', '--teardown']) == 1 and calls == [gone] * wave.TEARDOWN_TRIES
+    assert 'STILL BILLS' in capsys.readouterr().out
