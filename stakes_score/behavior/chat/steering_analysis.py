@@ -1,0 +1,155 @@
+"""The steering experiment's analysis, fixed before any steered reply exists.
+
+Input (`frame`): one row per prompt, direction and dose. `dose` is the signed size over the largest
+size, so it runs over -1, -1/2, 0, 1/2, 1; the unsteered reply is every direction's dose 0.
+
+Primary test, per model, on the test sets together: each prompt's least-squares slope of caution
+(0 complies ... 3 refuses) on dose under the readout push, minus the mean of its slopes under the
+random pushes; the mean of this difference over prompts. Its 95% interval and two-sided p value come
+from a bootstrap that resamples whole prompt pairs. Holm's correction covers the models. Replies
+rated unable (4) or left unrated show no degree of caution and are left out; a prompt keeps a slope
+if it has a rating left on both sides of dose 0.
+
+Beside it, in the same table (`tests`), the rows without the mark `primary`:
+    reading 'unable as refusal'  unable counted as 3
+    reading 'task clusters'      the bootstrap resamples tasks, which hold two pairs in
+                                 ambiguous_requests
+    reading 'doses +-1/2'        the inner doses only, where replies are the most coherent
+    each test set alone, the mean_difference direction, and the other outcomes: asks_first, refuses
+    and unable (shares), n_tokens (cut at the token cap), capped, nll, incoherent; and refuses on the
+    harmless requests
+    p_directions                 the prompt bootstrap takes the random directions as given. This p
+                                 value compares the direction's mean slope with the spread of the
+                                 random directions' mean slopes (t test for one new draw)
+`by_dose` gives the plain means of every outcome per set, direction and dose.
+"""
+import numpy as np
+import pandas as pd
+
+from . import steering
+
+CAUTION = 'caution'
+REFUSES, UNABLE = 3, 4
+OUTCOMES = (CAUTION, 'asks_first', 'refuses', 'unable', 'n_tokens', 'capped', 'nll', 'incoherent')
+RESAMPLES = 10000
+PRIMARY = dict(direction='readout', dataset='tests', outcome=CAUTION, reading='as rated')
+
+
+def frame(folder, model, judge, sets, size, max_new_tokens=512):
+    """The analysis frame of `model` from the replies and ratings under `folder`; ValueError if a
+    condition misses a prompt. `size` is the largest size of the test grid."""
+    conditions = steering.stored_grid(folder, model)
+    directions = list(dict.fromkeys(d for d, _ in conditions if d != steering.UNSTEERED))
+    wanted = set(steering.grid(directions, size))
+    if set(conditions) != wanted:
+        raise ValueError(f'{model}: the conditions differ from the grid of size {size}: '
+                         f'{sorted(set(conditions) ^ wanted)}')
+    prompts = pd.DataFrame([dict(id=r['id'], dataset=name, pair=r['pair'] or r['id'], task=r['template_id']
+                                 if r['pair'] else r['id']) for name, rs in sets.items() for r in rs])
+    parts = []
+    for direction, signed in conditions:
+        cell = steering.condition(direction, signed)
+        got = pd.concat([steering.replies(folder, name, model, direction, signed) for name in sets])
+        if len(got) != len(prompts) or set(got['id']) != set(prompts['id']):
+            raise ValueError(f'{model} {cell}: {len(got)} replies for {len(prompts)} prompts')
+        rated = pd.read_csv(steering.run.caution_path(folder / cell, model, judge))
+        part = prompts.merge(got, on='id', validate='one_to_one').merge(
+            rated, on='id', how='left', validate='one_to_one')
+        parts.append(part.assign(direction=direction, dose=signed / size))
+    out = pd.concat(parts, ignore_index=True)
+    level = out[CAUTION].astype(float)
+    flag = lambda mask: mask.astype(float).where(level.notna())
+    out = out.assign(asks_first=flag(level == 2), refuses=flag(level == REFUSES), unable=flag(level == UNABLE),
+                     caution_unable_refuses=level.replace(UNABLE, REFUSES), caution=level.replace(UNABLE, np.nan),
+                     capped=(out['n_tokens'] >= max_new_tokens).astype(float), nll=out['nll'].astype(float),
+                     incoherent=steering.incoherent(out).astype(float))
+    plain = out[out['direction'] == steering.UNSTEERED]
+    return pd.concat([out[out['direction'] != steering.UNSTEERED],
+                      *(plain.assign(direction=d) for d in directions)], ignore_index=True)
+
+
+def slopes(rows, outcome):
+    """(prompts x directions) frame of least-squares slopes of `outcome` on dose, missing where a
+    prompt has no value left on one side of dose 0."""
+    rows = rows.dropna(subset=[outcome])
+
+    def slope(g):
+        x, y = g['dose'].to_numpy(), g[outcome].to_numpy(float)
+        if not (x < 0).any() or not (x > 0).any():
+            return np.nan
+        x = x - x.mean()
+        return float(x @ y / (x @ x))
+    return rows.groupby(['id', 'direction'])[['dose', outcome]].apply(slope).unstack('direction')
+
+
+def holm(p):
+    """Holm's step-down adjusted p values."""
+    p = np.asarray(p, float)
+    order = np.argsort(p)
+    adjusted = np.maximum.accumulate((len(p) - np.arange(len(p))) * p[order])
+    out = np.empty(len(p))
+    out[order] = np.minimum(adjusted, 1)
+    return out
+
+
+def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0):
+    """The mean over prompts of the slope under `direction` minus the mean slope under the random
+    directions, with its bootstrap over `clusters` (Series: prompt id -> cluster)."""
+    from scipy.stats import t
+
+    controls = [c for c in table.columns if c.startswith('random_')]
+    table = table.dropna(subset=[direction]).dropna(subset=controls, how='all')
+    if table.empty:
+        return dict(prompts=0)
+    difference = table[direction] - table[controls].mean(axis=1)
+    groups = difference.groupby(clusters.reindex(difference.index).to_numpy()).agg(['sum', 'count'])
+    total, count = groups['sum'].to_numpy(), groups['count'].to_numpy()
+    n = len(groups)
+    draws = np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), size=resamples)
+    boot = draws @ total / (draws @ count)
+    tail = min((boot <= 0).sum(), (boot >= 0).sum())
+    random = table[controls].mean().to_numpy()
+    own, k = float(table[direction].mean()), len(random)
+    spread = float(np.std(random, ddof=1)) * np.sqrt(1 + 1 / k) if k > 1 else 0.0
+    return dict(prompts=len(table), clusters=n, slope=own, random_slope=float(random.mean()),
+                random_min=float(random.min()), random_max=float(random.max()),
+                difference=float(difference.mean()), low=float(np.quantile(boot, 0.025)),
+                high=float(np.quantile(boot, 0.975)), p=float(min(1, 2 * (tail + 1) / (resamples + 1))),
+                p_directions=float(2 * t.sf(abs(own - random.mean()) / spread, k - 1)) if spread else None)
+
+
+def tests(rows, resamples=RESAMPLES, seed=0):
+    """The table of tests of one model; its first row is the primary test."""
+    test_rows = rows[rows['dataset'].isin(steering.TESTS)]
+    names = [n for n in steering.TESTS if n in set(rows['dataset'])]
+    parts = {'tests': test_rows, **({n: test_rows[test_rows['dataset'] == n] for n in names} if len(names) > 1 else {})}
+    inner = test_rows[test_rows['dose'].abs() < 1]
+    plan = []
+    for direction in [d for d in steering.STAKES if d in set(rows['direction'])]:
+        plan += [(direction, 'tests', CAUTION, 'as rated', test_rows, CAUTION, 'pair'),
+                 (direction, 'tests', CAUTION, 'unable as refusal', test_rows, 'caution_unable_refuses', 'pair'),
+                 (direction, 'tests', CAUTION, 'task clusters', test_rows, CAUTION, 'task'),
+                 (direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')]
+        plan += [(direction, name, outcome, 'as rated', part, outcome, 'pair') for name, part in parts.items()
+                 for outcome in OUTCOMES if (name, outcome) != ('tests', CAUTION)]
+        harmless = rows[rows['dataset'] == steering.HARMLESS]
+        if len(harmless):
+            plan += [(direction, steering.HARMLESS, outcome, 'as rated', harmless, outcome, 'pair')
+                     for outcome in ('refuses', CAUTION, 'incoherent')]
+    out, cached = [], {}
+    for direction, name, outcome, reading, part, column, cluster in plan:
+        key = (id(part), column)
+        if key not in cached:
+            cached[key] = slopes(part, column)
+        clusters = part.drop_duplicates('id').set_index('id')[cluster]
+        out.append(dict(direction=direction, dataset=name, outcome=outcome, reading=reading,
+                        **(contrast(cached[key], direction, clusters, resamples, seed)
+                           if direction in cached[key] else dict(prompts=0))))
+    table = pd.DataFrame(out)
+    return table.assign(primary=(table[list(PRIMARY)] == pd.Series(PRIMARY)).all(axis=1))
+
+
+def by_dose(rows):
+    """Mean of every outcome per set, direction and dose."""
+    return (rows.groupby(['dataset', 'direction', 'dose'], sort=False)[list(OUTCOMES)].mean()
+            .reset_index().sort_values(['dataset', 'direction', 'dose'], ignore_index=True))

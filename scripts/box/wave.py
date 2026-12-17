@@ -13,6 +13,8 @@ Steps:
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   chat       behavior_chat.py respond                           E1: replies and prompt activations
+  steer      behavior_steer.py respond                          steering: pilot of the doses, then every condition's
+                                                                replies (data/steering must hold the model's directions)
   cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
   agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
@@ -66,7 +68,7 @@ from . import registry, remote
 
 POLL_S = 20
 LOST_POLLS = 15                # this many probes without an answer in a row: give up on the box
-STEP_TIMEOUT_S = 4 * 3600
+STEP_TIMEOUT_S = float(os.environ.get('WAVE_STEP_HOURS', 4)) * 3600   # the driver stops watching after this
 HUB_REFUSALS = ('429 Too Many Requests', 'could not verify publisher trust status', 'rate limit')
 HUB_WAITS_S = (60, 120, 180, 240, 300, 300, 300, 300)
 ONLINE = ['env', 'USE_HUB_KERNELS=NO']
@@ -125,7 +127,7 @@ HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
 MARK_LOADED = f'touch {LOADED}'
 COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
        *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
-RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, agent_*, doubling, random_init, token_probes and multi_turn
+RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, steer, agent_*, doubling, random_init, token_probes and multi_turn
 VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat and agent_* with --engine vllm
 RESPOND_PYTHON = VLLM if 'vllm' in RESPOND_EXTRA else 'python'
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
@@ -154,6 +156,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
             'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
+            'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
             'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
@@ -329,11 +332,11 @@ def main(argv=None) -> int:
                 if code != 0:
                     raise RuntimeError(f'setup failed; the end of its log:\n{log_tail(entry, "setup")[-1500:]}')
                 continue
-            if step == 'chat':
+            if step in ('chat', 'steer'):
                 fetched = remote.run(entry, FETCH_CHAT_SETS, timeout=1800)
                 if fetched.returncode != 0:
                     raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
-                say(entry, 'chat: public sets fetched')
+                say(entry, f'{step}: public sets fetched')
             if step == 'mup_baseline':
                 fetched = remote.run(entry, FETCH_MUP_SETS, timeout=1800)
                 if fetched.returncode != 0 or b'FETCHED mup_training' not in fetched.stdout:
