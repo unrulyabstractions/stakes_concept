@@ -89,5 +89,6 @@ def test_word_counts_and_tfidf_see_only_the_text(monkeypatch):
 def test_length_matched_auroc_drops_pairs_of_other_lengths():
     high = np.array([True, True, False, False])
     words, S = [10, 100, 10, 101], np.array([[1.0, 0], [3, 0], [2, 0], [2, 0]])
-    area, pairs = tb.length_matched_auroc(high, words, S)
+    area, pairs, draws = tb.length_matched_auroc(high, words, S)
+    assert len(draws) == 0
     assert pairs == 2 and area.tolist() == [0.5, 0.5]      # (1 < 2) and (3 > 2); ties

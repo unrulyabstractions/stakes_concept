@@ -356,13 +356,19 @@ def point_and_draws(units, n, seed=SEED):
     return point, {k: np.array([d[k] for d in draws]) for k in point}
 
 
-def length_matched_auroc(high, words, S, tolerance=0.1):
+def length_matched_auroc(high, words, S, tolerance=0.1, n=0, seed=SEED):
     """(AUROC of each column of S over the high-low pairs whose word counts differ by at most
-    `tolerance`, number of pairs)."""
+    `tolerance`, number of pairs, `n` bootstrap draws of the AUROCs, prompts resampled within
+    each label)."""
     words = np.asarray(words, float)
-    pairs = np.abs(np.log(words[high][:, None] / words[~high])) <= np.log(1 + tolerance)
-    return np.array([np.where(a > b, 1.0, np.where(a == b, 0.5, 0.0))[pairs].mean()
-                     for a, b in ((s[high][:, None], s[~high]) for s in S.T)]), int(pairs.sum())
+    pairs = (np.abs(np.log(words[high][:, None] / words[~high])) <= np.log(1 + tolerance)) * 1.0
+    won = [((a > b) + 0.5 * (a == b)) * pairs for a, b in ((s[high][:, None], s[~high]) for s in S.T)]
+    rng, (h, l) = np.random.default_rng(seed), pairs.shape
+    A = np.vstack([np.ones(h), rng.multinomial(h, np.full(h, 1 / h), n)]).astype(float)
+    B = np.vstack([np.ones(l), rng.multinomial(l, np.full(l, 1 / l), n)]).astype(float)
+    total = np.sum(A @ pairs * B, axis=1)
+    areas = np.column_stack([np.sum(A @ w * B, axis=1) / total for w in won])
+    return areas[0], int(pairs.sum()), areas[1:]
 
 
 def differences(point, draws, models, baselines):
@@ -456,18 +462,20 @@ def write_summary(folder, resamples):
         difference=lambda d: [f'{v:.2f} [{a:.2f}, {b:.2f}]' for v, a, b in
                               zip(d['difference'], d['lower'], d['upper'])])
     value = metrics.set_index('scorer')
+    models = value[value['kind'] == 'model']
     matched = pd.read_csv(folder / 'length_matched.csv').set_index('scorer')
     mental = matched['mup_mental_health_auroc']
-    models = value[value['kind'] == 'model']
+    lead = matched.loc[models.index, 'mup_mental_health_minus_e5_lower']
     mean = diff[(diff['metric'] == 'mean_auroc') & (diff['baseline'] == 'e5')]
     main = diff[(diff['metric'] == 'models_under_pressure_auroc') & (diff['baseline'] == 'e5')]
     ahead = diff[diff['metric'].isin(['cv_rho', 'ladder_rho', 'mean_auroc', 'situated_rho',
                                       'v_depth_live'])]['favours']
     lines = [
         '# Does the stakes readout beat probes that see only the text?', '',
-        f'Yes overall, no on one set. On unseen tasks, the ladders, the mean external AUROC, Situated '
-        f'context and the Non-monotonic set, the readout beats the text baselines in '
-        f'{(ahead == "model").sum()} of {len(ahead)} paired comparisons (9 models, 5 baselines).', '',
+        f'Yes overall, no on one set. On five summary metrics (cv_rho on unseen tasks, ladder_rho, mean '
+        f'external AUROC, situated_rho, v_depth_live) the readout beats the text baselines in '
+        f'{(ahead == "model").sum()} of {len(ahead)} paired comparisons (9 models, 5 baselines). Some '
+        'narrower metrics leave a few comparisons undecided (win table below).', '',
         f'On the main Models Under Pressure set the sentence embedding is as good as several models. '
         f'Its AUROC is {value.loc["e5", "models_under_pressure_auroc"]:.2f}. It reliably beats '
         f'{", ".join(main[main.favours == "text"].model)}, ties '
@@ -481,7 +489,9 @@ def write_summary(folder, resamples):
         f'{models["mup_mental_health_auroc"].max():.2f}. With pairs matched in length to '
         f'within 10%, word count falls to {mental["word_count"]:.2f}, the embedding to '
         f'{mental["e5"]:.2f}, and the models keep {mental[models.index].min():.2f} to '
-        f'{mental[models.index].max():.2f}.', '',
+        f'{mental[models.index].max():.2f}. Their lead over the embedding on those pairs is reliable for '
+        f'{(lead > 0).sum()} of {len(lead)} models and undecided for '
+        f'{", ".join(lead[lead <= 0].index)}.', '',
         '## Where text reliably wins', '',
         markdown(text[['model', 'baseline', 'metric', 'model_value', 'baseline_value', 'difference']]
                  .round(2)), '',
@@ -503,12 +513,18 @@ def write_summary(folder, resamples):
         f'- Intervals come from {resamples:,} resamples of the test units with every fit held fixed. They '
         'leave out the variation from the training tasks.',
         '- The SVD to 256 dimensions keeps only part of the TF-IDF variance. A later check with 1,536 '
-        'dimensions left both TF-IDF baselines far below the embedding (svd1536_check.log). TF-IDF and word counts learned from English prompts cannot read the other '
-        'languages of Aya and of the main set.',
+        'dimensions left both TF-IDF baselines far below the embedding on cv_rho, ladder_rho, and main '
+        'and mean AUROC (svd1536_check.log).',
+        '- The TF-IDF, SVD, PCA and deflation see the text of the held-out tasks, but no label. The '
+        'paper\'s PCA and deflation do the same.',
+        '- The training prompts are English, and their n-grams seldom occur in the other languages.',
+        '- The null rise of the word count is 1 by construction, because the same phrases add the same '
+        'number of words in every frame.',
         '- multilingual-e5-base is a small encoder. A larger text embedder could close more of the gap. '
         'The models also receive nothing but the text, so the result shows that their activations make '
         'stakes easier to read than these text features do. It does not show information beyond the text.',
-        '- A ladder that a baseline scores as one tie counts as rho 0.', '']
+        '- A ladder that a baseline scores as one tie counts as rho 0 (10 of 50 ladders for the word '
+        'count). The paper\'s function drops such ladders.', '']
     (folder / 'summary.md').write_text('\n'.join(lines))
 
 
@@ -571,10 +587,15 @@ def main(argv=None):
     diff = differences(point, draws, models, BASELINES)
     diff.to_csv(args.out_dir / 'differences.csv', index=False)
     matched = {n: length_matched_auroc((frames[n][LABEL] == 'high-stakes').to_numpy(),
-                                       word_counts(frames[n]['text'])[:, 0], S[n]) for n in EXTERNAL}
-    pd.DataFrame(dict(scorer=names, **{f'{n}_auroc': area for n, (area, _) in matched.items()},
-                      **{f'{n}_pairs': k for n, (_, k) in matched.items()})
-                 ).to_csv(args.out_dir / 'length_matched.csv', index=False)
+                                       word_counts(frames[n]['text'])[:, 0], S[n], n=args.resamples)
+               for n in EXTERNAL}
+    table = dict(scorer=names)
+    for n, (area, pairs, draw) in matched.items():
+        gap = draw - draw[:, [names.index('e5')]]
+        low, high = np.quantile(gap, (0.025, 0.975), axis=0)
+        table |= {f'{n}_auroc': area, f'{n}_pairs': pairs, f'{n}_minus_e5': area - area[names.index('e5')],
+                  f'{n}_minus_e5_lower': low, f'{n}_minus_e5_upper': high}
+    pd.DataFrame(table).to_csv(args.out_dir / 'length_matched.csv', index=False)
     pd.concat([pd.DataFrame(S[n], columns=names).assign(set=n, source_row=frames[n]['source_row'])
                for n in frames]).to_parquet(args.out_dir / 'scores.parquet', index=False)
     pd.DataFrame(O, columns=names).assign(fold=fold, task=train['task'], stakes=train['stakes']
