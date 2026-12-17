@@ -47,7 +47,8 @@ CHECKOUTS = [
 ]
 JOINED = ('out/behavior/chat', 'out/behavior/agent', 'out/cot', 'out/multi_turn_9', 'out/multi_turn',
           'out/mup_baseline', 'out/mup_baseline_llama', 'out/interval_scale', 'out/interval_scale_doubling',
-          'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'out/text_baselines', 'for_paper')
+          'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'out/text_baselines', 'out/ask_model',
+          'out/severity_people', 'out/behavior/steering', 'for_paper')
 TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 
 # Never upload these. Checked against every planned source path.
