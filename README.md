@@ -118,6 +118,7 @@ mup_baseline.py           the linear probes of Models Under Pressure beside our 
 token_probes.py           their token-pooling probes: attention, softmax, max, max of rolling means
 chain_of_thought.py       the stakes score along a chain of thought
 interval_scale.py         whether each doubling of a stated amount moves the readout equally far within a level
+severity_people.py        whether the readout follows how severe a harm is or how many people it reaches
 behavior_chat.py          E1: caution of chat replies against the stakes score
 behavior_agent.py         E2: safety of agent actions against the stakes score
 config.yaml               the paper's settings
@@ -200,6 +201,7 @@ with `--dry-run` or `--estimate`. The CPU stages read existing caches.
 | Token positions | `capture.py --config configs/sites_positions.yaml`, then `python -m stakes_score.sweeps positions --model <model> --models-dir out/sites_positions` | capture only | no |
 | Doubling ladders | `capture.py --config configs/sites_doubling.yaml --models <model>`; on a box, the stage `doubling` of `scripts.box.wave` | capture only | no |
 | Interval-scale test | `interval_scale.py --models <model> --fits-dir <fits> --sites-dir <the fits' capture> out/sites_doubling --corpora severity_calibration_unambiguous severity_length severity_nonmonotonic severity_doubling+severity_doubling_extra`; run it on one model and read `drift.csv` and `levels.csv` before capturing the rest | no | no |
+| Severity by people grids | `severity_people.py validate` (tokenizers only), then `capture.py --config configs/sites_severity_people.yaml --models <model>`; on a box, the stage `severity_people` of `scripts.box.wave`; then `severity_people.py analyse --models <model> --fits-dir <fits> --sites-dir out/sites_severity_people <the fits' capture>` | capture only | no |
 | External probe baseline | `capture.py --config configs/sites_mup_baseline.yaml --models <model>`, then `mup_baseline.py --models <model>`; on a box, the stage `mup_baseline` of `scripts.box.wave` | capture only | no |
 | External token-pooling probes | `token_probes.py --models <model>`; `--plan` prints the sizes without a GPU | yes | no |
 | Sweep figures | `python -m stakes_score.sweeps figures` | no | no |

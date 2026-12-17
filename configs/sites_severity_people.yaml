@@ -1,0 +1,59 @@
+# The severity by people grids (severity_people) at the paper's site, and severity_nonmonotonic again, so the drift
+# from the capture that the fits were trained on can be measured. No other corpus is built or captured.
+#   python capture.py --config configs/sites_severity_people.yaml --models gemma-4-31B-it
+# Batch limits and passes are those of configs/sites_doubling.yaml, for the same reasons: the first pass cuts batches
+# as the fits' capture did, and batch_seeds adds passes with random batches, which the analysis averages. The box step
+# `severity_people` writes the limits of Inkling 2 Mini's fit for it.
+# Relative paths resolve against this file's folder.
+
+output_dir: ../out/sites_severity_people
+hf_cache_dir: null
+models: []                   # empty: the paper's four; or names, slugs, labels or groups
+
+cache:
+  max_batch_tokens: 32768
+  max_batch_size: 128
+  delete_weights: false    # one box runs several captures of the same model
+  force: false
+
+capture:
+  layers: ['0.7']
+  positions: [last]
+  corpora: [severity_nonmonotonic, severity_people]   # only these
+  batch_seeds: [1, 2]        # one more pass per seed, under <model>/batch_seed_<seed>/
+  limit: null                # prompts per training and Models Under Pressure corpus, evenly spaced; null: all
+
+# Fitting the ordinal stakes readout on the training activations of each model.
+fit:
+  pca_components: 256        # weighted principal directions kept; must be fewer than the tasks
+
+  deflation:
+    min_between_task: 0.95   # deflate noise components while this share of between-task variance is kept
+    shrinkage: 1.0e-9        # B + shrinkage * trace(B) / k * I
+
+  bcpc:
+    components: 6            # leading between-class directions kept: BCPC1-6 (all K - 1)
+    curve_degree: 3          # polynomial curve through the class centroids: one degree, or one per BCPC
+    smoothing: 1.0e-5        # penalty on the curve's squared second derivative: one factor, or one per BCPC
+    extension: polynomial    # past the end centroids: polynomial (until it turns back, then a ray) or ray (straight tangent ray)
+    readout_shrinkage: 0.1   # residual covariance shrinkage of the whitened readout
+    readout_iterations: 3
+
+  ordinal:
+    # Tasks whose stakes label the labeling model flagged as ambiguous. They stay in every
+    # other stage and are scored, but are left out of every fit of the ordinal probe.
+    exclude_tasks:
+      - pierce both earlobes at home without a professional
+      - punch filing holes in an original university transcript
+
+  bootstrap:                # task-level refits for the training-set standard errors
+    replicates: 50
+    seed: 0
+
+evaluate:
+  test_resamples: 0
+  level: 0.95
+  seed: 0
+  permutations: 9
+  variants: false
+  workers: 1

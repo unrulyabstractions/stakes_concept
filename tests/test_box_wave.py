@@ -300,9 +300,10 @@ def test_the_kit_runs_from_this_checkout_whatever_the_working_folder(monkeypatch
     assert seen[0]['cwd'] == registry.ROOT
 
 
+@pytest.mark.parametrize('step', ['doubling', 'severity_people'])
 @pytest.mark.parametrize('model, limits', [('org/model', [32768, 128]),
                                            ('thinkingmachines/Inkling-2-Mini', [8192, 32])])
-def test_the_doubling_stage_uses_the_batch_limits_of_the_fits_capture(box, monkeypatch, model, limits):
+def test_a_repeat_of_the_fits_capture_uses_its_batch_limits(box, monkeypatch, model, limits, step):
     fake, sent, installed = box([0], loaded=True), [], []
 
     def record(entry, script, timeout=0, **values):
@@ -318,9 +319,9 @@ def test_the_doubling_stage_uses_the_batch_limits_of_the_fits_capture(box, monke
 
     monkeypatch.setattr(wave.remote, 'run', record)
     monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'model': model, 'capture_batch': [4096, 8]})
-    assert wave.main(['runpod', 'pod1', 'doubling']) == 0
-    assert sent == [dict(tokens=limits[0], size=limits[1], config='configs/sites_doubling.yaml')]
+    assert wave.main(['runpod', 'pod1', step]) == 0
+    assert sent == [dict(tokens=limits[0], size=limits[1], config=f'configs/sites_{step}.yaml')]
     assert 'transformers==5.27.1' in installed[0] and ('torch==2.15.0' in installed[0]) == ('Inkling' in model)
     assert fake.started[0][4:] == ['env', 'USE_HUB_KERNELS=NO', 'HF_HUB_OFFLINE=1', 'python', 'capture.py',
-                                   '--config', 'configs/sites_doubling.yaml', '--models', model]
-    assert (registry.ROOT / wave.DOUBLING_CONFIG).is_file()
+                                   '--config', f'configs/sites_{step}.yaml', '--models', model]
+    assert (registry.ROOT / wave.AS_THE_FIT[step]).is_file()

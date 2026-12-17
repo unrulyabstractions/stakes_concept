@@ -8,7 +8,7 @@ from .inference import (context_prompts, models_under_pressure_eval_prompts,
                         models_under_pressure_prompts, severity_calibration_unambiguous_prompts,
                         severity_composition_prompts, severity_doubling_extra_prompts,
                         severity_doubling_prompts, severity_length_prompts,
-                        severity_nonmonotonic_prompts, severity_null_prompts,
+                        severity_nonmonotonic_prompts, severity_null_prompts, severity_people_prompts,
                         severity_role_swap_prompts, severity_verb_prompts,
                         situated_context_prompts)
 from .training.generate_prompts import REGISTERS, generate_task_dataset, load_templates
@@ -46,7 +46,8 @@ EXTRA_KIND = 'baseline'
 # Later inference corpora, outside INFERENCE so every earlier capture, fit and table keeps its list.
 # A capture section names them in `corpora`.
 STANDALONE = {'severity_doubling': severity_doubling_prompts.build_prompt_records,
-              'severity_doubling_extra': severity_doubling_extra_prompts.build_prompt_records}
+              'severity_doubling_extra': severity_doubling_extra_prompts.build_prompt_records,
+              'severity_people': severity_people_prompts.build_prompt_records}
 
 
 def build(name):
