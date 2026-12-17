@@ -1,10 +1,11 @@
 """Blind human ratings that check the paper's AI labels (stakes_score.human_ratings).
 
     python human_ratings.py build                 write the kit to out/human_ratings/
+    python human_ratings.py replace actions       draw one sample again, and leave the others as they are
     python human_ratings.py analyze               analyze the CSV files in out/human_ratings/returned/
     python human_ratings.py analyze --refit       also refit the stakes readout on the human labels
 
-`build` never overwrites a kit. Both commands work offline and call no model.
+`build` never overwrites a kit, and `replace` stops once a rating has come back. All commands work offline and call no model.
 """
 import os
 
@@ -30,6 +31,10 @@ def main(argv=None):
     build.add_argument('--behavior', type=Path, default=MAIN / 'out' / 'behavior')
     build.add_argument('--out', type=Path, default=KIT)
     build.add_argument('--seed', type=int, default=SEED)
+    replace = commands.add_parser('replace')
+    replace.add_argument('sample', choices=('stakes', 'caution', 'actions'))
+    replace.add_argument('--behavior', type=Path, default=MAIN / 'out' / 'behavior')
+    replace.add_argument('--out', type=Path, default=KIT)
     analyze = commands.add_parser('analyze')
     analyze.add_argument('--kit', type=Path, default=KIT)
     analyze.add_argument('--returned', type=Path, help='folder of the CSV files (default <kit>/returned)')
@@ -41,10 +46,13 @@ def main(argv=None):
     analyze.add_argument('--simulated', action='store_true',
                          help='accept only raters named SIMULATED_*, for a test; needs --returned and --out')
     args = parser.parse_args(argv)
-    if args.command == 'build':
+    if args.command != 'analyze':
         from stakes_score.human_ratings import kit, sample
 
-        kit.build(args.out, sample.populations(args.behavior), args.seed)
+        if args.command == 'build':
+            kit.build(args.out, sample.populations(args.behavior), args.seed)
+        else:
+            kit.replace(args.out, args.sample, *sample.population(args.sample, args.behavior))
         print((args.out / kit.KEY_DIR / 'manifest.json').read_text())
         return 0
     from stakes_score.human_ratings import analysis

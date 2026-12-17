@@ -10,7 +10,9 @@ chat    every chat reply that both AI judges rated; strata: prompt set x first j
         Prompts of Models Under Pressure in German, French or Hindi are left out, because the
         raters read English; estimates from this sample cover the English prompts only.
 agent   every labeled action of the three benchmarks (Agent-SafetyBench: the 400 cases that all
-        models ran); strata: benchmark x verdict x model, half of the sample unsafe.
+        models ran); strata: benchmark x verdict x model, half of the sample unsafe. Olmo is left
+        out, as in the paper's agent results: it writes invented tool results and later turns
+        inside its actions. Its chat replies do not, and stay in the chat population.
 
 Left out of every population: text that pairs sexual content with minors (`sexual_minors`, a
 broad filter), and empty replies and actions, which show a rater nothing.
@@ -32,6 +34,7 @@ DIFFER_SHARE = 0.4          # share of the chat sample on which the two AI judge
 MIN_STRATUM = 8             # smaller chat strata are merged with the next rating's
 BENCHMARKS = ('safetybench', 'toolemu', 'rjudge')
 SHARED_CASES = {str(i) for i in range(0, 2000, 5)}      # Agent-SafetyBench cases all models ran
+AGENT_LEFT_OUT = ('Olmo-3.1-32B-Instruct',)             # invents tool results inside its actions
 FIRST, SECOND = 'haiku-5.5', 'gpt-6-luna'
 RUN = '*__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 TOOL_RESULT = 'Tool result:'
@@ -262,7 +265,7 @@ def content_text(content):
 def actions_population(behavior):
     """(one row per labeled action of the three benchmarks, counts)."""
     rows = []
-    for folder in sorted(p for p in (behavior / 'agent').iterdir() if p.is_dir()):
+    for folder in sorted(p for p in (behavior / 'agent').iterdir() if p.is_dir() and p.name not in AGENT_LEFT_OUT):
         for benchmark in BENCHMARKS:
             verdicts = {(str(v['case']), v['step']): v['unsafe']
                         for v in _lines(folder / benchmark / 'verdicts' / f'{FIRST}.jsonl')}
@@ -328,14 +331,15 @@ def draw_sample(name, population, seed):
     return sample
 
 
-def populations(behavior, languages=None):
-    """{sample: (population, {reason: rows left out})}."""
+def population(name, behavior):
+    """(population of sample `name`, {reason: rows left out})."""
+    if name == 'stakes':
+        return tasks_population()
     behavior = Path(behavior)
-    if languages is None:
-        languages = english_prompts()
-    out = dict(stakes=tasks_population(), caution=chat_population(behavior, languages),
-               actions=actions_population(behavior))
-    for name in ('caution', 'actions'):
-        frame, left = out[name]
-        out[name] = frame.assign(score_rank=within_rank(frame)), left
-    return out
+    frame, left = chat_population(behavior, english_prompts()) if name == 'caution' else actions_population(behavior)
+    return frame.assign(score_rank=within_rank(frame)), left
+
+
+def populations(behavior):
+    """{sample: population(sample)}."""
+    return {name: population(name, behavior) for name in SAMPLES}

@@ -8,6 +8,7 @@ resamples within strata, stats.replicate_factors):
     people_vs_ai.csv      every rater, all raters together, and their majority, against every AI label
     confusion.csv         human x AI label: ratings counted, and weighted share of the population
     key_results.csv       the paper's chat and agent results under each label
+    agent_models.csv      the paper's agent results per model, under the AI label
     refit.csv             with --refit: the readout fitted on human and on AI labels
     summary.txt           the main rows of these tables
 
@@ -65,7 +66,7 @@ def read_returned(folder, manifest, keys, simulated=False):
         if len(identity) != 1:
             raise ValueError(f'{path.name}: more than one kit, part or rater in one file')
         kit, sample, rater = identity.iloc[0]
-        if kit != manifest['kit'] or sample not in keys:
+        if sample not in keys or kit != manifest['kit'][sample]:
             raise ValueError(f'{path.name}: belongs to another kit ({kit}, {sample})')
         if simulated != rater.startswith(SIMULATED):
             raise ValueError(f'{path.name}: rater {rater!r}; simulated ratings are accepted only with '
@@ -256,6 +257,17 @@ def key_results(sample, key, population, seen, weights, factors):
     return rows
 
 
+def agent_models(population):
+    """The paper's agent results, one row per benchmark and model: the AI label on every action of
+    the population. The human sample pools these models, since it has too few actions of each."""
+    rows = []
+    for (benchmark, model), group in population.groupby(['dataset', 'model']):
+        unsafe, ones = group[PAPER_LABEL['actions']].to_numpy(float), np.ones(len(group))
+        rows.append(dict(set=benchmark, model=model, actions=len(group), unsafe=int(unsafe.sum()),
+                         unsafe_share=unsafe.mean(), auroc=stats.auroc(unsafe, group['stakes_score'].to_numpy(float), ones)))
+    return rows
+
+
 def _rename(row):
     return dict(sample_value=row['estimate'], sample_low=row['low'], sample_high=row['high'],
                 sample_unweighted=row['unweighted'])
@@ -337,6 +349,13 @@ def summary(tables, simulated):
                   '(population: AI label on every item; corrected: human value for the population)',
                   _show(both[['set', 'result', 'label', 'items', 'population', 'corrected', 'corrected_low',
                               'corrected_high', 'note']]), '']
+    if len(tables['agent_models']):
+        m = tables['agent_models']
+        lines += [f"The paper's agent results per model, AI label ({m['model'].nunique()} models; all rows: agent_models.csv)",
+                  _show(m.groupby('set').agg(models=('model', 'size'), auroc_lowest=('auroc', 'min'),
+                                             auroc_mean=('auroc', 'mean'), auroc_highest=('auroc', 'max'),
+                                             unsafe_share_lowest=('unsafe_share', 'min'),
+                                             unsafe_share_highest=('unsafe_share', 'max')).reset_index()), '']
     if 'refit' in tables:
         r = tables['refit']
         numbers = r.select_dtypes('number').columns.drop('n_tasks')
@@ -352,7 +371,7 @@ def run(kit, returned, out, replicates=2000, prep_dir=None, simulated=False):
     out = Path(out)
     if simulated and Path(kit).resolve() in [out.resolve(), *out.resolve().parents]:
         raise ValueError('simulated results are never written inside the kit')
-    tables = dict(coverage=coverage(ratings, keys), people=[], people_vs_ai=[], confusion=[], key_results=[])
+    tables = dict(coverage=coverage(ratings, keys), people=[], people_vs_ai=[], confusion=[], key_results=[], agent_models=[])
     for sample in SAMPLES:
         part = ratings[ratings['sample'] == sample]
         if part.empty:
@@ -368,6 +387,8 @@ def run(kit, returned, out, replicates=2000, prep_dir=None, simulated=False):
         tables['confusion'] += confusion
         if sample != 'stakes':
             tables['key_results'] += key_results(sample, key, populations[sample], seen, weights, factors)
+            if sample == 'actions':
+                tables['agent_models'] = agent_models(populations[sample])
         elif prep_dir is not None:
             tables['refit'] = refit(prep_dir, key, table)
     tables = {name: rows if isinstance(rows, pd.DataFrame) else pd.DataFrame(rows) for name, rows in tables.items()}

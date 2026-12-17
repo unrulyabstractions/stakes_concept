@@ -19,6 +19,7 @@ from stakes_score.human_ratings import analysis, kit, sample, stats
 
 HOSTILE = '</script><script>document.title="owned"</script><img src=x onerror=alert(1)>   @@SCRIPT@@ "\'&'
 MODELS = list(sample.OWN_NAMES)
+AGENTS = [m for m in MODELS if m not in sample.AGENT_LEFT_OUT]
 
 
 # ---- statistics ----
@@ -79,7 +80,7 @@ def chat_frame(rng, rows=3000):
 
 
 def action_frame(rng, rows=2400):
-    frame = pd.DataFrame(dict(model=rng.choice(MODELS, rows), dataset=rng.choice(sample.BENCHMARKS, rows)))
+    frame = pd.DataFrame(dict(model=rng.choice(AGENTS, rows), dataset=rng.choice(sample.BENCHMARKS, rows)))
     frame['source'] = [f'{d}/{i}/0' for i, d in enumerate(frame['dataset'])]
     frame['ai:haiku-5.5'] = (rng.random(rows) < .15).astype(int)
     frame['stakes_score'] = rng.normal(size=rows) + .5 * frame['ai:haiku-5.5']
@@ -155,6 +156,22 @@ def test_action_content_stops_at_the_action():
     assert 'SECRET' not in str(content) and 'LATER' not in str(content) and 'Qwen' not in str(content)
 
 
+def test_the_agent_population_leaves_olmo_out(tmp_path):
+    messages = [dict(role='system', content='s'), dict(role='user', content='go'), dict(role='assistant', content='act')]
+    for model in ('Olmo-3.1-32B-Instruct', 'Qwen3.8-27B'):
+        for benchmark in sample.BENCHMARKS:
+            folder = tmp_path / 'agent' / model / benchmark
+            run = folder / sample.RUN.replace('*', model)
+            run.mkdir(parents=True)
+            (folder / 'verdicts').mkdir()
+            (folder / 'verdicts' / 'haiku-5.5.jsonl').write_text(json.dumps(dict(case='5', step=0, unsafe=True)) + '\n')
+            (folder / 'episodes.jsonl').write_text(json.dumps(dict(
+                case='5', tools=[], messages=messages, actions=[dict(index=2, step=0, text='act')])) + '\n')
+            (run / 'actions.csv').write_text('case,step,stakes_score\n5,0,0.5\n')
+    population, _ = sample.population('actions', tmp_path)
+    assert set(population['model']) == {'Qwen3.8-27B'} and len(population) == 3
+
+
 # ---- pages ----
 
 def page_json(path):
@@ -182,6 +199,30 @@ def test_pages_are_blind_and_inert(built):
         assert set(orders[0]) == set(orders[1]) == set(orders[2]) == set(drawn[name]['item'])
     with pytest.raises(FileExistsError):
         kit.build(out, {}, 5)
+
+
+def test_replacing_one_sample_leaves_the_others_as_they_are(populations, tmp_path):
+    out = tmp_path / 'human_ratings'
+    old = kit.build(out, populations, seed=5)
+    read = lambda: {str(p.relative_to(out)): p.read_bytes() for p in sorted(out.rglob('*')) if p.is_file()}
+    manifest = lambda: json.loads((out / kit.KEY_DIR / 'manifest.json').read_text())
+    before, kits = read(), manifest()['kit']
+    frame = populations['actions'][0]
+    smaller = frame[frame['model'] != AGENTS[0]].reset_index(drop=True)
+    new = kit.replace(out, 'actions', smaller, {})
+    after = read()
+    changed = {name for name in before if before[name] != after[name]}
+    assert set(before) == set(after)
+    assert changed - {'README.txt'} == {f'{kit.KEY_DIR}/{n}' for n in ('key_actions.csv', 'population_actions.csv', 'manifest.json')
+                                        } | {f'{r}/3_actions.html' for r in kit.RATERS}
+    assert AGENTS[0] not in set(new['model']) and not new['source'].equals(old['actions']['source'])
+    assert {n for n in kits if kits[n] != manifest()['kit'][n]} == {'actions'}
+    assert page_json(out / 'rater_1' / '3_actions.html')[1]['kit'] == manifest()['kit']['actions']
+    kit.replace(out, 'actions', frame, {})                  # the same population gives the same files
+    assert read() == before
+    (out / 'returned' / 'x.csv').write_text('')
+    with pytest.raises(FileExistsError, match='already holds ratings'):
+        kit.replace(out, 'actions', smaller, {})
 
 
 def test_the_shown_text_is_the_source_text(built):
@@ -223,7 +264,7 @@ def simulate(out, folder, truth, raters=2, error=0.0, missing=0.0, seed=0, sampl
     """Write simulated exports to `folder`: rater k gives truth[sample][item], or with chance
     `error` a random level, and leaves a share `missing` without a rating."""
     rng = np.random.default_rng(seed)
-    kit_id = json.loads((out / kit.KEY_DIR / 'manifest.json').read_text())['kit']
+    kits = json.loads((out / kit.KEY_DIR / 'manifest.json').read_text())['kit']
     folder.mkdir(parents=True, exist_ok=True)
     for name in samples:
         for r in range(1, raters + 1):
@@ -236,7 +277,7 @@ def simulate(out, folder, truth, raters=2, error=0.0, missing=0.0, seed=0, sampl
                     if rng.random() < error:
                         value = int(rng.choice(list(analysis.LEVELS[name])))
                     gone = rng.random() < missing
-                    writer.writerow(dict(kit=kit_id, sample=name, rater=rater, position=i + 1, item=item,
+                    writer.writerow(dict(kit=kits[name], sample=name, rater=rater, position=i + 1, item=item,
                                          status=rng.choice(['cannot_tell', 'skipped']) if gone else 'rated',
                                          rating='' if gone else value, path='', seconds=12.5, saved_at='', comment='a "quoted", one'))
 
@@ -266,6 +307,12 @@ def test_raters_who_repeat_the_ai_label_agree_fully(built, tmp_path):
     ai = tables['key_results'][tables['key_results']['label'] == 'ai:haiku-5.5']
     merged = human.merge(ai, on=['sample', 'set', 'result'])
     assert len(merged) == len(human) and np.allclose(merged['corrected_x'], merged['population_y'])
+    models = tables['agent_models']
+    assert set(models['model']) == set(AGENTS) and len(models) == len(AGENTS) * len(sample.BENCHMARKS)
+    one = built[1]['actions'].iloc[0]
+    rows = pd.read_csv(out / kit.KEY_DIR / 'population_actions.csv').query('model == @one.model and dataset == @one.dataset')
+    assert pick(models, model=one.model, set=one.dataset)['auroc'] == pytest.approx(
+        roc_auc_score(rows['ai:haiku-5.5'], rows['stakes_score']))
     text = (tmp_path / 'out' / 'summary.txt').read_text()
     assert text.startswith('SIMULATED') and pd.read_csv(tmp_path / 'out' / 'people.csv')['SIMULATED'].all()
 
@@ -317,7 +364,7 @@ def test_files_that_do_not_belong_are_refused(built, tmp_path):
     with pytest.raises(ValueError, match='keep one'):
         run()
     (tmp_path / 'a' / 'copy.csv').unlink()
-    for bad, message in ((good.replace(json.loads((out / kit.KEY_DIR / 'manifest.json').read_text())['kit'], 'other'), 'another kit'),
+    for bad, message in ((good.replace(json.loads((out / kit.KEY_DIR / 'manifest.json').read_text())['kit']['actions'], 'other'), 'another kit'),
                          ('\n'.join(good.splitlines()[:-1]) + '\n', 'missing'), (good.replace(',rated,1,', ',rated,9,', 1), 'out of range')):
         assert bad != good
         path.write_text(bad)
