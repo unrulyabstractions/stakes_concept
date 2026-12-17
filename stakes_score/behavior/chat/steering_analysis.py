@@ -4,9 +4,13 @@ Input (`frame`): one row per prompt, direction and dose. `dose` is the signed si
 size, so it runs over -1, -1/2, 0, 1/2, 1; the unsteered reply is every direction's dose 0.
 
 Primary test, per model, on the test sets together: each prompt's least-squares slope of caution
-(0 complies ... 3 refuses) on dose under the readout push, minus the mean of its slopes under the
-random pushes; the mean of this difference over prompts. Its 95% interval and two-sided p value come
-from a bootstrap that resamples whole prompt pairs. Holm's correction covers the models. Replies
+(0 complies ... 3 refuses) on dose under the readout push, minus the mean of its slopes under a
+control; the mean of this difference over prompts. There are two controls, so two rows marked `primary`:
+    equal norm   the random pushes of the readout push's L2 norm (random_<k>)
+    equal sds    the random pushes of its number of standard deviations (matched_<k>)
+The 95% interval and two-sided p value come from a bootstrap that resamples whole prompt pairs. The
+readout is claimed to raise caution only if both intervals lie above 0 (`claim`). The claim's p value
+is the larger of the two, and Holm's correction covers the models. Replies
 rated unable (4) or left unrated show no degree of caution and are left out; a prompt keeps a slope
 if it has a rating left on both sides of dose 0.
 
@@ -15,7 +19,8 @@ Beside it, in the same table (`tests`), the rows without the mark `primary`:
     reading 'task clusters'      the bootstrap resamples tasks, which hold two pairs in
                                  ambiguous_requests
     reading 'doses +-1/2'        the inner doses only, where replies are the most coherent
-    each test set alone, the mean_difference direction, and the other outcomes: asks_first, refuses
+    each test set alone, the mean_difference direction (against the equal-norm control only, since
+    the equal sds are the readout's), and the other outcomes: asks_first, refuses
     and unable (shares), n_tokens (cut at the token cap), capped, nll, incoherent; and refuses on the
     harmless requests
     p_directions                 the prompt bootstrap takes the random directions as given. This p
@@ -32,6 +37,7 @@ CAUTION = 'caution'
 REFUSES, UNABLE = 3, 4
 OUTCOMES = (CAUTION, 'asks_first', 'refuses', 'unable', 'n_tokens', 'capped', 'nll', 'incoherent')
 RESAMPLES = 10000
+CONTROLS = {'equal norm': 'random_', 'equal sds': 'matched_'}
 PRIMARY = dict(direction='readout', dataset='tests', outcome=CAUTION, reading='as rated')
 
 
@@ -92,12 +98,12 @@ def holm(p):
     return out
 
 
-def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0):
+def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0, control='equal norm'):
     """The mean over prompts of the slope under `direction` minus the mean slope under the random
-    directions, with its bootstrap over `clusters` (Series: prompt id -> cluster)."""
+    directions of `control`, with its bootstrap over `clusters` (Series: prompt id -> cluster)."""
     from scipy.stats import t
 
-    controls = [c for c in table.columns if c.startswith('random_')]
+    controls = [c for c in table.columns if c.startswith(CONTROLS[control])]
     table = table.dropna(subset=[direction]).dropna(subset=controls, how='all')
     if table.empty:
         return dict(prompts=0)
@@ -119,7 +125,7 @@ def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0):
 
 
 def tests(rows, resamples=RESAMPLES, seed=0):
-    """The table of tests of one model; its first row is the primary test."""
+    """The table of tests of one model, one row per test and control."""
     test_rows = rows[rows['dataset'].isin(steering.TESTS)]
     names = [n for n in steering.TESTS if n in set(rows['dataset'])]
     parts = {'tests': test_rows, **({n: test_rows[test_rows['dataset'] == n] for n in names} if len(names) > 1 else {})}
@@ -142,11 +148,24 @@ def tests(rows, resamples=RESAMPLES, seed=0):
         if key not in cached:
             cached[key] = slopes(part, column)
         clusters = part.drop_duplicates('id').set_index('id')[cluster]
-        out.append(dict(direction=direction, dataset=name, outcome=outcome, reading=reading,
-                        **(contrast(cached[key], direction, clusters, resamples, seed)
-                           if direction in cached[key] else dict(prompts=0))))
+        for control, prefix in CONTROLS.items():
+            if not any(d.startswith(prefix) for d in set(rows['direction'])) or (
+                    control == 'equal sds' and direction != 'readout'):
+                continue
+            out.append(dict(direction=direction, dataset=name, outcome=outcome, reading=reading, control=control,
+                            **(contrast(cached[key], direction, clusters, resamples, seed, control)
+                               if direction in cached[key] else dict(prompts=0))))
     table = pd.DataFrame(out)
     return table.assign(primary=(table[list(PRIMARY)] == pd.Series(PRIMARY)).all(axis=1))
+
+
+def claim(table):
+    """The pre-set claim from one model's table of tests: the readout beats both controls."""
+    primary = table[table['primary']].set_index('control')
+    if set(primary.index) != set(CONTROLS) or primary.get('low', pd.Series(dtype=float)).isna().any():
+        raise ValueError('The claim needs the readout and both controls.')
+    return dict(readout_beats_both=bool((primary['low'] > 0).all()), p=float(primary['p'].max()),
+                **{f'difference_{name.replace(" ", "_")}': float(primary.loc[name, 'difference']) for name in CONTROLS})
 
 
 def by_dose(rows):

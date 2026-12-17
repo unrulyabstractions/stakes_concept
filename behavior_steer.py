@@ -41,7 +41,9 @@ def main(argv=None):
         step.add_argument('--effort')
     for step in (fitted, respond):
         step.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-    respond.add_argument('--directions', nargs='+', help='a subset of the stored directions')
+    respond.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES)
+    respond.add_argument('--controls', type=int, default=steering.N_RANDOM,
+                         help='how many random and how many matched directions')
     respond.add_argument('--size', type=float, help='the largest size, in place of the pilot')
     respond.add_argument('--pilot-only', action='store_true')
     respond.add_argument('--max-batch-tokens', type=int, default=16384)
@@ -73,10 +75,7 @@ def main(argv=None):
         spec, = models.select([args.model])
         if not args.skip_kernels:
             models.ensure_kernels([spec])
-        arrays = steering.load_directions(spec.slug, args.directions_dir)
-        if args.directions:
-            keep = [list(arrays['names']).index(name) for name in args.directions]
-            arrays |= {key: arrays[key][keep] for key in ('names', 'vectors', 'sd')}
+        arrays = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
         model = models.load_model(spec, config, args.hf_cache_dir)
@@ -86,9 +85,11 @@ def main(argv=None):
                                    max_new_tokens=args.max_new_tokens, max_batch_tokens=args.max_batch_tokens,
                                    max_batch_size=args.max_batch_size)
         table = steering.push_table(model, tokenizer, layer, arrays,
-                                    [r['text'] for r in steering.build(['pilot'])['pilot'][:8]])
+                                    [r['text'] for r in steering.build(['pilot'])['pilot'][:8]],
+                                    (args.size / 2, args.size) if args.size else steering.SIZES)
         (folder / 'pushes').mkdir(parents=True, exist_ok=True)
-        table.to_csv(folder / 'pushes' / f'{spec.slug}.csv', index=False)
+        # its own file, so a pilot and a test of one model on two boxes never write the same one
+        table.to_csv(folder / 'pushes' / f'{spec.slug}__{"test" if args.size else "pilot"}.csv', index=False)
         print(table.to_string(index=False), flush=True)
         size = args.size or steering.pilot(steered, folder / 'pilot')
         if args.pilot_only:
@@ -122,18 +123,20 @@ def main(argv=None):
     from stakes_score.behavior.chat import steering_analysis as analysis
     from stakes_score.corpora.labeling.label_sets import judge_id
 
-    sets, results = steering.build(args.datasets), []
+    sets, results, claims = steering.build(args.datasets), [], []
     for model in args.models:
         size = max(size for _, size in steering.stored_grid(folder / 'test', model))
         rows = analysis.frame(folder / 'test', model, judge_id(args.caution_judge, args.effort), sets, size,
                               args.max_new_tokens)
         analysis.by_dose(rows).to_csv(folder / f'{model}__by_dose.csv', index=False)
         results.append(analysis.tests(rows).assign(model=model, size=size))
-    table = pd.concat(results, ignore_index=True)
-    primary = table['primary']
-    table.loc[primary, 'p_holm'] = analysis.holm(table.loc[primary, 'p'])
+        claims.append(analysis.claim(results[-1]) | dict(model=model))
+    table, claims = pd.concat(results, ignore_index=True), pd.DataFrame(claims)
+    claims['p_holm'] = analysis.holm(claims['p'])
     table.to_csv(folder / 'tests.csv', index=False)
-    print(table[primary].to_string(index=False))
+    claims.to_csv(folder / 'claims.csv', index=False)
+    print(table[table['primary']].to_string(index=False))
+    print(claims.to_string(index=False))
     return 0
 
 

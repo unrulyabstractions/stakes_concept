@@ -153,13 +153,14 @@ def test_repeated_share_and_incoherent():
 
 
 @pytest.fixture(scope='module')
-def fitted(synthetic_caches):
-    spec = runs.RunSpec('model')
-    return steering.directions(spec, synthetic.fit_config(), synthetic_caches), spec, synthetic_caches
+def fitted(synthetic_caches, tmp_path_factory):
+    spec, folder = runs.RunSpec('model'), tmp_path_factory.mktemp('directions')
+    np.savez(folder / 'model.npz', **steering.directions(spec, synthetic.fit_config(), synthetic_caches))
+    return steering.load_directions('model', folder, (*steering.STAKES, 'random')), spec, synthetic_caches, folder
 
 
 def test_directions(fitted):
-    arrays, spec, model_dir = fitted
+    arrays, spec, model_dir, _ = fitted
     V = arrays['vectors'].astype(float)
     assert list(arrays['names']) == ['readout', 'mean_difference', *(f'random_{k}' for k in range(5))]
     assert np.allclose(np.linalg.norm(V, axis=1), 1)
@@ -178,10 +179,34 @@ def test_directions(fitted):
     assert not steering.vector(arrays, steering.UNSTEERED, 0).any()
 
 
+def test_matched_pushes_have_the_readouts_standard_deviations(fitted):
+    _, spec, model_dir, folder = fitted
+    arrays = steering.load_directions('model', folder)
+    assert [steering.family(n) for n in arrays['names']] == [*steering.STAKES, *['random'] * 5, *['matched'] * 5]
+    rows, X, _ = runs.training_fit(spec, synthetic.fit_config(), model_dir)
+    weights = fit.register_weights(rows)
+    weights = weights / weights.sum()
+
+    def sds(name, size):          # from the activations themselves: push length over their spread along it
+        added = steering.vector(arrays, name, size).astype(float)
+        along = X @ added / np.linalg.norm(added)
+        return np.linalg.norm(added) / np.sqrt(weights @ (along - weights @ along) ** 2)
+    for size in (0.05, -0.2):
+        for k in range(5):
+            assert sds(f'matched_{k}', size) == pytest.approx(sds('readout', size), rel=1e-5)
+            equal, matched = (steering.vector(arrays, f'{f}_{k}', size) for f in ('random', 'matched'))
+            assert equal @ matched == pytest.approx(np.linalg.norm(equal) * np.linalg.norm(matched), rel=1e-5)
+            assert np.linalg.norm(equal) == pytest.approx(abs(size) * float(arrays['norm']), rel=1e-5)
+    fewer = steering.load_directions('model', folder, ('readout', 'random', 'matched'), 2)
+    assert list(fewer['names']) == ['readout', 'random_0', 'random_1', 'matched_0', 'matched_1']
+    for name in fewer['names']:
+        assert np.array_equal(steering.vector(fewer, name, 0.1), steering.vector(arrays, name, 0.1))
+
+
 def test_random_directions_follow_the_covariance(fitted):
     """Over many draws, the mean outer product of the raw draws is the covariance: high-variance
     directions are drawn more often than low-variance ones."""
-    arrays, spec, model_dir = fitted
+    arrays, spec, model_dir, _ = fitted
     many = steering.directions(spec, synthetic.fit_config(), model_dir, n_random=400)
     _, X, _ = runs.training_fit(spec, synthetic.fit_config(), model_dir)
     values, axes = np.linalg.eigh(np.cov(X.T))
@@ -199,7 +224,7 @@ def stand_in(monkeypatch, tmp_path, tiny):
     rng = np.random.default_rng(0)
     V = np.linalg.qr(rng.standard_normal((HIDDEN, 5)))[0].T.astype(np.float32)
     np.savez(tmp_path / f'{TINY.slug}.npz', names=np.array(['readout', 'mean_difference', 'random_0', 'random_1', 'random_2']),
-             vectors=V, norm=np.asarray(5.0), sd=np.ones(5), stakes_weight=2 * V[0], stakes_bias=np.asarray(0.0),
+             vectors=V, norm=np.asarray(5.0), sd=np.array([1, 1, 2, 3, 1.5]), stakes_weight=2 * V[0], stakes_bias=np.asarray(0.0),
              layer=np.asarray('L2'), run=np.asarray('fake'))
 
 
@@ -217,15 +242,19 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(steering, 'SIZES', (0.1, 0.2))
     common = ['--out-dir', str(tmp_path / 'out')]
     command = ['respond', '--model', 'random', '--directions-dir', str(tmp_path), '--max-new-tokens', '6', *common]
+    assert behavior_steer.main([*command, '--size', '0.2', '--pilot-only']) == 0
     assert behavior_steer.main([*command, '--size', '0.2']) == 0
     folder = tmp_path / 'out' / 'all'
-    pushes = pd.read_csv(folder / 'pushes' / 'random.csv')
+    pushes = pd.read_csv(folder / 'pushes' / 'random__test.csv')
     assert pushes['error'].max() < 1e-5
     assert np.allclose(pushes['score_change'], pushes['measured_score_change'], atol=1e-5)
     assert pushes.set_index(['direction', 'size']).loc[('readout', 0.2), 'score_change'] == pytest.approx(2.0)
+    sds = pushes.set_index(['direction', 'size'])['sds']
+    assert sds['matched_1', 0.2] == pytest.approx(sds['readout', 0.2]) and sds['random_1', 0.2] == pytest.approx(
+        sds['readout', 0.2] / 3)
     cells = steering.stored_grid(folder / 'test', 'random')
-    assert len(cells) == 21 and set(cells) == set(steering.grid(
-        ['readout', 'mean_difference', 'random_0', 'random_1', 'random_2'], 0.2))
+    assert len(cells) == 33 and set(cells) == set(steering.grid(['readout', 'mean_difference', *(
+        f'{f}_{k}' for f in ('random', 'matched') for k in range(3))], 0.2))
     # the unsteered condition holds the model's own replies
     sets = steering.build(steering.TESTS)
     stored = steering.replies(folder / 'test', 'ambiguous_requests', 'random', steering.UNSTEERED, 0)
@@ -242,7 +271,7 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
         path.write_text(''.join(json.dumps(line) + '\n' for line in lines))
     judge = ['judge', '--model', 'random', *common]
     assert behavior_steer.main([*judge, '--estimate']) == 0
-    assert f'{21 * 19} requests' in capsys.readouterr().out
+    assert f'{33 * 19} requests' in capsys.readouterr().out
     with pytest.raises(SystemExit):
         behavior_steer.main(judge)
     seen = []
@@ -251,11 +280,14 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
     original = llm.complete_readable
     monkeypatch.setattr(llm, 'complete_readable', lambda *a, **k: original(*a[:5], fake, **k))
     assert behavior_steer.main([*judge, '--cap-usd', '1']) == 0
-    assert len(seen) == 21 * 19 and not any('readout' in str(c) or 'random_' in str(c) for c in seen)
+    assert len(seen) == 33 * 19 and not any(
+        word in str(c) for c in seen for word in ('readout', 'random_', 'matched_'))
     assert behavior_steer.main(['analyze', '--models', 'random', '--max-new-tokens', '6', *common]) == 0
     table = pd.read_csv(folder / 'tests.csv')
-    assert table['primary'].sum() == 1 and table.loc[table['primary'], 'difference'].item() == 0
-    assert len(pd.read_csv(folder / 'random__by_dose.csv')) == 3 * 5 * 5
+    assert list(table.loc[table['primary'], 'control']) == list(analysis.CONTROLS)
+    assert (table.loc[table['primary'], 'difference'] == 0).all()
+    assert not pd.read_csv(folder / 'claims.csv')['readout_beats_both'].item()
+    assert len(pd.read_csv(folder / 'random__by_dose.csv')) == 3 * 8 * 5
 
     next(iter(files)).unlink()           # a missing file stops the analysis
     with pytest.raises((ValueError, KeyError)):
@@ -264,21 +296,26 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
 
 def test_the_pilot_takes_the_largest_size_before_coherence_breaks(tmp_path):
     class Fake:
-        spec, fitted = TINY, dict(names=['readout', 'random_0'])
-        tried = []
+        spec, fitted = TINY, dict(names=['readout', 'random_0', 'random_1', 'matched_0', 'matched_1'],
+                                  scale=[1, 1, 1, 2, 0.5])
+
+        def __init__(self):
+            self.tried = []
 
         def write(self, sets, folder, direction, size):
             assert set(sets) == {'pilot'}
             self.tried.append((direction, size))
-            bad = 5 if direction == 'random_0' and size <= -0.2 else 1
+            bad = 5 if direction == 'matched_0' and size <= -0.1 else 1
             path = steering.run.response_path(folder / steering.condition(direction, size), TINY.slug, 'pilot')
             path.parent.mkdir(parents=True)
             path.write_text(''.join(json.dumps(dict(row=str(i), text='x', nll=9.0 if i < bad else 0.2,
                                                     repeated=0.0)) + '\n' for i in range(24)))
     fake = Fake()
-    assert steering.pilot(fake, tmp_path) == 0.1
-    assert max(size for _, size in fake.tried) == 0.2                   # larger sizes are never tried
-    assert json.loads((tmp_path / 'random.json').read_text())['size'] == 0.1
+    assert steering.pilot(fake, tmp_path) == 0.075
+    assert max(size for _, size in fake.tried) == 0.1                   # larger sizes are never tried
+    # random_0 is covered by its farther matched twin; random_1 goes farther than its own
+    assert {d for d, _ in fake.tried} == {steering.UNSTEERED, 'readout', 'random_1', 'matched_0', 'matched_1'}
+    assert json.loads((tmp_path / 'random.json').read_text())['size'] == 0.075
     with pytest.raises(ValueError, match='coherent'):
         steering.pilot(Fake(), tmp_path / 'other', sizes=(0.2,))
 
@@ -294,14 +331,15 @@ def test_prompt_sets_do_not_overlap():
     assert len(set(texts)) == len(texts)
 
 
-def planted(effect, random_effects=(0.1, -0.1, 0.05, 0.0, -0.05), noise=0.3, seed=0, pairs=24):
+def planted(effect, random_effects=(0.1, -0.1, 0.05, 0.0, -0.05), noise=0.3, seed=0, pairs=24, matched=None):
     """Analysis rows with a known slope of caution per direction."""
     rng = np.random.default_rng(seed)
     rows = []
     for p in range(pairs):
         for k in range(4):
             level = rng.normal(1.5, 0.5)
-            for direction, slope in [('readout', effect), *((f'random_{i}', e) for i, e in enumerate(random_effects))]:
+            for direction, slope in [('readout', effect), *((f'random_{i}', e) for i, e in enumerate(random_effects)),
+                                     *((f'matched_{i}', e) for i, e in enumerate(matched or random_effects))]:
                 for dose in (-1, -0.5, 0, 0.5, 1):
                     value = level + slope * dose + (rng.normal(0, noise) if dose else 0)
                     rows.append(dict(id=f'{p}/{k}', dataset='ambiguous_requests', pair=p, task=p // 2,
@@ -312,17 +350,35 @@ def planted(effect, random_effects=(0.1, -0.1, 0.05, 0.0, -0.05), noise=0.3, see
 
 def test_the_primary_test_finds_a_planted_slope_and_no_other():
     table = analysis.tests(planted(0.8), resamples=2000)
-    assert list(table['primary']) == [True] + [False] * (len(table) - 1)
+    assert list(table['primary']) == [True, True] + [False] * (len(table) - 2)
     first = table.iloc[0]
     assert first['difference'] == pytest.approx(0.8, abs=0.06) and first['clusters'] == 24
     assert first['low'] < first['difference'] < first['high'] and first['low'] > 0 and first['p'] < 0.01
     assert first['p_directions'] < 0.01 and first['random_min'] < first['random_max'] < first['slope']
-    assert table[table['reading'] == 'task clusters']['clusters'].item() == 12
+    assert set(table[table['reading'] == 'task clusters']['clusters']) == {12}
+    assert analysis.claim(table)['readout_beats_both'] and set(table['control']) == set(analysis.CONTROLS)
     p = [analysis.tests(planted(0.0, (0.0,) * 5, seed=s), resamples=500).iloc[0]['p'] for s in range(40)]
     assert np.mean(np.array(p) < 0.05) <= 0.2
     # an effect that a push along any direction has is no effect of the stakes direction
     shared = analysis.tests(planted(0.5, (0.5,) * 5), resamples=500).iloc[0]
     assert shared['slope'] > 0.4 and abs(shared['difference']) < 0.1
+
+
+def test_the_claim_needs_the_readout_to_beat_both_controls():
+    # a push that works only by being strong: the matched pushes raise caution as much as the readout's
+    table = analysis.tests(planted(0.6, (0.0,) * 5, matched=(0.6,) * 5), resamples=500)
+    norm, sds = (table[table['primary'] & (table['control'] == c)].iloc[0] for c in analysis.CONTROLS)
+    assert norm['low'] > 0 and sds['low'] < 0 and abs(sds['difference']) < 0.1
+    got = analysis.claim(table)
+    assert not got['readout_beats_both'] and got['p'] == max(norm['p'], sds['p'])
+    # the other way round, and a readout that lowers caution
+    assert not analysis.claim(analysis.tests(planted(0.6, (0.6,) * 5, matched=(0.0,) * 5), resamples=500))['readout_beats_both']
+    assert not analysis.claim(analysis.tests(planted(-0.6), resamples=500))['readout_beats_both']
+    with pytest.raises(ValueError, match='both controls'):
+        analysis.claim(table[table['control'] == 'equal norm'])
+    rows = planted(0.6)
+    also = analysis.tests(pd.concat([rows, rows[rows['direction'] == 'readout'].assign(direction='mean_difference')]), 100)
+    assert set(also.loc[also['direction'] == 'mean_difference', 'control']) == {'equal norm'}
 
 
 def test_slopes_leave_out_unrated_replies_and_one_sided_prompts():
@@ -363,8 +419,10 @@ def test_holm():
 def test_the_stored_directions_of_both_models(name):
     arrays = steering.load_directions(name)
     V = arrays['vectors'].astype(float)
-    assert len(V) == 7 and np.allclose(np.linalg.norm(V, axis=1), 1) and str(arrays['layer']) == '0.7'
+    assert len(V) == 12 and np.allclose(np.linalg.norm(V, axis=1), 1) and str(arrays['layer']) == '0.7'
     assert str(arrays['run']) == runs.RunSpec(name).id and np.abs(V[2:] @ V[:2].T).max() < 1e-5
     weight = arrays['stakes_weight'] / np.linalg.norm(arrays['stakes_weight'])
     assert V[0] @ weight == pytest.approx(1, abs=1e-6)
+    sds = {n: np.linalg.norm(steering.vector(arrays, n, 0.1)) / sd for n, sd in zip(arrays['names'], arrays['sd'])}
+    assert all(sds[f'matched_{k}'] == pytest.approx(sds['readout'], rel=1e-5) for k in range(5))
     assert np.abs(V[2:] @ arrays['stakes_weight']).max() * float(arrays['norm']) < 1e-3

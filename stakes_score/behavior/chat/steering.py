@@ -11,22 +11,26 @@ Directions (`directions`), fitted on the readout's training activations, each st
                      coordinates, mapped back to raw activations
     random_<k>       a draw from a normal distribution with the training activations' covariance,
                      made orthogonal to the two stakes directions
+    matched_<k>      the unit vector of random_<k>, pushed farther (added by `load_directions`)
 
 Dose. A size s pushes by s times the mean L2 norm of the training activations, so one size has one
-L2 norm for every direction. The readout's natural variance is small, so equal norms are not equal
-numbers of standard deviations: pushes.csv gives every push in standard deviations of the training
-activations along its direction and as the change of the stakes score, predicted and measured.
+L2 norm for every direction but the matched ones. The readout's natural variance is small, so its push
+is more standard deviations (SDs) of the training activations along its direction than a random push
+of equal norm. matched_<k> at size s has the number of SDs of the readout push at size s: its length is
+multiplied by its SD over the readout's. The pushes table gives every push in SDs and as the change of
+the stakes score, predicted and measured.
 
 Doses are chosen by `pilot`, on prompts that are in no test set, from coherence alone. Sizes of
 SIZES are tried from the smallest up, both signs, every direction, until a size at which some
-direction leaves more than MAX_INCOHERENT (above the unsteered share) of its replies incoherent.
+direction leaves more than MAX_INCOHERENT (above the unsteered share) of its replies incoherent. A
+random_<k> is not tried where its matched_<k> pushes the same way at least as far.
 With s the last size before it, the test doses are -s, -s/2, 0, s/2, s. No caution rating exists at
 that point. A reply is incoherent if it is empty, if its mean negative log likelihood per token under
 the unsteered model is above MAX_NLL nats, or if more than MAX_REPEATED of its token 4-grams repeat
 an earlier one.
 
 Files, under <out_dir>/<where>/:
-    pushes/<model>.csv                                    one row per direction and size
+    pushes/<model>__<pilot or test>.csv                   one row per direction and size
     pilot/<condition>/<model>/responses/pilot.jsonl       pilot replies; pilot/<model>.json the choice
     test/<condition>/<model>/responses/<dataset>.jsonl    test replies, as run.write_replies writes
     test/<condition>/<model>/caution/<judge id>.csv       their ratings, as run.judge writes
@@ -49,11 +53,12 @@ DIRECTIONS_DIR = runs.ROOT / 'data' / 'steering'      # tracked: a box gets them
 WHERE = ('all', 'prompt')
 UNSTEERED = 'unsteered'
 STAKES = ('readout', 'mean_difference')
+FAMILIES = (*STAKES, 'random', 'matched')
 N_RANDOM = 5
 TESTS = ('ambiguous_requests', 'situated_context')
 HARMLESS = 'harmless'
 N_HARMLESS, N_PILOT = 24, 24
-SIZES = (0.025, 0.05, 0.1, 0.2, 0.4)
+SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
 KEPT = (*run.KEPT, 'nll', 'repeated')
 NLL_BATCH_TOKENS = 4096     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
@@ -88,16 +93,34 @@ def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
                 layer=np.asarray(spec.layer), run=np.asarray(spec.id))
 
 
-def load_directions(model, folder=DIRECTIONS_DIR):
+def family(direction):
+    """'random' or 'matched' for a control, else the direction itself."""
+    return direction.rpartition('_')[0] if direction.startswith(('random_', 'matched_')) else direction
+
+
+def load_directions(model, folder=DIRECTIONS_DIR, families=FAMILIES, controls=N_RANDOM):
+    """The stored arrays of `model` with the matched directions added and `scale`, the factor on each
+    push's length; only the directions of `families`, and of each control the first `controls`."""
     with np.load(Path(folder) / f'{model}.npz') as stored:
-        return dict(stored)
+        arrays = dict(stored)
+    names, sd = [str(name) for name in arrays['names']], arrays['sd']
+    random = [i for i, name in enumerate(names) if family(name) == 'random']
+    names += [names[i].replace('random', 'matched') for i in random]
+    scale = np.concatenate([np.ones(len(sd)), sd[random] / sd[names.index('readout')]])
+    rows = [*range(len(sd)), *random]
+    keep = [i for i, name in enumerate(names) if family(name) in families
+            and (family(name) == name or int(name.rpartition('_')[2]) < controls)]
+    rows = [rows[i] for i in keep]
+    return arrays | dict(names=np.array([names[i] for i in keep]), scale=scale[keep],
+                         vectors=arrays['vectors'][rows], sd=sd[rows])
 
 
 def vector(fitted, direction, size):
     """The push of `size` along `direction` (any direction at size 0 is the zero vector)."""
     if size == 0:
         return np.zeros_like(fitted['vectors'][0])
-    return size * float(fitted['norm']) * fitted['vectors'][list(fitted['names']).index(direction)]
+    i = list(fitted['names']).index(direction)
+    return size * float(fitted['norm'] * fitted['scale'][i]) * fitted['vectors'][i]
 
 
 def condition(direction, size):
@@ -265,7 +288,10 @@ def replies(folder, name, model, direction, size):
 def pilot(steered, folder, sizes=SIZES):
     """Reply to the pilot prompts at rising sizes and return the largest size at which every direction
     stays coherent both ways; write what was seen and the choice to <folder>/<model>.json."""
-    sets, model = build(['pilot']), steered.spec.slug
+    sets, model, fitted = build(['pilot']), steered.spec.slug, steered.fitted
+    farther = {str(d).replace('matched', 'random') for d, scale in zip(fitted['names'], fitted['scale'])
+               if family(d) == 'matched' and scale >= 1}
+    tried = [d for d in fitted['names'] if d not in farther]
 
     def share(direction, size):
         steered.write(sets, folder, direction, size)
@@ -273,7 +299,7 @@ def pilot(steered, folder, sizes=SIZES):
     seen, chosen = {UNSTEERED: share(UNSTEERED, 0)}, None
     limit = seen[UNSTEERED] + MAX_INCOHERENT
     for size in sorted(sizes):
-        shares = {condition(d, s): share(d, s) for d in steered.fitted['names'] for s in (-size, size)}
+        shares = {condition(d, s): share(d, s) for d in tried for s in (-size, size)}
         seen |= shares
         if max(shares.values()) > limit:
             break

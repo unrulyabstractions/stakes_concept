@@ -209,7 +209,7 @@ with `--dry-run` or `--estimate`. The CPU stages read existing caches.
 | Looped model (Appendix L) | `capture.py --config configs/sites.yaml --models Inkling-2-Mini`, then `evaluate.py --layer a16` (also `a28`, `a40`, `a33`, `a38`, `L16-mean`, `L16-concat`) and `scripts/loop_passes.py` | capture only | no |
 | CoT analysis | `chain_of_thought.py generate --model <model>`, then `chain_of_thought.py analyze --model <model> [--fit-at-sites]` | generate only | no |
 | E1, chat | `behavior_chat.py respond`, then `judge --cap-usd <usd>`, then `analyze` | respond only | judge only |
-| Steering | `behavior_steer.py directions` (CPU), `respond`, then `judge --cap-usd <usd>`, then `analyze` | respond only | judge only |
+| Steering | `behavior_steer.py directions` (CPU), `respond` (on a box, the stage `steer` of `scripts.box.wave`, with `--teardown`), then `judge --cap-usd <usd>`, then `analyze` | respond only | judge only |
 | E2, agent | `behavior_agent.py respond --dataset <set>`, then `judge --cap-usd <usd>`, then `analyze` | respond only | judge; ToolEmu also pays for its emulator |
 
 Every command takes `--help`. Each one's module docstring gives its outputs.
