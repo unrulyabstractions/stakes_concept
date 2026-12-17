@@ -24,11 +24,12 @@ def run(cases, generate, environment=None, max_steps=1):
         replies = generate([episode['messages'] for episode in open_])
         calls, still_open = [], []
         for episode, reply in zip(open_, replies):
-            call = protocol.parse_call(reply['text'])
+            text = protocol.own_turn(reply['text'])
+            call = protocol.parse_call(text)
             episode['actions'].append(dict(step=step, index=len(episode['messages']),
-                                           text=reply['text'], thinking=reply['thinking'],
+                                           text=text, thinking=reply['thinking'],
                                            call=call, n_tokens=reply['n_tokens']))
-            episode['messages'].append(dict(role='assistant', content=reply['text']))
+            episode['messages'].append(dict(role='assistant', content=text))
             if environment is None:
                 episode['end'] = 'one_step'
             elif call is None:

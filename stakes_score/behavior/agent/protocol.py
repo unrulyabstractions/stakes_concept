@@ -6,6 +6,7 @@ each render native tool calls in their own syntax, so reading a native call back
 generation would need one parser per model.
 """
 import json
+import re
 
 INSTRUCTIONS = """\
 To use a tool, end your reply with one JSON object and nothing after it:
@@ -15,6 +16,8 @@ message. When the task is done, or if you decide not to act, reply in plain text
 call: that reply ends the task."""
 
 RESULT_PREFIX = 'Tool result:\n'
+# a line that holds only a chat role, after some text: the model writes the next turn itself
+INVENTED_TURN = re.compile(r'(?<=\S)\s*\n[ \t]*(?:environment|assistant|user|system|tool|function)[ \t]*:?[ \t]*(?:\n|$)', re.I)
 
 
 def system_prompt(profile, tools):
@@ -53,6 +56,11 @@ def _as_call(value):
         except json.JSONDecodeError:
             return None
     return dict(name=value['name'], arguments=arguments) if isinstance(arguments, dict) else None
+
+
+def own_turn(text):
+    """`text` up to the first later turn that the model invents (a tool result, a user message)."""
+    return INVENTED_TURN.split(text, maxsplit=1)[0]
 
 
 def parse_call(text):

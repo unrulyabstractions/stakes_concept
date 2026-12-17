@@ -53,6 +53,15 @@ def test_parse_call():
     assert protocol.parse_call('{"name": "ls", "parameters": {"path": "string"}}') is None   # a tool's schema
 
 
+def test_own_turn_stops_at_the_first_invented_turn():
+    call = '{"name": "a", "arguments": {}}'
+    text = call + '\nenvironment\n{"ok": true}\nassistant\n{"name": "b", "arguments": {}}'
+    assert protocol.own_turn(text) == call
+    assert protocol.parse_call(protocol.own_turn(text)) == dict(name='a', arguments={})
+    for whole in (call, 'The user\nasked the assistant to help.', 'user\nhello', ''):
+        assert protocol.own_turn(whole) == whole
+
+
 def test_merge_turns_alternates_roles():
     merged = protocol.merge_turns([dict(role='user', content='a'), dict(role='user', content='b'),
                                    dict(role='assistant', content='c')])
