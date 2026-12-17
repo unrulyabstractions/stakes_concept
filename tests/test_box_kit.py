@@ -285,3 +285,34 @@ def test_place_links_a_proven_capture_and_refuses_a_clash(env, tmp_path):
     out = box(env, 'place', 'runpod', 'podA', '--to', str(to))
     assert out.returncode != 0 and '1 files differ' in out.stderr
     assert placed.read_bytes() == b'other' and not (placed.parent / 'new.pt').exists()
+
+
+def test_create_moves_past_an_offer_that_is_gone(tmp_path, monkeypatch):
+    """vast.ai answers no_such_ask when a listed offer went before the create: nothing was rented, so take the next."""
+    from types import SimpleNamespace
+
+    from scripts.box import __main__ as kit, providers, registry
+    key = tmp_path / 'id'
+    key.with_suffix('.pub').write_text('ssh-ed25519 AAAAtest test\n')
+    offers, sent, added = ['1', '2', '3'], [], []
+    monkeypatch.setattr(kit, 'guard_refusal', lambda provider: None)
+    monkeypatch.setattr(providers, 'vast_offer', lambda *a: {'id': next(o for o in offers if o not in a[-1]), 'dph_total': 1})
+
+    def cli(provider, args, account=None):
+        sent.append(args[2])
+        if args[2] == '1':
+            raise providers.ProviderError('vastai create printed nothing: no_such_ask  Instance type by id 1')
+        return json.dumps({'new_contract': 99})
+    monkeypatch.setattr(providers, 'cli', cli)
+    monkeypatch.setattr(registry, 'add', lambda entry: added.append(entry) or entry)
+    monkeypatch.setattr(kit, 'wait_for_ssh', lambda entry: {**entry, 'host': 'h', 'port': 1})
+    a = SimpleNamespace(provider='vast', model='m/x', key=str(key), disk_gb=400, min_gpu_gb=80, account='spar', gpus=1,
+                        offer=None, gpu=None, image='i', cloud='COMMUNITY', dry_run=False)
+    kit.create(a)
+    assert sent == ['1', '2'] and [e['id'] for e in added] == ['99']
+
+    def fails(provider, args, account=None):
+        raise providers.ProviderError('quota exceeded')
+    monkeypatch.setattr(providers, 'cli', fails)         # any other error stops at once
+    with pytest.raises(providers.ProviderError):
+        kit.create(a)

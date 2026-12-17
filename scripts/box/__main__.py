@@ -95,20 +95,29 @@ def create(a) -> None:
         raise SystemExit(f'refused: {why}')
     label = f'stakes-{slug(a.model)}-{time.strftime("%m%d%H%M", time.gmtime())}'
     public_key = Path(os.path.expanduser(a.key + '.pub')).read_text().strip()
-    offer, dph = None, None
-    if a.provider == 'vast':
-        found = providers.vast_offer(a.disk_gb, a.min_gpu_gb, a.account, a.gpus, a.offer)
-        offer, dph = str(found['id']), found.get('dph_total')
-        print(f'offer {offer}: {a.gpus}x {found.get("gpu_name")} {found.get("gpu_ram")} MB, ${dph}/h')
-    elif not a.gpu:
+    if a.provider != 'vast' and not a.gpu:
         raise SystemExit('refused: RunPod needs --gpu (an id from `runpodctl gpu list`)')
-    args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer, a.cloud,
-                                    a.gpus)
-    if a.dry_run:
-        refusal = f' (the guard would refuse: {why})' if why else ''
-        print(f'dry run{refusal}; would run:\n  {show(a.provider, args)}')
-        return
-    box_id = providers.created_id(a.provider, providers.cli(a.provider, args, a.account))
+    gone = set()       # vast.ai offers that a search listed but that were no longer for rent
+    while True:
+        offer, dph = None, None
+        if a.provider == 'vast':
+            found = providers.vast_offer(a.disk_gb, a.min_gpu_gb, a.account, a.gpus, a.offer, gone)
+            offer, dph = str(found['id']), found.get('dph_total')
+            print(f'offer {offer}: {a.gpus}x {found.get("gpu_name")} {found.get("gpu_ram")} MB, ${dph}/h')
+        args = providers.create_command(a.provider, label, a.image, a.disk_gb, public_key, a.gpu, offer, a.cloud,
+                                        a.gpus)
+        if a.dry_run:
+            refusal = f' (the guard would refuse: {why})' if why else ''
+            print(f'dry run{refusal}; would run:\n  {show(a.provider, args)}')
+            return
+        try:
+            box_id = providers.created_id(a.provider, providers.cli(a.provider, args, a.account))
+            break
+        except providers.ProviderError as error:      # no_such_ask: the offer went before the call; nothing rented
+            if a.provider != 'vast' or a.offer or 'no_such_ask' not in str(error) or len(gone) >= 5:
+                raise
+            print(f'offer {offer} is no longer for rent; trying the next')
+            gone.add(offer)
     entry = registry.add({'provider': a.provider, 'id': box_id, 'label': label, 'account': a.account if
                           a.provider == 'vast' else None, 'model': a.model, 'host': None, 'port': None,
                           'key': a.key, 'dph': dph, 'gpus': a.gpus, 'adopted': False})
