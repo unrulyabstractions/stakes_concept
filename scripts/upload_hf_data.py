@@ -163,6 +163,24 @@ def plan_activations(now: float) -> dict[str, Path]:
                     skipped.append((str(f), 'not an activation file'))
                 elif finished(f, now):
                     plan[f'{top}{sites}/{model}/activations/{f.relative_to(d)}'] = f
+    # The files this checkout analyses fill the main folder where no main capture has them, so a
+    # rerun captured beside an older run shows which of the two the results use.
+    for d in sorted(MAIN.glob('out/sites/*/activations')):
+        for f in visible_files(d):
+            key = f'{d.parent.parent.name}/{d.parent.name}/activations/{f.relative_to(d)}'
+            if f.suffix in ('.npy', '.pt') and key not in plan and finished(f, now):
+                plan[key] = Path(os.path.realpath(f))
+    # Chain-of-thought trajectories, from the joined local folder (every box's arrays are in it).
+    for f in visible_files(MAIN / 'out/cot'):
+        if f.suffix in ('.npy', '.pt') and finished(f, now):
+            plan[f'cot/{f.relative_to(MAIN / "out/cot")}'] = Path(os.path.realpath(f))
+    # A box copy that differs from the joined one is kept beside it.
+    for f in sorted(MAIN.glob('out/boxes/*/files/workspace/stakes/out/cot/**/*')):
+        if f.is_file() and f.suffix in ('.npy', '.pt') and finished(f, now):
+            rel = Path(str(f).split('/out/cot/', 1)[1])
+            joined = plan.get(f'cot/{rel}')
+            if joined is None or joined.stat().st_size != f.stat().st_size:
+                plan[f'other_captures/{box_name(f)}/cot/{rel}'] = f
     return plan
 
 
