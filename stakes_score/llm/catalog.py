@@ -126,6 +126,18 @@ CATALOG = {m.name: m for m in [
                         'the labeler always sends one. The 5-minute cache-write price is used; '
                         'the 1-hour one is $8'),
     }),
+    # The Gemini labeler of the rubric-variant study (rubric_variants.py), on Google AI Studio's
+    # flex tier: half the standard price, and the one Google endpoint that takes temperature.
+    Model('gemini-3.8-flash', {
+        'openrouter': Route(
+            'openrouter', 'google/gemini-3.8-flash',
+            price=Price(0.375, 1.875, 0.0375), batch_price=None,
+            efforts=_openrouter_efforts(['minimal', 'low', 'medium', 'high']),
+            default_effort='provider default', upstream='google-ai-studio/flex',
+            source='https://openrouter.ai/api/v1/models/google/gemini-3.8-flash/endpoints '
+                   '(read 2026-12-18)',
+            unconfirmed='no "none" effort is listed; "min" is sent as minimal'),
+    }),
 ]}
 
 
