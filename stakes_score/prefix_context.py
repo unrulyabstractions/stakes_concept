@@ -56,13 +56,14 @@ def wildchat_conversations(paths, limit=None):
     """[{id, messages}] of the WildChat parquet files `paths` that pass the filters above, in file order."""
     import pyarrow.parquet as pq
 
-    out = []
+    out, seen = [], set()
     for path in paths:
         table = pq.read_table(path, columns=['conversation_hash', 'conversation', 'language', 'toxic', 'redacted',
                                              'openai_moderation'])
         for row in table.to_pylist():
             messages = clean(row)
-            if messages:
+            if messages and row['conversation_hash'] not in seen:     # WildChat-4.8M repeats WildChat-1M
+                seen.add(row['conversation_hash'])
                 out.append(dict(id=row['conversation_hash'], messages=messages))
                 if limit is not None and len(out) >= limit:
                     return out
@@ -208,10 +209,22 @@ def at_bin_zero(record):
                                            prefix_messages=0, prefix_tokens_reference=0))
 
 
-def build(sets, pool, tokenizer, seed=SEED):
-    """{bin: {(kind, corpus): records}} with every bin > 0 read after its own WildChat excerpt."""
+def build(sets, pool, tokenizer, seed=SEED, lengths_cache=None):
+    """{bin: {(kind, corpus): records}} with every bin > 0 read after its own WildChat excerpt. `lengths_cache`, a
+    JSON-lines file, keeps each conversation's candidate lengths between runs (keyed by its id)."""
     longest = max(BINS)
-    lengths = [candidate_lengths(tokenizer, c, longest) for c in pool]
+    cached = {}
+    if lengths_cache is not None and Path(lengths_cache).is_file():
+        with open(lengths_cache, encoding='utf-8') as stream:
+            cached = {row['id']: [tuple(x) for x in row['lengths']] for row in map(json.loads, stream)}
+    lengths = []
+    for c in pool:
+        if c['id'] not in cached:
+            cached[c['id']] = candidate_lengths(tokenizer, c, longest)
+            if lengths_cache is not None:
+                with open(lengths_cache, 'a', encoding='utf-8') as stream:
+                    stream.write(json.dumps(dict(id=c['id'], lengths=cached[c['id']])) + '\n')
+        lengths.append(cached[c['id']])
     demand = {b: sum(len(r) for r in s.values()) for b, s in sets.items()}
     chosen = assign(demand, pool, lengths, seed)
     out = {}

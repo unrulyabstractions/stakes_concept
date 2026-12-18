@@ -22,7 +22,7 @@ def main(argv=None):
     steps = parser.add_subparsers(dest='step', required=True)
     build = steps.add_parser('build', help='assemble every bin\'s records from WildChat')
     build.add_argument('--wildchat', type=Path, nargs='+', required=True, help='WildChat parquet files')
-    build.add_argument('--pool', type=int, default=60000, help='conversations read from the files, at most')
+    build.add_argument('--pool', type=int, default=None, help='conversations read from the files, at most')
     build.add_argument('--root', type=Path, default=DEFAULT_ROOT)
     plan = steps.add_parser('plan', help='token totals and price per model')
     plan.add_argument('--models', nargs='+', required=True)
@@ -58,7 +58,8 @@ def main(argv=None):
     if args.step == 'build':
         pool = pc.wildchat_conversations(sorted(args.wildchat), args.pool)
         print(f'WildChat: {len(pool):,} conversations pass the filters', flush=True)
-        built = pc.build(pc.prompt_sets(), pool, pc.reference_tokenizer())
+        built = pc.build(pc.prompt_sets(), pool, pc.reference_tokenizer(),
+                         lengths_cache=args.root / 'candidate_lengths.jsonl')
         pc.write_records(records_path, built)
         for b, sets in built.items():
             print(f'bin {b}: {sum(map(len, sets.values())):,} prompts', flush=True)

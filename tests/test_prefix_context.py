@@ -262,3 +262,13 @@ def test_capture_reads_the_last_prompt_token_after_the_excerpt(tmp_path):
                 model(**ids)
             handle.remove()
             np.testing.assert_allclose(X[i], seen[0].float().numpy(), atol=1e-4)
+
+
+def test_build_reuses_cached_lengths(tmp_path, monkeypatch):
+    tokenizer = chat_tokenizer()
+    pool = [_conversation(30 + i, [120, 100]) for i in range(4)]
+    sets = {0: {}, 250: {('training', 'bare'): [_record(f't{j}', f'task {j}') for j in range(2)]}}
+    cache = tmp_path / 'lengths.jsonl'
+    first = pc.build(sets, pool, tokenizer, lengths_cache=cache)
+    monkeypatch.setattr(pc, 'candidate_lengths', lambda *a: pytest.fail('recounted a cached conversation'))
+    assert pc.build(sets, pool, tokenizer, lengths_cache=cache) == first

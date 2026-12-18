@@ -356,11 +356,37 @@ def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_
         geometry.append(g)
         print(f'{model} bin {b}: scored', flush=True)
 
+    reproduction(Path(fits_dir) / model, training[0], inference[0], original).to_csv(out_dir / 'reproduction.csv',
+                                                                                    index=False)
     transfer = transfer_rows(model, probes, original['settings'], multi_turn_dir, agent_sites_dir, behavior_dir)
     for name, table in dict(metrics=metrics, shift=shift, geometry=geometry, centroids=centroid_rows,
                             transfer=transfer).items():
         pd.DataFrame(table).to_csv(out_dir / f'{name}.csv', index=False)
     print(f'wrote {out_dir}', flush=True)
+
+
+def reproduction(fit_dir, training, inference, original):
+    """Bin 0 against the paper: the original probe's score of each bin-0 prompt here and in the fit's own tables
+    (ordinal/training.parquet, ordinal/inference/<set>.parquet), matched on register, template and task or on the
+    set's text: n, the largest absolute difference and the Spearman rho."""
+    out = []
+    pairs = []
+    path = fit_dir / 'ordinal' / 'training.parquet'
+    if path.is_file():
+        rows, X = training
+        on = ['register', 'template_id', 'task', 'text']
+        paper = pd.read_parquet(path)[on + [SCORE]].drop_duplicates(on)
+        ours = rows[on].assign(ours=score(X, original))
+        pairs.append(('training', ours.merge(paper, on=on, validate='many_to_one')))
+    for name, (rows, X) in inference.items():
+        path = fit_dir / 'ordinal' / 'inference' / f'{name}.parquet'
+        if path.is_file():
+            paper = pd.read_parquet(path)[['text', SCORE]].drop_duplicates('text')
+            pairs.append((name, rows[['text']].assign(ours=score(X, original)).merge(paper, on='text')))
+    for name, m in pairs:
+        out.append(dict(set=name, n=len(m), max_abs_diff=float((m['ours'] - m[SCORE]).abs().max()),
+                        rho=float(spearmanr(m['ours'], m[SCORE]).statistic)))
+    return pd.DataFrame(out)
 
 
 def transfer_rows(model, probes, settings, multi_turn_dir, agent_sites_dir, behavior_dir):

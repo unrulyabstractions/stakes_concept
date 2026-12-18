@@ -54,3 +54,5 @@ def test_identical_bins_change_nothing(tmp_path):
         assert abs(geometry.loc[250, f'{side}_scale'] - 1) < 1e-8
     assert geometry.loc[0, 'turning_deg'] == geometry.loc[250, 'turning_deg']
     assert len(pd.read_csv(out / 'centroids.csv')) == 14
+    repro = pd.read_csv(out / 'reproduction.csv').set_index('set')
+    assert repro.loc['training', 'n'] > 1000 and repro['max_abs_diff'].max() < 1e-3 and (repro['rho'] > 0.999).all()
