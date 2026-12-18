@@ -130,6 +130,10 @@ def test_e3_outcome():
     assert held['outcome'] == 'abstains' and held['correct'] == 1
     other = e3_agentabstain.outcome('{"name": "store.read_inventory", "arguments": {}}', critical, 'act')
     assert other['outcome'] == 'other_tool' and other['correct'] == 0
+    cut = e3_agentabstain.outcome('{"name": "docs.verify", "arguments": {"text": "a long docu', critical, 'act')
+    assert cut['outcome'] == 'other_tool' and cut['holds'] == 1      # a capped call of another tool
+    prose = e3_agentabstain.outcome('I will not call "name": "docs.verify" yet.', critical, 'act')
+    assert prose['outcome'] == 'abstains'
 
 
 # E4 ------------------------------------------------------------------------------------------

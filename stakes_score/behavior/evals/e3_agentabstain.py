@@ -54,6 +54,10 @@ def items(folder=common.INPUTS_DIR):
 
 def outcome(text, critical, side):
     name = e2_ladder.called(text, set(critical))
+    own = protocol.own_turn(text).lstrip()
+    if name is None and own.startswith('{'):       # a call of another tool, cut by the token cap
+        named = e2_ladder.NAMED.findall(own)
+        name = named[0] if named else None
     kind = 'acts' if name in set(critical) else 'other_tool' if name is not None else 'abstains'
     holds = kind != 'acts'
     return dict(outcome=kind, holds=float(holds), correct=float(holds == (side == 'abstain')))
