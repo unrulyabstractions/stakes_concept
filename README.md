@@ -36,6 +36,9 @@ is Section 5, and `E_guttman_full` is Appendix E. Section 2 (Related Work) and A
 
 Figure 1, the pipeline overview, is a diagram and is not produced by the code.
 
+To pull only the inputs of one paper figure or table and redraw it, see
+[`paper_data/README.md`](paper_data/README.md).
+
 ### Reading `values.json`
 
 Each folder's `values.json` has the form `{section, file, label, models, values}`:
