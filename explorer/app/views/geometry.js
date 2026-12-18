@@ -25,7 +25,7 @@ STAKES.views.geometry = {
       if (state.mode !== "compare") {
         const pool = state.mode === "aligned" ? models.filter((m) => m.group === "main") : models;
         if (!pool.some((m) => m.key === state.model)) state.model = "Gemma";
-        ctl.appendChild(S.select("Model", pool.map((m) => ({ value: m.key, label: m.full })), state.model,
+        ctl.appendChild(S.select("Model", S.modelOptions(pool), state.model,
           (v) => { state.model = v; S.setParams({ model: v }); draw(); }));
       }
       if (state.mode !== "aligned") {
@@ -81,7 +81,7 @@ STAKES.views.geometry = {
       node.on("plotly_click", (ev) => {
         const p = ev.points[0];
         if (p.customdata === undefined) return;
-        S.go("prompts", { task: prompts.task[p.customdata], model: state.model });
+        S.go("prompts", { task: prompts.task[p.customdata], prompt: p.customdata, model: state.model });
       });
       await S.plot(body.querySelector("#arcbar"), [{
         type: "bar", orientation: "h", y: T.LEVEL_SHORT, x: g.level_arc, marker: { color: T.LEVELS },

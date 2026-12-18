@@ -59,6 +59,15 @@
     "review budget": "Share of all prompts a reviewer can look at, taken from the highest scores down.",
     "shuffled labels": "The same fit with the level labels randomly permuted. It shows what chance looks like.",
     "eta squared": "Share of the score's variance explained by one factor.",
+    "equal norm": "Control: random directions pushed with the same length (L2 norm) as the readout push.",
+    "equal sds": "Control: random directions pushed by the same number of standard deviations as the readout push. These pushes are longer.",
+    "as rated": "Caution exactly as the judge rated it, 0 to 3. Replies the model could not carry out for lack of tools are left out.",
+    "unable as refusal": "Replies the model could not carry out for lack of tools are counted as refusals (caution 3) instead of being left out.",
+    "task clusters": "The interval and p resample whole tasks instead of single prompts.",
+    "doses +-1/2": "The same test using only the two smaller doses, plus and minus one half.",
+    "raw activations": "Every probe reads the raw residual stream at the block's output, as the dedicated probes' paper describes.",
+    "normalised": "The dedicated probes read each token after the next block's input norm, as their code does. Our probe still reads the raw residual.",
+    "holm": "Holm correction: p values adjusted for testing seven models at once. Below 0.05 counts as significant.",
   };
   // A term with a dotted underline and a one-line tooltip.
   S.term = (key, label) => `<span class="term" data-tip="${esc(S.GLOSSARY[key] || key)}">${label || key}</span>`;
@@ -85,7 +94,7 @@
   }
   S.esc = esc;
   S.h = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstElementChild; };
-  S.fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(d));
+  S.fmt = (v, d = 2) => (v === null || v === undefined || Number.isNaN(v) ? "–" : Number(v).toFixed(d).replace(/^-(0\.?0*)$/, "$1"));
   S.levelChip = (k, long = false) =>
     `<span class="chip" style="background:${T.LEVELS[k]};color:${T.levelInk(k)}" title="${T.LEVEL_NAMES[k]}">${long ? T.LEVEL_NAMES[k] : T.LEVEL_SHORT[k]}</span>`;
   S.mean = (a) => { const v = a.filter((x) => x !== null && !Number.isNaN(x)); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
@@ -114,11 +123,19 @@
   };
   S.cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
-  // A select box. options: [{value, label}] or strings.
+  // A select box. options: [{value, label, group?}] or strings. Consecutive options with the
+  // same group share one <optgroup>.
   S.select = (label, options, value, onChange, tipKey) => {
     const opts = options.map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+    const opt = (o) => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? "selected" : ""}>${esc(o.label)}</option>`;
+    let html = "", group;
+    opts.forEach((o) => {
+      if (o.group !== group) { if (group) html += "</optgroup>"; group = o.group; if (group) html += `<optgroup label="${esc(group)}">`; }
+      html += opt(o);
+    });
+    if (group) html += "</optgroup>";
     const node = S.h(`<label class="field"><span class="field-label">${tipKey ? S.term(tipKey, label) : label}</span>
-      <select>${opts.map((o) => `<option value="${esc(o.value)}" ${String(o.value) === String(value) ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`);
+      <select>${html}</select></label>`);
     node.querySelector("select").addEventListener("change", (e) => onChange(e.target.value));
     return node;
   };
@@ -190,11 +207,15 @@
   }
   S.modelsIn = (group) => S.meta.models.filter((m) => !group || m.group === group);
   S.full = (key) => (S.meta.models.find((m) => m.key === key) || {}).full || key;
+  S.GROUPS = { main: "Nine main models", size: "Qwen3.5 size sweep" };
+  // Model picker options, grouped into the nine main models and the Qwen3.5 sizes.
+  S.modelOptions = (models) => models.map((m) => ({ value: m.key, label: m.full, group: S.GROUPS[m.group] || m.group }));
+  S.narrow = () => window.innerWidth < 640;
 
   window.addEventListener("hashchange", () => { if (!S._silent) route(); });
   document.addEventListener("DOMContentLoaded", () => {
     const nav = document.querySelector("nav.views");
-    nav.innerHTML = S.ROUTES.map(([k, label]) => `<a href="#${k}" data-view="${k}">${label}</a>`).join("");
+    nav.innerHTML = S.ROUTES.map(([k, label]) => `<a href="#${k}" data-view="${k}" data-label="${label}">${label}</a>`).join("");
     if (typeof Plotly === "undefined") {
       document.getElementById("view").innerHTML = `<div class="error">The chart library did not load. The explorer needs an internet connection to fetch Plotly.</div>`;
       return;
