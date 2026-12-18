@@ -153,10 +153,11 @@ LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
 LOADED = '/workspace/stage/loaded_{}'   # one marker per model: a box can be given a second model
 HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
 MARK_LOADED = f'touch {LOADED}'
-COT = ['python', 'chain_of_thought.py', 'generate', '--config', 'configs/sites.yaml',
-       *os.environ.get('WAVE_COT_EXTRA', '').split()]   # e.g. --skip-kernels on an image that cannot build them
+COT_EXTRA = os.environ.get('WAVE_COT_EXTRA', '').split()   # e.g. --skip-kernels on an image that cannot build them
 RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, steer, agent_*, doubling, random_init, token_probes, multi_turn and ask*
-VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat and agent_* with --engine vllm
+VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat, agent_* and cot with --engine vllm
+COT = [VLLM if 'vllm' in COT_EXTRA else 'python', 'chain_of_thought.py', 'generate', '--config',
+       'configs/sites.yaml', *COT_EXTRA]
 RESPOND_PYTHON = VLLM if 'vllm' in RESPOND_EXTRA else 'python'
 COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
              'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes

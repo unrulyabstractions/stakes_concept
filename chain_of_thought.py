@@ -40,7 +40,8 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
-             with_answers, generate_batch_tokens, only=None, from_end=False, sites_only_extra=False):
+             with_answers, generate_batch_tokens, only=None, from_end=False, sites_only_extra=False,
+             engine='transformers'):
     from stakes_score import corpora, cot, decoding, loop, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -51,8 +52,15 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
     tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)
     if decoding.thinking_style(tokenizer) is None:
         raise ValueError(f'{spec.name} has no thinking chat template.')
-    model = models.load_model(spec, model_config, config.hf_cache_dir)
-    module_names = models.layer_module_names(model, layers)
+    if engine == 'vllm':   # the replies only; a second run without --engine writes the stores
+        from stakes_score import vllm_engine
+
+        model, write, chunk_size = vllm_engine.load(spec, config.hf_cache_dir), vllm_engine.generate, 4 * CHUNK
+        module_names = None
+    else:
+        model, write, chunk_size = (models.load_model(spec, model_config, config.hf_cache_dir),
+                                    decoding.generate, CHUNK)
+        module_names = models.layer_module_names(model, layers)
     settings = dict(model_name=spec.name, tokenizer=spec.tokenizer or spec.name, thinking=True,
                     max_new_tokens=max_new_tokens, layers=layers, modules=module_names,
                     num_layers=num_layers, dtype=models.activation_dtype(), seed=seed)
@@ -87,16 +95,17 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         if from_end:
             pending.reverse()
         start, tokens = time.perf_counter(), 0
-        for k in range(0, len(pending), CHUNK):
-            chunk = pending[k:k + CHUNK]
-            replies = decoding.generate(model, tokenizer, [records[r]['text'] for r in chunk],
-                                          max_new_tokens, thinking=True,
-                                          until_close=not with_answers, **decode_batch)
+        for k in range(0, len(pending), chunk_size):
+            chunk = pending[k:k + chunk_size]
+            replies = write(model, tokenizer, [records[r]['text'] for r in chunk], max_new_tokens,
+                            thinking=True, until_close=not with_answers, **decode_batch)
             cot.append_generations(jsonl, chunk, replies)
             tokens += sum(reply['n_tokens'] for reply in replies)
             seconds = time.perf_counter() - start
             print(f'{corpus}: {k + len(chunk)}/{len(pending)} prompts, {tokens:,} tokens, '
                   f'{tokens / seconds:,.0f} tokens/s', flush=True)
+        if engine == 'vllm':
+            continue
         done = cot.read_generations(jsonl)
         replies = [done[row] for row in rows]
         texts = [records[row]['text'] for row in rows]
@@ -194,6 +203,9 @@ def main(argv=None):
     parser.add_argument('--sites-only-extra', action='store_true',
                         help='generate: keep no trajectory store for the training registers '
                              'that --all-registers adds, only their sites')
+    parser.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
+                        help='generate: vllm writes the replies only (run it in the vLLM environment); '
+                             'run again without it for the trajectories and sites')
     parser.add_argument('--fit-at-sites', action='store_true',
                         help='analyze: also fit the readout at each CoT site (needs generate '
                              '--all-registers) and write results_fit_at_site/')
@@ -211,7 +223,7 @@ def main(argv=None):
             models.ensure_kernels([spec])
         generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed,
                  args.all_registers, args.with_answers, args.generate_batch_tokens, args.corpora,
-                 args.from_end, args.sites_only_extra)
+                 args.from_end, args.sites_only_extra, args.engine)
     else:
         analyze(config, spec, args.out, args.layer, args.method, args.fit_at_sites)
     return 0
