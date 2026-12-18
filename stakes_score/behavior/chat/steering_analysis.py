@@ -41,10 +41,11 @@ CONTROLS = {'equal norm': 'random_', 'equal sds': 'matched_'}
 PRIMARY = dict(direction='readout', dataset='tests', outcome=CAUTION, reading='as rated')
 
 
-def frame(folder, model, judge, sets, size, max_new_tokens=None):
+def frame(folder, model, judge, sets, size, max_new_tokens=None, directions=None):
     """The analysis frame of `model` from the replies and ratings under `folder`; ValueError if a
     condition misses a prompt. `size` is the largest size of the test grid."""
-    conditions = steering.stored_grid(folder, model)
+    conditions = [c for c in steering.stored_grid(folder, model)
+                  if directions is None or c[0] == steering.UNSTEERED or c[0] in directions]
     directions = list(dict.fromkeys(d for d, _ in conditions if d != steering.UNSTEERED))
     max_new_tokens = max_new_tokens or steering.reply_cap(model)
     wanted = set(steering.grid(directions, size))

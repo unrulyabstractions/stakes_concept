@@ -54,6 +54,8 @@ def main(argv=None):
         step.add_argument('--effort')
     for step in (fitted, respond):
         step.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
+    analyze.add_argument('--controls', type=int,
+                         help='only the first N random and N matched directions of the stored grid (default: all)')
     for step in (fitted, planned, respond, judge):
         step.add_argument('--controls', type=int, default=steering.N_RANDOM,
                           help='how many random and how many matched directions')
@@ -209,9 +211,12 @@ def main(argv=None):
 
     sets, results, claims = steering.build(names), [], []
     for model in args.models:
-        size = max(size for _, size in steering.stored_grid(folder / 'test', model))
+        kept = (None if args.controls is None else
+                {*steering.STAKES, *steering.direction_names(('random', 'matched'), args.controls)})
+        size = max(size for d, size in steering.stored_grid(folder / 'test', model) if kept is None or d in kept
+                   or d == steering.UNSTEERED)
         rows = analysis.frame(folder / 'test', model, judge_id(args.caution_judge, args.effort), sets, size,
-                              args.max_new_tokens)
+                              args.max_new_tokens, kept)
         analysis.by_dose(rows).to_csv(folder / f'{model}__by_dose.csv', index=False)
         results.append(analysis.tests(rows).assign(model=model, size=size))
         claims.append(analysis.claim(results[-1]) | dict(model=model))
