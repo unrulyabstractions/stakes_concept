@@ -110,7 +110,7 @@ def main(argv=None):
         cached = cache.run(config, specs)
 
     # A failed weight cleanup ('complete; weight cleanup failed: ...') still leaves the caches.
-    ready = [spec for spec in specs if cached[spec.name].startswith('complete')]
+    ready = [spec for spec in specs if cached[spec.ref].startswith('complete')]
     if args.skip_fit:
         print('\n== Stage 2: skipped; using the existing fits ==', flush=True)
         fitted = fit.existing(config, ready)
@@ -118,11 +118,11 @@ def main(argv=None):
         print('\n== Stage 2: fitting the stakes readout ==', flush=True)
         fitted = fit.run(config, ready)
 
-    ready = [spec for spec in ready if fitted[spec.name] == 'complete']
+    ready = [spec for spec in ready if fitted[spec.ref] == 'complete']
     if args.fit_only:
         print('\nSummary (--fit-only; stages 3 and 4 not run):')
         for spec in specs:
-            outcome = fitted.get(spec.name, f'cache {cached[spec.name]}')
+            outcome = fitted.get(spec.ref, f'cache {cached[spec.ref]}')
             print(f'  {spec.name}: {outcome}')
         return 0 if len(ready) == len(specs) else 1
     if ready:
@@ -143,10 +143,10 @@ def main(argv=None):
     for spec in specs:
         if spec.name in evaluated:
             status[spec.name] = f'evaluate {evaluated[spec.name]}'
-        elif spec.name in fitted:
-            status[spec.name] = f'fit {fitted[spec.name]}'
+        elif spec.ref in fitted:
+            status[spec.name] = f'fit {fitted[spec.ref]}'
         else:
-            status[spec.name] = f'cache {cached[spec.name]}'
+            status[spec.name] = f'cache {cached[spec.ref]}'
         print(f'  {spec.name}: {status[spec.name]}')
     if 'guttman' in evaluated:
         status['guttman'] = f'evaluate {evaluated["guttman"]}'

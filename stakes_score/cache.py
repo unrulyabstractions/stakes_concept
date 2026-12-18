@@ -180,11 +180,11 @@ def existing(config, specs):
         try:
             source = config.activations_dir(spec)
         except FileNotFoundError as exc:
-            status[spec.name] = f'missing caches: {exc}'
+            status[spec.ref] = f'missing caches: {exc}'
             continue
         missing = [name for name, kind in corpora.KINDS.items()
                    if not activations.cache_path(source, kind, name).is_file()]
-        status[spec.name] = 'complete' if not missing else f'missing caches: {missing}'
+        status[spec.ref] = 'complete' if not missing else f'missing caches: {missing}'
     return status
 
 
@@ -227,16 +227,16 @@ def run(config, specs, task_sets=()):
     for spec in specs:
         try:
             run_model(config, spec, records)
-            status[spec.name] = 'complete'
+            status[spec.ref] = 'complete'
         except Exception as exc:
             traceback.print_exc()
-            status[spec.name] = f'failed: {type(exc).__name__}: {exc}'
+            status[spec.ref] = f'failed: {type(exc).__name__}: {exc}'
         finally:
             # A random-init capture downloads no weights, and must not delete trained ones.
             if config.cache.delete_weights and config.init_seed is None:
                 try:
                     models.delete_weights(spec.name, config.hf_cache_dir)
                 except Exception as exc:
-                    status[spec.name] = (status.get(spec.name, 'interrupted')
+                    status[spec.ref] = (status.get(spec.ref, 'interrupted')
                                          + f'; weight cleanup failed: {exc}')
     return status

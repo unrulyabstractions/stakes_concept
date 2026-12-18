@@ -129,7 +129,7 @@ def test_input_norm_reads_the_block_output(spec, monkeypatch):
     with torch.inference_mode():
         model(input_ids=torch.ones((1, 6), dtype=torch.long, device='meta'), use_cache=False)
     if norm == models.UNIT_RMS:
-        assert spec.slug in ('Olmo-3.1-32B-Instruct', 'Inkling-2-Mini')
+        assert spec.slug == 'Inkling-2-Mini' or config.model_type == 'olmo3'   # every Olmo 3 checkpoint
         assert readers and not [name for name in readers if 'norm' in name]
     else:
         assert norm in readers and norm.startswith(following + '.')

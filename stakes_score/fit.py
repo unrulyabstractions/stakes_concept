@@ -544,7 +544,7 @@ def existing(config, specs):
         if config.fit.bootstrap_replicates:
             needed.append('ordinal/bootstrap.npz')
         missing = [name for name in needed if not (root / name).is_file()]
-        status[spec.name] = 'complete' if not missing else f'missing fit outputs: {missing}'
+        status[spec.ref] = 'complete' if not missing else f'missing fit outputs: {missing}'
     return status
 
 
@@ -556,10 +556,10 @@ def run(config, specs):
             sweeps.append(run_model(config.fit, config.model_dir(spec),
                                     config.activations_dir(spec), spec.layer)
                           .assign(model=spec.slug))
-            status[spec.name] = 'complete'
+            status[spec.ref] = 'complete'
         except Exception as exc:
             traceback.print_exc()
-            status[spec.name] = f'failed: {type(exc).__name__}: {exc}'
+            status[spec.ref] = f'failed: {type(exc).__name__}: {exc}'
     if sweeps:
         combined = pd.concat(sweeps, ignore_index=True)
         combined = combined[['model', *[c for c in combined.columns if c != 'model']]]

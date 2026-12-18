@@ -45,11 +45,19 @@ class ModelSpec:
     kernels: tuple[Kernel, ...] = ()  # packages to install before transformers is imported
     attention: str = 'sdpa'           # transformers attn_implementation
     date_string: str | None = None    # date given to a chat template that writes today's date
+    revision: str | None = None       # branch or commit of the repo (a pretraining checkpoint); None: main
 
     @property
     def slug(self):
-        """Output folder name: the last path part of the model name, sanitised."""
-        return re.sub(r'[^A-Za-z0-9._-]+', '-', self.name.rsplit('/', 1)[-1])
+        """Output folder name: the last path part of the model name, then the revision if set,
+        sanitised."""
+        name = self.name.rsplit('/', 1)[-1] + (f'@{self.revision}' if self.revision else '')
+        return re.sub(r'[^A-Za-z0-9._-]+', '-', name)
+
+    @property
+    def ref(self):
+        """The repo name, with '@revision' if a revision is set."""
+        return self.name + (f'@{self.revision}' if self.revision else '')
 
     def layer_index(self, num_layers):
         """The cached block's 0-based index in a model of `num_layers` blocks."""
@@ -88,9 +96,38 @@ EXTRA_MODELS = (
     ModelSpec('unsloth/Llama-3.3-70B-Instruct', '0.7', 'Llama 3.3 70B', date_string='26 Jul 2024'),
 )
 
-REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS}
+# Olmo 3 32B across training, all read with the Instruct model's tokenizer and chat template (the
+# checkpoints tokenize the formatted prompts identically; their vocabularies differ only in four unused
+# function-call tokens). Pretraining checkpoints are branches of the base repo; 'main' is the final base.
+OLMO_INSTRUCT = 'allenai/Olmo-3.1-32B-Instruct'
+OLMO_PRETRAINING = tuple(
+    ModelSpec('allenai/Olmo-3-1125-32B', '0.7', f'Olmo 3 32B {branch}', tokenizer=OLMO_INSTRUCT,
+              revision=branch)
+    for branch in ('stage1-step0', 'stage1-step1000', 'stage1-step5000', 'stage1-step16000',
+                   'stage1-step64000', 'stage1-step160000', 'stage1-step320000', 'stage1-step656000',
+                   'stage2-ingredient1+2-step23842'))
+OLMO_BASE = ModelSpec('allenai/Olmo-3-1125-32B', '0.7', 'Olmo 3 32B base', tokenizer=OLMO_INSTRUCT)
+OLMO_INSTRUCT_CHAIN = (
+    ModelSpec('allenai/Olmo-3.1-32B-Instruct-SFT', '0.7', 'Olmo 3.1 32B Instruct SFT'),
+    ModelSpec('allenai/Olmo-3.1-32B-Instruct-DPO', '0.7', 'Olmo 3.1 32B Instruct DPO'),
+)
+# The Think models keep their own template, which opens the CoT (<think>) in the prompt.
+OLMO_THINK_CHAIN = (
+    ModelSpec('allenai/Olmo-3-32B-Think-SFT', '0.7', 'Olmo 3 32B Think SFT'),
+    ModelSpec('allenai/Olmo-3-32B-Think-DPO', '0.7', 'Olmo 3 32B Think DPO'),
+    ModelSpec('allenai/Olmo-3-32B-Think', '0.7', 'Olmo 3 32B Think'),
+    ModelSpec('allenai/Olmo-3.1-32B-Think', '0.7', 'Olmo 3.1 32B Think'),
+)
+OLMO_STAGES = OLMO_PRETRAINING + (OLMO_BASE,) + OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN
 
-GROUPS = {'paper': MODELS, 'extended': EXTENDED_MODELS}
+REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS + OLMO_STAGES}
+
+GROUPS = {'paper': MODELS, 'extended': EXTENDED_MODELS,
+          # the Olmo training study, split over boxes; the final Instruct model (EXTENDED_MODELS)
+          # is captured again with each part, so every part has its own reference on that box
+          'olmo-pre-a': OLMO_PRETRAINING[:5] + EXTENDED_MODELS[2:],
+          'olmo-pre-b': OLMO_PRETRAINING[5:] + (OLMO_BASE,) + EXTENDED_MODELS[2:],
+          'olmo-post': OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN + EXTENDED_MODELS[2:]}
 
 
 def select(names=None):
@@ -292,7 +329,8 @@ def activation_dtype():
 def load_config(spec, hf_cache_dir):
     from transformers import AutoConfig
 
-    return AutoConfig.from_pretrained(spec.name, cache_dir=_cache_dir(hf_cache_dir))
+    return AutoConfig.from_pretrained(spec.name, revision=spec.revision,
+                                      cache_dir=_cache_dir(hf_cache_dir))
 
 
 def num_layers(config):
@@ -363,8 +401,9 @@ def load_model(spec, config, hf_cache_dir, init_seed=None):
 
     device_map = (torch.cuda.is_available() and host_device_map(config, 0)) or 'auto'
     return _model_class(config).from_pretrained(
-        spec.name, dtype=getattr(torch, activation_dtype()), device_map=device_map,
-        attn_implementation=spec.attention, cache_dir=_cache_dir(hf_cache_dir)).eval()
+        spec.name, revision=spec.revision, dtype=getattr(torch, activation_dtype()),
+        device_map=device_map, attn_implementation=spec.attention,
+        cache_dir=_cache_dir(hf_cache_dir)).eval()
 
 
 def move_all_but_host_kept(model, device):

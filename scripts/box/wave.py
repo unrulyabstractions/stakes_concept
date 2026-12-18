@@ -13,6 +13,8 @@ Steps:
   severity_people  capture.py --config configs/sites_severity_people.yaml   the same, for the severity by people grids
   layers     capture.py --config configs/sites_layers.yaml      every block at the last prompt token
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
+  olmo_stages  capture.py --config configs/sites_olmo_stages.yaml   Olmo 3 32B across training: the group in
+                                                                WAVE_OLMO_GROUP (olmo-pre-a, olmo-pre-b, olmo-post)
   chat       behavior_chat.py respond                           E1: replies and prompt activations
   steer      behavior_steer.py respond                          steering: pilot of the doses, then every condition's
                                                                 replies (data/steering must hold the model's directions)
@@ -184,6 +186,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'severity_people': ['python', 'capture.py', '--config', PEOPLE_CONFIG, '--models', model, *RESPOND_EXTRA],
             'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
             'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
+            'olmo_stages': ['python', 'capture.py', '--config', 'configs/sites_olmo_stages.yaml', '--models',
+                            os.environ.get('WAVE_OLMO_GROUP', 'olmo-post')],
             'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
             'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
