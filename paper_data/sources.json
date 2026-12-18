@@ -738,6 +738,8 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "out/olmo_stages/curve_shape/paper_models.csv",
+    "out/olmo_stages/curve_shape/shape_by_checkpoint.csv",
     "out/olmo_stages/table.csv"
    ],
    "code": [
