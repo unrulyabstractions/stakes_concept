@@ -499,14 +499,14 @@ def test_steer_ask_and_probe_run_after_steer_with_the_controls_the_size_and_the_
                         seen.append((step, command)))
     monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
     monkeypatch.setattr(wave, 'steer_args', lambda *a: (['--size', '0.1', '--with-situated', '--controls', str(a[5])], 1.0))
-    monkeypatch.setattr(wave, 'steer_read_args', lambda model, size, situated, controls, folder, halves: [
+    monkeypatch.setattr(wave, 'steer_read_args', lambda model, size, situated, controls, folder, halves, names=None: [
         '--size', '0.1', '--controls', str(controls), '--datasets', *wave.steer_sets(situated)])
     monkeypatch.setattr(wave, 'send_probe_inputs', lambda entry, *a: sent.append(a) or 3)
     fake = box([0], loaded=True)
     assert wave.main(['runpod', 'pod1', 'steer_ask']) == 1 and not fake.started       # refused without --teardown
     assert wave.main(['runpod', 'pod1', 'steer', 'steer_ask', 'steer_probe', '--teardown', '--with-situated',
                       '--steer-controls', '2']) == 0
-    assert [step for step, _ in seen] == ['steer', 'steer_ask', 'steer_probe'] and sent == [(None, True, 2, None, True)]
+    assert [step for step, _ in seen] == ['steer', 'steer_ask', 'steer_probe'] and sent == [(None, True, 2, None, True, None, None)]
     assert seen[0][1][2:3] == ['respond'] and seen[0][1][-2:] == ['--controls', '2']
     for (step, command), verb in zip(seen[1:], ('ask', 'probe_replies')):
         assert command[:5] == ['python', 'behavior_steer.py', verb, '--model', 'model']
@@ -571,3 +571,63 @@ def test_steer_skip_joins_the_parts_this_machine_has_in_one_list(box, monkeypatc
                       'unsteered:harmless', '--steer-batch-tokens', '9']) == 0
     assert seen[0][-7:] == ['--size', '0.2', '--skip', 'unsteered:harmless', 'readout_+0.2:harmless',
                             '--max-batch-tokens', '9']
+
+
+def test_a_study_runs_each_steer_model_in_turn_with_its_folders_sets_cap_grid_and_probe(box, monkeypatch, tmp_path,
+                                                                                         steer_sets):
+    """--steer-study scale --steer-models A B: setup once with the box's model, then steer, ask and probe for A, then
+    for B; each command names the study's out and directions folders, and no paper fit is sent to the probe."""
+    seen, sent, loaded = [], [], []
+    monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
+                        seen.append((step, entry['model'], command)))
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    monkeypatch.setattr(wave.registry, 'main_checkout', lambda root=None: tmp_path)
+    monkeypatch.setattr(wave, 'probe_fit', lambda model, fits_dir=None: sent.append(model))
+    fake = box([0], loaded=True)
+    models = ['Qwen3.5-0.8B', 'Olmo-3-1125-32B-stage1-step656000']
+    assert wave.main(['runpod', 'pod1', 'setup_light', 'steer', 'steer_ask', 'steer_probe', '--teardown',
+                      '--steer-study', 'scale', '--steer-models', *models]) == 0
+    assert fake.started[0] == ['setup', 'runpod', 'pod1', '--no-weights']
+    assert [(step, model) for step, model, _ in seen] == [(s, m) for m in models for s in ('steer', 'steer_ask',
+                                                                                           'steer_probe')]
+    assert not sent                                                     # the probe is the directions file's
+    study = wave.STUDIES['scale']
+    for step, model, command in seen:
+        assert command[3:5] == ['--model', model]
+        assert ['--out-dir', study['out'], '--directions-dir', study['directions']] == command[
+            command.index('--out-dir'):command.index('--out-dir') + 4]
+        assert command[command.index('--controls') + 1] == '2' and '--top-dose-only' in command
+        assert ('--max-new-tokens' in command) == (step == 'steer')
+        assert ('--probe-from-directions' in command) == (step == 'steer_probe')
+        assert '--directions' in command and 'harmless' not in command and 'situated_context' in command
+    respond = seen[0][2]
+    assert respond[respond.index('--max-new-tokens') + 1] == '128' and '--size' not in respond   # the box pilots
+
+
+def test_an_unknown_steer_model_is_refused_before_anything_starts(box):
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer', '--teardown', '--steer-models', 'no-such-model']) == 1
+    assert not fake.started
+
+
+def test_the_step_plan_keeps_the_paper_order_without_steer_models():
+    steps = ['setup', 'steer', 'steer_ask']
+    assert wave.step_plan(steps, 'org/model') == [(s, 'org/model') for s in steps]
+    assert wave.step_plan(['steer', 'setup_light', 'steer_probe'], 'org/box', ['a', 'b']) == [
+        ('setup_light', 'org/box'), ('steer', 'a'), ('steer_probe', 'a'), ('steer', 'b'), ('steer_probe', 'b')]
+
+
+def test_the_scale_study_has_a_directions_file_for_every_model_it_names():
+    """Each file loads with the study's 2 controls, in the plan's order, at the 0.7 layer of its own fit."""
+    from scripts import steer_scale_directions as study
+    from stakes_score import models
+    from stakes_score.behavior.chat import steering
+    folder = registry.ROOT / wave.STUDIES['scale']['directions']
+    families = wave.STUDIES['scale']['families']
+    for slug in study.MODELS:
+        spec, = models.select([slug])
+        assert spec.slug == slug
+        fitted = steering.load_directions(slug, folder, families, 2)
+        assert list(fitted['names']) == steering.direction_names(families, 2)
+        assert str(fitted['layer']) == '0.7' and float(fitted['norm']) > 0
+        assert (fitted['scale'][1:3] == 1).all() and (fitted['scale'][3:] > 1).all()   # matched: farther, equal SDs

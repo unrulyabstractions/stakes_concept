@@ -13,6 +13,7 @@ bias and stakes_score = x @ stakes_weight + stakes_bias, at each reply token.
 
 The probe comes from --readout (an ordinal/model.npz), else the one ordinal/model.npz of the model under
 out/paper_tables, else the steering directions file (stakes_weight and stakes_bias only, so no eta).
+--probe-from-directions skips the search and takes the directions file's score.
 <out_dir>/<where>/probe_replies/<model>.json records which, and the cosine of its weight with the readout
 direction that is pushed.
 
@@ -70,10 +71,11 @@ class _Read(Exception):
 
 def load_probe(model, fitted, readout=None, fits_dir=FITS_DIR):
     """{stakes_weight, stakes_bias, weight, bias (None without eta), source, cosine}: the probe of
-    ordinal/model.npz `readout`, else of the one such file of `model` under `fits_dir`, else the
-    steering directions' `fitted` score."""
+    ordinal/model.npz `readout`, else of the one such file of `model` under `fits_dir` (None: no search),
+    else the steering directions' `fitted` score."""
     if readout is None:
-        found = sorted(Path(fits_dir).glob(f'**/{model}/ordinal/model.npz')) if Path(fits_dir).exists() else []
+        found = (sorted(Path(fits_dir).glob(f'**/{model}/ordinal/model.npz'))
+                 if fits_dir is not None and Path(fits_dir).exists() else [])
         if len(found) > 1:
             raise ValueError(f'{model}: several fits {found}; pass --readout.')
         readout = found[0] if found else None
@@ -247,7 +249,7 @@ def run(args):
     folder = args.out_dir / args.where
     size = args.size or steer_ask.pilot_size(folder, spec.slug)
     fitted = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
-    probe = load_probe(spec.slug, fitted, args.readout)
+    probe = load_probe(spec.slug, fitted, args.readout, None if args.probe_from_directions else FITS_DIR)
     (folder / SUBDIR).mkdir(parents=True, exist_ok=True)
     (folder / SUBDIR / f'{spec.slug}.json').write_text(json.dumps(
         dict(source=probe['source'], cosine_with_readout=probe['cosine'], where=args.where), indent=1))
@@ -318,6 +320,9 @@ def add_steps(steps):
                           help='the grid whose replies are read, pushed as respond pushed them')
         step.add_argument('--datasets', nargs='+', default=list(steer_ask.DATASETS), choices=steer_ask.DATASETS)
     probed.add_argument('--readout', type=Path, help='an ordinal/model.npz; default: the one under out/paper_tables')
+    probed.add_argument('--probe-from-directions', action='store_true',
+                        help="the score of the directions file (the fit the directions came from), not a search of "
+                             "out/paper_tables")
     probed.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
     probed.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES)
     probed.add_argument('--controls', type=int, default=steering.N_RANDOM,

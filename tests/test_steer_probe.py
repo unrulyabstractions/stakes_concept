@@ -118,6 +118,10 @@ def test_the_probe_file_is_found_or_named_or_the_steering_score_is_used(tmp_path
     assert got['cosine'] == pytest.approx(1) and got['bias'] == pytest.approx(0.3)
     plain = steer_probe.load_probe('tiny', arrays, fits_dir=tmp_path / 'none')
     assert plain['weight'] is None and plain['stakes_bias'] == pytest.approx(0.4) and plain['cosine'] == pytest.approx(1)
+    (tmp_path / 'anchor' / 'tiny' / 'ordinal' / 'model.npz').unlink()   # one fit left; fits_dir=None ignores it
+    assert steer_probe.load_probe('tiny', arrays, fits_dir=tmp_path)['weight'] is not None
+    own = steer_probe.load_probe('tiny', arrays, fits_dir=None)
+    assert own['weight'] is None and own['source'].startswith('steering directions')
 
 
 def write_replies(folder, model, direction, size, name, replies):
