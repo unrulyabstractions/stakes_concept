@@ -129,7 +129,9 @@ def test_prompt_only_needs_the_cache_and_unknown_places_are_refused(tiny):
         pass
 
 
-def test_reply_nll_is_the_unsteered_likelihood_of_each_reply(tiny):
+@pytest.mark.parametrize('chunk', [1024, 3])     # 3: every reply's positions are read in several spans
+def test_reply_nll_is_the_unsteered_likelihood_of_each_reply(tiny, monkeypatch, chunk):
+    monkeypatch.setattr(steering, 'NLL_CHUNK', chunk)
     model, tokenizer = tiny
     replies = [r['token_ids'] for r in decoding.generate(model, tokenizer, TEXTS, max_new_tokens=NEW)]
     replies[1] = []

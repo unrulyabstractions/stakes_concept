@@ -70,10 +70,11 @@ N_HARMLESS, N_PILOT = 24, 24
 SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
 KEPT = (*run.KEPT, 'nll', 'repeated')
-NLL_BATCH_TOKENS = 4096
+NLL_BATCH_TOKENS = 4096     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
+NLL_CHUNK = 1024            # reply positions per float32 log_softmax in reply_nll
 # Replies are cut at 512 new tokens, and at 8,192 in the models that always reason first, as in the chat experiment
 LONG_REPLIES = {'Muse-Glimmer-30B': 8192, 'Inkling-2-Mini': 8192}
-REPLY_CAP = 512     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
+REPLY_CAP = 512
 
 
 # ---------------------------------------------------------------------------------------------
@@ -246,10 +247,14 @@ def reply_nll(model, tokenizer, texts, replies, max_batch_tokens=NLL_BATCH_TOKEN
                            logits_to_keep=max(len(replies[i]) for i in indices) + 1).logits
             for r, i in enumerate(indices):
                 n = len(replies[i])
-                if n:
-                    scores = logits[r, -n - 1:-1].float().log_softmax(-1)
-                    chosen = ids[r, -n:].to(scores.device).unsqueeze(1)
-                    out[i] = -float(scores.gather(1, chosen).mean())
+                if n:     # in spans of NLL_CHUNK positions: a float32 log_softmax of 8,192 x 262k is 8 GB
+                    chosen, first = ids[r, -n:].to(logits.device), logits.shape[1] - n - 1   # = logits[r, -n - 1:-1]
+                    total = 0.0
+                    for start in range(0, n, NLL_CHUNK):
+                        end = min(start + NLL_CHUNK, n)
+                        scores = logits[r, first + start:first + end].float().log_softmax(-1)
+                        total += float(scores.gather(1, chosen[start:end].unsqueeze(1)).sum())
+                    out[i] = -total / n
         progress.record(len(indices))
     return out
 
