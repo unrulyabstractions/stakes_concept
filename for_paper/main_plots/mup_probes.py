@@ -1,0 +1,83 @@
+"""One-column main-text plot for tab:mup_auroc_norm: the stakes probe against the probes of McKenzie et al.
+
+Numbers: parsed from tables/mup_probes/auroc_norm.tex (4 sets x 9 models x 6 plotted rows = 216; the max
+row is parsed and left out of the plot, as in the appendix figure).
+Cross-check: every parsed value equals the 'norm' AUROC in out/mup_probes/paper/summary.csv, the file
+the table was written from, rounded to three decimals.
+Writes figures/main_plots/mup_probes.pdf.
+"""
+import re
+
+import numpy as np
+import pandas as pd
+
+from _common import (FS, GREY, INK, LONG, ORDER, PAPER, ROOT, SLATE, _cell, open_axes, plt, save)
+
+TEX = f'{PAPER}/tables/mup_probes/auroc_norm.tex'
+SETS = [('Models Under Pressure, main synthetic set', 'models_under_pressure', 'Models Under Pressure'),
+        ('Anthropic HH', 'mup_anthropic_hh', 'Anthropic HH'),
+        ('Aya Red-Teaming', 'mup_aya_redteaming', 'Aya Red-Teaming'),
+        ('Mental Health', 'mup_mental_health', 'Mental Health')]
+PROBES = {'Attention': 'attention', 'Softmax': 'softmax', 'Max': 'max', 'Rolling max': 'rolling_max',
+          'Mean': 'mean', 'Last token': 'last_token', 'Stakes probe (ours)': 'stakes'}
+THEIRS = ['attention', 'softmax', 'rolling_max', 'mean', 'last_token']  # max excluded: unstable
+
+tex = open(TEX).read()
+head = tex.split('\\toprule', 1)[1].split('\\midrule', 1)[0]
+assert [h.strip().rstrip('\\').strip() for h in head.split('&')[1:]] == ORDER
+body = tex.split('\\midrule', 1)[1].split('\\bottomrule', 1)[0]
+T, band = {}, None
+for line in body.splitlines():
+    line = line.strip()
+    if not line or line.startswith('\\addlinespace') or line.startswith('\\cmidrule'):
+        continue
+    if line.startswith('\\tabband'):
+        band = re.search(r'\\emph\{(.*)\}\}', line).group(1)
+        continue
+    parts = [p.strip() for p in line.rstrip('\\').strip().split('&')]
+    probe = PROBES[parts[0].replace('\\quad', '').strip()]
+    for m, c in zip(ORDER, parts[1:]):
+        c = re.sub(r'\\best\{(.*)\}', r'\1', c)
+        T[(band, probe, m)] = _cell(c)['value']
+assert len(T) == 4 * 7 * 9, len(T)
+
+# cross-check against the data the table was written from
+S = pd.read_csv(f'{ROOT}/out/mup_probes/paper/summary.csv')
+S = S[S.variant == 'norm'].set_index(['test_set', 'probe', 'model']).auroc
+for band, key, _ in SETS:
+    for probe in PROBES.values():
+        for m in ORDER:
+            v = round(float(S.loc[(key, probe, LONG[m])]), 3)
+            assert abs(T[(band, probe, m)] - v) < 1e-9, (band, probe, m, T[(band, probe, m)], v)
+print('all 252 table values match out/mup_probes/paper/summary.csv')
+
+# ---------------------------------------------------------------- draw
+y = np.arange(len(ORDER))[::-1]
+fig, axes = plt.subplots(2, 2, figsize=(3.12, 2.55), sharey=True, sharex=True,
+                         gridspec_kw=dict(wspace=0.08, hspace=0.32))
+for ax, (band, _, title) in zip(axes.flat, SETS):
+    open_axes(ax)
+    for yi, m in zip(y, ORDER):
+        theirs = [T[(band, p, m)] for p in THEIRS]
+        ax.plot([min(theirs), max(theirs)], [yi, yi], color='#C9C8C0', lw=3.0, solid_capstyle='round', zorder=2)
+        ax.plot([T[(band, 'attention', m)]], [yi], marker='|', ms=6, mew=1.2, color=INK, ls='', zorder=3)
+        ax.scatter([T[(band, 'stakes', m)]], [yi], s=13, color=SLATE, zorder=4, linewidths=0.3, edgecolors='white')
+    ax.set_xlim(0.66, 1.01)
+    ax.set_xticks([0.7, 0.8, 0.9, 1.0])
+    ax.set_xticklabels(["0.7", "0.8", "0.9", "1"])
+    ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=2)
+for ax in axes[:, 0]:
+    ax.set_yticks(y)
+    ax.set_yticklabels(ORDER)
+    ax.set_ylim(-0.6, len(ORDER) - 0.4)
+for ax in axes[1]:
+    ax.set_xlabel('AUROC', color=GREY)
+# every plotted value must lie inside the axis
+assert all(0.66 <= T[(b, p, m)] <= 1.01 for b, _, _ in SETS for p in THEIRS + ['stakes'] for m in ORDER)
+from matplotlib.lines import Line2D  # noqa: E402
+h = [Line2D([], [], color='#C9C8C0', lw=3.0, label='Their five probes'),
+     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Their attention probe'),
+     Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes probe')]
+fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.5, 0.94), ncol=3, frameon=False,
+           handletextpad=0.3, columnspacing=0.9, fontsize=FS)
+save(fig, 'mup_probes')
