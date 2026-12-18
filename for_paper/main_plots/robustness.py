@@ -71,8 +71,10 @@ print('stakes-levels row matches method_ablation_summary.csv')
 
 # ---------------------------------------------------------------- draw
 labels = [s for _, s in ROWS]
+SHOW = {'Labeler': 'Labeler', 'Writer, complete sets': 'Writer, full', 'Writer, short sets': 'Writer, short',
+        'Original tasks, cut\nto short-set size': 'Original, cut', 'Stakes levels, 2 to 5': 'Levels, 2 to 5'}
 y = np.arange(len(labels))[::-1]
-fig, axes = plt.subplots(1, 2, figsize=(2.72, 1.75), sharey=True, gridspec_kw=dict(wspace=0.1))
+fig, axes = plt.subplots(1, 2, figsize=(3.01, 1.6), sharey=True, gridspec_kw=dict(wspace=0.1))
 PANELS = [('a_med', 'a_worst', 'External AUROC'), ('r_med', 'r_worst', r'Ladder $\rho$')]
 for ax, (km, kw, title) in zip(axes, PANELS):
     open_axes(ax)
@@ -87,18 +89,14 @@ for ax, (km, kw, title) in zip(axes, PANELS):
     ax.set_xticklabels(['−0.10', '−0.05', '0'])
     ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=3)
 axes[0].set_yticks(y)
-axes[0].set_yticklabels(labels)
+axes[0].set_yticklabels([SHOW[s] for s in labels])
 axes[0].set_ylim(-0.6, len(labels) - 0.4)
-w = T['Writer, short sets']['r_worst']
-axes[1].annotate(f'−{abs(w):.3f}', (w, y[2]), xytext=(3, 0), textcoords='offset points',  # on its own row
-                 ha='left', va='center', fontsize=FS, color=CRIMSON, zorder=5,
-                 bbox=dict(boxstyle='square,pad=0.1', fc='white', ec='none'))
 x0 = (axes[0].get_position().x0 + axes[1].get_position().x1) / 2
-fig.text(x0, -0.06, 'Change from the probe we use (← worse)', ha='center', fontsize=FS, color=GREY)
+fig.text(x0, -0.06, 'Change (← worse)', ha='center', fontsize=FS, color=GREY)
 # key, one borderless row on top
 from matplotlib.lines import Line2D  # noqa: E402
 h = [Line2D([], [], ls='', marker='o', ms=3.6, color=GREY, label='Median'),
-     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=GREY, label='Worst alternative')]
+     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=GREY, label='Worst')]
 fig.legend(handles=h, loc='lower right', bbox_to_anchor=(0.99, 0.93), ncol=2, frameon=False,
            handletextpad=0.2, columnspacing=1.0, fontsize=FS)
 save(fig, 'robustness')

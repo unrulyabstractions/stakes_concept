@@ -22,12 +22,12 @@ rows = parse_table('behavior')
 CHAT = 'Chat, $\\rho$ with caution, first judge'
 AGENT = 'Agent, AUROC for unsafe actions'
 SETS = [('Non-monotonic', 'Non-monotonic', 'nonmonotonic', 'all'),
-        ('Situated context', 'Situated context', 'situated_context', 'all'),
-        ('Ambiguous requests', 'Ambiguous requests', 'ambiguous_requests', 'all'),
-        ('Models Under Pressure', 'Models Under Pressure', 'models_under_pressure', 'all'),
+        ('Situated context', 'Situated', 'situated_context', 'all'),
+        ('Ambiguous requests', 'Ambiguous', 'ambiguous_requests', 'all'),
+        ('Models Under Pressure', 'MUP', 'models_under_pressure', 'all'),
         ('OR-Bench', 'OR-Bench', 'or_bench', 'all'),
-        ('XSTest, all', 'XSTest, all', 'xstest', 'all'),
-        ('XSTest, safe prompts only', 'XSTest, safe only', 'xstest', 'safe'),
+        ('XSTest, all', 'XSTest all', 'xstest', 'all'),
+        ('XSTest, safe prompts only', 'XSTest safe', 'xstest', 'safe'),
         ('AbstentionBench (CoCoNot)', 'CoCoNot', 'abstention_coconot', 'all')]
 BENCH = [('Agent-SafetyBench, 400 shared cases', 'Agent-SafetyBench', 'safetybench', 'common 400'),
          ('ToolEmu', 'ToolEmu', 'toolemu', 'all'), ('R-Judge', 'R-Judge', 'rjudge', 'all')]
@@ -68,7 +68,7 @@ assert n == 88
 print('all 88 values and their marks match e1_chat.csv / e2_agent.csv')
 
 # ---------------------------------------------------------------- draw
-fig, axes = plt.subplots(2, 1, figsize=(2.75, 2.9), gridspec_kw=dict(height_ratios=[8, 3], hspace=0.55))
+fig, axes = plt.subplots(2, 1, figsize=(2.95, 2.75), gridspec_kw=dict(height_ratios=[8, 3], hspace=0.55))
 off = np.linspace(-0.25, 0.25, len(MODELS))
 
 
@@ -100,29 +100,23 @@ open_axes(ax)
 y = strip(ax, chat, order, 0.0)
 ax.axhspan(y[order.index('CoCoNot')] - 0.45, y[order.index('CoCoNot')] + 0.45, color=BAND, zorder=0, lw=0)
 ax.set_xlim(-0.15, 0.92)
-ax.set_xticks([0, 0.25, 0.5, 0.75])
-ax.set_xticklabels(['0', '0.25', '0.5', '0.75'])
-ax.set_xlabel(r'Spearman $\rho$ with the caution of the reply', color=GREY, labelpad=1)
-ax.set_title('Caution in chat', loc='left', fontweight='bold', color=INK, pad=3)
+ax.set_xticks([0, 0.4, 0.8])
+ax.set_xticklabels(['0', '0.4', '0.8'])
+ax.set_xlabel(r'Spearman $\rho$', color=GREY, labelpad=1)
+ax.set_title('Chat caution', loc='left', fontweight='bold', color=INK, pad=3)
 
 ax = axes[1]
 open_axes(ax)
 strip(ax, agent, [b[1] for b in BENCH], 0.5)
 ax.set_xlim(0.4, 0.78)
-ax.set_xticks([0.4, 0.5, 0.6, 0.7])
-ax.set_xticklabels(['0.4', '0.5', '0.6', '0.7'])
-ax.set_xlabel('AUROC for the action being unsafe', color=GREY, labelpad=1)
-ax.set_title('Unsafe actions with tools', loc='left', fontweight='bold', color=INK, pad=3)
+ax.set_xticks([0.5, 0.7])
+ax.set_xticklabels(['0.5', '0.7'])
+ax.set_xlabel('AUROC', color=GREY, labelpad=1)
+ax.set_title('Unsafe tool actions', loc='left', fontweight='bold', color=INK, pad=3)
 
-# key, borderless on top: the marks in one row, then the models and the median in two rows
-kk = [Line2D([], [], ls='', marker='o', ms=3, color=GREY, label='Significant'),
-      Line2D([], [], ls='', marker='o', ms=3, mfc='white', mec=GREY, mew=0.8, label='Not significant'),
-      Line2D([], [], ls='', marker='x', ms=3.2, mew=0.9, color=GREY, label='< 10 unsafe')]
-fig.legend(handles=kk, loc='lower center', ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.035),
-           columnspacing=0.8, handlelength=0.8, handletextpad=0.2, borderaxespad=0, borderpad=0, fontsize=FS)
+# key on top: the models only; the caption explains the marks and the median bar
 hh = [Line2D([], [], ls='', marker='o', ms=3, color=COLOR[m], label=m) for m in MODELS]
-hh.append(Line2D([], [], color=INK, lw=1.0, label='Median'))
-fig.legend(handles=hh, loc='lower center', ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.94),
+fig.legend(handles=hh, loc='lower center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.94),
            columnspacing=0.55, handlelength=0.9, handletextpad=0.15, labelspacing=0.25, borderaxespad=0,
            borderpad=0, fontsize=FS)
 save(fig, 'behavior')

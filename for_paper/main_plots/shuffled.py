@@ -10,7 +10,6 @@ import json
 
 import numpy as np
 import pandas as pd
-from matplotlib.lines import Line2D
 
 from _common import (GREY, INK, LONG, ROOT, SLATE, SPINE, FS, close, header_models, open_axes, parse_table,
                      plt, row, save)
@@ -46,8 +45,8 @@ print('all 36 values match out/ablations/permutation')
 # ---------------------------------------------------------------- draw
 y = np.arange(len(MODELS))[::-1]
 fig, axes = plt.subplots(1, 2, figsize=(3.50, 2.0), sharey=True, gridspec_kw=dict(wspace=0.12, width_ratios=[1.25, 1]))
-PANELS = [('rho', 'rho_null', 'Unseen tasks', r'Spearman $\rho$ with the labels', (0, 1.0), [0, 0.25, 0.5, 0.75, 1.0]),
-          ('auc', 'auc_null', 'Transfer', 'Mean AUROC, four datasets', (0.75, 0.96), [0.8, 0.9])]
+PANELS = [('rho', 'rho_null', 'Unseen tasks', r'Spearman $\rho$', (0, 1.0), [0, 0.25, 0.5, 0.75, 1.0]),
+          ('auc', 'auc_null', 'Transfer', 'Mean AUROC', (0.75, 0.96), [0.8, 0.9])]
 for ax, (k, kn, title, xl, lim, ticks) in zip(axes, PANELS):
     open_axes(ax)
     for yi, a, b in zip(y, V[k], V[kn]):
@@ -61,9 +60,9 @@ for ax, (k, kn, title, xl, lim, ticks) in zip(axes, PANELS):
     ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=3)
 axes[0].set_yticks(y)
 axes[0].set_yticklabels(MODELS)
-axes[0].set_ylim(-0.6, len(MODELS) - 0.4)
-h = [Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes probe'),
-     Line2D([], [], ls='', marker='|', ms=6, mew=1.4, color=GREY, label='Shuffled: highest of 999 (left), 95th percentile (right)')]
-fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.5, 0.95), ncol=1, frameon=False,
-           handletextpad=0.2, labelspacing=0.2, fontsize=FS)
+axes[0].set_ylim(-0.6, len(MODELS) - 0.25)
+# direct labels on the top row of the left panel: the dot is the stakes probe, the tick the shuffled probes
+LBOX = dict(facecolor='white', edgecolor='none', pad=0.5)
+axes[0].text(V['rho_null'][0] + 0.03, y[0] + 0.25, 'shuffled', color=GREY, fontsize=FS, ha='left', va='bottom', bbox=LBOX, zorder=5)
+axes[0].text(V['rho'][0], y[0] + 0.25, 'probe', color=SLATE, fontsize=FS, ha='center', va='bottom', bbox=LBOX, zorder=5)
 save(fig, 'shuffled')

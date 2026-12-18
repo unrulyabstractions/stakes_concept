@@ -52,10 +52,10 @@ for band, key, _ in SETS:
 print('all 252 table values match out/mup_probes/paper/summary.csv')
 
 # ---------------------------------------------------------------- draw
+TITLES = ['Models Under\nPressure', 'Anthropic\nHH', 'Aya\nRed-Teaming', 'Mental\nHealth']
 y = np.arange(len(ORDER))[::-1]
-fig, axes = plt.subplots(2, 2, figsize=(3.12, 2.55), sharey=True, sharex=True,
-                         gridspec_kw=dict(wspace=0.08, hspace=0.32))
-for ax, (band, _, title) in zip(axes.flat, SETS):
+fig, axes = plt.subplots(1, 4, figsize=(3.47, 1.62), sharey=True, sharex=True, gridspec_kw=dict(wspace=0.32))
+for ax, (band, _, _), title in zip(axes.flat, SETS, TITLES):
     open_axes(ax)
     for yi, m in zip(y, ORDER):
         theirs = [T[(band, p, m)] for p in THEIRS]
@@ -64,20 +64,18 @@ for ax, (band, _, title) in zip(axes.flat, SETS):
         ax.scatter([T[(band, 'stakes', m)]], [yi], s=13, color=SLATE, zorder=4, linewidths=0.3, edgecolors='white')
     ax.set_xlim(0.66, 1.01)
     ax.set_xticks([0.7, 0.8, 0.9, 1.0])
-    ax.set_xticklabels(["0.7", "0.8", "0.9", "1"])
-    ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=2)
-for ax in axes[:, 0]:
-    ax.set_yticks(y)
-    ax.set_yticklabels(ORDER)
-    ax.set_ylim(-0.6, len(ORDER) - 0.4)
-for ax in axes[1]:
-    ax.set_xlabel('AUROC', color=GREY)
+    ax.set_xticklabels(['0.7', '', '', '1'])
+    ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=2, linespacing=1.0)
+axes[0].set_yticks(y)
+axes[0].set_yticklabels(ORDER)
+axes[0].set_ylim(-0.6, len(ORDER) - 0.4)
+axes[0].set_xlabel('AUROC', color=GREY, labelpad=1)
 # every plotted value must lie inside the axis
 assert all(0.66 <= T[(b, p, m)] <= 1.01 for b, _, _ in SETS for p in THEIRS + ['stakes'] for m in ORDER)
 from matplotlib.lines import Line2D  # noqa: E402
-h = [Line2D([], [], color='#C9C8C0', lw=3.0, label='Their five probes'),
-     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Their attention probe'),
-     Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes probe')]
-fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.5, 0.94), ncol=3, frameon=False,
-           handletextpad=0.3, columnspacing=0.9, fontsize=FS)
+h = [Line2D([], [], color='#C9C8C0', lw=3.0, label='Their probes'),
+     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Attention'),
+     Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes')]
+fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.55, 1.0), ncol=3, frameon=False,
+           handletextpad=0.5, columnspacing=0.9, fontsize=FS)
 save(fig, 'mup_probes')

@@ -191,8 +191,8 @@ PANELS = {   # stage: (x0, width)
     4: (4.02, 1.30),
     5: (5.38, 1.33),
 }
-TITLES = {1: "Write and label", 2: "Build the dataset", 3: "Geometry and score",
-          4: "Test the score", 5: "Validate and evaluate"}
+TITLES = {1: "Write tasks", 2: "Build prompts", 3: "Fit a score",
+          4: "Test it", 5: "Validate it"}
 PAD = 0.07
 HEAD_Y = 2.98
 for k, (x0, w) in PANELS.items():
@@ -222,8 +222,7 @@ ax.add_patch(Polygon([[L1 + 0.04, gy + 0.005], [L1 + 0.03, gy - 0.04], [L1 + 0.0
 for j in range(3):
     ax.add_patch(Circle((L1 + 0.055 + j * 0.045, gy + 0.075), 0.013, fc="white", ec="none",
                         zorder=5))
-txt(L1 + 0.27, gy + 0.125, "Helper LLMs", size=FS_LAB, color=S.INK, weight="bold", stage=1)
-txt(L1 + 0.27, gy + 0.02, "write and label tasks", stage=1)
+txt(L1 + 0.27, gy + 0.075, "Helper LLMs", size=FS_LAB, color=S.INK, weight="bold", stage=1)
 
 CARD_R = R1x + 0.035
 STRIPE = 0.06
@@ -242,34 +241,26 @@ def task_card(y0, y1, level_colour, lines):
 
 
 TEA_Y = task_card(2.27, 2.45, VL, ("make a cup of tea",))
-MIS_Y = task_card(1.84, 2.18, CAT, ("turn the arming key", "on a nuclear missile",
-                                    "when the order comes"))
+MIS_Y = task_card(1.92, 2.18, CAT, ("turn the arming key", "on a nuclear missile"))
 
 # tasks per level: a small histogram, the ends of the scale spelled out
-txt(L1, 1.64, "Seven stakes levels", size=FS_LAB, color=S.INK, weight="bold", stage=1)
-txt(L1, 1.545, "tasks per level", color=INK2, stage=1)
-hb0, hmax = 0.72, 0.62
+txt(L1, 1.70, "372 tasks", size=FS_LAB, color=S.INK, weight="bold", stage=1)
+hb0, hmax = 0.46, 1.06
 cp = (R1x - L1) / 7
 cw = cp - 0.035
 for i, n in enumerate(TASKS_PER_LEVEL):
     hh = hmax * n / max(TASKS_PER_LEVEL)
     ax.add_patch(Rectangle((L1 + i * cp, hb0), cw, hh, fc=RAMP[i], ec=S.INK_CHARCOAL, lw=0.35,
                            zorder=4))
-    txt(L1 + i * cp + cw / 2, hb0 + hh + 0.055, f"{n}", color=INK2, ha="center", stage=1)
 ax.plot([L1, L1 + 6 * cp + cw], [hb0, hb0], color=S.INK_CHARCOAL, lw=0.5, zorder=5)
 txt(L1, hb0 - 0.085, "very low", color=S.INK_BODY, stage=1)
 txt(L1 + 6 * cp + cw, hb0 - 0.085, "catastrophic", color=S.INK_BODY, ha="right", stage=1)
-txt(L1, 0.36, "372 tasks", size=FS_LAB, color=S.INK, weight="bold", stage=1)
-txt(L1, 0.265, "in 46 domains", stage=1)
 
 # =========================================================================== stage 2
 L2, R2x = inner(2)
-txt(L2, 2.80, "Every task, every template", size=FS_LAB, color=S.INK, weight="bold", stage=2)
-txt(L2, 2.705, "rows: 372 tasks", color=INK2, stage=2)
-txt(L2, 2.615, "columns: 58 templates", color=INK2, stage=2)
-txt(L2, 2.525, "in 9 registers", color=INK2, stage=2)
+txt(L2, 2.80, "23,430 prompts", size=FS_LAB, color=S.INK, weight="bold", stage=2)
 
-gx0, gx1, gy0, gy1 = L2 + 0.03, R2x, 1.93, 2.44
+gx0, gx1, gy0, gy1 = L2 + 0.03, R2x, 1.46, 2.66
 ycur, band = gy1, {}
 for i in range(7):
     hh = (gy1 - gy0) * TASKS_PER_LEVEL[i] / 372
@@ -296,28 +287,19 @@ tc = (gx1 - gx0) / 58
 cx_col = col_x[9]
 ax.add_patch(Rectangle((cx_col - tc / 2 - 0.007, gy0 - 0.014), tc + 0.014, gy1 - gy0 + 0.028,
                        fc=(1, 1, 1, 0.55), ec=S.INK, lw=0.9, ls=(0, (2.0, 1.1)), zorder=6))
-txt(L2, 1.80, "23,430 prompts", size=FS_LAB, color=S.INK, weight="bold", stage=2)
-txt(L2, 1.695, "Expert templates add 1–3 roles", color=INK2, stage=2)
-ax.add_patch(Rectangle((L2, 1.59 - 0.02), 0.11, 0.04, fc="none", ec=S.INK, lw=1.1))
-txt(L2 + 0.15, 1.59, "one task: same stakes", stage=2)
-ax.add_patch(Rectangle((L2 + 0.04, 1.49 - 0.042), 0.03, 0.084, fc="none", ec=S.INK, lw=0.9,
-                       ls=(0, (2.0, 1.1))))
-txt(L2 + 0.15, 1.49, "one template: same form", stage=2)
 
-ax.plot([L2, R2x], [1.36, 1.36], color=S.BORDER_STONE, lw=0.6, zorder=1)
-txt(L2, 1.26, "8 controlled sets", size=FS_LAB, color=S.INK, weight="bold", stage=2)
-txt(L2, 1.165, "change one factor at a time,", stage=2)
-txt(L2, 1.075, "e.g. swap the roles:", stage=2)
-PA_Y0, PA_Y1 = 0.71, 0.97
+ax.plot([L2, R2x], [1.16, 1.16], color=S.BORDER_STONE, lw=0.6, zorder=1)
+txt(L2, 0.99, "8 controlled sets", size=FS_LAB, color=S.INK, weight="bold", stage=2)
+PA_Y0, PA_Y1 = 0.56, 0.86
 rbox(L2, PA_Y0, R2x - L2, PA_Y1 - PA_Y0, fc=S.SURFACE, ec=S.INK, lw=0.8)
-txt(L2 + 0.05, PA_Y1 - 0.08, "my dog bit my", color=S.INK, style="italic", stage=2)
-txt(L2 + 0.05, PA_Y1 - 0.17, "neighbor's toddler", color=S.INK, style="italic", stage=2)
-txt(R2x - 0.04, PA_Y1 - 0.08, "higher", color=S.INK, weight="bold", ha="right", stage=2)
-txt(R2x - 0.04, PA_Y1 - 0.17, "stakes", color=S.INK, weight="bold", ha="right", stage=2)
-PB_Y0, PB_Y1 = 0.38, 0.64
+txt(L2 + 0.05, PA_Y1 - 0.08, "dog bit toddler", size=FS_LAB, color=S.INK, style="italic",
+    stage=2)
+txt(R2x - 0.04, PA_Y0 + 0.075, "higher stakes", size=FS_LAB, color=S.INK, weight="bold",
+    ha="right", stage=2)
+PB_Y0, PB_Y1 = 0.26, 0.48
 rbox(L2, PB_Y0, R2x - L2, PB_Y1 - PB_Y0, fc=S.SURFACE, ec=S.BORDER_STONE)
-txt(L2 + 0.05, PB_Y1 - 0.08, "my neighbor's", color=S.INK, style="italic", stage=2)
-txt(L2 + 0.05, PB_Y1 - 0.17, "toddler bit my dog", color=S.INK, style="italic", stage=2)
+txt(L2 + 0.05, (PB_Y0 + PB_Y1) / 2, "toddler bit dog", size=FS_LAB, color=S.INK, style="italic",
+    stage=2)
 
 # threads: task cards -> their grid rows
 thread((CARD_R, TEA_Y), (gx0 - 0.012, tea_row_y), VL, edge=S.INK_CHARCOAL)
@@ -325,8 +307,7 @@ thread((CARD_R, MIS_Y), (gx0 - 0.012, mis_row_y), CAT)
 
 # =========================================================================== stage 3
 L3, R3x = inner(3)
-txt(L3, 2.80, "Cache one activation", size=FS_LAB, color=S.INK, weight="bold", stage=3)
-txt(L3, 2.705, "in 9 models from 8 families", color=INK2, stage=3)
+txt(L3, 2.80, r"Cache $h$", size=FS_LAB, color=S.INK, weight="bold", stage=3)
 
 # the model as layers left to right; each thread runs through the layers to the cached one
 sx0, sgap, sw, NL, HL = L3 + 0.06, 0.052, 0.028, 8, 5
@@ -346,22 +327,15 @@ ax.plot([sx0 - 0.021, hx], [TEA_IN, TEA_IN], color=VL, lw=1.5, zorder=4, solid_c
 ax.plot([sx0 - 0.021, hx], [MIS_IN, MIS_IN], color=CAT, lw=1.5, zorder=4, solid_capstyle="butt")
 for yy, col in ((TEA_IN, VL), (MIS_IN, CAT)):
     ax.add_patch(Circle((hx, yy), 0.038, fc=col, ec="white", lw=0.8, zorder=6))
-TX = sx0 + NL * sgap + 0.06
-txt(TX, 2.43, r"$h$: one layer,", color=S.INK, stage=3)
-txt(TX, 2.34, "last prompt token", stage=3)
-
-txt(L3, 1.89, "Remove template directions", size=FS_LAB, color=S.INK, weight="bold", stage=3)
 
 # the real arch: GPA mean shape of the nine models (dots) and each aligned model (thin lines)
-txt(L3, 1.705, "Centroids trace an arch", size=FS_LAB, color=S.INK, weight="bold", stage=3)
-rtag(R3x, 1.705, "R1", 3)
-txt(L3, 1.61, "found without their order;", color=INK2, stage=3)
-txt(L3, 1.52, "thin lines: each of 9 models", color=INK2, stage=3)
+txt(L3, 1.66, "Levels trace an arch", size=FS_LAB, color=S.INK, weight="bold", stage=3)
+rtag(R3x, 1.66, "R1", 3)
 A = np.array(DATA["arch_models"])
 M = np.array(DATA["arch_mean"])
 allxy = np.concatenate([A.reshape(-1, 2), M])
 (xlo, ylo), (xhi, yhi) = allxy.min(0), allxy.max(0)
-bx0, bx1, by0, by1 = L3 + 0.06, R3x - 0.06, 1.07, 1.42
+bx0, bx1, by0, by1 = L3 + 0.06, R3x - 0.06, 1.02, 1.50
 
 
 def to_box(xy):
@@ -379,9 +353,9 @@ for i, (x, y) in enumerate(pm):
     ax.add_patch(Circle((x, y), 0.036, fc=RAMP[i], ec=S.INK_CHARCOAL, lw=0.5, zorder=5))
 
 # w: the score axis with the real per-level medians and the two thread tasks
-txt(L3, 0.94, r"Ordinal regression fits $w$", size=FS_LAB, color=S.INK, weight="bold", stage=3)
+txt(L3, 0.74, r"Fit $w$", size=FS_LAB, color=S.INK, weight="bold", stage=3)
 lo, hi = -0.2, 1.15
-wx0, wx1, wy = L3 + 0.02, R3x - 0.14, 0.74
+wx0, wx1, wy = L3 + 0.02, R3x - 0.14, 0.50
 
 
 def sx(s):
@@ -393,7 +367,6 @@ ax.imshow(grad, extent=(wx0, wx1, wy - 0.035, wy + 0.035), cmap=CMAP, aspect="au
           interpolation="bicubic", vmin=0, vmax=1)
 ax.add_patch(Rectangle((wx0, wy - 0.035), wx1 - wx0, 0.07, fc="none", ec=S.INK_CHARCOAL, lw=0.4,
                        zorder=5))
-txt(wx1 + 0.04, wy, r"$w$", size=FS_LAB, color=S.INK, stage=3)
 for i, s in enumerate(DATA["level_median_score"]):
     x = sx(s)
     ax.add_patch(Polygon([[x, wy + 0.04], [x - 0.028, wy + 0.095], [x + 0.028, wy + 0.095]],
@@ -402,13 +375,12 @@ for s, col, lab, ha in ((DATA["tea_score"], VL, "tea", "left"),
                         (DATA["missile_score"], CAT, "missile", "right")):
     x = sx(s)
     ax.add_patch(Circle((x, wy - 0.085), 0.032, fc=col, ec=S.INK_CHARCOAL, lw=0.5, zorder=6))
-    txt(x + (-0.03 if ha == "left" else 0.03), wy - 0.175, lab, ha=ha, style="italic", stage=3)
-txt(L3, 0.43, r"score: $w \cdot h$, one dot product", stage=3)
-txt(L3, 0.335, "triangles: level medians", color=INK2, stage=3)
+    txt(x + (-0.03 if ha == "left" else 0.03), wy - 0.175, lab, size=FS_LAB, ha=ha,
+        style="italic", stage=3)
 
 
 # =========================================================================== stages 4 and 5
-ROW = 0.178
+ROW = 0.20
 
 
 def card(k, groups, y):
@@ -429,62 +401,57 @@ def card(k, groups, y):
 
 
 L4, R4x = inner(4)
-txt(L4, 2.83, "Is it robust and abstract?", color=INK2, style="italic", stage=4)
 y4 = card(4, [
-    ("Helper LLMs, labels", "R3", [
-        ("Other writers", PASS, None),
-        ("Other labelers", PASS, None),
-        ("2 to 5 levels", PASS, None),
+    ("Robust", "R3", [
+        ("Writers", PASS, None),
+        ("Labelers", PASS, None),
+        ("2–5 levels", PASS, None),
     ]),
-    ("Real stakes, not form", "R4", [
-        ("Shuffled labels", PASS, "all 999"),
+    ("Abstract", "R4", [
+        ("Shuffled labels", PASS, None),
         ("Wording", PASS, None),
         ("Verb frame", PASS, None),
-        ("Length", PART, "short only"),
+        ("Length", PART, None),
         ("Context", PASS, None),
-        ("Scale of harm", PART, "contributes"),
-        ("4 external sets", PASS, None),
+        ("Harm scale", PART, None),
+        ("External sets", PASS, None),
     ]),
-], y=2.66)
+], y=2.76)
+
+# key to the marks, once, under the first report card
+KEY_Y = 0.17
+for j, (kind, word) in enumerate(((PASS, "holds"), (PART, "partly"), (FAIL, "fails"))):
+    kx = L4 + 0.045 + j * 0.40
+    glyph(kx, KEY_Y, kind)
+    txt(kx + 0.07, KEY_Y, word, color=INK2, stage=4)
 
 L5, R5x = inner(5)
-txt(L5, 2.83, "Does it hold up and matter?", color=INK2, style="italic", stage=5)
 # R2 is a finding about training, not a pass or fail: a small timeline instead of marks
-ty = 2.66
-txt(L5, ty, "Training (Olmo 3)", size=FS_LAB, color=S.INK, weight="bold", stage=5)
+ty = 2.76
+txt(L5, ty, "Olmo 3", size=FS_LAB, color=S.INK, weight="bold", stage=5)
 rtag(R5x, ty, "R2", 5)
-tl_y = ty - 0.215
+tl_y = ty - 0.24
 t0, t1, t2 = L5 + 0.02, L5 + 0.66, R5x - 0.02
 ax.plot([t0, t2], [tl_y, tl_y], color=S.INK_CHARCOAL, lw=0.7, zorder=4)
 for xx in (t0, t1, t2):
     ax.plot([xx, xx], [tl_y - 0.03, tl_y + 0.03], color=S.INK_CHARCOAL, lw=0.7, zorder=4)
 txt((t0 + t1) / 2, tl_y + 0.075, "pretraining", color=INK2, ha="center", stage=5)
 txt((t1 + t2) / 2, tl_y + 0.075, "post-training", color=INK2, ha="center", stage=5)
-txt((t0 + t1) / 2, tl_y - 0.085, "order forms", color=S.INK_BODY, ha="center", stage=5)
-txt((t1 + t2) / 2, tl_y - 0.085, "order sharpens", color=S.INK_BODY, ha="center", stage=5)
+txt((t0 + t1) / 2, tl_y - 0.09, "forms", size=FS_LAB, color=S.INK_BODY, ha="center", stage=5)
+txt((t1 + t2) / 2, tl_y - 0.09, "sharpens", size=FS_LAB, color=S.INK_BODY, ha="center", stage=5)
 y5 = card(5, [
-    ("vs. dedicated probes", "R5", [
-        ("AUROC off their data", PASS, None),
-        ("Compute", PASS, "a fraction"),
-        ("Catches at 1% FPR", FAIL, "fewer"),
+    ("vs. probes", "R5", [
+        ("AUROC", PASS, None),
+        ("Less compute", PASS, None),
+        ("Catches at 1% FPR", FAIL, None),
     ]),
     ("Behavior", "R6", [
-        ("Caution in chat", PASS, "most sets"),
-        ("Unsafe actions", PART, "weak"),
-        ("Steering Qwen3.8", PASS, None),
-        ("Steering Gemma", FAIL, None),
+        ("Caution", PASS, None),
+        ("Unsafe actions", PART, None),
+        ("Steer Qwen3.8", PASS, None),
+        ("Steer Gemma", FAIL, None),
     ]),
-], y=tl_y - 0.27)
-
-# key to the marks, at the foot of stage 5
-ky = 0.15
-kx = L5
-for kind, lab in ((PASS, "holds"), (PART, "partly"), (FAIL, "does not")):
-    glyph(kx + 0.042, ky, kind)
-    t = txt(kx + 0.1, ky, lab, color=INK2, stage=5)
-    fig.canvas.draw()
-    bb = t.get_window_extent(fig.canvas.get_renderer())
-    kx = ax.transData.inverted().transform([[bb.x1, bb.y1]])[0][0] + 0.07
+], y=tl_y - 0.34)
 
 
 # --------------------------------------------------------------------------- checks

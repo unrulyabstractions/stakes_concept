@@ -166,9 +166,8 @@ def draw(XY, MXY, val):
     # ---------------- vertical budget, inches from the bottom
     pb_b, pb_h = 0.27, 0.60          # panel b plot box (three rows)
     b_sub = pb_b + pb_h + 0.035      # sub-panel titles
-    b_note = b_sub + 0.155           # baseline of the note that says what one dot is
-    b_title = b_note + 0.155         # baseline of the b title
-    a_b = b_title + 0.33             # bottom of panel a's plot box (its axis-1 note sits under it)
+    b_title = b_sub + 0.19           # baseline of the b title
+    a_b = b_title + 0.30             # bottom of panel a's plot box (its axis-1 label sits under it)
     a_title = a_b + a_h + 0.035
     H = a_title + 0.135
     fig.set_size_inches(W, H)
@@ -209,25 +208,25 @@ def draw(XY, MXY, val):
     tr = ax.transAxes
     ax.plot([0, 1], [0, 0], transform=tr, color=T.BASELINE, lw=T.LW_AXIS, clip_on=False)
     ax.plot([0, 0], [0, 1], transform=tr, color=T.BASELINE, lw=T.LW_AXIS, clip_on=False)
-    ax.text(1, -0.03, 'Principal axis 1', transform=tr,
+    ax.text(1, -0.03, 'PC1', transform=tr,
             ha='right', va='top', size=T.FS_NOTE, color=T.INK_3)
-    ax.text(-0.012, 0, 'Principal axis 2', transform=tr, ha='right', va='bottom', rotation=90,
+    ax.text(-0.012, 0.5, 'PC2', transform=tr, ha='right', va='center', rotation=90,
             size=T.FS_NOTE, color=T.INK_3)
-    title(fig, 0.0, a_title, 'a', 'After alignment, nine models trace one arch')
+    title(fig, 0.0, a_title, 'a', 'Nine models trace one arch')
 
     # key, inside the plot under the falling limb
     kx_d = MXY[3, 0] + 0.02 / unit             # data x where the key starts
     ky_d = ylim[0] + 0.30 / unit
     seg = 0.17 / unit
     ax.plot([kx_d, kx_d + seg], [ky_d] * 2, color=T.INK_3, alpha=MODEL_ALPHA, lw=MODEL_LW, zorder=4)
-    ax.annotate('Each of nine models', (kx_d + seg, ky_d), xytext=(4, 0), textcoords='offset points',
+    ax.annotate('Models', (kx_d + seg, ky_d), xytext=(4, 0), textcoords='offset points',
                 ha='left', va='center', size=T.FS_NOTE, color=T.INK_2)
     ky2 = ky_d - 0.135 / unit
     for k in range(sub):
         t0, t1 = k / sub, (k + 1) / sub
         ax.plot([kx_d + seg * t0, kx_d + seg * t1], [ky2] * 2, lw=2.2, solid_capstyle='butt', zorder=4,
                 color=_ramp(T.LEVELS[1], T.LEVELS[5], (t0 + t1) / 2))
-    ax.annotate('Mean shape', (kx_d + seg, ky2), xytext=(4, 0), textcoords='offset points',
+    ax.annotate('Mean', (kx_d + seg, ky2), xytext=(4, 0), textcoords='offset points',
                 ha='left', va='center', size=T.FS_NOTE, color=T.INK_2)
 
     # ---------------- b: held-out R^2, two small multiples on one x range
@@ -236,9 +235,7 @@ def draw(XY, MXY, val):
     # the two conditions the panel compares get two hues of equal weight; the null stays grey
     color = {'True pairs': T.ACCENT, 'Labels only': T.SERIES[1], 'Shuffled': T.CONTEXT_DARK}
     lab_w = max(_text_w(fig, r, T.FS_LABEL) for r in rows)
-    val_w = _text_w(fig, '0.00', T.FS_NOTE)
-    hdr_w = _text_w(fig, 'Median', T.FS_NOTE)
-    col_w = max(val_w, hdr_w) + 0.07                       # value column right of each sub-panel
+    col_w = 0.04                                           # margin right of each sub-panel
     l0 = lab_w + 0.07
     sp_gap = 0.07
     sp_w = (W - 0.01 - l0 - 2 * col_w - sp_gap) / 2
@@ -264,17 +261,10 @@ def draw(XY, MXY, val):
             axb.scatter(v, y + off, s=ms ** 2, color=color[lab], edgecolors='none', alpha=0.85,
                         zorder=4)
             med = float(np.median(v))
-            if lab == 'Shuffled':
-                txt, tc = '≈ 0', T.INK_3
-            else:
+            if lab != 'Shuffled':
                 # median: a black tick over the dots, taller than the swarm so it shows above and below
                 axb.plot([med, med], [y - 0.47, y + 0.47], color=T.INK, lw=1.0,
                          solid_capstyle='butt', zorder=5)
-                txt, tc = f'{med:.2f}', T.INK
-            axb.text(1 + col_w / sp_w - 0.02 / sp_w, y, txt, transform=vt, ha='right', va='center',
-                     size=T.FS_NOTE, color=tc)
-        axb.text(1 + col_w / sp_w - 0.02 / sp_w, 1.035, 'Median', transform=axb.transAxes,
-                 ha='right', va='bottom', size=T.FS_NOTE, color=T.INK_3)
         axb.set_xlim(xlo, xhi)
         axb.set_ylim(ylo, yhi)
         T.axes_style(axb, grid='x')
@@ -282,14 +272,12 @@ def draw(XY, MXY, val):
         axb.set_yticks(range(3), rows[::-1] if j == 0 else [])
         if j == 0:
             axb.tick_params(axis='y', labelsize=T.FS_LABEL, labelcolor=T.INK, pad=4)
-        mname = {'Along the probe': 'Stakes probe'}.get(mname, mname)
+        mname = {'Along the probe': 'Probe'}.get(mname, mname)
         axb.text(0, 1.035, mname, transform=axb.transAxes, size=T.FS_LABEL, color=T.INK_2,
                  ha='left', va='bottom')
-    fig.text((lefts[0] + lefts[1] + sp_w) / 2 / W, 0.0 / H, r'Held-out $R^2$ on the target model',
+    fig.text((lefts[0] + lefts[1] + sp_w) / 2 / W, 0.0 / H, r'Held-out $R^2$',
              ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
-    fig.text(0.0, b_note / H, 'Each dot: one source and target model pair', size=T.FS_NOTE,
-             color=T.INK_3, va='baseline')
-    title(fig, 0.0, b_title, 'b', 'Labels alone match true pairs only along the probe')
+    title(fig, 0.0, b_title, 'b', 'Labels suffice only on the probe')
     print(f'panel a plot box {a_w:.2f} x {a_h:.2f} in, {unit:.3f} in per unit on both axes; '
           f'figure {W} x {H:.2f} in')
     return fig

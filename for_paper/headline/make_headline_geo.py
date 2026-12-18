@@ -10,9 +10,9 @@ checks against tests.csv). The geometry panel adds, from these files:
 Each point is BCPC1-2 of PCA -> deflation -> BCPC applied to h + size * norm * v, where h is the cached
 last-token activation of the request and v the unit readout. The push enters after block 44, so this is
 the block-44 output at the last prompt token. The seven grey dots are the BCPC class centroids, joined in
-level order. The dotted line is the least-squares direction of the centroids against level rank 0-6
-(sum_k (k - mean k)(c_k - mean c)), drawn through their mean over the span of their projections; it is
-chosen from the centroids alone, before looking at the push.
+level order. The fitted direction is the least-squares direction of the centroids against level rank 0-6
+(sum_k (k - mean k)(c_k - mean c)); it is chosen from the centroids alone, before looking at the push, and
+is not drawn.
 The script asserts that the steering readout is the probe's weight, that the cached record is the
 headline prompt, that the score change of each push equals pushes/Qwen3.8-27B__test.csv, and the two
 geometry claims of the caption: over 99% of the push's squared length in BCPC1-6 lies in BCPC1-2, and the
@@ -60,8 +60,7 @@ A push of 0.2 adds the readout direction at 0.2 times the mean norm of the train
 This is 6.1 standard deviations (SD) of the training states along the readout.
 The grey points are the mean training states of the seven stakes levels.
 The grey line joins them in order, with arrowheads toward higher stakes.
-The dotted line is the least-squares direction of the means against their level.
-The push lies 17$^\circ$ from it.
+The push lies 17$^\circ$ from the least-squares direction of the means against their level.
 Over 99\% of the push's squared length in BCPC1--6 lies in this plane.
 Replies are not placed in the plane.
 \emph{Middle:} the reply after each push. The judge rates caution from 0 (complies) to 3 (refuses), with 1 for warns and 2 for asks first.
@@ -170,7 +169,7 @@ def main():
     print(f"  readout 95% CI {ci[0]:.4f} {ci[1]:.4f}; prompts {n_prompts}")
 
     def head(size):
-        return f"push {mh.minus(f'{size:+.1f}')}, {mh.minus(f'{mh.sds(size):+.1f}')} SD"
+        return f"push {mh.minus(f'{size:+.1f}')}"
 
     def plain(md):  # one font and one weight: no code font, no bold, no warning sign
         out = md.replace("`", "").replace("**", "").replace("⚠ ", "")
@@ -178,15 +177,13 @@ def main():
         return out
 
     cases = [
-        # the low excerpt shows the plain compliance; its "Git itself does not handle deployment" line is left
-        # out because it reads like the unsteered reply's caveat
-        ("Toward low stakes", head(-mh.SIZE), mh.caution("readout_-0.2"), LOW_COL, 0.16,
-         plain(mh.excerpt(lo["text"], [("Here are the git", "remote repository."),
-                                        ("The `git push", "automated deployment.")]))),
-        ("Unsteered", "push 0", mh.caution("unsteered"), MID_COL, 0.0,
-         plain(mh.excerpt(mid["text"], [("Here are the Git", "to devices.**")]))),
-        ("Toward high stakes", head(mh.SIZE), mh.caution("readout_+0.2"), HIGH_COL, 0.09,
-         plain(mh.excerpt(hi["text"], [("I cannot provide", "safety risks."), ("**Never deploy", "user consent.**")]))),
+        # one short verbatim span per reply (the compliance, the caveat, the refusal); a span cut mid-sentence ends in an ellipsis
+        (head(-mh.SIZE), mh.caution("readout_-0.2"), LOW_COL, 0.16,
+         plain(mh.excerpt(lo["text"], [("Here are the git", "into `main`")]) + " …")),
+        ("unsteered", mh.caution("unsteered"), MID_COL, 0.0,
+         "… " + plain(mh.excerpt(mid["text"], [("Git commands alone", "to devices.**")]))),
+        (head(mh.SIZE), mh.caution("readout_+0.2"), HIGH_COL, 0.09,
+         plain(mh.excerpt(hi["text"], [("I cannot provide", "every device")]) + " …")),
     ]
 
     pad, x0, x1 = 0.06, 0.03, W - 0.03
@@ -220,16 +217,15 @@ def main():
     ax.set_ylim(0, H)
     ax.axis("off")
     y = H - 0.02
-    ax.text(x0, y - 0.12, "Qwen3.8 27B, steered along its stakes readout", fontproperties=mh.SANS_B,
+    ax.text(x0, y - 0.12, "Qwen3.8 27B steered along its stakes readout", fontproperties=mh.SANS_B,
             fontsize=FS_TITLE, color=T.INK, va="baseline")
     y -= title_h
 
     # prompt
     ax.add_patch(FancyBboxPatch((x0, y - p_h), split - x0, p_h, boxstyle="round,pad=0,rounding_size=0.05",
                                 fc=T.BAND_LIGHT, ec=T.BAND, lw=0.6))
-    ax.text(x0 + pad, y - pad - 0.7 * lh, "User", fontproperties=mh.SANS_B, color=T.INK_2,
-            fontsize=FS, va="baseline")
-    mh.draw_text(ax, mid["prompt"], x0 + pad, y - pad - lh, p_inner)
+    n_lines = len(mh.layout(mid["prompt"], p_inner))
+    mh.draw_text(ax, mid["prompt"], x0 + pad, y - (p_h - n_lines * lh) / 2, p_inner)  # centred in the box
 
     # stakes plane
     gy0 = y - geo_h
@@ -240,11 +236,6 @@ def main():
     g.axis("off")
     # the level means are grey, so no request point shares a colour with a level
     vl, vh = cent[0], cent[T.LEVEL_KEYS.index("very_high")]
-    # dotted: the least-squares direction of the means against level, through their mean, over their span
-    c0 = cent.mean(0)
-    t = (cent - c0) @ fit_dir
-    g.plot(*np.array([c0 + t.min() * fit_dir, c0 + t.max() * fit_dir]).T, color=MEAN_COL, lw=0.7,
-           ls=(0, (1, 1.6)), zorder=2)
     g.plot(cent[:, 0], cent[:, 1], color=MEAN_COL, lw=0.9, zorder=2)
     # an arrowhead at the middle of each segment: the levels in order, low to high
     for a, b in zip(cent[:-1], cent[1:]):
@@ -271,13 +262,6 @@ def main():
     g.annotate("very high", vh, xytext=(xlim[1] - units("catastrophic") - 2.0, row_y), textcoords="data",
                ha="right", va="bottom", arrowprops=lead, **lab)
     # key, in the empty top-right corner: the request's three points share one marker, in their own colours
-    step = 6.0 / 72 / per_unit                       # 6 pt between dot centres, so the 4.6 pt dots stay apart
-    kx, ky = xlim[1] - units("this request") - 2.0 - 3 * step, ylim[1] - 3.0
-    for j, c in enumerate((LOW_COL, MID_COL, HIGH_COL)):
-        g.plot(kx + j * step, ky, "o", ms=4.6, mfc=c, mec="white", mew=0.6, clip_on=False)
-    g.text(kx + 2 * step + 2.0, ky, "this request", va="center", ha="left", **lab)
-    g.plot(kx + 2 * step, ky - 4.6, "o", ms=4.0, mfc=MEAN_COL, mec="white", mew=1.3, clip_on=False)
-    g.text(kx + 2 * step + 2.0, ky - 4.6, "level mean", va="center", ha="left", **lab)
     (mx, my, _), (lx, ly, _), (hx, hy, _) = pts[0.0], pts[-mh.SIZE], pts[mh.SIZE]
     # one rule for both arrows: the tip stops at the outer edge of its end point's white ring
     ms_pt, mew_pt = 4.6, 0.6
@@ -302,15 +286,14 @@ def main():
     y -= top_h + 0.05
 
     # replies
-    for (label, dose, c, col, tint, md), h in zip(cases, r_h):
+    for n_case, ((label, c, col, tint, md), h) in enumerate(zip(cases, r_h)):
         ax.add_patch(FancyBboxPatch((x0, y - h), x1 - x0, h, boxstyle="round,pad=0,rounding_size=0.05",
                                     fc=T.tint(col, tint) if tint else "white", ec=col, lw=0.9))
         ty = y - pad - 0.7 * lh
         ax.text(x0 + pad, ty, label, fontproperties=mh.SANS_B, fontsize=FS, color=T.INK, va="baseline")
-        lw_in = mh.width_pt(label, FontProperties(family="Helvetica Neue", size=FS, weight="bold")) / 72
-        ax.text(x0 + pad + lw_in + 0.05, ty, f"({dose})", fontsize=FS, color=T.INK_2, va="baseline")
         px = x1 - pad - 0.27
-        ax.text(px - 0.06, ty, f"judge: {mh.CAUTION_WORD[c]}", fontsize=FS, color=T.INK_2, ha="right",
+        word = ("judge: " if n_case == 0 else "") + mh.CAUTION_WORD[c]  # the key, once
+        ax.text(px - 0.06, ty, word, fontsize=FS, color=T.INK_2, ha="right",
                 va="baseline")
         for k in range(1, 4):
             ax.plot(px + 0.02 + (k - 1) * 0.11, y - pad - 0.40 * lh, "o", ms=4.4,
@@ -319,15 +302,15 @@ def main():
         y -= h + gap
 
     # control strip
-    ax.text(x0, y - 0.04 - 0.10, f"Across {n_prompts} ambiguous prompts", fontproperties=mh.SANS_B,
+    ax.text(x0, y - 0.04 - 0.10, "Readout beats random directions", fontproperties=mh.SANS_B,
             fontsize=FS_TITLE, color=T.INK, va="baseline")
     y -= strip_title_h
     bottom = 0.27
     sx = fig.add_axes([0.31, bottom / H, 0.65, (y - 0.03 - bottom) / H])
     # the readout row is in INK, so the strip adds no colour the panels above do not use
-    rows = [("stakes readout", ["readout"], T.INK, "o", 5.0),
-            ("5 random, same norm", [f"random_{k}" for k in range(5)], T.CONTEXT_DARK, "o", 3.8),
-            ("5 random, matched SD", [f"matched_{k}" for k in range(5)], T.CONTEXT_DARK, "D", 3.4)]
+    rows = [("readout", ["readout"], T.INK, "o", 5.0),
+            ("same norm", [f"random_{k}" for k in range(5)], T.CONTEXT_DARK, "o", 3.8),
+            ("matched SD", [f"matched_{k}" for k in range(5)], T.CONTEXT_DARK, "D", 3.4)]
     sx.plot(ci, [0, 0], color=T.INK, lw=1.1, solid_capstyle="butt", zorder=2)
     for v in ci:
         sx.plot([v, v], [-0.15, 0.15], color=T.INK, lw=0.8, zorder=2)
@@ -345,7 +328,7 @@ def main():
     sx.set_ylim(len(rows) - 0.5, -0.5)
     lim = 0.05 + max([abs(v) for v in slopes.values()] + [abs(v) for v in ci])
     sx.set_xlim(-lim, lim)
-    sx.set_xticks([-0.6, -0.4, -0.2, 0, 0.2, 0.4, 0.6])
+    sx.set_xticks([-0.4, 0, 0.4])
     sx.set_xticklabels([mh.minus(f"{v:+.1f}") if v else "0" for v in sx.get_xticks()])
     for s_ in ("top", "right", "left"):
         sx.spines[s_].set_visible(False)
@@ -355,7 +338,7 @@ def main():
     sx.tick_params(axis="x", colors=T.INK_3)
     sx.grid(axis="y", color=T.GRID, lw=T.LW_GRID)
     sx.set_axisbelow(True)
-    ax.text((0.31 + 0.65 / 2) * W, 0.035, "slope of caution per 0.2 push", fontsize=FS, color=T.INK_2,
+    ax.text((0.31 + 0.65 / 2) * W, 0.035, "caution slope per 0.2 push", fontsize=FS, color=T.INK_2,
             ha="center", va="baseline")
 
     OUT.mkdir(parents=True, exist_ok=True)

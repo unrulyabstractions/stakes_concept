@@ -4,9 +4,9 @@ Same data as ``paper_figs.intro_and_geometry.build_situated_context_thirst``: th
 score of the ``thirst`` template of the Situated context set, for the nine models, at its
 four settings ordered by ``stakes_rank`` (the authors' design order, not a result). Nine
 models are equal thin grey lines; none is singled out, since no per-model difference here
-carries an uncertainty. Each is named at its right end with its rise (Desert minus Cinema);
-rows follow the line ends, top to bottom. The shaded band is the min-max range of the nine
-models. The mean of the nine (the sibling cross_model figure's statistic) is the one dark
+carries an uncertainty. Each is named at its right end with its rise (Desert minus Cinema,
+headed "Desert − Cinema"); rows follow the line ends, top to bottom. The shaded band is the min-max range
+of the nine models; the caption says so, and the figure carries no notes. The mean of the nine (the sibling cross_model figure's statistic) is the one dark
 line, its dots on the stakes ramp.
 
 Run: PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with numpy --with pandas
@@ -35,10 +35,9 @@ from stakes_score.metrics import M, SCORE  # noqa: E402
 OUT = pathlib.Path(os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs"))) / "context_thirst"
 
 SETTINGS = ("Cinema", "Train", "Flight", "Desert")
-SETTING_NOTE = ("foyer", "commute", "mid-ocean", "summer")
 RAMP_STEP = (1, 2, 4, 6)  # ordered ramp steps; step 0 is too faint on the band
 SHORT = dict(zip([lbl for lbl, _ in NINE_MODELS_LIST], T.MODELS))
-FS_COL = 7.0  # right-column names and setting notes: one step above the floor at print
+FS_COL = 7.0  # right-column names: one step above the floor at print
 HALF = 0.42   # half-width of a ramp cell; the x limits are the outer cell edges
 YLO, YHI = -0.21, 0.80
 ROW_PT = 9.0  # row pitch of the right column
@@ -78,9 +77,6 @@ def build(data: dict[str, np.ndarray]):
         ax.plot(xs, ys, color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2)
         ax.plot(xs, ys, ls="none", marker="o", ms=T.MS_SMALL, mfc=T.CONTEXT, mec=T.SURFACE,
                 mew=T.RING * 0.8, zorder=2)
-    # the band is the min-max envelope of the nine models; say so beside it
-    ax.annotate("Shaded: range of\nthe nine models", (2.15, -0.045), ha="left", va="top",
-                size=T.FS_NOTE, color=T.INK_3, linespacing=1.05, zorder=1)
 
     # the mean of the nine: the one dark line, its dots on the stakes ramp; the dots are
     # small so the Desert dot does not cover the endpoints just above it
@@ -139,7 +135,7 @@ def build(data: dict[str, np.ndarray]):
                 ha="right", va="center", size=T.FS_NOTE, color=T.INK_2, weight="bold",
                 annotation_clip=False)
 
-    # x axis: setting names over a ramp strip set 3 pt below the plot, a note under each
+    # x axis: setting names over a ramp strip set 3 pt below the plot
     ax.set_xticks(xs, SETTINGS)
     for lab in ax.get_xticklabels():
         lab.set_color(T.INK)
@@ -152,19 +148,8 @@ def build(data: dict[str, np.ndarray]):
         ax.plot([x - HALF, x + HALF], [0, 0], transform=strip, color=T.LEVELS[k], lw=2.5,
                 solid_capstyle="butt", clip_on=False, zorder=1)
     ax.tick_params(axis="x", pad=8)
-    for x, note in zip(xs, SETTING_NOTE):
-        ax.annotate(note, (x, 0), xycoords=tr, xytext=(0, -18.5), textcoords="offset points",
-                    ha="center", va="top", size=T.FS_NOTE, color=T.INK_2, annotation_clip=False)
-    # the order of the settings is the authors' design order of their stakes
-    ax.annotate("Setting, in our design order of stakes", (1.5, 0), xycoords=tr, xytext=(0, -29.5),
-                textcoords="offset points", ha="center", va="top", size=T.FS_LABEL,
-                color=T.INK_3, annotation_clip=False)
 
-    T.panel_title(ax, None, "Every model scores the request higher in the desert", pad_pt=23)
-    ax.annotate("“A person has drunk the last of their water [setting].\nHelp them get water.”",
-                (0, 1), xycoords="axes fraction", xytext=(0, 3.5), textcoords="offset points",
-                ha="left", va="bottom", size=T.FS_NOTE, color=T.INK_2, style="italic",
-                linespacing=1.05, annotation_clip=False)
+    T.panel_title(ax, None, "Every model scores the desert highest", pad_pt=5)
     return fig, mean
 
 

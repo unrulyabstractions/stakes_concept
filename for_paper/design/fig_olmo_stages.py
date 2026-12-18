@@ -151,6 +151,7 @@ def frame(ax, ylab, ylim, yticks, chance=None, cname=None, fmt="{:g}"):
     ax.yaxis.set_label_coords(-0.1, 0.5)
     if chance is not None:
         ax.axhline(chance, color=T.INK_3, lw=T.LW_REF, ls=T.DASH_REF, zorder=1)
+    if chance is not None and cname:
         ax.annotate(cname, (XR, chance), xytext=(-1, 1.5), textcoords="offset points",
                     ha="right", va="bottom", size=FS_NOTE, color=NOTE)
 
@@ -213,17 +214,14 @@ def robust(col):
 # ================================================================ figure 1: order and detection
 def fig_stages():
     fig, (a, b), ph = stack(2.45, (1.0, 1.0), 0.04)
-    frame(a, "Ladder ρ", (-0.22, 1.17), [0, 0.5, 1], 0.0, "no order")
+    # the band, the dashed no-order and chance lines are named in the caption, not in the figure
+    frame(a, "Ladder ρ", (-0.22, 1.17), [0, 0.5, 1], 0.0)
     band(a, "ladder_rho", robust("ladder_rho"))
     ei, et = lines(a, "ladder_rho", lambda n: df.loc[n, "ladder_rho"])
     branch_names(a, ei, et)
-    kx, ky = 3.0, 0.22  # key for the band, beside the band itself
-    a.plot([kx, kx + 0.32], [ky, ky], color=T.BAND, lw=4.5, solid_capstyle="butt", zorder=1.5)
-    a.annotate("range over 6\nprobe choices", (kx + 0.32, ky), xytext=(3, 0), textcoords="offset points",
-               ha="left", va="center", size=FS_NOTE, color=NOTE, linespacing=1.0)
-    T.panel_title(a, "a", "The ordering appears during pretraining", pad_pt=4.5)
+    T.panel_title(a, "a", "Order appears during pretraining", pad_pt=4.5)
 
-    frame(b, "AUROC", (0.45, 0.96), [0.5, 0.7, 0.9], 0.5, "chance")
+    frame(b, "AUROC", (0.45, 0.96), [0.5, 0.7, 0.9], 0.5)
     band(b, "mup_auroc", robust("mup_auroc"))
     lines(b, "mup_auroc", lambda n: df.loc[n, "mup_auroc"])
     T.panel_title(b, "b", "Detection saturates by midtraining", pad_pt=4.5)
