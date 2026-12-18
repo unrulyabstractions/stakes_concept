@@ -15,6 +15,7 @@ activations are read from the main checkout's out/boxes, never written.
 """
 import argparse
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -30,7 +31,9 @@ from stakes_score.corpora.labeling import rubric_variants as rv  # noqa: E402
 from stakes_score.corpora.training.task_set import (DEFAULT_TASK_SET, STAKES_SCORES,  # noqa: E402
                                                     load_tasks, task_set_dir)
 
-MAIN = Path('/Users/unrulyabstractions/work/stakes_score_arxiv')
+# The main checkout, which holds out/, also when this runs from a worktree.
+MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()).parent
 OUT = MAIN / 'out' / 'rubric_variants'
 CAP_USD = 4.00
 FULL_LIMIT_USD = 3.50

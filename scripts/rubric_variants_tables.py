@@ -7,12 +7,18 @@ scripts/rubric_variants.py) and writes levels.tex, agreement.tex, probe.tex and 
 the tables comes from those files; nothing is typed by hand.
 """
 import argparse
+import os
+import subprocess
 from pathlib import Path
 
 import pandas as pd
 
-DATA = Path('/Users/unrulyabstractions/work/stakes_score_arxiv/out/rubric_variants')
-TABLES = Path('/Users/unrulyabstractions/work/papers/stakes/tables/rubric_variants')
+# The main checkout, which holds out/, also when this runs from a worktree; the paper sits beside it.
+MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+                           cwd=Path(__file__).parent, capture_output=True, text=True,
+                           check=True).stdout.strip()).parent
+DATA = MAIN / 'out' / 'rubric_variants'
+TABLES = Path(os.environ.get('STAKES_PAPER', MAIN.parent / 'papers' / 'stakes')) / 'tables' / 'rubric_variants'
 RUBRICS = ('R0', 'R1', 'R2', 'R3')
 LABELERS = {'haiku-5.5': 'Claude Haiku 5.5', 'gpt-6-luna': 'GPT-6 Luna',
             'gemini-3.8-flash': 'Gemini 3.8 Flash'}
