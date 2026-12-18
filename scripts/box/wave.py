@@ -45,7 +45,8 @@ Steps:
   prefix_context  prefix_context.py capture                      the paper's prompts after WildChat excerpts of 0 to
                                                                 8,000 tokens; first sends this checkout's
                                                                 out/prefix_context/records.jsonl.gz (the box never
-                                                                downloads WildChat) and checks its SHA-256 there
+                                                                downloads WildChat) and checks its SHA-256 there;
+                                                                the FIT_TORCH models get the fit's package versions
   ask        ask_model.py ask                                   the asking baseline: the digits' probabilities and the
                                                                 greedy digit, with no reasoning
   ask_natural  ask_model.py ask --mode natural                  the same question after the model's own reasoning, on
@@ -711,7 +712,9 @@ def drive(args, box: dict) -> int:
             if step in AS_THE_FIT:
                 batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
                 set_batch({**entry, 'capture_batch': batch}, AS_THE_FIT[step])
-            if step in FIT_VERSIONS:
+            # the mixture-of-experts models fail on the image's torch (transformers' MoE dispatch reads
+            # memory_clock_rate, which that torch lacks): their prefix captures run on the fit's versions
+            if step in FIT_VERSIONS or (step == 'prefix_context' and entry['model'] in FIT_TORCH):
                 if entry['model'] in FIT_TORCH & FIT_KERNELS and not any(w == '--skip-kernels' for w in RESPOND_EXTRA):
                     built = remote.run(entry, BUILD_KERNELS, timeout=3600, model=entry['model'])
                     if b'KERNELS ok' not in built.stdout:
