@@ -71,10 +71,11 @@ print('stakes-levels row matches method_ablation_summary.csv')
 
 # ---------------------------------------------------------------- draw
 labels = [s for _, s in ROWS]
-SHOW = {'Labeler': 'Labeler', 'Writer, complete sets': 'Writer, full', 'Writer, short sets': 'Writer, short',
-        'Original tasks, cut\nto short-set size': 'Original, cut', 'Stakes levels, 2 to 5': 'Levels, 2 to 5'}
+SHOW = {'Labeler': 'Other labeler', 'Writer, complete sets': 'Other writer',
+        'Writer, short sets': 'Other writer, few', 'Original tasks, cut\nto short-set size': 'Ours, subsampled',
+        'Stakes levels, 2 to 5': '2 to 5 levels'}
 y = np.arange(len(labels))[::-1]
-fig, axes = plt.subplots(1, 2, figsize=(3.01, 1.6), sharey=True, gridspec_kw=dict(wspace=0.1))
+fig, axes = plt.subplots(1, 2, figsize=(2.87, 1.6), sharey=True, gridspec_kw=dict(wspace=0.1))
 PANELS = [('a_med', 'a_worst', 'External AUROC'), ('r_med', 'r_worst', r'Ladder $\rho$')]
 for ax, (km, kw, title) in zip(axes, PANELS):
     open_axes(ax)
