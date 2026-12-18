@@ -30,9 +30,14 @@ NUM = re.compile(r'-?\d+(?:\.\d+)?')
 # Styling a table may add these without touching a cell: colour hex values and shading percentages.
 STYLE = [re.compile(p) for p in (r'\{HTML\}\{[0-9A-Fa-f]{6}\}', r'\\heat(?:neg)?\{\d+\}', r'\\rowcolor(?:\[[^\]]*\])?\{[^}]*\}',
                                  r'\\cellcolor(?:\[[^\]]*\])?\{[^}]*\}', r'!\d+')]
+COMMENT = re.compile(r'(?<!\\)%.*$', re.M)
+# Lines that only define macros or colours for the table hold no cell.
+DEFINITION = ('\\def', '\\definecolor', '\\providecolor', '\\colorlet', '\\newcommand', '\\renewcommand')
 
 
 def table_numbers(text: str) -> list[str]:
+    text = COMMENT.sub('', text)
+    text = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith(DEFINITION))
     for pat in STYLE:
         text = pat.sub('', text)
     return NUM.findall(text)
@@ -94,7 +99,9 @@ def main(argv=None) -> int:
     for e in entries:
         new = a.out / 'paper' / e['paper_file']
         if not new.is_file():
-            status, detail = 'NOT BUILT', e['status'] if e['status'] != 'script' else 'see the rebuild log'
+            status = 'NOT BUILT'
+            detail = ('needs restricted data' if e.get('needs_restricted_data') else
+                      e['status'] if e['status'] != 'script' else 'see the rebuild log')
         else:
             status, detail = compare(new, a.paper_dir / e['paper_file'])
             if status == 'NUMBERS SAME' and e.get('paper_edited'):

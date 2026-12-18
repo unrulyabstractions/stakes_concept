@@ -106,17 +106,18 @@ A figure that reads one carries `needs_restricted_data`, which names the files i
 
 ## How far a rebuild matches the paper
 
-We rebuilt every runnable entry from the pulled files and compared each output with the paper's copy on 2026-12-18.
-A figure counts as identical when its first page, rasterized at 100 dpi in greyscale, matches pixel for pixel.
+On 2026-12-18 we cloned `ian-plan` into an empty folder, pulled every entry, rebuilt every runnable entry and
+compared each output with the paper's copy using `scripts/compare_rebuild.py`.
+A figure counts as visually the same when every page renders to identical 80 dpi rasters.
 
 | Outcome | Entries | Which |
 |---|---|---|
-| Identical figure | 44 | Main plots, headline, geometry, Olmo stages, sketches, curve geometry, interval figures, readout figures, labeler bias, layer sweep |
-| Identical table text | 28 | Cross-model, curve geometry, interval transform, labeler agreement, Models Under Pressure probes, text baselines |
-| Same numbers, other styling | 7 | Curve probes, curve vs score, agent sets, token positions |
-| Table differs | 29 | Results tables (shading added later by hand), ask model, interval scale, layer sweep, multi-turn extra, severity people, random init |
-| Figure differs | 15 | The six controlled figures, the two box plots, the pipeline diagram, multi-turn extra, severity people, token positions |
-| Not run | 25 | Eleven `manual` tables and fourteen `orphan` tables |
+| SAME (byte-identical) | 32 | Tables: cross-model, curve geometry, curve vs score external, interval transform, labeler agreement, Models Under Pressure probes, rubric variants, text baselines, full token positions |
+| VISUALLY SAME | 61 | Every figure that runs, including Figure 1, the headline figure, the redesigned figures and the three Olmo figures |
+| NUMBERS SAME | 36 | The tables marked `paper_edited`, restyled by hand in the paper |
+| DIFFERENT or FAILED | 0 | |
+| Not run | 27 | Eleven `manual` and fourteen `orphan` tables, and the two restricted figures |
 
-A difference can come from hand edits made in the paper after the script ran, or from a script that changed since.
+On the author's machine, which holds the restricted inputs, `fig:mup_box` also rebuilds visually the same.
+A difference that appears later comes from a hand edit in the paper or a script that changed since.
 The entry's notes say what is known about each one.

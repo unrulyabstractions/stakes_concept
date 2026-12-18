@@ -18,6 +18,13 @@ def test_styling_keeps_numbers_same(tmp_path):
     assert cr.compare(a, b)[0] == 'NUMBERS SAME'
 
 
+def test_comments_and_macro_definitions_hold_no_cell():
+    a = '\\def\\ish#1#2{\\colorbox{c!#1}{#2}}\nA & 0.5 \\\\ % 45 of 70\n'
+    b = '% scaled to 45\n\\def\\ish#1#2{\\colorbox{c!\\the\\numexpr#1*45/70\\relax}{#2}}\nA & 0.5 \\\\\n'
+    assert cr.table_numbers(a) == cr.table_numbers(b) == ['0.5']
+    assert cr.table_numbers('5\\% of 10') == ['5', '10']
+
+
 def test_a_changed_number_is_different(tmp_path):
     a, b = tmp_path / 'a.tex', tmp_path / 'b.tex'
     a.write_text(SCRIPT)
