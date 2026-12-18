@@ -6,8 +6,9 @@ of every labeler and sample under that rubric, rubric_variants.consensus) or '<r
 labeler's median over its samples). Each cell is the paper's readout at the paper's site (0.7, last):
 the weighted PCA and template deflation, which do not read the labels and so are fitted once per model,
 then the ordinal probe at its cross-validated lambda on the cell's labels (methods.paper.select_probe).
-A task without a label in the cell keeps its rows in the PCA and deflation and is left out of the
-ordinal fit. Levels that no task reaches are merged away: the labels are renumbered 1 .. K over the
+A task without a label in the cell keeps its rows in the PCA and deflation, which read no labels,
+and weighs 0 in every stage that reads them: the ordinal fits, the held-out loss that picks lambda,
+the BCPC curve and pair_rank_own. Its original label is never read. Levels that no task reaches are merged away: the labels are renumbered 1 .. K over the
 levels present.
 
 Per cell:
@@ -48,6 +49,7 @@ from .evaluation.guttman import TEMPLATE, sign_changes
 from .evaluation.sections import EXTERNAL
 from .fit import fit_bcpc, fit_deflated, ordinal_weights, readout_model
 from .fitting import ordinal
+from .fitting.weights import register_weights
 from .methods.paper import linear_scorer, select_probe
 from .metrics import REFERENCE, SCORE, M, per_ladder, with_rung
 from .results import make_row
@@ -78,11 +80,17 @@ class ModelFit:
         del X
 
     def labels(self, scores):
-        """(y 1 .. K per row, K, the tasks left out of the ordinal fit) of {task: score 1 .. 7}."""
-        present = sorted({int(s) for t, s in scores.items() if t in set(self.rows['task'])})
+        """(y 1 .. K per row, K, the tasks left out of the ordinal fit) of {task: score 1 .. 7}.
+
+        The rows of an unlabeled task carry a placeholder, the cell's own median level, never the
+        original label: they get weight 0 in every label-reading stage (cell), so the placeholder
+        only places them in a cross-validation fold."""
+        tasks = set(self.rows['task'])
+        labeled = [int(s) for t, s in scores.items() if t in tasks]
+        present = sorted(set(labeled))
         renumber = {s: k for k, s in enumerate(present, start=1)}
-        unlabeled = tuple(sorted(set(self.rows['task']) - set(scores)))
-        fill = self.rows['task'].map(self.original)       # rows of unlabeled tasks get weight 0
+        unlabeled = tuple(sorted(tasks - set(scores)))
+        fill = int(np.floor(np.median(labeled) + 0.5))
         raw = self.rows['task'].map(scores).fillna(fill).astype(int)
         y = raw.map(lambda s: renumber.get(s, renumber[min(present, key=lambda p: abs(p - s))]))
         return y.to_numpy(), len(present), unlabeled
@@ -92,7 +100,9 @@ class ModelFit:
         y, K, unlabeled = self.labels(scores)
         fit = replace(self.fit, ordinal_exclude_tasks=tuple(
             dict.fromkeys((*self.fit.ordinal_exclude_tasks, *unlabeled))))
-        probe, info = select_probe(fit, self.rows, self.stages.D, y)
+        # Unlabeled tasks weigh 0 in the held-out loss that picks lambda too, not only in the fits.
+        weigh = labeled_weights(unlabeled)
+        probe, info = select_probe(fit, self.rows, self.stages.D, y, weigh)
         scorer = linear_scorer(self.stages, probe, info)
         weight = readout_model(self.stages, probe)['weight']
         frames = {n: r.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
@@ -102,7 +112,7 @@ class ModelFit:
         row = make_row(spec, scored, errors, len(self.rows), self.rows['task'].nunique(),
                        {n: len(f) for n, f in frames.items()})
         units = dict(ladders=ladder_units(frames), external=external_units(frames),
-                     heldout=self.heldout(fit, y, K, info['lam']))
+                     heldout=self.heldout(fit, y, K, info['lam'], set(unlabeled)))
         out = dict(cell=name, model=self.spec.model, n_classes=K, n_unlabeled=len(unlabeled),
                    lam=info['lam'], converged=info['converged'], errors=row['errors'],
                    ladder_rho=row['ladder_rho'],
@@ -113,11 +123,12 @@ class ModelFit:
                    cosine=(np.nan if reference_weight is None else
                            float(weight @ reference_weight
                                  / np.linalg.norm(weight) / np.linalg.norm(reference_weight))),
-                   **self.geometry(y, K))
+                   **self.geometry(y, K, weigh(self.rows, None)))
         return out, units, weight
 
-    def heldout(self, fit, y, K, lam):
-        """{task: (fold, held-out mean score, original score, own label)}."""
+    def heldout(self, fit, y, K, lam, unlabeled=()):
+        """{task: (fold, held-out mean score, original score, own label)}; an unlabeled task's own
+        label is NaN, so pair_rank_own leaves it out."""
         out = {}
         tasks = self.rows['task'].to_numpy()
         for k in np.unique(self.fold):
@@ -130,17 +141,20 @@ class ModelFit:
             eta = pd.Series(probe.score(self.stages.D[test])).groupby(tasks[test]).mean()
             own = pd.Series(y[test]).groupby(tasks[test]).first()
             for task, value in eta.items():
-                out[task] = (int(k), float(value), int(self.original[task]), int(own[task]))
+                out[task] = (int(k), float(value), int(self.original[task]),
+                             np.nan if task in unlabeled else int(own[task]))
         return out
 
-    def geometry(self, y, K):
-        """curve_orders, arch, arch_fit and the sign changes of the BCPC fitted on labels y."""
+    def geometry(self, y, K, mask):
+        """curve_orders, arch, arch_fit and the sign changes of the BCPC fitted on labels y; rows
+        where `mask` is 0 (unlabeled tasks) are left out."""
         nan = dict(curve_orders=np.nan, arch=np.nan, arch_fit=np.nan, sign_changes='')
         if K != len(STAKES_LEVELS):
             return nan
         rows = self.rows.assign(stakes=pd.Series(y).map(dict(enumerate(STAKES_LEVELS, 1))).to_numpy())
+        weights = self.stages.weights * (np.asarray(mask) > 0)
         try:
-            model = fit_bcpc(self.fit, rows, self.stages.D, self.stages.weights)
+            model = fit_bcpc(self.fit, rows, self.stages.D, weights)
             arc = model.arc_length(model.centroids)
             orders = bool(np.all(np.diff(arc) > 0))
         except ValueError:          # bcpc.REQUIRE_ORDER: catastrophic does not lie beyond very_low
@@ -151,6 +165,15 @@ class ModelFit:
                               for j in range(3)]))
         return dict(curve_orders=orders, arch=changes == (1, 2, 3), arch_fit=fit_,
                     sign_changes='-'.join(map(str, changes)))
+
+
+def labeled_weights(unlabeled):
+    """register_weights with the rows of the `unlabeled` tasks set to 0."""
+    unlabeled = set(unlabeled)
+
+    def weigh(rows, multiplicity=None):
+        return register_weights(rows, multiplicity) * ~rows['task'].isin(unlabeled).to_numpy()
+    return weigh
 
 
 # ------------------------------------------------------------------------------- resampling units

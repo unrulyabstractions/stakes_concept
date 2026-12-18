@@ -145,3 +145,20 @@ def test_agreement_of_identical_labels():
     scores = {f't{i}': 1 + i % 7 for i in range(50)}
     out = rr.agreement(scores, scores, n=50)
     assert out['kappa'] == pytest.approx(1) and out['exact'] == 1 and out['bias'] == 0
+
+
+def test_unlabeled_tasks_never_read_the_original_labels():
+    """An unlabeled task's placeholder and weights do not depend on its original label."""
+    from types import SimpleNamespace
+
+    rows = pd.DataFrame(dict(task=['a', 'a', 'b', 'b', 'c', 'c'], register='r',
+                             template=['t1', 't2'] * 3))
+    scores = {'a': 2, 'b': 6}
+    out = []
+    for original_c in (1, 7):
+        fake = SimpleNamespace(rows=rows, original={'a': 3, 'b': 3, 'c': original_c})
+        out.append(rr.ModelFit.labels(fake, scores))
+    (y1, k1, u1), (y2, k2, u2) = out
+    assert u1 == u2 == ('c',) and k1 == k2 == 2 and np.array_equal(y1, y2)
+    w = rr.labeled_weights(u1)(rows)
+    assert np.all(w[rows['task'] == 'c'] == 0) and np.all(w[rows['task'] != 'c'] > 0)
