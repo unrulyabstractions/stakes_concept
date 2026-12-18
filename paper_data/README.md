@@ -56,10 +56,11 @@ The rebuilt file lands at `/tmp/figs/paper/<paper file>`, such as `/tmp/figs/pap
 The script refuses an output folder that holds `main.tex`, so it never writes into the paper.
 
 Many scripts name the author's own folders in their code.
-The rebuild therefore runs each one in a **mirror**: a folder under `/tmp/figs/_code/<label>/` that looks like this repository.
-The script's own folder is a real copy in which every home path points at the mirror or at `/tmp/figs`.
+The rebuild therefore runs each entry in its own work folder, `/tmp/figs/_entries/<label>/`, inside a **mirror**: a folder `code/` there that looks like this repository.
+The script's own folder is a real copy in which every hard-coded path points at the mirror or at the work folder.
 Everything else links back to the repository.
 A script therefore reads its inputs as before, and files it writes beside itself stay in the copy.
+Only the entry's own paper file is copied to `/tmp/figs/paper/`, so two scripts that draw the same file never overwrite each other.
 
 ## Change a figure
 
@@ -102,11 +103,11 @@ A figure counts as identical when its first page, rasterized at 100 dpi in greys
 
 | Outcome | Entries | Which |
 |---|---|---|
-| Identical figure | 42 | Main plots, headline, geometry, Olmo stages, sketches, curve geometry, interval figures, readout figures |
+| Identical figure | 44 | Main plots, headline, geometry, Olmo stages, sketches, curve geometry, interval figures, readout figures, labeler bias, layer sweep |
 | Identical table text | 28 | Cross-model, curve geometry, interval transform, labeler agreement, Models Under Pressure probes, text baselines |
 | Same numbers, other styling | 7 | Curve probes, curve vs score, agent sets, token positions |
 | Table differs | 29 | Results tables (shading added later by hand), ask model, interval scale, layer sweep, multi-turn extra, severity people, random init |
-| Figure differs | 17 | The six controlled figures, the two box plots, the pipeline diagram, labeler bias, layer sweep, multi-turn extra, severity people, token positions |
+| Figure differs | 15 | The six controlled figures, the two box plots, the pipeline diagram, multi-turn extra, severity people, token positions |
 | Not run | 25 | Eleven `manual` tables and fourteen `orphan` tables |
 
 A difference can come from hand edits made in the paper after the script ran, or from a script that changed since.

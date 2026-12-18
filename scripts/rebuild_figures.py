@@ -2,12 +2,13 @@
 
 For each chosen entry of paper_data/MANIFEST.json this script:
   1. checks the entry's inputs on disk against the manifest (pull them first with scripts/pull_figure_data.py);
-  2. makes OUT/_code/<label>/, a mirror of this repository: the entry's `relocate` folders are real copies, and
-     every other file and folder is a link back to the repository. In the copies it rewrites the home paths written
-     into the scripts (the author's repo, paper and session folders), so a script reads its inputs as before and
-     writes its figure under OUT/paper and its own side files inside the copy;
-  3. runs the entry's steps and logs them to OUT/_logs/<label>.log;
-  4. reports whether OUT/paper/<paper file> was made.
+  2. gives the entry its own work folder W = OUT/_entries/<label>/, so entries never overwrite each other's files;
+  3. makes W/code, a mirror of this repository: the entry's `relocate` folders are real copies, and every other file
+     and folder is a link back to the repository. In the copies it rewrites the absolute paths written into the
+     scripts (the author's repo, paper and session folders), so a script reads its inputs as before and writes its
+     figure under W/paper and its own side files inside the copy;
+  4. runs the entry's steps and logs them to OUT/_logs/<label>.log;
+  5. copies the entry's own paper file from W/paper to OUT/paper and reports it.
 
 OUT/paper/ is laid out like the paper repository, so OUT/paper/figures/main_plots/robustness.pdf is the rebuilt
 figures/main_plots/robustness.pdf. Entries drawn by hand (SVG) are exported with rsvg-convert. Entries with no
@@ -76,7 +77,7 @@ def build_mirror(relocate: list[str], mirror: Path, repo: Path = REPO) -> None:
     if mirror.is_symlink() or mirror.is_file():
         raise RuntimeError(f'{mirror} is not a folder this script made')
     if mirror.exists():
-        shutil.rmtree(mirror)          # only ever OUT/_code/<label>, which this script owns
+        shutil.rmtree(mirror)          # only ever OUT/_entries/<label>/code, which this script owns
     mirror.mkdir(parents=True)
     rels = [Path(r) for r in relocate]
     for r in rels:
@@ -96,9 +97,9 @@ def build_mirror(relocate: list[str], mirror: Path, repo: Path = REPO) -> None:
 
 
 def plan(entry: dict, out: Path, py: str) -> tuple[dict, list[dict]]:
-    """Placeholder values and the filled-in steps for one entry."""
-    values = {'py': py, 'repo': str(REPO), 'out': str(out), 'paper': str(out / 'paper'),
-              'mirror': str(out / '_code' / safe_name(entry['label']))}
+    """Placeholder values and the filled-in steps for one entry, all inside its own work folder."""
+    work = out / '_entries' / safe_name(entry['label'])
+    values = {'py': py, 'repo': str(REPO), 'out': str(work), 'paper': str(work / 'paper'), 'mirror': str(work / 'code')}
     steps = []
     for st in entry['run']['steps']:
         steps.append({'argv': [fill(a, values) for a in st['argv']],
@@ -146,14 +147,20 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
             rc = subprocess.run(st['argv'], cwd=st['cwd'], env=env, stdout=log, stderr=subprocess.STDOUT).returncode
             if rc:
                 return f'FAILED (exit {rc}), see {logs / (safe_name(entry["label"]) + ".log")}'
-    if target.is_file() and target.stat().st_mtime >= start - 1:
-        return f'made {target}'
-    # Some scripts write their tables into a fixed folder of their own, which the rewrite moved under OUT/scratch.
-    elsewhere = [q for q in (out / 'scratch').rglob(target.name) if q.stat().st_mtime >= start - 1] \
-        if (out / 'scratch').is_dir() else []
-    if elsewhere:
-        return f'made {elsewhere[0]} (the script\'s own table folder, not OUT/paper)'
-    return f'ran, but {target} was not written (see the log)'
+    work, final = Path(values['out']), out / 'paper' / entry['paper_file']
+    made = target if target.is_file() and target.stat().st_mtime >= start - 1 else None
+    note = ''
+    if made is None and (work / 'scratch').is_dir():
+        # Some scripts write their tables into a fixed folder of their own, which the rewrite moved under W/scratch.
+        hits = [q for q in (work / 'scratch').rglob(target.name) if q.stat().st_mtime >= start - 1]
+        hits.sort(key=lambda q: q.parent.name != target.parent.name)
+        if hits:
+            made, note = hits[0], f' (written by the script to {hits[0]})'
+    if made is None:
+        return f'ran, but {target} was not written (see the log)'
+    final.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(made, final)
+    return f'made {final}{note}'
 
 
 def main(argv=None) -> int:

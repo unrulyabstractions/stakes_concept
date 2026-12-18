@@ -136,8 +136,9 @@ def test_rebuild_plan_and_rewrite(tmp_path):
     entry = {'label': 'fig:x/y', 'run': {'steps': [
         {'argv': ['{py}', '{mirror}/make.py', '{paper}'], 'env': {'PAPER': '{paper}'}}]}}
     values, steps = rb.plan(entry, tmp_path, '/usr/bin/python3')
-    assert steps[0]['argv'] == ['/usr/bin/python3', f'{tmp_path}/_code/fig_x_y/make.py', f'{tmp_path}/paper']
-    assert steps[0]['env'] == {'PAPER': f'{tmp_path}/paper'} and steps[0]['cwd'] == str(fm.REPO)
+    w = f'{tmp_path}/_entries/fig_x_y'
+    assert steps[0]['argv'] == ['/usr/bin/python3', f'{w}/code/make.py', f'{w}/paper']
+    assert steps[0]['env'] == {'PAPER': f'{w}/paper'} and steps[0]['cwd'] == str(fm.REPO)
     code = tmp_path / 'code'
     code.mkdir()
     (code / 'make.py').write_text("P = '/home/me/papers/stakes/worktree/nine-models/figures'\n"
@@ -146,12 +147,30 @@ def test_rebuild_plan_and_rewrite(tmp_path):
              [r'/home/me/repo', '{repo}'], [r'/tmp/sess', '{out}/scratch']]
     made = rb.rewrite_code(code, rules, {**values, 'repo': '/r'})
     text = (code / 'make.py').read_text()
-    assert f"P = '{tmp_path}/paper/figures'" in text and "R = '/r/out/x.csv'" in text
-    assert made == [Path(f'{tmp_path}/scratch/png/a.png')]
+    assert f"P = '{w}/paper/figures'" in text and "R = '/r/out/x.csv'" in text
+    assert made == [Path(f'{w}/scratch/png/a.png')]
     # A replacement that itself matches a later rule is not rewritten a second time.
     (code / 'make.py').write_text("R = '/home/me/repo/out/x.csv'\n")
     rb.rewrite_code(code, rules, {**values, 'repo': '/tmp/sess/mirror'})
     assert (code / 'make.py').read_text() == "R = '/tmp/sess/mirror/out/x.csv'\n"
+
+
+def test_shipped_rewrite_rules(tmp_path):
+    """The manifest's rules match the shapes of the hard-coded paths, whoever's home folder holds them."""
+    code = tmp_path / 'code'
+    code.mkdir()
+    (code / 'make.py').write_text(
+        "A = '/home/someone/work/stakes_score_arxiv/out/x.csv'\n"
+        "B = Path('/home/someone/work/papers/stakes/worktree/table-style') / 'figures'\n"
+        "C = '/home/someone/work/papers/stakes/figures/a.pdf'\n"
+        "D = '" + str(Path('/private', 'tmp/claude-7/s/123/scratchpad/tabs')) + "'\n"
+        "E = '/tmp/claude-7/s/123/scratchpad'\n"
+        "F = '/home/someone/work/stakes_score_arxiv_old/x'\n")
+    values = {'out': '/o', 'paper': '/o/paper', 'repo': '/mirror'}
+    rb.rewrite_code(code, fm.REWRITE, values)
+    assert (code / 'make.py').read_text() == (
+        "A = '/mirror/out/x.csv'\nB = Path('/o/paper') / 'figures'\nC = '/o/paper/figures/a.pdf'\n"
+        "D = '/o/scratch/tabs'\nE = '/o/scratch'\nF = '/home/someone/work/stakes_score_arxiv_old/x'\n")
 
 
 def test_build_mirror_copies_relocated_and_links_the_rest(tmp_path):

@@ -301,6 +301,25 @@ MANUAL = {
         'automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, '
         'then run `tables.py write` and `tables.py check`.',
 }
+# Absolute paths the scripts hard-code, matched by shape rather than by anyone's home folder, and what a relocated
+# copy uses instead. rebuild_figures.py applies them in one pass, first match wins.
+_SEG = r"(?:/[^/\s'\"]+)*"
+REWRITE = [
+    [r'(?:/private)?/tmp/claude-\d+/s/\d+/scratchpad', '{out}/scratch'],
+    [_SEG + r'/papers/stakes/worktree/[A-Za-z0-9_.-]+', '{paper}'],
+    [_SEG + r'/papers/stakes(?![A-Za-z0-9_])', '{paper}'],
+    [_SEG + r'/stakes_score_arxiv(?![A-Za-z0-9_])', '{repo}'],
+]
+
+
+def _scrub(text: str) -> str:
+    """Notes keep no absolute path of this machine."""
+    for pattern, repl in REWRITE:
+        text = re.sub(pattern, repl.replace('{out}/scratch', '<session folder>').replace('{paper}', '<paper>')
+                      .replace('{repo}', '<repo>'), text)
+    return re.sub(r'(?:/private)?/tmp(?=[)\s,.])', 'a temporary folder', text)
+
+
 SVG_NOTE = 'Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert.'
 
 
@@ -422,16 +441,12 @@ def import_inventories(paths: list[Path]) -> dict:
         # Seed the paper copy with every paper file the entry reads (main plots parse tables/results/*.tex).
         if any(p.startswith(PAPER_PREFIX) and p.endswith('.tex') for p in e['inputs']) and e['run']:
             e['run']['seed_paper'] = True
-    # Literal home paths inside the scripts, longest first, and what a relocated copy uses instead.
-    rewrite = [[re.escape(HOME_PAPER.rstrip('/')) + r'/worktree/[A-Za-z0-9_.-]+', '{paper}'],
-               [re.escape(HOME_PAPER.rstrip('/')), '{paper}'],
-               [re.escape(HOME_REPO.rstrip('/')), '{repo}']]
-    if HOME_SESSION:
-        rewrite.append([re.escape(HOME_SESSION.rstrip('/')), '{out}/scratch'])
+    for e in entries:
+        e['notes'] = _scrub(e['notes'])
     return {'version': 1,
             'about': 'Hand-maintained source of paper_data/MANIFEST.json. Edit an entry when its figure changes, '
                      'then run scripts/figure_manifest.py build.',
-            'rewrite': rewrite,
+            'rewrite': REWRITE,
             'entries': entries}
 
 
