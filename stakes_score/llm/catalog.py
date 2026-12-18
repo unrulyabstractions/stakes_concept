@@ -113,6 +113,19 @@ CATALOG = {m.name: m for m in [
             unconfirmed='the batch prices are the stated 50% of standard; no cache-write price is '
                         'listed; prompts over 272,000 tokens cost more on OpenRouter (not modeled)'),
     }),
+    # The labeler of the Models Under Pressure training prompts (scripts/mup_train_label.py).
+    Model('opus-5.5', {
+        'openrouter': Route(
+            'openrouter', 'anthropic/claude-opus-5.5',
+            price=Price(4.0, 20.0, 0.20, 5.0), batch_price=Price(2.0, 10.0, 0.10, 2.5),
+            efforts=_openrouter_efforts(['low', 'medium', 'high', 'xhigh', 'max']),
+            default_effort='high', upstream='anthropic',
+            source=OPENROUTER_SOURCE.replace('2026-12-15', '2026-12-18'),
+            unconfirmed='reasoning is mandatory on this model (OpenRouter lists no none effort); '
+                        'OpenRouter states the default effort as high, Anthropic as medium, so '
+                        'the labeler always sends one. The 5-minute cache-write price is used; '
+                        'the 1-hour one is $8'),
+    }),
 ]}
 
 

@@ -32,10 +32,18 @@ class Estimate:
                 f'{self.output_tokens:,} output tokens: <= ${self.usd:.2f} ({batch})')
 
 
+def text_of(content):
+    """The text of a message's content: a string, or a list of parts whose text parts count (a
+    part may carry cache_control)."""
+    if isinstance(content, str):
+        return content
+    return ''.join(part.get('text', '') for part in content)
+
+
 def input_tokens_bound(messages):
     """An upper bound on the prompt tokens of one conversation."""
     return TEMPLATE_TOKENS_PER_REQUEST + sum(
-        len(m['content'].encode('utf-8')) + TEMPLATE_TOKENS_PER_MESSAGE for m in messages)
+        len(text_of(m['content']).encode('utf-8')) + TEMPLATE_TOKENS_PER_MESSAGE for m in messages)
 
 
 def price_usd(price, input_tokens, output_tokens):

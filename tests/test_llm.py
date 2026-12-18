@@ -1,5 +1,6 @@
 """stakes_score.llm against a fake transport: the cap, the cache, the retry, effort and estimates."""
 import json
+import re
 from http.client import IncompleteRead
 
 import pytest
@@ -236,7 +237,7 @@ def test_estimate_is_an_upper_bound_with_batch_price():
 def test_catalog_records_sources():
     for model in llm.CATALOG.values():
         for chosen in model.routes.values():
-            assert '2026-12-15' in chosen.source and chosen.model_id
+            assert re.search(r'read 2026-12-\d\d', chosen.source) and chosen.model_id
 
 
 class FakeBatchServer:
