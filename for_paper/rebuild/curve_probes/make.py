@@ -4,7 +4,8 @@ Reads out/curve_probes/table.csv (20 readouts x 9 models) and writes
   <paper>/tables/curve_probes/{summary,per_model_ladder,per_model_auroc}.tex
   <paper>/figures/curve_probes/ranked.pdf (+ a PNG copy in this folder for inspection)
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))

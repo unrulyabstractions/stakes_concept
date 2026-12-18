@@ -5,14 +5,14 @@ keeps the shipped task set (reference: the original Claude Opus 5.5 labels) and 
 other than the reference itself. Writes tables/<KEY>/agreement.tex and figures/<KEY>/bias.pdf
 into the paper worktree given as the first argument, and summary.csv next to this script.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import matplotlib
 

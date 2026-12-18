@@ -7,7 +7,8 @@ Reads only:
 Writes tables to <paper>/tables/token_positions/ and figures to <paper>/figures/token_positions/,
 plus PNG previews and a numbers dump beside this script.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))

@@ -4,13 +4,15 @@ Inputs (read only):
   out/behavior/agent/<model>/<ds>/<run>__haiku-5.5/actions.csv  (scores and labels per action)
   out/figures_check/behaviour/e2_agent.csv                       (bootstrap intervals the paper table used)
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
-import json, re, sys
+import sys
 from pathlib import Path
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
 from scipy.stats import mannwhitneyu
 import matplotlib
 matplotlib.use("pdf")

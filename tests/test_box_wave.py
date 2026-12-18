@@ -577,7 +577,7 @@ def test_a_study_runs_each_steer_model_in_turn_with_its_folders_sets_cap_grid_an
                                                                                          steer_sets):
     """--steer-study scale --steer-models A B: setup once with the box's model, then steer, ask and probe for A, then
     for B; each command names the study's out and directions folders, and no paper fit is sent to the probe."""
-    seen, sent, loaded = [], [], []
+    seen, sent = [], []
     monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
                         seen.append((step, entry['model'], command)))
     monkeypatch.setattr(wave, 'tear_down', lambda entry: True)

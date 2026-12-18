@@ -1,4 +1,5 @@
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -19,7 +20,9 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-import matplotlib.figure as _mf, pandas as _pd, pathlib as _pl
+import matplotlib.figure as _mf
+import pandas as _pd
+import pathlib as _pl
 _PR = (str(RB_PAPER) + '/figures/')
 _osf = _mf.Figure.savefig
 def _sf(self, f, *a, **k):

@@ -43,7 +43,7 @@ from scipy.stats import rankdata, spearmanr
 from sklearn.metrics import cohen_kappa_score
 
 from . import runs
-from .corpora.training.task_set import STAKES_LEVELS, STAKES_SCORES
+from .corpora.training.task_set import STAKES_LEVELS
 from .evaluation.corpora import score_corpora
 from .evaluation.guttman import TEMPLATE, sign_changes
 from .evaluation.sections import EXTERNAL

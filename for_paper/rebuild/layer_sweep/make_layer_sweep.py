@@ -4,11 +4,11 @@ Reads out/sweeps/*__layers.csv, out/ablations/appendix_l/table.csv and out/ablat
 Writes into the paper worktree given as argv[1]: figures/layer_sweep/by_depth.pdf and
 tables/layer_sweep/{sweep,inkling,mistral}.tex. Also writes summary CSVs next to this script.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
-import math
 import sys
 from pathlib import Path
 

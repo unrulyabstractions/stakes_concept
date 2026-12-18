@@ -18,7 +18,6 @@ import tempfile
 from pathlib import Path
 
 import matplotlib.transforms as mtrans
-import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 

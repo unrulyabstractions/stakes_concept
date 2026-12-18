@@ -4,7 +4,8 @@ Reads out/mup_baseline*/table.csv (mean and last-token probes, with our stakes p
 capture) and out/token_probes/<model>/results.csv (attention, softmax, max, rolling max). Writes
 tables/mup_probes/*.tex and figures/mup_probes/*.pdf in the paper worktree, and summary.csv here.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))

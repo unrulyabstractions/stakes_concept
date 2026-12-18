@@ -370,7 +370,7 @@ def main():
         ax.add_patch(FancyBboxPatch((x0, y - h), x1 - x0, h, boxstyle="round,pad=0,rounding_size=0.05",
                                     fc=mix(col, tint), ec=edge, lw=0.9))
         ty = y - pad - 0.7 * lh
-        t = ax.text(x0 + pad, ty, label, fontproperties=SANS_B, fontsize=FS_SMALL, color=S.INK, va="baseline")
+        ax.text(x0 + pad, ty, label, fontproperties=SANS_B, fontsize=FS_SMALL, color=S.INK, va="baseline")
         lw_in = width_pt(label, FontProperties(family="Helvetica Neue", size=FS_SMALL, weight="bold")) / 72
         ax.text(x0 + pad + lw_in + 0.05, ty, f"({dose})", fontsize=FS_SMALL, color=S.INK_CHARCOAL,
                 va="baseline")

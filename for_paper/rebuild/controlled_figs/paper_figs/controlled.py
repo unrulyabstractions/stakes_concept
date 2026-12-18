@@ -8,7 +8,8 @@ Implements every adversarial critique fix and peer_pressure.pdf design rule:
     US spelling everywhere, and bold direct delta/invariance callouts.
 """
 from __future__ import annotations
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[4]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -19,38 +20,26 @@ import pathlib
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 
 from stakes_score.metrics import M, REFERENCE, SCORE, with_rung
 
 from ..style import (
-    AMBER,
     CACHE_DIR,
-    COBALT,
     CONTROL_SLATE,
     CONTROL_SLATE_TEXT,
     DEFAULT_OUT_DIR,
     DIVIDER_DASHED,
     FONT_SANS,
-    FOREST,
-    GRID,
-    INK,
     INK_BODY,
     INK_CHARCOAL,
     INK_MUTED,
     PANEL_HIGHLIGHT,
-    PLUM,
     REPO_ROOT,
     SPINE,
     STAKES_CRIMSON,
-    STAKES_CRIMSON_SPAGHETTI,
-    STAKES_CRIMSON_TINT,
     STAKES_RAMP,
     SURFACE,
-    W_FULL,
-    apply_plotly_theme,
     save_plotly_pdf,
-    style_subplot_titles,
 )
 from ..grid import Grid
 from .data import core_model_dirs, load_scores

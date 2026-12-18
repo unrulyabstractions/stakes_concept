@@ -1,9 +1,11 @@
 """Merge the values.json of the paper's four models and the five new ones, and print every per-model leaf."""
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
-import json, pathlib
+import json
+import pathlib
 M = pathlib.Path(str(RB_REPO))
 SRC = {'old': M/'artifacts/manuscript', 'new': M/'out/paper_tables/manuscript', 'llama': M/'out/paper_tables/llama/manuscript'}
 ORDER = ['Gemma 4 31B','Mistral Small 3.2 24B','Muse Glimmer 30B','Qwen3.8 27B','Llama 3.3 70B','Nemotron 3.5 Lightning 30B-A3B','Olmo 3.1 32B Instruct','Qwen4 35B-A3B','Inkling 2 Mini']

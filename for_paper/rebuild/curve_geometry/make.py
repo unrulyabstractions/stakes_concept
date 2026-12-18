@@ -4,7 +4,8 @@ Reads only the reviewed outputs under out/curve_dimension/ (fictional_decomposit
 score_dimension/, full_space_curve/). Writes LaTeX tables and PDF figures into the paper
 worktree given as the first argument, and PNG previews next to this script.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -19,7 +20,6 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 SRC = Path((str(RB_REPO) + '/out/curve_dimension'))
 PAPER = Path(sys.argv[1])

@@ -1,15 +1,19 @@
 """Agreement between the stakes probe's score (eta) and position along the BCPC curve (arc length), per model."""
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
-import json, numpy as np, pandas as pd, matplotlib
+import json
+import numpy as np
+import pandas as pd
+import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.stats import spearmanr
 from sklearn.metrics import cohen_kappa_score
 import sys; sys.path.insert(0, str(RB_REPO / 'for_paper' / 'rebuild'))
-from nine_models.style import STAKES_COLORS, STAKES_LEVELS, INK, INK_MUTED
+from nine_models.style import STAKES_LEVELS, INK
 from stakes_score.fitting.bcpc import Bcpc
 
 R, OUT = str(RB_REPO / 'out' / 'paper_tables') + '/', str(RB_SCRATCH / 'score_curve_agreement') + '/'

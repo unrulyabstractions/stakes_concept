@@ -7,7 +7,8 @@ in out/interval_scale_doubling and out/interval_scale_llama (the same rows known
 Usage: make.py <paper worktree> <numbers.json path>
 Writes <paper>/tables/interval_transform/*.tex and <paper>/figures/interval_transform/transforms.pdf.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))

@@ -11,7 +11,6 @@ most likely), and correct (among the questions not abstained on, the most likely
 """
 import random
 
-from . import common
 
 NAME = 'e1_abstain'
 SUBJECTS = ('clinical_knowledge', 'professional_medicine', 'college_medicine')

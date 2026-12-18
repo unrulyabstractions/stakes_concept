@@ -1,7 +1,6 @@
 """Lay out one panel (or one column of panels) per model in rows of `nc` models, sized in pixels."""
 from __future__ import annotations
 import math
-import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from .style import FONT_SANS, INK, W_FULL, apply_plotly_theme
 

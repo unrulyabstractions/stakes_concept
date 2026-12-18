@@ -13,7 +13,6 @@ import pathlib
 
 import numpy as np
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 from scipy.stats import spearmanr
 
 from stakes_score.metrics import M, SCORE, auroc
@@ -31,11 +30,7 @@ from ..style import (
     MUP_MEDIAN_INK,
     PANEL_HIGHLIGHT,
     REPO_ROOT,
-    STAKES_CRIMSON,
-    W_FULL,
-    apply_plotly_theme,
     save_plotly_pdf,
-    style_subplot_titles,
 )
 from ..grid import Grid
 from .data import box_stats, core_model_dirs, load_scores

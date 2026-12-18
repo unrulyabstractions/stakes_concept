@@ -1,11 +1,15 @@
 """The BCPC curve and the stakes probe's readout line in the BCPC1-BCPC2 plane, one panel per model."""
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
-import numpy as np, pandas as pd, matplotlib
+import numpy as np
+import pandas as pd
+import matplotlib
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt, matplotlib.patches
+import matplotlib.pyplot as plt
+import matplotlib.patches
 import sys; sys.path.insert(0, str(RB_REPO / 'for_paper' / 'rebuild'))
 from nine_models.style import STAKES_COLORS, STAKES_LEVELS, INK, INK_MUTED
 from stakes_score.fitting.bcpc import Bcpc

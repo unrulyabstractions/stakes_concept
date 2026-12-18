@@ -38,7 +38,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
     prepare = steps.add_parser('prepare', help="write MASK's items and check the E3 decision points (this machine)")
-    planned = steps.add_parser('plan', help='replies, box hours and dollars per model')
+    steps.add_parser('plan', help='replies, box hours and dollars per model')
     fetch = steps.add_parser('fetch', help='download the public sets (run online, on the box)')
     respond = steps.add_parser('respond', help='every eval under every condition, for one model (GPU)')
     judged = steps.add_parser('judge', help='rate the replies of E4 and E7 (paid)')

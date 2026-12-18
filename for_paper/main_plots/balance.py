@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from _common import (BAND, COLOR, GREY, INK, LONG, ROOT, SPINE, FS, close, header_models, open_axes,
+from _common import (BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models, open_axes,
                      parse_table, plt, row, save)
 
 MODELS = header_models('balance')

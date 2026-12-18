@@ -8,7 +8,6 @@ import pytest
 
 from stakes_score import corpora, severity_people as analysis
 from stakes_score.config import load_config
-from stakes_score.corpora.inference import severity_people_prompts as prompts
 from stakes_score.corpora.training.task_set import tasks
 
 RECORDS = corpora.build(analysis.CORPUS)

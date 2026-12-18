@@ -132,7 +132,6 @@ def _ramp(c0, c1, t):
 def draw(XY, MXY, val):
     T.use()
     import matplotlib.pyplot as plt
-    from matplotlib.transforms import blended_transform_factory as blend
 
     W = T.COL
     fig = plt.figure(figsize=(W, 3.0), layout=None)  # height set below, once the layout is known
@@ -246,7 +245,6 @@ def draw(XY, MXY, val):
     x_in = sp_w / (xhi - xlo)                              # inches per R^2 unit
     axes_b = [fig.add_axes(box(L, pb_b, sp_w, pb_h)) for L in lefts]
     for j, (axb, (col, mname)) in enumerate(zip(axes_b, MEAS)):
-        vt = blend(axb.transAxes, axb.transData)
         for lab in rows:
             v = val[(lab, col)]
             y = yb[lab]

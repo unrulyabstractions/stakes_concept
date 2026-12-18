@@ -1,12 +1,12 @@
 """Input tokens per prompt: the prompt as the stakes probe reads it, and the same prompt quoted in each
 asked question. Reads tokenizers only (HF_HUB_OFFLINE=1). Writes out/ask_model/paper/token_cost.csv."""
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
 import os
 import sys
-from pathlib import Path
 
 os.environ.setdefault('HF_HUB_OFFLINE', '1')
 import numpy as np

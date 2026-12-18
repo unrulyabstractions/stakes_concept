@@ -9,7 +9,7 @@ boxes cost (BOX_USD_H); Llama runs on two GPUs.
 """
 import pandas as pd
 
-from . import common, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
+from . import common, e2_ladder, e4_refusal, e7_mask
 
 RATES = {'gemma-4-31B-it': (25, 'given'), 'Qwen3.8-27B': (25, 'given'), 'Llama-3.3-70B-Instruct': (23, 'given, 2 GPUs'),
          'Mistral-Small-3.2-24B-Instruct-2506': (62, 'given, low end of 62-75'),

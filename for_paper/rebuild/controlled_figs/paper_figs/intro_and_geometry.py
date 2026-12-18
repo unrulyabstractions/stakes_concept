@@ -10,10 +10,8 @@ import pathlib
 
 import numpy as np
 import plotly.graph_objects as go
-from plotly.subplots import make_subplots
 from scipy.stats import spearmanr
 
-from stakes_score.corpora.inference.situated_context_prompts import STAKES_RANKS
 from stakes_score.metrics import M, SCORE
 
 from ..style import (
@@ -22,11 +20,6 @@ from ..style import (
     DEFAULT_OUT_DIR,
     DIVIDER_DASHED,
     FONT_SANS,
-    FS_ANNOT,
-    FS_AXIS_TITLE,
-    FS_LEGEND,
-    FS_TICK,
-    FS_TITLE,
     GRID,
     INK,
     INK_BODY,
@@ -43,11 +36,7 @@ from ..style import (
     STAKES_PRETTY,
     STAKES_RAMP,
     STAKES_SHORT,
-    SURFACE,
-    W_FULL,
-    apply_plotly_theme,
     save_plotly_pdf,
-    style_subplot_titles,
 )
 from ..grid import Grid
 from .data import box_stats, class_centres, core_model_dirs, load_scores, load_training_geometry

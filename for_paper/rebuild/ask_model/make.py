@@ -4,7 +4,8 @@ Reads out/ask_model/{table,differences,added,replies}.csv, the reply files out/a
 and token_cost.csv (token_cost.py). Writes the paper's tables/ask_model/*.tex and figures/ask_model/*.pdf,
 and summary numbers to stdout.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
