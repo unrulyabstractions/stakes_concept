@@ -19,6 +19,7 @@ import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -503,7 +504,7 @@ def check(out, repo_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', type=Path, required=True, help='the dataset folder')
-    parser.add_argument('--repo-id', default='unrulyabstractions/stakes-score',
+    parser.add_argument('--repo-id', default=os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions') + '/stakes-score',
                         help='the Hub name the card uses in its loading example')
     parser.add_argument('--check', action='store_true',
                         help='check an existing folder instead of building one')

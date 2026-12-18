@@ -51,8 +51,9 @@ N_CONTROLS = 2  # random directions per control family in the current analysis (
 SIZE = 0.2  # largest push of the test grid; dose = push / SIZE
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "for_paper/headline/out"
 
-font_manager.fontManager.addfont("/System/Library/Fonts/HelveticaNeue.ttc")
-font_manager.fontManager.addfont("/System/Library/Fonts/Menlo.ttc")
+for _font in ("/System/Library/Fonts/HelveticaNeue.ttc", "/System/Library/Fonts/Menlo.ttc"):
+    if Path(_font).is_file():  # macOS fonts; elsewhere matplotlib falls back to its default font
+        font_manager.fontManager.addfont(_font)
 plt.rcParams.update({"font.family": "Helvetica Neue", "pdf.fonttype": 42, "text.color": S.INK,
                      "text.hinting": "none", "text.hinting_factor": 1})
 

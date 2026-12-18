@@ -5,9 +5,9 @@ Re-runnable: each run stages hard links to every finished file, uploads with
 lists the remote tree and compares every file's size with the local file.
 
 Repos:
-  unrulyabstractions/stakes-score              -> new top folder ablations/ only
-  unrulyabstractions/stakes-score-activations  -> <sites folder>/<Model>/activations/... and
-                                                  other_captures/<box>/<sites folder>/<Model>/...
+  <owner>/stakes-score              -> new top folder ablations/ only
+  <owner>/stakes-score-activations  -> <sites folder>/<Model>/activations/... and
+                                       other_captures/<box>/<sites folder>/<Model>/...
 
 The script never deletes anything on the Hub and never deletes or edits a
 source file. It removes only hard links inside its own staging folder.
@@ -33,8 +33,9 @@ from huggingface_hub import HfApi
 MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
                            cwd=Path(__file__).parent, capture_output=True, text=True, check=True).stdout.strip()).parent
 STAGE = Path(os.environ.get('HF_STAGE', MAIN / 'out' / 'hf_stage'))    # set HF_STAGE to resume an upload staged elsewhere
-SMALL_REPO = 'unrulyabstractions/stakes-score'
-ACT_REPO = 'unrulyabstractions/stakes-score-activations'
+HF_OWNER = os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions')  # the account that holds the datasets
+SMALL_REPO = f'{HF_OWNER}/stakes-score'
+ACT_REPO = f'{HF_OWNER}/stakes-score-activations'
 PREFIX = 'ablations'
 MIN_AGE_S = 120
 

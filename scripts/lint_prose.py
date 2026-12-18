@@ -17,6 +17,7 @@ Exit status is 1 when a hit at or above --fail-on is found (default: error), els
 import argparse
 import fnmatch
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -907,7 +908,8 @@ def doc_markdown():
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument('--paths', nargs='+', default=[str(Path('~/work/papers/stakes'))])
+    ap.add_argument('--paths', nargs='+', default=[os.environ.get('STAKES_PAPER', '~/work/papers/stakes')],
+                    help='LaTeX files or folders to read (default: $STAKES_PAPER, else ~/work/papers/stakes)')
     ap.add_argument('--exclude', nargs='*', default=list(DEFAULT_EXCLUDE),
                     help='glob patterns relative to each path (default: the abstract, the introduction, worktree/, tmp/)')
     ap.add_argument('--json', action='store_true', help='print hits and counts as JSON')

@@ -38,7 +38,9 @@ REPO = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO / 'paper_data'
 SOURCES = DATA_DIR / 'sources.json'
 MANIFEST = DATA_DIR / 'MANIFEST.json'
-HF_REPO = 'unrulyabstractions/stakes-score-results'
+# The Hugging Face account that holds the datasets. Set STAKES_HF_OWNER to use a mirror, such as an anonymous one.
+HF_OWNER = os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions')
+HF_REPO = f'{HF_OWNER}/stakes-score-results'
 PAPER_PREFIX = 'out/paper_inputs/'
 SESSION_PREFIX = 'out/session_scripts/'
 
