@@ -21,10 +21,10 @@ with BCPC3-6 held at the training mean, eta = mean(eta) + g . (b - mean(b)) with
 boundary eta = threshold_k is then a straight line perpendicular to g. The script prints, per line, the
 share of training prompts on the side their level puts them.
 
-Each reply is shown by its first sentence (mh.opening), verbatim, with an ellipsis; the callout wears its
+Each reply is shown by the opening words of its first sentence (mh.opening, at most CALL_WORDS words, then
+trailing function words dropped), verbatim, with an ellipsis; the callout wears its
 point's colour, the judge's caution word and the model's own 1-7 stakes rating of the prompt under that push
-(out/behavior/steering/all/ask). Callout text is set smaller than the plane's labels, so the plane stays the
-main object. The example is the first prompt mh.pick_row() returns (its rule is at mh.ROW). The script asserts
+(out/behavior/steering/all/ask). Callout text is 6 pt, the least that reads at print size. The example is the first prompt mh.pick_row() returns (its rule is at mh.ROW). The script asserts
 that callouts stay inside the view, do not overlap each other, and do not touch the arch or its dots.
 
 Usage: python make_headline_geo.py OUT_DIR
@@ -57,7 +57,10 @@ STEER = ROOT / "data/steering/Qwen3.8-27B.npz"
 LOW_COL, HIGH_COL, MID_COL = T.LEVELS[1], T.LEVELS[6], T.INK_2
 FS = mh.FS_SMALL   # 6.5 pt: level names, ticks, row names
 FS_TITLE = 7.5     # the two titles
-FS_CALL = 5.3      # callout text: small, so the plane stays the figure's main object
+FS_CALL = 6.0      # callout text: the least that reads at the printed 3.25 in
+CALL_WORDS = 6     # words kept from each reply's first sentence
+# words a cut excerpt may not end on: the excerpt is trimmed back past them
+TRAILING = {"a", "an", "the", "of", "on", "how", "to", "for", "in", "and", "or", "with"}
 FS_NOTE = 6.0      # the two direct labels ("probe boundary", "mean of the two")
 CALL_LEAD = 1.16   # callout line height / font size
 CALL_PAD = 0.028   # callout inner padding, inches
@@ -83,7 +86,7 @@ PLACES = {
 }
 
 CAPTION = r"""\textbf{Pushing Qwen3.8 27B along its stakes direction makes it more cautious.}
-\emph{Top:} one request's last-token state in the first two between-class components, pushed by $\pm 0.2$ ($\pm 6.1$ SD along the direction), with the first sentence of each reply, the judge's caution rating and the model's own 1 to 7 rating of the stakes.
+\emph{Top:} one request's last-token state in the first two between-class components, pushed by $\pm 0.2$ ($\pm 6.1$ SD along the direction), with the opening words of each reply, the judge's caution rating and the model's own 1 to 7 rating of the stakes.
 We chose the request by a stated rule: caution never falls over the five pushes, the self-rating rises, the replies are complete, and the caution gain is the median one.
 \emph{Bottom:} the slope of caution over 228 test prompts, with the readout's 95\% bootstrap interval and black bars at the mean of each pair of random directions."""
 
@@ -221,9 +224,13 @@ def boundaries():
 
 
 def first_words(text):
-    """The reply's first sentence (mh.opening), verbatim, then an ellipsis."""
-    out = mh.opening(text)
-    assert out.endswith(" …") and text.replace("**", "").replace("`", "").lstrip().startswith(out[:-2]), out
+    """The opening words of the reply's first sentence (mh.opening), verbatim, then an ellipsis: at most
+    CALL_WORDS words, trimmed back past any trailing function word or punctuation."""
+    words = mh.opening(text)[:-2].split(" ")[:CALL_WORDS]
+    while words[-1].lower().strip(",;:.") in TRAILING:
+        words.pop()
+    out = " ".join(words).rstrip(",;:.") + " …"
+    assert text.replace("**", "").replace("`", "").lstrip().startswith(out[:-2]), out
     return out
 
 

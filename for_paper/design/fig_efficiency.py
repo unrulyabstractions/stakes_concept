@@ -57,10 +57,6 @@ ACTIVE = {'Gemma': 31, 'Llama': 71, 'Mistral': 24, 'Muse': 30, 'Olmo': 32, 'Qwen
           'Nemotron': 3, 'Qwen4': 3}
 THEIR_COST = {'last_token': ('d', 2), 'softmax': ('dT', 2), 'rolling_max': ('dT', 2),
               'attention': ('dT', 4)}
-NAMES = {'stakes': 'Stakes probe', 'last_token': 'Last token', 'softmax': 'Softmax',
-         'rolling_max': 'Rolling max', 'attention': 'Attention', 'asked': 'Asked rating',
-         'word_count': 'Word count', 'tfidf_word': 'TF-IDF words', 'tfidf_char': 'TF-IDF chars',
-         'e5': 'E5'}
 
 
 def e5_params() -> float:
@@ -118,12 +114,20 @@ def table() -> pd.DataFrame:
     return out
 
 
-# Label placement for the focal points: (dx pt, dy pt, ha, va).
-PLACE = {'stakes': (-5, -2, 'right', 'center'), 'last_token': (-4, 3, 'right', 'bottom'),
-         'softmax': (-2, 5, 'right', 'bottom'), 'rolling_max': (0, -6, 'center', 'top'),
-         'attention': (5, 1, 'left', 'center'), 'asked': (0, -6, 'center', 'top'),
-         'word_count': (5, 0, 'left', 'center'), 'tfidf_word': (5, 0, 'left', 'center'),
-         'tfidf_char': (5, 0, 'left', 'center'), 'e5': (0, -6, 'center', 'top')}
+# Direct labels, about a dozen words in all. One label per group of points: the three pooling probes
+# (softmax, rolling max, attention) share one label, and so do the two TF-IDF baselines.
+# Each entry: the methods it names, the point its text is offset from, (dx pt, dy pt, ha, va), and
+# for each point that gets a thin leader line, where the line leaves the text (fractions of its box).
+LEFT, RIGHT, TOP = (0, 0.5), (1, 0.5), (0.5, 1)
+LABELS = [('Stakes probe', ('stakes',), 'stakes', (-3, -7, 'right', 'center'), {'stakes': RIGHT}),
+          ('Last token', ('last_token',), 'last_token', (-3, 7, 'right', 'center'), {'last_token': RIGHT}),
+          ('Pooling probes', ('softmax', 'rolling_max', 'attention'), 'attention',
+           (6, 0, 'left', 'center'), {}),
+          ('Asked rating', ('asked',), 'asked', (0, -6, 'center', 'top'), {}),
+          ('Word count', ('word_count',), 'word_count', (5, 0, 'left', 'center'), {}),
+          ('TF-IDF', ('tfidf_word', 'tfidf_char'), 'tfidf_word', (14, -1, 'left', 'center'),
+           {'tfidf_word': LEFT, 'tfidf_char': TOP}),
+          ('E5', ('e5',), 'e5', (0, -6, 'center', 'top'), {})]
 
 
 def draw(data: pd.DataFrame, stem: str):
@@ -141,10 +145,17 @@ def draw(data: pd.DataFrame, stem: str):
         color = T.ACCENT if r.method == 'stakes' else T.CONTEXT_DARK
         ax.scatter([r.flops], [r.auroc], s=T.MS ** 2, color=color, linewidths=T.RING,
                    edgecolors=T.SURFACE, zorder=5 if r.method == 'stakes' else 4)
-        dx, dy, ha, va = PLACE[r.method]
-        ax.annotate(NAMES[r.method], (r.flops, r.auroc), xytext=(dx, dy), textcoords='offset points',
-                    ha=ha, va=va, size=T.FS_LABEL, color=T.INK,
-                    weight='bold' if r.method == 'stakes' else 'normal')
+    at = focal.set_index('method')
+    assert sorted(m for _, ms, *_ in LABELS for m in ms) == sorted(at.index)
+    for text, methods, anchor, (dx, dy, ha, va), leaders in LABELS:
+        xy = (at.loc[anchor, 'flops'], at.loc[anchor, 'auroc'])
+        label = ax.annotate(text, xy, xytext=(dx, dy), textcoords='offset points', ha=ha, va=va,
+                            size=T.FS_LABEL, color=T.INK, weight='bold' if text == 'Stakes probe' else 'normal')
+        for m, start in leaders.items():
+            # a leader from the label's near edge to the point, stopping short of the marker
+            ax.annotate('', (at.loc[m, 'flops'], at.loc[m, 'auroc']), xytext=start,
+                        textcoords=label, arrowprops=dict(arrowstyle='-', lw=0.5, color=T.INK_3,
+                                                          shrinkA=1, shrinkB=2.5))
     probe = focal[focal.method == 'stakes'].iloc[0]
     asked = focal[focal.method == 'asked'].iloc[0]
     ratio = asked.flops / probe.flops
@@ -154,10 +165,10 @@ def draw(data: pd.DataFrame, stem: str):
                                 mutation_scale=6))
     exp = int(np.floor(np.log10(ratio)))
     mant = ratio / 10 ** exp
-    ax.annotate(rf'${mant:.1f}\times10^{{{exp}}}$ times fewer FLOPs',
+    ax.annotate(rf'${mant:.1f}\times10^{{{exp}}}$ fewer FLOPs',
                 (np.sqrt(probe.flops * asked.flops), y), xytext=(0, 2.5), textcoords='offset points',
                 ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
-    ax.set_xlim(8, 2e14)
+    ax.set_xlim(5, 2e14)
     ax.set_ylim(0.44, 1.045)
     ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
     ax.set_xticks([1e1, 1e3, 1e5, 1e7, 1e9, 1e11, 1e13])

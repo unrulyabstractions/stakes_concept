@@ -210,7 +210,7 @@ def direction_slopes():
         cols = [d for d in dirs if d.startswith("random" if r["control"] == "equal norm" else "matched")]
         diff = {i: per["readout"][i] - np.mean([per[c][i] for c in cols if i in per[c]]) for i in ids}
         lo_, hi_, n_groups = boot(diff, ids)
-        assert int(r["clusters"]) == n_groups
+        assert float(r["clusters"]) == n_groups     # tests.csv may write the count as 40.0
         assert abs(lo_ - float(r["low"])) < 1e-9 and abs(hi_ - float(r["high"])) < 1e-9, (lo_, hi_, r)
     # the readout dot and its interval: the equal-norm prompts (the matched family drops one more)
     ids = ids_of["equal norm"]

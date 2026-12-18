@@ -39,7 +39,8 @@ PAPER = Path(os.environ.get('STAKES_PAPER', str(REPO.parent / 'papers' / 'stakes
 READ = {'Gemma': 'L42', 'Inkling': 'a40', 'Llama': 'L56', 'Mistral': 'L28', 'Muse': 'L36',
         'Nemotron': 'L36', 'Olmo': 'L44', 'Qwen3.8': 'L44', 'Qwen4': 'L28'}
 POS_ORDER = ['last'] + [f'end-{k}' for k in range(1, 10)] + ['mean', 'max']
-POS_X = {p: i for i, p in enumerate(POS_ORDER[:10])} | {'mean': 12.0, 'max': 15.2}
+POS_X = {p: i for i, p in enumerate(POS_ORDER[:10])} | {'mean': 12.3, 'max': 16.8}   # tick labels 4 pt apart
+POS_RIGHT = 17.6   # right edge of panel b
 
 
 def centred(C):
@@ -166,7 +167,7 @@ def draw(drift, null):
         ax2.plot(med.index[med.index > 9], med[med.index > 9], 'o', color=theme.ACCENT, ms=theme.MS,
                  zorder=5)
         ax2.set_xticks([0, 3, 6, 9, POS_X['mean'], POS_X['max']], ['0', '3', '6', '9', 'mean', 'max'])
-        ax2.set_xlim(-0.6, 16.2)
+        ax2.set_xlim(-0.6, POS_RIGHT)
         if col == 'probe_cos':
             for a in (ax, ax2):
                 a.set_ylim(-0.1, 1.05)
@@ -182,7 +183,7 @@ def draw(drift, null):
     axes[1][1].set_xlabel('Tokens before the end')
     theme.panel_title(axes[0][0], 'a', 'By depth, last token')
     theme.panel_title(axes[0][1], 'b', 'By position, 0.7 L')
-    theme.direct_labels(axes[0][1], 16.2, {'median': float(pos[pos['x'] == POS_X['max']]['probe_cos'].median())},
+    theme.direct_labels(axes[0][1], POS_RIGHT, {'median': float(pos[pos['x'] == POS_X['max']]['probe_cos'].median())},
                         colors={'median': theme.ACCENT})
     stem = str(PAPER / 'figures' / 'new' / 'c_drift')
     return theme.save(fig, stem, png_dir=str(OUT), expect_width=theme.COL)
