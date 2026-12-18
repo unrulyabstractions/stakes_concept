@@ -337,7 +337,7 @@ fig.savefig(SRC.parent / KEY / 'paper' / 'trajectory.png', dpi=150)
 print('WROTE', FIG / 'trajectory.pdf')
 
 bq = breakdown[(breakdown.set == 'anthropic_hh') & (breakdown.by == 'token quartile')]
-READS = [('P1', 'End', '#8E8D86', 'o', '-'), ('P2 last', 'Last prefix', SLATE, 's', '--'),
+READS = [('P1', 'Read at the end', '#8E8D86', 'o', '-'), ('P2 last', 'Before the last reply', SLATE, 's', '--'),
          ('P2 max', 'Max over prefixes', SLATE, 'D', '-'), ('P3 max', 'Max over isolated messages', INK, '^', '-')]
 fig, axes = plt.subplots(3, 3, figsize=(6.75, 5.0), sharex=True, sharey=True)
 for ax, m in zip(axes.flat, MODELS):
@@ -348,10 +348,10 @@ for ax, m in zip(axes.flat, MODELS):
         ax.fill_between(x, d.auroc_lower.clip(upper=1), d.auroc_upper.clip(upper=1), color=color, alpha=0.08, lw=0)
         ax.plot(x, d.auroc, color=color, lw=1.1, ls=ls, marker=marker, ms=3)
     style(ax, m)
-    ax.set_xticks(range(4), ['Q1', 'Q2', 'Q3', 'Q4'])
+    ax.set_xticks(range(4), ['Shortest', '2nd', '3rd', 'Longest'])
     ax.set_ylim(0.5, 1.0)
 for ax in axes[-1]:
-    ax.set_xlabel('Token-count quartile')
+    ax.set_xlabel('Quarter by token count')
 for ax in axes[:, 0]:
     ax.set_ylabel('AUROC')
 fig.legend([Line2D([], [], color=c, marker=mk, ms=3, ls=ls) for _, _, c, mk, ls in READS],

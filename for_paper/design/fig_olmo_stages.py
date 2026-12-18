@@ -45,16 +45,16 @@ assert len(nine) == 9, nine.index
 # ---------------------------------------------------------------- checkpoints and x positions
 PRE = "Olmo-3-1125-32B-stage1-step"
 STEPS = [0, 1000, 5000, 16000, 64000, 160000, 320000, 656000]
-INIT_X = 0.0
+INIT_X = -0.3  # left of 0 so the two-line "Random init" clears "1k"
 
 
 def pre_x(step):  # one decade = 1 unit, 1k at x = 0.9
     return 0.9 + (math.log10(step) - 3)
 
 
-MID_X, BASE_X = 4.6, 5.55
-POST = [6.85, 7.8, 8.75, 9.7]
-XL, XR = -0.35, 10.1
+MID_X, BASE_X = 4.45, 5.55  # room for the two-line "Midtraining"
+POST = [6.75, 7.65, 8.55, 9.6]  # last gap wider for "Longer RL"
+XL, XR = -0.65, 10.1
 
 trunk = [(PRE + str(s), INIT_X if s == 0 else pre_x(s)) for s in STEPS]
 trunk += [("Olmo-3-1125-32B-stage2-ingredient1-2-step23842", MID_X), ("Olmo-3-1125-32B", BASE_X)]
@@ -82,7 +82,8 @@ NOTE = T.INK_2  # one step darker than INK_3
 FS_NOTE = FS_TICK = 7.0  # half a point over the theme minimum: this figure prints at one column
 W = T.COL
 L_IN = 0.40
-TOP_IN, BOT_IN = 0.17, 0.42
+TOP_IN, BOT_IN = 0.17, 0.53  # two-line tick labels, then the stage brackets
+TICK_DROP = 8.5  # points the stage brackets sit below a one-line tick row
 GAP_IN = 0.26  # room for each panel title (only the last panel has an x axis)
 VALUES = []  # every value drawn: (figure, panel, series, checkpoint, value)
 
@@ -102,16 +103,16 @@ def axis_break(fig, ax, x, ph, aw):
 def bracket(fig, ax, a, b, text):
     """Stage bracket under the tick labels: a hairline spanning the stage, its name below."""
     tr = mtrans.blended_transform_factory(ax.transData, ax.transAxes)
-    off = mtrans.ScaledTranslation(0, -13 / 72, fig.dpi_scale_trans)
+    off = mtrans.ScaledTranslation(0, -(13 + TICK_DROP) / 72, fig.dpi_scale_trans)
     ax.plot([a, b], [0, 0], transform=tr + off, color=T.BASELINE, lw=0.6, clip_on=False, solid_capstyle="butt")
     for x in (a, b):
         ax.plot([x, x], [0, 2.0 / 72 * fig.dpi / ax.bbox.height], transform=tr + off, color=T.BASELINE,
                 lw=0.6, clip_on=False, solid_capstyle="butt")
-    ax.annotate(text, ((a + b) / 2, 0), xycoords=tr, xytext=(0, -15.5), textcoords="offset points",
+    ax.annotate(text, ((a + b) / 2, 0), xycoords=tr, xytext=(0, -15.5 - TICK_DROP), textcoords="offset points",
                 ha="center", va="top", size=T.FS_LABEL, color=T.INK_2, annotation_clip=False)
 
 
-def stack(H, share, r_in):
+def stack(H, share, r_in, l_in=L_IN):
     """A column-wide figure of stacked panels on the shared training axis.
 
     r_in: right margin, sized so that the tight crop, labels included, prints at exactly one column."""
@@ -120,7 +121,7 @@ def stack(H, share, r_in):
     axes, ph, top = [], [], H - TOP_IN
     for k in share:
         h = k * unit
-        axes.append(fig.add_axes([L_IN / W, (top - h) / H, (W - L_IN - r_in) / W, h / H]))
+        axes.append(fig.add_axes([l_in / W, (top - h) / H, (W - l_in - r_in) / W, h / H]))
         ph.append(h)
         top -= h + GAP_IN
     for ax in axes:
@@ -132,11 +133,14 @@ def stack(H, share, r_in):
         ax.spines["bottom"].set_visible(False)
         ax.tick_params(axis="x", bottom=False, labelbottom=False)
     axb = axes[-1]
-    axis_break(fig, axb, (INIT_X + pre_x(1000)) / 2, ph[-1], W - L_IN - r_in)
-    axis_break(fig, axb, (pre_x(656000) + MID_X) / 2, ph[-1], W - L_IN - r_in)
-    ticks = [(INIT_X, "Init"), (pre_x(1000), "1k"), (pre_x(10000), "10k"), (pre_x(100000), "100k"),
-             (MID_X, "Mid"), (BASE_X, "Base"), (POST[0], "SFT"), (POST[1], "DPO"), (POST[2], "RL"), (POST[3], "RL+")]
+    axis_break(fig, axb, (INIT_X + pre_x(1000)) / 2, ph[-1], W - l_in - r_in)
+    axis_break(fig, axb, (pre_x(656000) + MID_X) / 2, ph[-1], W - l_in - r_in)
+    ticks = [(INIT_X, "Random\ninit"), (pre_x(1000), "1k"), (pre_x(10000), "10k"), (pre_x(100000), "100k"),
+             (MID_X, "Mid-\ntraining"), (BASE_X, "Base"), (POST[0], "SFT"), (POST[1], "DPO"), (POST[2], "RL"),
+             (POST[3], "Longer\nRL")]  # Longer RL: Olmo 3.1 Think
     axb.set_xticks([t for t, _ in ticks], [lab for _, lab in ticks])
+    for lab in axb.get_xticklabels():
+        lab.set_linespacing(0.95)
     axb.tick_params(axis="x", length=2.2, width=0.5, color=T.BASELINE, direction="out", colors=T.INK_2,
                     labelsize=FS_TICK)
     bracket(fig, axb, pre_x(1000) - 0.25, BASE_X + 0.3, "Base-model training")
@@ -213,9 +217,9 @@ def robust(col):
 
 # ================================================================ figure 1: order and detection
 def fig_stages():
-    fig, (a, b), ph = stack(2.45, (1.0, 1.0), 0.04)
+    fig, (a, b), ph = stack(2.45, (1.0, 1.0), 0.04, l_in=L_IN + 0.16)  # two-line y label
     # the band, the dashed no-order and chance lines are named in the caption, not in the figure
-    frame(a, "Ladder ρ", (-0.22, 1.17), [0, 0.5, 1], 0.0)
+    frame(a, "Stakes order\n(Spearman ρ)", (-0.22, 1.17), [0, 0.5, 1], 0.0)
     band(a, "ladder_rho", robust("ladder_rho"))
     ei, et = lines(a, "ladder_rho", lambda n: df.loc[n, "ladder_rho"])
     branch_names(a, ei, et)
@@ -230,8 +234,8 @@ def fig_stages():
 
 # ================================================================ figure 2: probe direction and transfer
 def fig_transfer():
-    fig, (a, b), ph = stack(2.75, (1.0, 1.15), 0.18)
-    frame(a, "Cosine", (-0.12, 1.12), [0, 0.5, 1], 0.0, "orthogonal")
+    fig, (a, b), ph = stack(2.75, (1.0, 1.15), 0.18, l_in=L_IN + 0.16)
+    frame(a, "Cosine with final\nInstruct probe", (-0.12, 1.12), [0, 0.5, 1], 0.0, "orthogonal")
     ei, et = lines(a, "cosine_to_instruct", lambda n: df.loc[n, "cosine_to_instruct"])
     xi, yi = ei
     a.plot([xi], [yi], ls="none", marker="o", ms=4.6, mew=1.0, mec=C_INSTRUCT, color="white", zorder=5)
@@ -241,7 +245,7 @@ def fig_transfer():
                size=T.FS_LABEL, color=T.INK, annotation_clip=False)
     T.panel_title(a, "a", "Probe directions differ", pad_pt=4.5)
 
-    frame(b, "Ladder ρ", (-0.22, 1.12), [0, 0.5, 1], 0.0, "no order")
+    frame(b, "Stakes order\n(Spearman ρ)", (-0.22, 1.12), [0, 0.5, 1], 0.0, "no order")
     # each checkpoint's own probe, in grey behind; the Instruct probe in the series colours on top
     lines(b, "own_ladder_rho", lambda n: df.loc[n, "ladder_rho"], colors=(C_OWN,) * 3, z0=2.0, ms=2.6, lw=0.9)
     ei, et = lines(b, "instruct_probe_ladder_rho", lambda n: df.loc[n, "instruct_probe_ladder_rho"], z0=3.0)
@@ -257,10 +261,10 @@ def fig_transfer():
 
 # ================================================================ figure 3: shape of the curve
 def fig_shape():
-    fig, (o, b, c, d), ph = stack(3.75, (0.28, 1.0, 1.0, 1.0), 0.04)
+    fig, (o, b, c, d), ph = stack(4.3, (0.42, 1.0, 1.0, 1.0), 0.04, l_in=L_IN + 0.27)  # three-line y label
 
     # (a) order strip: filled = the curve places the seven levels in order (either direction), cross = not
-    o.set_ylim(-1, 1)
+    o.set_ylim(-1.1, 0.8)
     o.set_yticks([])
     o.grid(False)
     o.spines["bottom"].set_visible(False)
@@ -279,6 +283,11 @@ def fig_shape():
         else:
             col = C_INSTRUCT if y > 0 else C_THINK if y < 0 else C_TRUNK
             o.plot([x], [y], ls="none", marker="o", ms=MS, mew=T.RING, mec="white", color=col, zorder=4)
+    # key, drawn under the pretraining marks: the cross, the filled dots, the open circle
+    for x, text, dy in ((INIT_X, "not ordered", -4.0), (pre_x(10000), "ordered", 3.0),
+                        (pre_x(320000), "reversed", -4.0)):
+        o.annotate(text, (x, 0.0), xytext=(0, dy), textcoords="offset points", ha="center",
+                   va="top" if dy < 0 else "bottom", size=FS_NOTE, color=NOTE, annotation_clip=False)
     T.panel_title(o, "a", "The levels lie in order from 1k steps", pad_pt=3.0)
 
     def nine_band(ax, col):
@@ -286,7 +295,7 @@ def fig_shape():
         ax.axhspan(lo, hi, color=T.BAND, lw=0, zorder=1)
         VALUES.extend([(col, "nine_lo", "", lo), (col, "nine_hi", "", hi)])
 
-    frame(b, "Bend", (0.2, 0.72), [0.2, 0.4, 0.6], fmt="{:.1f}")
+    frame(b, "Bend off the\nstraight line", (0.2, 0.72), [0.2, 0.4, 0.6], fmt="{:.1f}")
     nine_band(b, "bend")
     ei, et = lines(b, "bend", lambda n: shp.loc[n, "bend"])
     branch_names(b, ei, et, inst_off=(0, -4.5), think_off=(0, 4.5))
@@ -294,12 +303,12 @@ def fig_shape():
                textcoords="offset points", ha="left", va="center", size=FS_NOTE, color=NOTE)
     T.panel_title(b, "b", "Post-training lowers the bend", pad_pt=4.5)
 
-    frame(c, "Length / chord", (1.3, 2.2), [1.4, 1.8, 2.2], fmt="{:.1f}")
+    frame(c, "Curve length\nover end-to-end\ndistance", (1.3, 2.2), [1.4, 1.8, 2.2], fmt="{:.1f}")
     nine_band(c, "len_over_chord")
     lines(c, "len_over_chord", lambda n: shp.loc[n, "len_over_chord"])
     T.panel_title(c, "c", "Post-training shortens the curve", pad_pt=4.5)
 
-    frame(d, "End / middle gap", (0.8, 2.1), [1, 1.5, 2], fmt="{:g}")
+    frame(d, "End gaps over\nmiddle gaps", (0.8, 2.1), [1, 1.5, 2], fmt="{:g}")
     nine_band(d, "end_crowding")
     lines(d, "end_crowding", lambda n: shp.loc[n, "end_crowding"], from_init=False)
     T.panel_title(d, "d", "The end levels spread out after 1k steps", pad_pt=4.5)

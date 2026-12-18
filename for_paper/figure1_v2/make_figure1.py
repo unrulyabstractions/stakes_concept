@@ -307,7 +307,7 @@ thread((CARD_R, MIS_Y), (gx0 - 0.012, mis_row_y), CAT)
 
 # =========================================================================== stage 3
 L3, R3x = inner(3)
-txt(L3, 2.80, r"Cache $h$", size=FS_LAB, color=S.INK, weight="bold", stage=3)
+txt(L3, 2.80, "Store activations", size=FS_LAB, color=S.INK, weight="bold", stage=3)
 
 # the model as layers left to right; each thread runs through the layers to the cached one
 sx0, sgap, sw, NL, HL = L3 + 0.06, 0.052, 0.028, 8, 5
@@ -330,7 +330,6 @@ for yy, col in ((TEA_IN, VL), (MIS_IN, CAT)):
 
 # the real arch: GPA mean shape of the nine models (dots) and each aligned model (thin lines)
 txt(L3, 1.66, "Levels trace an arch", size=FS_LAB, color=S.INK, weight="bold", stage=3)
-rtag(R3x, 1.66, "R1", 3)
 A = np.array(DATA["arch_models"])
 M = np.array(DATA["arch_mean"])
 allxy = np.concatenate([A.reshape(-1, 2), M])
@@ -353,7 +352,7 @@ for i, (x, y) in enumerate(pm):
     ax.add_patch(Circle((x, y), 0.036, fc=RAMP[i], ec=S.INK_CHARCOAL, lw=0.5, zorder=5))
 
 # w: the score axis with the real per-level medians and the two thread tasks
-txt(L3, 0.74, r"Fit $w$", size=FS_LAB, color=S.INK, weight="bold", stage=3)
+txt(L3, 0.74, "Fit the probe", size=FS_LAB, color=S.INK, weight="bold", stage=3)
 lo, hi = -0.2, 1.15
 wx0, wx1, wy = L3 + 0.02, R3x - 0.14, 0.50
 
@@ -384,11 +383,13 @@ ROW = 0.20
 
 
 def card(k, groups, y):
-    """Report card: a bold group label with its R tag, then one keyword and one mark per row."""
+    """Report card: a bold group label, then one keyword and one mark per row.
+
+    The result id (R1-R6) stays in the data for the caption; no badge is drawn, since the
+    figure never says what R means."""
     L, R = inner(k)
     for label, rid, items in groups:
         txt(L, y, label, size=FS_LAB, color=S.INK, weight="bold", stage=k)
-        rtag(R, y, rid, k)
         y -= ROW + 0.01
         for key, kind, note in items:
             glyph(L + 0.045, y, kind)
@@ -413,7 +414,7 @@ y4 = card(4, [
         ("Verb frame", PASS, None),
         ("Length", PART, None),
         ("Context", PASS, None),
-        ("Harm scale", PART, None),
+        ("Harm size", PART, None),
         ("External sets", PASS, None),
     ]),
 ], y=2.76)
@@ -429,7 +430,6 @@ L5, R5x = inner(5)
 # R2 is a finding about training, not a pass or fail: a small timeline instead of marks
 ty = 2.76
 txt(L5, ty, "Olmo 3", size=FS_LAB, color=S.INK, weight="bold", stage=5)
-rtag(R5x, ty, "R2", 5)
 tl_y = ty - 0.24
 t0, t1, t2 = L5 + 0.02, L5 + 0.66, R5x - 0.02
 ax.plot([t0, t2], [tl_y, tl_y], color=S.INK_CHARCOAL, lw=0.7, zorder=4)
@@ -440,16 +440,16 @@ txt((t1 + t2) / 2, tl_y + 0.075, "post-training", color=INK2, ha="center", stage
 txt((t0 + t1) / 2, tl_y - 0.09, "forms", size=FS_LAB, color=S.INK_BODY, ha="center", stage=5)
 txt((t1 + t2) / 2, tl_y - 0.09, "sharpens", size=FS_LAB, color=S.INK_BODY, ha="center", stage=5)
 y5 = card(5, [
-    ("vs. probes", "R5", [
+    ("Against other probes", "R5", [
         ("AUROC", PASS, None),
         ("Less compute", PASS, None),
-        ("Catches at 1% FPR", FAIL, None),
+        ("Catches, 1% false alarms", FAIL, None),
     ]),
     ("Behavior", "R6", [
         ("Caution", PASS, None),
         ("Unsafe actions", PART, None),
-        ("Steer Qwen3.8", PASS, None),
-        ("Steer Gemma", FAIL, None),
+        ("Steering Qwen3.8", PASS, None),
+        ("Steering Gemma", FAIL, None),
     ]),
 ], y=tl_y - 0.34)
 

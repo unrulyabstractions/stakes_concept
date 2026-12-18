@@ -485,6 +485,9 @@ def build_bcpc_geometry(
 BOX_WIDTH = 0.62
 
 
+LEVEL_NAMES = ("Very low", "Low", "Medium-low", "Medium-high", "High", "Very high", "Catastrophic")
+
+
 def build_bcpc_refined_stakes_box(
     cache_dir: pathlib.Path = CACHE_DIR,
     out_dir: pathlib.Path = DEFAULT_OUT_DIR,
@@ -494,7 +497,7 @@ def build_bcpc_refined_stakes_box(
         return None
 
     labels = [lbl for lbl, _ in models]
-    readouts = [("normalized", "<b>Arc length</b><br>(geometric)"), (SCORE, "<b>Stakes score</b><br>(ordinal)")]
+    readouts = [("normalized", "<b>Position along<br>the curve</b>"), (SCORE, "<b>Stakes score</b>")]
     steps = np.arange(len(STAKES_LEVELS)) / (len(STAKES_LEVELS) - 1)
 
     stats, ladders, rhos = {}, {}, {}
@@ -516,9 +519,9 @@ def build_bcpc_refined_stakes_box(
     y_min = min(-0.35, lo_all - 0.08)
     y_max = max(1.52, hi_all + 0.10)
     positions = list(range(len(STAKES_LEVELS)))
-    short_ticks = [STAKES_SHORT[lv] for lv in STAKES_LEVELS]
+    short_ticks = list(LEVEL_NAMES)
 
-    g = Grid(len(labels), 5, [142, 142], gaps=[16], block_gap=66, hgap=12, margin=dict(l=80, r=8, t=26, b=34), theme=dict(show_grid_x=False, show_grid_y=True))
+    g = Grid(len(labels), 5, [142, 142], gaps=[16], block_gap=112, hgap=12, margin=dict(l=80, r=8, t=26, b=80), theme=dict(show_grid_x=False, show_grid_y=True))
     fig = g.fig
     g.titles(labels, size=12.5)
 
@@ -537,7 +540,7 @@ def build_bcpc_refined_stakes_box(
                 fig.add_trace(
                     go.Scatter(
                         x=[None], y=[None], mode="lines",
-                        name="Evenly spaced ladder<br>(VL → C centroids)",
+                        name="Even steps from very low<br>to catastrophic",
                         line=dict(color=REFERENCE_GUIDE, width=1.6, dash="4px,3px"),
                     ),
                     row=1, col=1,
@@ -598,7 +601,7 @@ def build_bcpc_refined_stakes_box(
                 range=[-0.55, 6.55],
                 tickvals=positions,
                 ticktext=short_ticks if (row_i == 2 and _bottom_of_column(g, i)) else [""] * 7,
-                tickangle=-45,
+                tickangle=-60,
                 tickfont=dict(family=FONT_SANS, size=10.8, color=INK_BODY),
                 **g.at(i, row_i - 1)
             )
@@ -627,7 +630,8 @@ def build_arc_length_readout_histograms(
         return None
 
     labels = [lbl for lbl, _ in models]
-    readouts = [("normalized", "<b>Arc length</b><br>(geometric)"), (SCORE, "<b>Stakes score</b><br>(ordinal)")]
+    readouts = [("normalized", "<b>Position along</b><br><b>the curve</b>"), (SCORE, "<b>Stakes score</b>")]
+    level_names = {**STAKES_PRETTY, "medium_low": "Medium-low", "medium_high": "Medium-high"}
 
     rows_map, centre_map = {}, {}
     for lbl, mdir in models:
@@ -674,7 +678,7 @@ def build_arc_length_readout_histograms(
                     fill="toself",
                     fillcolor=AMBER_TINT,
                     line=dict(width=0),
-                    name="Med-high → High gap",
+                    name="Medium-high to<br>high gap",
                     legendgroup="gap",
                     showlegend=first,
                 ),
@@ -713,7 +717,7 @@ def build_arc_length_readout_histograms(
                         x=[xv],
                         y=[y_dot],
                         mode="markers",
-                        name=STAKES_SHORT[lv],
+                        name=level_names[lv],
                         legendgroup=lv,
                         showlegend=first,
                         marker=dict(
@@ -741,7 +745,7 @@ def build_arc_length_readout_histograms(
 
     sx, sy, sy_bot = _empty_slot(g)
     fig.add_annotation(xref="paper", yref="paper", x=sx + 0.02, y=sy_bot, yshift=-6, xanchor="left", yanchor="bottom", align="left",
-                       text="Normalized readout<br>(5th–95th percentile<br>training scale)", showarrow=False,
+                       text="Readout, scaled so<br>5% to 95% of training<br>is 0 to 1", showarrow=False,
                        font=dict(family=FONT_SANS, size=11.8, color=INK_BODY))
     fig.update_layout(legend=dict(orientation="v", x=sx + 0.02, xanchor="left", y=sy, yanchor="top",
                                   font=dict(family=FONT_SANS, size=11.0, color=INK_BODY), itemsizing="trace", tracegroupgap=2))

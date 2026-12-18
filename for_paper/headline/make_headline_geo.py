@@ -308,9 +308,9 @@ def main():
     bottom = 0.27
     sx = fig.add_axes([0.31, bottom / H, 0.65, (y - 0.03 - bottom) / H])
     # the readout row is in INK, so the strip adds no colour the panels above do not use
-    rows = [("readout", ["readout"], T.INK, "o", 5.0),
-            ("same norm", [f"random_{k}" for k in range(5)], T.CONTEXT_DARK, "o", 3.8),
-            ("matched SD", [f"matched_{k}" for k in range(5)], T.CONTEXT_DARK, "D", 3.4)]
+    rows = [("Stakes readout", ["readout"], T.INK, "o", 5.0),
+            ("Random, same length", [f"random_{k}" for k in range(5)], T.CONTEXT_DARK, "o", 3.8),
+            ("Random, same spread", [f"matched_{k}" for k in range(5)], T.CONTEXT_DARK, "D", 3.4)]
     sx.plot(ci, [0, 0], color=T.INK, lw=1.1, solid_capstyle="butt", zorder=2)
     for v in ci:
         sx.plot([v, v], [-0.15, 0.15], color=T.INK, lw=0.8, zorder=2)
@@ -338,7 +338,7 @@ def main():
     sx.tick_params(axis="x", colors=T.INK_3)
     sx.grid(axis="y", color=T.GRID, lw=T.LW_GRID)
     sx.set_axisbelow(True)
-    ax.text((0.31 + 0.65 / 2) * W, 0.035, "caution slope per 0.2 push", fontsize=FS, color=T.INK_2,
+    ax.text((0.31 + 0.65 / 2) * W, 0.035, "Change in caution per 0.2 push", fontsize=FS, color=T.INK_2,
             ha="center", va="baseline")
 
     OUT.mkdir(parents=True, exist_ok=True)

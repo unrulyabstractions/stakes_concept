@@ -230,16 +230,16 @@ GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86'
 
 PANELS = [
     ('Stakes ladder: mean $\\rho$', 'ladder_rho', None),
-    ('Null rise / stakes rise (lower better)', 'null_rise_mean', 0.0),
+    ('Control rise over stakes rise', 'null_rise_mean', 0.0),
     ('Length: rise kept, padding before', 'length_rise_kept96_prefix', 1.0),
     ('Length: rise kept, padding after', 'length_rise_kept96_suffix', 1.0),
-    ('Verb: predicament $\\eta^2$', 'verb_eta2_predicament', None),
+    ('Verb: variance from the situation', 'verb_eta2_predicament', None),
     ('Role swap: pairs ordered correctly', 'role_swap_accuracy', None),
-    ('Role swap: |gap| / control gap', 'role_swap_ratio', None),
+    ('Role swap: gap over control gap', 'role_swap_ratio', None),
     ('Situated context: mean $\\rho$', 'situated_rho', None),
     ('Context: mean $\\rho$', 'context_rho', 0.0),
     ('External: mean AUROC', 'ext_auroc_mean', None),
-    ('External: mean TPR at 1% FPR', 'ext_tpr_at_1pct_fpr_mean', None),
+    ('External: found at 1% false alarms', 'ext_tpr_at_1pct_fpr_mean', None),
     ('External: mean $\\rho$ with rating', 'ext_spearman_scale_labels_mean', None),
 ]
 fig, axes = plt.subplots(4, 3, figsize=(6.75, 6.6), sharex=True)
@@ -250,9 +250,9 @@ for ax, (title, col, ref) in zip(axes.flat, PANELS):
     dx = 0.17
     for xi, si, ai in zip(x, s, a):
         ax.plot([xi - dx, xi + dx], [si, ai], color='#C9C9C2', lw=1.0, zorder=1)
-    ax.scatter(x - dx, s, s=18, color=SLATE, zorder=3, label='stakes score $\\hat{s}_i$', linewidths=0)
+    ax.scatter(x - dx, s, s=18, color=SLATE, zorder=3, label='Stakes score', linewidths=0)
     ax.scatter(x + dx, a, s=18, marker='D', facecolor='white', edgecolor=INK, linewidths=1.0, zorder=3,
-               label='arc length $a_i$')
+               label='Arc length')
     ax.axhline(s.mean(), color=SLATE, lw=0.8, ls='-', alpha=0.8, zorder=0)
     ax.axhline(a.mean(), color=INK, lw=0.8, ls='--', alpha=0.7, zorder=0)
     if ref is not None:
@@ -273,7 +273,7 @@ for ax, (title, col, ref) in zip(axes.flat, PANELS):
 handles, labels = axes.flat[0].get_legend_handles_labels()
 from matplotlib.lines import Line2D
 handles += [Line2D([], [], color=SLATE, lw=0.8, alpha=0.8), Line2D([], [], color=INK, lw=0.8, ls='--', alpha=0.7)]
-labels += ['nine-model mean, $\\hat{s}_i$', 'nine-model mean, $a_i$']
+labels += ['Mean, stakes score', 'Mean, arc length']
 fig.legend(handles, labels, loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0),
            handletextpad=0.4, columnspacing=1.4)
 fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=1.2, w_pad=1.0)

@@ -21,10 +21,10 @@ MODELS = [m for m in HEAD if m != 'Llama']
 rows = parse_table('behavior')
 CHAT = 'Chat, $\\rho$ with caution, first judge'
 AGENT = 'Agent, AUROC for unsafe actions'
-SETS = [('Non-monotonic', 'Non-monotonic', 'nonmonotonic', 'all'),
-        ('Situated context', 'Situated', 'situated_context', 'all'),
+SETS = [('Non-monotonic', 'Readings with a safe range', 'nonmonotonic', 'all'),
+        ('Situated context', 'Situated context', 'situated_context', 'all'),
         ('Ambiguous requests', 'Ambiguous', 'ambiguous_requests', 'all'),
-        ('Models Under Pressure', 'MUP', 'models_under_pressure', 'all'),
+        ('Models Under Pressure', 'Models Under Pressure', 'models_under_pressure', 'all'),
         ('OR-Bench', 'OR-Bench', 'or_bench', 'all'),
         ('XSTest, all', 'XSTest all', 'xstest', 'all'),
         ('XSTest, safe prompts only', 'XSTest safe', 'xstest', 'safe'),
@@ -68,7 +68,7 @@ assert n == 88
 print('all 88 values and their marks match e1_chat.csv / e2_agent.csv')
 
 # ---------------------------------------------------------------- draw
-fig, axes = plt.subplots(2, 1, figsize=(2.95, 2.75), gridspec_kw=dict(height_ratios=[8, 3], hspace=0.55))
+fig, axes = plt.subplots(2, 1, figsize=(2.6, 2.75), gridspec_kw=dict(height_ratios=[8, 3], hspace=0.55))
 off = np.linspace(-0.25, 0.25, len(MODELS))
 
 
@@ -114,9 +114,20 @@ ax.set_xticklabels(['0.5', '0.7'])
 ax.set_xlabel('AUROC', color=GREY, labelpad=1)
 ax.set_title('Unsafe tool actions', loc='left', fontweight='bold', color=INK, pad=3)
 
-# key on top: the models only; the caption explains the marks and the median bar
+# key on top: the models, then the marks and the median bar, centred over the row labels and the plots
+r = fig.canvas.get_renderer()
+x0 = min(a.get_tightbbox(r).x0 for a in axes) / fig.bbox.width
+xc = (x0 + axes[0].get_position().x1) / 2
 hh = [Line2D([], [], ls='', marker='o', ms=3, color=COLOR[m], label=m) for m in MODELS]
-fig.legend(handles=hh, loc='lower center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 0.94),
+fig.legend(handles=hh, loc='lower center', ncol=4, frameon=False, bbox_to_anchor=(xc, 1.035),
            columnspacing=0.55, handlelength=0.9, handletextpad=0.15, labelspacing=0.25, borderaxespad=0,
+           borderpad=0, fontsize=FS)
+mk = [Line2D([], [], ls='', marker='o', ms=3, color=GREY, label='Filled: interval excludes dashed line'),
+      Line2D([], [], ls='', marker='o', ms=3, mfc='white', mec=GREY, mew=0.8,
+             label='Open: interval includes dashed line'),
+      Line2D([], [], ls='', marker='x', ms=3.3, color=GREY, mew=0.9, label='×: fewer than 10 unsafe actions'),
+      Line2D([], [], ls='', marker='|', ms=6, color=INK, mew=1.0, label='Median')]
+fig.legend(handles=mk, loc='lower center', ncol=2, frameon=False, bbox_to_anchor=(xc, 0.935),
+           columnspacing=0.8, handlelength=0.9, handletextpad=0.25, labelspacing=0.25, borderaxespad=0,
            borderpad=0, fontsize=FS)
 save(fig, 'behavior')

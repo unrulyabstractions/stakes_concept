@@ -46,33 +46,33 @@ SHORT = {k: s for k, s, _, _ in MODELS}
 GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the figure)])
     ('References', [
         ('paper', 'Stakes probe', 'Stakes probe'),
-        ('ordinal-bcpc', 'BCPC1--6', 'BCPC1–6'),
+        ('ordinal-bcpc', 'BCPC1--6', 'Class-mean axes 1–6'),
         ('arc-length', 'Arc length $a_i$', 'Arc length'),
     ]),
     ('Linear in the BCPC axes', [
-        ('bcpc-k2', 'BCPC1--2', 'BCPC1–2'),
-        ('bcpc-k3', 'BCPC1--3', 'BCPC1–3'),
-        ('bcpc-k4', 'BCPC1--4', 'BCPC1–4'),
-        ('bcpc-resid-10', 'BCPC1--6 + 10 residual axes', 'BCPC1–6 + 10 residual axes'),
-        ('bcpc-resid-30', 'BCPC1--6 + 30 residual axes', 'BCPC1–6 + 30 residual axes'),
+        ('bcpc-k2', 'BCPC1--2', 'Class-mean axes 1–2'),
+        ('bcpc-k3', 'BCPC1--3', 'Class-mean axes 1–3'),
+        ('bcpc-k4', 'BCPC1--4', 'Class-mean axes 1–4'),
+        ('bcpc-resid-10', 'BCPC1--6 + 10 residual axes', 'Class-mean axes 1–6 plus 10 other axes'),
+        ('bcpc-resid-30', 'BCPC1--6 + 30 residual axes', 'Class-mean axes 1–6 plus 30 other axes'),
         ('distill-arc', 'Linear fit to $a_i$', 'Linear fit to arc length'),
     ]),
     ('Nonlinear in the BCPC axes', [
-        ('bcpc-cubic', 'BCPC1--6, cubic per axis', 'BCPC1–6, cubic per axis'),
-        ('bcpc-quad', 'BCPC1--6, quadratic', 'BCPC1–6, quadratic'),
-        ('bcpc-rff', 'BCPC1--6 + random Fourier features', 'BCPC1–6 + random Fourier'),
+        ('bcpc-cubic', 'BCPC1--6, cubic per axis', 'Class-mean axes 1–6, cubic per axis'),
+        ('bcpc-quad', 'BCPC1--6, quadratic', 'Class-mean axes 1–6, quadratic'),
+        ('bcpc-rff', 'BCPC1--6 + random Fourier features', 'Class-mean axes 1–6 plus random Fourier'),
     ]),
     ('Arc length as a feature', [
         ('probe-arc', '$\\eta_i$ + $a_i$', 'Stakes probe + arc length'),
-        ('bcpc-arc', 'BCPC1--6 + $a_i$', 'BCPC1–6 + arc length'),
-        ('deflated-arc', 'Deflated activations + $a_i$', 'Deflated + arc length'),
-        ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'BCPC1–6 + soft arc length'),
+        ('bcpc-arc', 'BCPC1--6 + $a_i$', 'Class-mean axes 1–6 plus arc length'),
+        ('deflated-arc', 'Deflated activations + $a_i$', 'Template-removed + arc length'),
+        ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'Class-mean axes 1–6 plus soft arc length'),
         ('soft-arc', 'Soft $a_i$', 'Soft arc length'),
     ]),
     ('Level-wise readouts', [
         ('piecewise', 'Two half-range probes', 'Two half-range probes'),
-        ('lda-posterior', 'Expected level, shared covariance', 'Expected level, shared cov.'),
-        ('qda-posterior', 'Expected level, own covariances', 'Expected level, own cov.'),
+        ('lda-posterior', 'Expected level, shared covariance', 'Expected level, one shared spread'),
+        ('qda-posterior', 'Expected level, own covariances', 'Expected level, one spread per level'),
     ]),
 ]
 TEX = {m: t for _, items in GROUPS for m, t, _ in items}
@@ -170,10 +170,10 @@ plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7.5, 'mathtex
                      'xtick.major.size': 0, 'ytick.major.size': 0, 'pdf.fonttype': 42})
 order = MEAN.sort_values('ladder_rho', ascending=False).index.tolist()
 y = {m: i for i, m in enumerate(order)}
-panels = [('ladder_rho', 'Ladder $\\rho$\nhigher is better', (0.45, 1.0), None),
-          ('ext_auroc', 'External AUROC\nhigher is better', (0.75, 0.97), None),
-          ('ext_tpr', 'TPR at 1% FPR\nhigher is better', (0.0, 0.72), None),
-          ('null_rise', 'Null rise\nlower is better', (-0.15, 1.0), 0.85)]
+panels = [('ladder_rho', 'Stakes order (ρ)\nhigher is better', (0.45, 1.0), None),
+          ('ext_auroc', 'AUROC on outside\ndatasets\nhigher is better', (0.75, 0.97), None),
+          ('ext_tpr', 'Found at 1%\nfalse alarms\nhigher is better', (0.0, 0.72), None),
+          ('null_rise', 'Rise on control\nquestions\nlower is better', (-0.15, 1.0), 0.85)]
 fig, axes = plt.subplots(1, 4, figsize=(6.75, 4.4), sharey=True, gridspec_kw=dict(wspace=0.08))
 for ax, (metric, title, lim, clip) in zip(axes, panels):
     ax.axhspan(y['paper'] - 0.5, y['paper'] + 0.5, color=PARCH, zorder=0, lw=0)
@@ -194,7 +194,7 @@ for ax, (metric, title, lim, clip) in zip(axes, panels):
     ax.plot(MEAN.loc[order, metric], [y[m] for m in order], marker='|', color=INK, ms=9, mew=1.6,
             ls='', zorder=4)
     ax.set_xlim(*lim)
-    head, sub_ = title.split('\n')
+    head, sub_ = title.rsplit('\n', 1)
     ax.set_title(head, fontsize=8, fontweight='bold', color=INK, loc='left', pad=11)
     ax.text(0, 1.012, sub_, transform=ax.transAxes, fontsize=7, color=GREY, ha='left', va='bottom')
     for side in ('top', 'right', 'left'):
@@ -213,7 +213,7 @@ handles.append(plt.Line2D([], [], color=SLATE, lw=0.8, ls=(0, (3, 2))))
 fig.legend(handles, [s for _, s, _, _ in MODELS] + ['mean over models', 'stakes probe mean'],
            loc='lower center', ncol=6, frameon=False, fontsize=6.5, handletextpad=0.1, columnspacing=0.8,
            bbox_to_anchor=(0.6, -0.005))
-fig.subplots_adjust(left=0.215, right=0.99, top=0.91, bottom=0.12)
+fig.subplots_adjust(left=0.285, right=0.99, top=0.88, bottom=0.12)
 fig.savefig(FIGURES / 'ranked.pdf')
 fig.savefig(HERE / 'ranked.png', dpi=200)
 print('wrote', sorted(p.name for p in TABLES.iterdir()), sorted(p.name for p in FIGURES.iterdir()))

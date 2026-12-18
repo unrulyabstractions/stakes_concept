@@ -174,7 +174,7 @@ from matplotlib.colors import LinearSegmentedColormap
 DIVERGE = LinearSegmentedColormap.from_list('tabdiv', ['#B5473A', '#FFFFFF', '#3B5B85'])
 cols = [f'bias_{lv}' for lv in LEVELS] + ['bias']
 M = o[cols].to_numpy()
-rows = [f'{JUDGES[j][1]}, {JUDGES[j][2]}' for j in o.index]
+rows = [f'{JUDGES[j][1]}, {JUDGES[j][2]} effort' for j in o.index]
 fig, ax = plt.subplots(figsize=(6.75, 4.3))
 lim = 1.2
 im = ax.imshow(M, cmap=DIVERGE, vmin=-lim, vmax=lim, aspect='auto')
@@ -184,7 +184,10 @@ for i in range(M.shape[0]):
         txt = '0.00' if abs(v) < 0.005 else f'{v:.2f}'
         ax.text(k, i, txt, ha='center', va='center', fontsize=6.5,
                 color='white' if abs(v) > 0.6 * lim else INK)
-xt = [f'{lv}\n({per_level[lv]} tasks)' for lv in LEVELS] + ['all levels\n(372 tasks)']
+# Two-word level names break after the first word so neighbouring columns do not touch.
+LEVEL_NAMES = {'very_low': 'Very\nlow', 'low': 'Low', 'medium_low': 'Medium-\nlow', 'medium_high': 'Medium-\nhigh',
+               'high': 'High', 'very_high': 'Very\nhigh', 'catastrophic': 'Catastrophic'}
+xt = [f'{LEVEL_NAMES[lv]}\n({per_level[lv]} tasks)' for lv in LEVELS] + ['All\nlevels\n(372 tasks)']
 ax.set_xticks(range(len(cols)))
 ax.set_xticklabels(xt)
 ax.set_yticks(range(len(rows)))

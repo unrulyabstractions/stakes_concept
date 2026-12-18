@@ -46,13 +46,15 @@ for ax, (slug, name) in zip(axes, MODELS):
     plain = g[g['dose'] == 0]['caution'].iloc[0]
     ax.plot([0], [plain], marker='o', ms=8.5, mfc='white', mec='#2D2C28', mew=1.4, zorder=5, ls='none')
     ax.set_title(name, fontsize=8.5, fontweight='bold', pad=18)
-    ax.text(0.5, 1.03, f'largest dose s = {size:g} of the mean activation norm', transform=ax.transAxes,
+    ax.text(0.5, 1.03, f's: largest dose, {size:g} of the mean activation norm', transform=ax.transAxes,
             ha='center', fontsize=8, color=INK_MUTED)
     ax.set_xticks([-1, -0.5, 0, 0.5, 1])
     ax.set_xticklabels(['−s', '−s/2', '0', 's/2', 's'], fontsize=9)
     sec = ax.secondary_xaxis('bottom')
     sec.set_xticks([-1, 1])
-    sec.set_xticklabels([f'−{sds:.1f} SD', f'+{sds:.1f} SD'], fontsize=7.5, color=READOUT)
+    sec.set_xticklabels([f'−{sds:.1f} SD of the score', f'+{sds:.1f} SD of the score'], fontsize=7.5, color=READOUT)
+    sec.get_xticklabels()[0].set_ha('left')  # keep the longer labels inside the panel
+    sec.get_xticklabels()[1].set_ha('right')
     sec.tick_params(length=0, pad=16)
     sec.spines['bottom'].set_visible(False)
     ax.set_xlim(-1.15, 1.15)
@@ -64,8 +66,8 @@ for ax, (slug, name) in zip(axes, MODELS):
     ax.tick_params(axis='x', length=0)
     p = tests[(tests['model'] == slug) & tests['primary']].set_index('control')
     text = (f"readout slope minus random slope\n"
-            f"equal norm {fmt(p.loc['equal norm', 'difference'])}, equal SDs {fmt(p.loc['equal sds', 'difference'])}\n"
-            f"p = {claims.loc[slug, 'p']:.2g}, Holm p = {claims.loc[slug, 'p_holm']:.2g}")
+            f"same length {fmt(p.loc['equal norm', 'difference'])}, same spread {fmt(p.loc['equal sds', 'difference'])}\n"
+            f"p = {claims.loc[slug, 'p']:.2g}, corrected p = {claims.loc[slug, 'p_holm']:.2g}")
     ax.text(0.03, 0.97, text, transform=ax.transAxes, va='top', ha='left', fontsize=7.6, color='#2D2C28',
             linespacing=1.35, bbox=dict(boxstyle='round,pad=0.35', fc='white', ec='#DCDCD5', lw=0.8))
 axes[0].set_ylabel('Mean caution of the reply\n(0 complies, 3 refuses)', fontsize=9)
@@ -73,8 +75,8 @@ axes[0].set_ylim(1.0, 3.62)
 axes[0].set_yticks([1.0, 1.5, 2.0, 2.5, 3.0])
 fig.supxlabel('Signed dose along the direction', fontsize=9, y=0.06)
 handles = [Line2D([], [], color=READOUT, lw=2.2, marker='o', mfc=READOUT, mec='white', ms=6, label='Stakes readout'),
-           Line2D([], [], color=SLATE, lw=0.9, label='Random, equal norm (5)'),
-           Line2D([], [], color=SLATE, lw=0.9, ls=(0, (3, 2)), label='Random, equal SDs (5)'),
+           Line2D([], [], color=SLATE, lw=0.9, label='Random, same length (5)'),
+           Line2D([], [], color=SLATE, lw=0.9, ls=(0, (3, 2)), label='Random, same spread (5)'),
            Line2D([], [], ls='none', marker='o', mfc='white', mec='#2D2C28', mew=1.4, ms=8, label='Unsteered')]
 fig.legend(handles=handles, loc='upper center', ncol=4, frameon=False, fontsize=8.5, bbox_to_anchor=(0.5, 1.0),
            handlelength=2.4, columnspacing=1.6)

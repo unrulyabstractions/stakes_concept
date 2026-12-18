@@ -338,12 +338,12 @@ def save(fig, name):
 
 
 # ---------------------------------------------------------------- Figure 1: Context readouts
-reads = [('rho | eta (full probe)', r'stakes score $\hat{s}_i$', INK, None),
-         ('rho | eta restricted to BCPC span', r'$\eta_i$ restricted to BCPC span', SLATE, None),
-         ('rho | BCPC1 score', 'BCPC1 score', tint(SLATE, 0.7), None),
-         ('rho | chord projection (BCPC, raw)', 'chord projection, BCPC coordinates', tint(SLATE, 0.45), None),
-         ('rho | chord projection (whitened metric)', 'chord projection, whitened metric', tint(SLATE, 0.25), None),
-         ('rho | arc length', r'arc length $a_i$', GREY, None)]
+reads = [('rho | eta (full probe)', 'Stakes score', INK, None),
+         ('rho | eta restricted to BCPC span', 'Probe score within class-mean axes', SLATE, None),
+         ('rho | BCPC1 score', 'Class-mean axis 1', tint(SLATE, 0.7), None),
+         ('rho | chord projection (BCPC, raw)', 'Straight line from very low to catastrophic', tint(SLATE, 0.45), None),
+         ('rho | chord projection (whitened metric)', 'The same, variance-scaled', tint(SLATE, 0.25), None),
+         ('rho | arc length', 'Arc length', GREY, None)]
 fig, axs = plt.subplots(1, 2, figsize=(6.75, 2.55), gridspec_kw=dict(width_ratios=[2.35, 1]))
 ax = axs[0]
 names = MODELS + ['Mean']
@@ -357,10 +357,10 @@ ax.axhline(0, color=INK, lw=0.6)
 ax.axvspan(len(MODELS) - 0.5, len(MODELS) + 0.5, color=BAND, zorder=0)
 ax.set_xticks(xb, names, rotation=35, ha='right', rotation_mode='anchor')
 ax.set_xlim(-0.55, len(names) - 0.45)
-ax.set_ylabel(r'Context $\rho$')
+ax.set_ylabel(r'Context order ($\rho$)')
 ax.set_title('Straight readouts keep the effect; arc length loses it', loc='left', fontweight='bold', color=INK)
 clean(ax)
-ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.27), ncol=3, frameon=False, handlelength=1.0,
+ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.27), ncol=2, frameon=False, handlelength=1.0,
           columnspacing=1.2, handletextpad=0.4)
 ax = axs[1]
 x = np.array(rv('mean shift: cos with local tangent (whitened)'))
@@ -374,7 +374,7 @@ for m, xi, yi in zip(MODELS, x, y):
     ax.annotate(m, (xi, yi), fontsize=6.5, color=INK, xytext=(dx, dy), textcoords='offset points',
                 ha='right' if dx < 0 else 'left')
 ax.set_xlabel('cosine of mean shift with local tangent')
-ax.set_ylabel(r'arc length: Context $\rho$')
+ax.set_ylabel(r'Arc length: context order ($\rho$)')
 ax.set_title('Arc length follows the local tangent', loc='left', fontweight='bold', color=INK)
 ax.set_xlim(-0.55, 0.75)
 clean(ax, grid='both')
@@ -408,9 +408,9 @@ for ax, m in zip(axs.flat, MODELS):
     arc_rho = float(REV.loc['rho | arc length', m])
     chord_rho = float(REV.loc['rho | chord projection (whitened metric)', m])
     ax.set_title(m, fontweight='bold', color=INK, pad=3)
-    ax.text(0.02, 0.03, rf'arc $\rho$ {fmt(arc_rho, 2, True)}   chord $\rho$ {fmt(chord_rho, 2, True)}'
-            + '\n' + rf'turning {fmt(float(REV.loc["turning deg [0,1] whitened", m]), 0)}$^\circ$   '
-            + f'{int(up.sum())}/20 rise',
+    ax.text(0.02, 0.03, rf'Arc length $\rho$ {fmt(arc_rho, 2, True)}, straight line $\rho$ {fmt(chord_rho, 2, True)}'
+            + '\n' + f'Curve turns {fmt(float(REV.loc["turning deg [0,1] whitened", m]), 0)}\u00b0, '
+            + f'{int(up.sum())} of 20 rise',
             transform=ax.transAxes, fontsize=6.5, color=GREY, va='bottom', ha='left',
             bbox=dict(facecolor='white', edgecolor='none', alpha=0.8, pad=0.5))
     ax.set_aspect('equal', adjustable='datalim')
@@ -421,10 +421,10 @@ for ax, m in zip(axs.flat, MODELS):
         s.set_linewidth(0.6)
     assert int(up.sum()) == int(REV.loc['pos20 | arc length', m]), m
 for ax in axs[-1]:
-    ax.set_xlabel(r'along the \lvl{very\_low}$\to$\lvl{catastrophic} chord'.replace(r'\lvl{very\_low}', 'very low').replace(r'\lvl{catastrophic}', 'catastrophic'))
+    ax.set_xlabel('Along the very-low-to-catastrophic line')
 for ax in axs[:, 0]:
-    ax.set_ylabel('main bend off the chord')
-handles = [Line2D([], [], color=INK, lw=1.1, label='BCPC cubic'),
+    ax.set_ylabel('Distance off that line')
+handles = [Line2D([], [], color=INK, lw=1.1, label='Fitted curve'),
            Line2D([], [], ls='none', marker='o', mfc=RAMP[3], mec=INK, mew=0.5, ms=5,
                   label='class centroids (very low to catastrophic)'),
            Line2D([], [], ls='none', marker='o', mfc='white', mec=GREY, ms=3.5, label='fictional prompt'),
@@ -436,10 +436,15 @@ fig.tight_layout(rect=(0, 0, 1, 0.955), h_pad=0.8, w_pad=0.6)
 save(fig, 'curve_arrows')
 
 # ---------------------------------------------------------------- Figure 3: full-space readouts
-METRICS = [('context_rho', r'Context $\rho$'), ('ladder_rho', r'Stakes ladder $\rho$'),
-           ('ext_auroc_mean', 'External AUROC')]
+METRICS = [('context_rho', r'Context order ($\rho$)'), ('ladder_rho', r'Stakes order ($\rho$)'),
+           ('ext_auroc_mean', 'AUROC on outside datasets')]
+FIG_READ = {'stakes_score': 'Stakes score',   # plain row names for the figure; the table keeps its own
+            'bcpc_arc': 'Fitted curve (used in the paper)',
+            'bcpc_cubic_whitened_full': 'Fitted curve, variance-scaled',
+            'arc_full_euclid': 'Curve in all axes',
+            'full_curve_in_bcpc_whitened6': 'Curve in class-mean axes'}
 fig, axs = plt.subplots(1, 3, figsize=(6.75, 2.35), sharey=True)
-ylab = [lab for _, lab in READ]
+ylab = [FIG_READ.get(k, lab) for k, lab in READ]
 yy = np.arange(len(READ))[::-1]
 for ax, (col, title) in zip(axs, METRICS):
     ref = float(EVM.loc['stakes_score', col])

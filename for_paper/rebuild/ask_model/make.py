@@ -410,15 +410,15 @@ plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Helvetica
 CRIMSON, COBALT, TEAL = '#3B5B85', '#2D2C28', '#8E8D86'
 GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#191919', '#666660'
 PANELS = [('Stakes ladder: mean $\\rho$', 'ladder_rho', None),
-          ('Null rise / stakes rise (lower better)', 'null_rise', 0.0),
-          ('Verb: verb frame $\\eta^2$ (lower better)', 'verb_eta2', 0.0),
-          ('Non-monotonic: V depth', 'v_depth', None),
+          ('Control rise over stakes rise (lower better)', 'null_rise', 0.0),
+          ('Verb: share of variance from wording', 'verb_eta2', 0.0),
+          ('Safe range: dip at safe', 'v_depth', None),
           ('Models Under Pressure: AUROC', 'models_under_pressure_auroc', None),
-          ('Models Under Pressure: TPR, 1% FPR', 'models_under_pressure_tpr_1pct_fpr', None)]
+          ('Models Under Pressure:\nfound at 1% false alarms', 'models_under_pressure_tpr_1pct_fpr', None)]
 SERIES = [(('-', 'readout'), 'stakes probe', dict(marker='o', color=CRIMSON, s=20, linewidths=0)),
-          (('definition', 'expected'), 'asked, definition, expected',
+          (('definition', 'expected'), 'Asking the model (definition prompt)',
            dict(marker='D', facecolor='white', edgecolor=COBALT, linewidths=1.1, s=18)),
-          (('levels', 'expected'), 'asked, levels, expected',
+          (('levels', 'expected'), 'Asking the model (level prompt)',
            dict(marker='s', facecolor='white', edgecolor=TEAL, linewidths=1.1, s=18))]
 fig, axes = plt.subplots(2, 3, figsize=(6.75, 4.3))
 x = np.arange(len(MODELS))

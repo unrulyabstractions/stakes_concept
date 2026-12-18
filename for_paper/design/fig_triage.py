@@ -28,7 +28,7 @@ SETS = [("models_under_pressure", "Models Under Pressure"), ("mup_anthropic_hh",
 ROWS = [("recall", "a", "At small budgets every monitor finds high-stakes prompts as the oracle does",
          "Recall of high stakes"),
         ("recall10", "b", "The stakes probe reaches the rated-10 prompts sooner on Anthropic HH and later on "
-                          "Models Under Pressure", "Recall of rated 10")]
+                          "Models Under Pressure", "Share of rated-10 prompts found")]
 OTHERS = ("softmax", "max", "rolling_max")
 OURS_BAND = T.tint(T.ACCENT, 0.18)
 
@@ -73,7 +73,7 @@ def main(stem: str = OUT) -> None:
                      fontweight="bold", color=T.INK)
     handles = [Line2D([], [], color=T.ACCENT, lw=T.LW_DATA, label="Stakes probe (ours)"),
                Line2D([], [], color=T.INK_2, lw=0.9, label="Their attention probe"),
-               Line2D([], [], color=T.CONTEXT, lw=T.LW_CONTEXT, label="Their softmax, max and rolling max"),
+               Line2D([], [], color=T.CONTEXT, lw=T.LW_CONTEXT, label="Their other probes"),
                Line2D([], [], color=T.INK_3, lw=T.LW_REF, ls=":", label="Oracle"),
                Line2D([], [], color=T.INK_3, lw=T.LW_REF, ls=T.DASH_REF, label="Random")]
     fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.06),

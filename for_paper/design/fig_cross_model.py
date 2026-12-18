@@ -33,9 +33,9 @@ OUT = os.path.join(os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdi
 
 ORDER = list(T.MODELS)
 PAIRS = [('olmo', 'gemma'), ('inkling', 'qwen4'), ('mistral', 'nemotron'), ('llama', 'muse'), ('gemma', 'llama')]
-COND = [('True pairs', ('similarity', 'true')), ('Labels only', ('baseline_A_stakes_means', '-')),
-        ('Shuffled', ('similarity', 'shuf_all'))]
-MEAS = [('r2_heldout', 'All coordinates'), ('r2_heldout_probe_dir', 'Along the probe')]
+COND = [('Matched prompts', ('similarity', 'true')), ('Level means only', ('baseline_A_stakes_means', '-')),
+        ('Shuffled prompts', ('similarity', 'shuf_all'))]
+MEAS = [('r2_heldout', 'Whole activation map'), ('r2_heldout_probe_dir', 'Along the probe')]
 
 
 # ---------------------------------------------------------------- data (identical to the old builder)
@@ -87,7 +87,7 @@ def compute():
         for col, _ in MEAS:
             val[(lab, col)] = np.array([g.loc[(a, b, meth, nul), col] for b, a in PAIRS])
     F = pd.read_csv(f'{ROOT}/out/cross_model_paper/figure_data.csv')
-    fmap = {'True pairs': 'true', 'Labels only': 'label_only', 'Shuffled': 'shuf_all'}
+    fmap = {'Matched prompts': 'true', 'Level means only': 'label_only', 'Shuffled prompts': 'shuf_all'}
     for lab, _ in COND:
         for col, _ in MEAS:
             assert np.allclose(F[F.cond == fmap[lab]][col].to_numpy(), val[(lab, col)]), (lab, col)
@@ -208,9 +208,9 @@ def draw(XY, MXY, val):
     tr = ax.transAxes
     ax.plot([0, 1], [0, 0], transform=tr, color=T.BASELINE, lw=T.LW_AXIS, clip_on=False)
     ax.plot([0, 0], [0, 1], transform=tr, color=T.BASELINE, lw=T.LW_AXIS, clip_on=False)
-    ax.text(1, -0.03, 'PC1', transform=tr,
+    ax.text(1, -0.03, 'First principal axis', transform=tr,
             ha='right', va='top', size=T.FS_NOTE, color=T.INK_3)
-    ax.text(-0.012, 0.5, 'PC2', transform=tr, ha='right', va='center', rotation=90,
+    ax.text(-0.012, 0.5, 'Second principal axis', transform=tr, ha='right', va='center', rotation=90,
             size=T.FS_NOTE, color=T.INK_3)
     title(fig, 0.0, a_title, 'a', 'Nine models trace one arch')
 
@@ -231,9 +231,9 @@ def draw(XY, MXY, val):
 
     # ---------------- b: held-out R^2, two small multiples on one x range
     rows = [lab for lab, _ in COND]
-    yb = {lab: k for k, lab in enumerate(rows[::-1])}  # True pairs on top
+    yb = {lab: k for k, lab in enumerate(rows[::-1])}  # Matched prompts on top
     # the two conditions the panel compares get two hues of equal weight; the null stays grey
-    color = {'True pairs': T.ACCENT, 'Labels only': T.SERIES[1], 'Shuffled': T.CONTEXT_DARK}
+    color = {'Matched prompts': T.ACCENT, 'Level means only': T.SERIES[1], 'Shuffled prompts': T.CONTEXT_DARK}
     lab_w = max(_text_w(fig, r, T.FS_LABEL) for r in rows)
     col_w = 0.04                                           # margin right of each sub-panel
     l0 = lab_w + 0.07
@@ -253,7 +253,7 @@ def draw(XY, MXY, val):
             # no white ring here: rings of touching dots cut each other into crescents. Dots that
             # would touch are spread up and down by a deterministic swarm; overlap left over reads
             # as a darker lens, never as a broken glyph
-            # one dot size for every row: size encodes nothing. Shuffled's five near-equal values
+            # one dot size for every row: size encodes nothing. The shuffled row's five near-equal values
             # swarm into a short column of dots, so the row reads as data, not as a rule
             ms = 3.6
             d = ms / 72
@@ -261,7 +261,7 @@ def draw(XY, MXY, val):
             axb.scatter(v, y + off, s=ms ** 2, color=color[lab], edgecolors='none', alpha=0.85,
                         zorder=4)
             med = float(np.median(v))
-            if lab != 'Shuffled':
+            if lab != 'Shuffled prompts':
                 # median: a black tick over the dots, taller than the swarm so it shows above and below
                 axb.plot([med, med], [y - 0.47, y + 0.47], color=T.INK, lw=1.0,
                          solid_capstyle='butt', zorder=5)
@@ -272,12 +272,11 @@ def draw(XY, MXY, val):
         axb.set_yticks(range(3), rows[::-1] if j == 0 else [])
         if j == 0:
             axb.tick_params(axis='y', labelsize=T.FS_LABEL, labelcolor=T.INK, pad=4)
-        mname = {'Along the probe': 'Probe'}.get(mname, mname)
         axb.text(0, 1.035, mname, transform=axb.transAxes, size=T.FS_LABEL, color=T.INK_2,
                  ha='left', va='bottom')
     fig.text((lefts[0] + lefts[1] + sp_w) / 2 / W, 0.0 / H, r'Held-out $R^2$',
              ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
-    title(fig, 0.0, b_title, 'b', 'Labels suffice only on the probe')
+    title(fig, 0.0, b_title, 'b', 'Level means suffice only along the probe')
     print(f'panel a plot box {a_w:.2f} x {a_h:.2f} in, {unit:.3f} in per unit on both axes; '
           f'figure {W} x {H:.2f} in')
     return fig

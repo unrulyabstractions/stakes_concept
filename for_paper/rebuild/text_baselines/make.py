@@ -235,9 +235,10 @@ plt.rcParams.update({'font.family': 'sans-serif',
                      'pdf.fonttype': 42})
 CRIMSON, COBALT = '#B5473A', '#3B5B85'
 GRID, SPINE, INK, MUTED, GREY = '#E6E6E0', '#B8B8B0', '#191919', '#666660', '#9A9A92'
-PANELS = [('cv_rho', r'Unseen tasks $\rho$'), ('ladder_rho', r'Ladder $\rho$'), ('situated_rho', r'Situated $\rho$'),
-          ('mean_auroc', 'Mean AUROC'), ('models_under_pressure_auroc', 'AUROC, Main'),
-          ('mup_mental_health_auroc', 'AUROC, Mental'), ('matched_mental', 'Mental, matched')]
+PANELS = [('cv_rho', 'Unseen tasks\n' + r'($\rho$)'), ('ladder_rho', 'Stakes order\n' + r'($\rho$)'),
+          ('situated_rho', 'Situated\n' + r'($\rho$)'), ('mean_auroc', 'Mean AUROC\n(four sets)'),
+          ('models_under_pressure_auroc', 'AUROC,\nsynthetic set'),
+          ('mup_mental_health_auroc', 'AUROC,\nMental Health'), ('matched_mental', 'Mental Health,\nlength-matched')]
 models = list(SHORT)
 fig, axes = plt.subplots(1, len(PANELS), figsize=(7.0, 2.35), sharey=True)
 for ax, (m, title) in zip(axes, PANELS):
@@ -266,9 +267,9 @@ for ax, (m, title) in zip(axes, PANELS):
     ax.locator_params(axis='x', nbins=3)
 axes[0].set_yticks(np.arange(len(models))[::-1])
 axes[0].set_yticklabels([SHORT[m] for m in models])
-fig.supxlabel('Stakes probe minus E5 (95% paired bootstrap interval)', fontsize=7.5, color=INK)
+fig.supxlabel('Stakes probe minus text embedding (E5)', fontsize=7.5, color=INK)
 handles = [Line2D([], [], color=c, marker='o', ms=4, lw=1.3) for c in (COBALT, GREY, CRIMSON)]
-fig.legend(handles, ['probe better', 'undecided', 'E5 better'], loc='upper center', ncol=3, frameon=False,
+fig.legend(handles, ['Stakes probe better', 'Undecided', 'Text embedding better'], loc='upper center', ncol=3, frameon=False,
            bbox_to_anchor=(0.5, 1.02))
 fig.tight_layout(rect=(0, 0, 1, 0.93), w_pad=0.8)
 fig.savefig(FIG / 'differences.pdf')

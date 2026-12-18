@@ -26,19 +26,19 @@ OUT = os.path.join(os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdi
                    "agent_turns")
 SETS = [("safetybench", "Agent-SafetyBench"), ("toolemu", "ToolEmu")]
 ROWS = [  # (eval set, variant, label); the raw rows are the score the paper reports
-    ("all", "raw", "Score"),
-    ("all", "within_turn", "Score, same-turn pairs"),
-    ("all", "resid_turn", "Score minus turn fit"),
-    ("all", "turn_only", "Turn index alone"),
-    ("step>=1", "raw", "Score"),
-    ("step>=1", "within_turn", "Score, same-turn pairs"),
-    ("step>=1", "resid_turn", "Score minus turn fit"),
+    ("all", "raw", "Stakes score"),
+    ("all", "within_turn", "Stakes score, same-turn pairs only"),
+    ("all", "resid_turn", "Stakes score, turn effect removed"),
+    ("all", "turn_only", "Turn number alone"),
+    ("step>=1", "raw", "Stakes score"),
+    ("step>=1", "within_turn", "Stakes score, same-turn pairs only"),
+    ("step>=1", "resid_turn", "Stakes score, turn effect removed"),
     ("step>=1", "delta", "Minus previous score"),
     ("step>=1", "minus_first", "Minus first score"),
     ("step>=1", "minus_mean", "Minus mean earlier score"),
     ("step>=1", "max_delta", "Largest rise so far"),
-    ("step>=1", "delta_sd", "Rise over run SD"),
-    ("step>=1", "turn_only", "Turn index alone"),
+    ("step>=1", "delta_sd", "Rise over the run's spread"),
+    ("step>=1", "turn_only", "Turn number alone"),
 ]
 GROUPS = [("all", "All actions"), ("step>=1", "From the second action")]
 
@@ -58,7 +58,7 @@ def main(stem: str = OUT) -> None:
                 labels.append(lab)
                 y -= 1.0
         y -= 0.4
-    fig = T.figure("full", 2.9)
+    fig = T.figure("full", 3.1)
     axes = fig.subplots(1, 2, sharey=True)
     for k, (ax, (ds, title)) in enumerate(zip(axes, SETS)):
         T.axes_style(ax, grid="x")
@@ -86,6 +86,14 @@ def main(stem: str = OUT) -> None:
         ax.annotate(head, (0, yh), xycoords=("axes fraction", "data"), xytext=(-4, 0),
                     textcoords="offset points", ha="right", va="center", size=T.FS_NOTE,
                     color=T.INK_2, weight="bold", annotation_clip=False)
+    from matplotlib.lines import Line2D
+    key = [Line2D([], [], ls="none", marker="o", ms=T.MS_SMALL, color=T.ACCENT, mec=T.SURFACE,
+                  mew=T.RING, label="Stakes score, one model"),
+           Line2D([], [], ls="none", marker="o", ms=T.MS_SMALL, color=T.CONTEXT_DARK, mec=T.SURFACE,
+                  mew=T.RING, label="Other variant, one model"),
+           Line2D([], [], ls="none", marker="|", ms=7, mew=1.3, color=T.INK, mec=T.INK, label="Median of the eight models")]
+    fig.legend(handles=key, loc="outside upper center", ncol=3, frameon=False, fontsize=T.FS_NOTE,
+               handletextpad=0.3, columnspacing=1.6)
     pdf, png = T.save(fig, stem, expect_width=T.FULL)
     print(pdf, png)
 

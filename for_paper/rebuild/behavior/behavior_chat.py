@@ -19,7 +19,7 @@ EXC_FILL = '#EFEBE3'
 d = pd.read_csv(sys.argv[1])
 out = sys.argv[2]
 MODELS = ['Gemma', 'Inkling', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
-PANELS = [('nonmonotonic', 'all', 'Non-monotonic'), ('situated_context', 'all', 'Situated context'),
+PANELS = [('nonmonotonic', 'all', 'Readings with a safe range'), ('situated_context', 'all', 'Situated context'),
           ('ambiguous_requests', 'all', 'Ambiguous requests'), ('models_under_pressure', 'all', 'Models Under Pressure'),
           ('or_bench', 'all', 'OR-Bench'), ('xstest', 'all', 'XSTest, all'),
           ('xstest', 'safe', 'XSTest, safe prompts'), ('abstention_coconot', 'all', 'AbstentionBench (CoCoNot)')]

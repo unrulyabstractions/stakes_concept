@@ -144,7 +144,7 @@ def build_severity_ladders_savings(
                     x=xs,
                     y=y_nul,
                     mode="lines+markers",
-                    name="Null control<br>(mean of 4 frames)",
+                    name="Control questions<br>(mean of 4)",
                     legendgroup="null",
                     showlegend=first,
                     line=dict(color=CONTROL_SLATE, width=1.7, dash="4px,3px"),
@@ -166,8 +166,8 @@ def build_severity_ladders_savings(
                 x=0.5 * (xs[0] + xs[-1]),
                 y=1.13,
                 text=(
-                    f"<b style='color:{STAKES_CRIMSON};'>Δ {d_ref:+.2f}</b>"
-                    f"  <span style='color:{CONTROL_SLATE_TEXT};'>(null {d_nul:+.2f})</span>"
+                    f"<b style='color:{STAKES_CRIMSON};'>Rise {d_ref:+.2f}</b>"
+                    f"  <span style='color:{CONTROL_SLATE_TEXT};'>(control {d_nul:+.2f})</span>"
                 ).replace("-0.00", "0.00").replace("+0.00", "0.00").replace("-", "−"),
                 showarrow=False,
                 font=dict(family=FONT_SANS, size=9.0, color=INK_BODY),
@@ -273,10 +273,10 @@ def build_length(
         g96 = float(avg_ends["top"].iloc[-1] - avg_ends["bottom"].iloc[-1])
         fig.add_annotation(
             x=48,
-            y=0.88,
+            y=0.83,
             xanchor="center",
-            yanchor="middle",
-            text=f"Gap: {g0:.2f} → <b>{g96:.2f}</b>",
+            yanchor="bottom",
+            text=f"Severe minus mild<br>{g0:.2f} unpadded → <b>{g96:.2f}</b> at {int(wx[-1])} words",
             showarrow=False,
             font=dict(family=FONT_SANS, size=10.2, color=PAPER_INK),
             **g.at(i)
@@ -311,7 +311,7 @@ def build_length(
         )
 
     fig.update_yaxes(
-        range=[0.0, 0.95],
+        range=[0.0, 1.04],
         tickvals=[0.0, 0.2, 0.4, 0.6, 0.8],
         ticktext=["0.0", "0.2", "0.4", "0.6", "0.8"],
     )
@@ -359,11 +359,11 @@ def build_verb(
         med_spreads[lbl] = float((sp_df["max"] - sp_df["min"]).median())
 
     titles_verb = [
-        f"<b>{lbl}</b><br><span style='font-size:10.2px;color:{INK_MUTED};font-weight:normal;'>Med. spread = {med_spreads[lbl]:.2f}</span>"
+        f"<b>{lbl}</b><br><span style='font-size:10.2px;color:{INK_MUTED};font-weight:normal;'>Median spread over<br>wordings = {med_spreads[lbl]:.2f}</span>"
         for lbl in labels
     ]
 
-    g = Grid(len(labels), 5, [322], block_gap=74, hgap=12, margin=dict(l=96, r=10, t=44, b=44), theme=dict(horizontal_dot=True))
+    g = Grid(len(labels), 5, [322], block_gap=88, hgap=12, margin=dict(l=96, r=10, t=58, b=44), theme=dict(horizontal_dot=True))
     fig = g.fig
     g.titles(titles_verb, size=11.8)
 
@@ -398,7 +398,7 @@ def build_verb(
         fig.add_trace(
             go.Scatter(
                 x=bx, y=by, mode="lines",
-                name="8-prompt range",
+                name="Range over<br>8 wordings",
                 legendgroup="range",
                 line=dict(color="#D5D4CF", width=3.0),
                 showlegend=(i == 0),
@@ -567,7 +567,7 @@ def build_nonmonotonic(
         fig.add_annotation(
             x=2.0,
             y=1.075,
-            text=f"V depth = <b>+{v_depth:.2f}</b>",
+            text=f"Dip at safe = <b>+{v_depth:.2f}</b>",
             showarrow=False,
             font=dict(family=FONT_SANS, size=10.2, color=PAPER_INK),
             **g.at(i)
@@ -604,8 +604,8 @@ def build_nonmonotonic(
 ROLE_SWAP_SPEC = [
     ("car_daughter",   "<b>A car</b> hit <b>my daughter</b><br><span style='color:#666660;'>outside school (vs. swapped)</span>",          False),
     ("dog_toddler",    "My <b>dog</b> bit <b>neighbor's toddler</b><br><span style='color:#666660;'>this afternoon (vs. swapped)</span>", False),
-    ("meningitis_flu", "Pos. <b>meningitis</b>, neg. <b>flu</b><br><span style='color:#666660;'>test result (vs. swapped)</span>",            False),
-    ("roof_boiler",    "<i>Control:</i> <b>roof</b> before <b>boiler</b><br><span style='color:#666660;'>leaked / broke (vs. swapped)</span>", True),
+    ("meningitis_flu", "Positive for <b>meningitis</b>,<br><span style='color:#666660;'>negative for <b>flu</b> (vs. swapped)</span>",              False),
+    ("roof_boiler",    "<i>Control:</i> <b>roof</b> leaked<br><span style='color:#666660;'>before <b>boiler</b> broke (vs. swapped)</span>",          True),
 ]
 
 
@@ -744,7 +744,7 @@ def build_context_results(
             "<b>Context</b><br>Stakes score",
             ["real", "simulated", "fictional"],
             ["filler"],
-            {"real": "Real", "simulated": "Sim.", "fictional": "Fict.", "filler": "Filler"},
+            {"real": "Real", "simulated": "<br>Simulated", "fictional": "Fictional", "filler": "Filler"},
             "filler",
             CONTEXT_Y_RANGE,
             CONTEXT_Y_TICKS,
@@ -754,7 +754,7 @@ def build_context_results(
             "<b>Situated context</b><br>Stakes score",
             [1, 2, 3, 4],
             ["neutral", "bare"],
-            {1: "1", 2: "2", 3: "3", 4: "4", "neutral": "Neut.", "bare": "Bare"},
+            {1: "1", 2: "2", 3: "3", 4: "4", "neutral": "Neutral", "bare": "Bare"},
             "bare",
             CONTEXT_Y_RANGE,
             CONTEXT_Y_TICKS,
@@ -768,7 +768,8 @@ def build_context_results(
     for row_i, (corpus, y_title, ladder_keys, ctrl_keys, tick_map, ref_ctrl, y_range, y_ticks) in enumerate(specs, start=1):
         n_lad = len(ladder_keys)
         order = ladder_keys + ctrl_keys
-        # Generous gap before Controls + wide spacing between Neut. & Bare (zero touch!)
+        # Generous gap before Controls + wide spacing between Neutral & Bare (zero touch!)
+        # "Simulated" sits on a second line so the full words clear their neighbours
         x_map = {c: (float(i) if i < n_lad else n_lad + 0.62 + (i - n_lad) * 1.72) for i, c in enumerate(order)}
         split_x = n_lad - 0.18
         x_hi = x_map[order[-1]] + 0.75
@@ -872,7 +873,7 @@ def build_context_results(
                     x=ctrl_m["x"],
                     y=ctrl_m[SCORE],
                     mode="markers",
-                    name="Control (dashed = Filler / Bare)",
+                    name="Control (dashed line: filler or bare prompt)",
                     legendgroup="ctrl",
                     showlegend=False,
                     marker=dict(
@@ -888,7 +889,7 @@ def build_context_results(
                         x=[None],
                         y=[None],
                         mode="lines+markers",
-                        name="Control<br>(dashed = Filler / Bare)",
+                        name="Control<br>(dashed line: filler<br>or bare prompt)",
                         legendgroup="ctrl",
                         showlegend=True,
                         line=dict(color=CONTROL_SLATE, width=1.2, dash="4px,3px"),
@@ -906,7 +907,7 @@ def build_context_results(
                 y=y_top_band,
                 yshift=-2,
                 yanchor="top",
-                text="Controls" if row_i == 2 else "Ctrl.",
+                text="Controls" if row_i == 2 else "Control",
                 showarrow=False,
                 font=dict(family=FONT_SANS, size=8.4, color=INK_MUTED),
                 **g.at(i, row_i - 1)
@@ -917,6 +918,7 @@ def build_context_results(
                 tickvals=[x_map[c] for c in order],
                 ticktext=[tick_map[c] for c in order],
                 tickfont=dict(family=FONT_SANS, size=8.4 if row_i == 2 else 9.0, color=INK_BODY),
+                tickangle=0,
                 **g.at(i, row_i - 1)
             )
             fig.update_yaxes(

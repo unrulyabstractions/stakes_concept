@@ -168,8 +168,8 @@ def spread(ends, lo, hi, gap):
 
 
 fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.75), sharex=True)
-for ax, key, title, ylim, gap in ((axes[0], 'rho', 'Ladder $\\rho$', (-0.15, 1.0), 0.062),
-                                  (axes[1], 'auroc', 'External AUROC', (0.5, 1.0), 0.027)):
+for ax, key, title, ylim, gap in ((axes[0], 'rho', 'Stakes order ($\\rho$)', (-0.15, 1.0), 0.062),
+                                  (axes[1], 'auroc', 'AUROC on outside datasets', (0.5, 1.0), 0.027)):
     ends = {}
     for name in ORDER:
         f = sweeps[name]
@@ -185,18 +185,20 @@ for ax, key, title, ylim, gap in ((axes[0], 'rho', 'Ladder $\\rho$', (-0.15, 1.0
     ax.axvline(0.7, color=INK, lw=0.8, ls=(0, (3, 2)), zorder=2)
     if key == 'rho':
         ax.axhline(0.7, color=MUTED, lw=0.6, ls=(0, (1, 2)), zorder=2)
+        ax.text(0.015, 0.715, '$\\rho$ = 0.7', color=MUTED, fontsize=6.5, va='bottom', ha='left', zorder=5,
+                bbox=dict(boxstyle='square,pad=0.15', fc='white', ec='none', alpha=0.9))
     ax.set_title(title, loc='left', color=INK, fontweight='bold')
     ax.set_xlim(0, 1)
     ax.set_ylim(*ylim)
-    ax.set_xlabel('Relative depth (block / blocks)')
+    ax.set_xlabel('Layer depth (fraction of layers)')
     ax.grid(color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
-handles = [Line2D([], [], color=LINE, lw=0.9, label='one model'),
+handles = [Line2D([], [], color=LINE, lw=0.9, label='One model'),
            Line2D([], [], color=INK, marker='o', mfc='white', ls='none', ms=4.0, mew=1.0,
-                  label='read block'),
-           Line2D([], [], color=INK, lw=0.8, ls=(0, (3, 2)), label='depth 0.7')]
+                  label='Layer we read'),
+           Line2D([], [], color=INK, lw=0.8, ls=(0, (3, 2)), label='70% depth')]
 fig.legend(handles=handles, loc='upper center', ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.02),
            fontsize=7, handlelength=1.8, columnspacing=1.6)
 fig.tight_layout(rect=(0, 0, 1, 0.92), w_pad=4.0)

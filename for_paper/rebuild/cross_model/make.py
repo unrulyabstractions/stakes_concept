@@ -314,11 +314,13 @@ STY = {'true': dict(marker='o', s=34, facecolor=SLATE, edgecolor=SLATE, lw=0.8, 
        'shuf_all': dict(marker='X', s=28, facecolor=(0.176, 0.173, 0.157, 0.22), edgecolor='none', zorder=3,
                         label='Pairs fully shuffled'),
        'label_only': dict(marker='D', s=24, facecolor='white', edgecolor=INK, lw=0.9, zorder=6,
-                          label="Target's stakes-level means"),
+                          label='Level means only'),
        'own_B': dict(marker='|', s=110, color=INK, lw=1.4, zorder=6, label="Source model's own probe")}
-PANELS = [('r2_heldout', 'Held-out $R^2$', (-0.1, 1.0)), ('r2_heldout_probe_dir', 'Held-out $R^2$, probe direction', (-0.1, 1.0)),
-          ('cos_readout_vs_wB', 'Probe cosine', (-0.1, 1.0)), ('stitch_mup_auroc', 'Stitched AUROC', (0.4, 1.0))]
-fig, axes = plt.subplots(1, 4, figsize=(6.75, 1.95), sharey=True)
+PANELS = [('r2_heldout', 'Map fit on\nheld-out prompts ($R^2$)', (-0.1, 1.0)),
+          ('r2_heldout_probe_dir', 'Map fit\nalong the probe ($R^2$)', (-0.1, 1.0)),
+          ('cos_readout_vs_wB', 'Probe agreement\n(cosine)', (-0.1, 1.0)),
+          ('stitch_mup_auroc', 'AUROC\nthrough the map', (0.4, 1.0))]
+fig, axes = plt.subplots(1, 4, figsize=(6.75, 2.15), sharey=True)
 for ax, (c, title, xl) in zip(axes, PANELS):
     for i, p in enumerate(pairs):
         y = len(pairs) - 1 - i
@@ -348,7 +350,7 @@ for k, st in STY.items():
                         markersize=np.sqrt(st['s']), label=st['label']))
 fig.legend(handles=h, loc='upper center', bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, fontsize=7,
            handletextpad=0.3, columnspacing=1.2)
-fig.tight_layout(rect=(0, 0, 1, 0.80), w_pad=0.8)
+fig.tight_layout(rect=(0, 0, 1, 0.78), w_pad=0.8)
 fig.savefig(f'{FIG}/nulls.pdf', bbox_inches='tight', pad_inches=0.02)
 fig.savefig(f'{HERE}/nulls.png', dpi=220, bbox_inches='tight', pad_inches=0.02)
 print('--- wrote', f'{FIG}/nulls.pdf')

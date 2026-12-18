@@ -53,7 +53,8 @@ def arch(slug):
     return cent[:, :2], p(uu)[:, :2]
 
 
-W, H = T.COL, 4.1
+W, H = T.COL, 4.26
+ARCH_Y = 3.14  # bottom of the row of arches, in inches; the end key sits under it
 fig = T.figure("col", H, constrained_layout=False)
 
 
@@ -65,7 +66,7 @@ MAIN_X, MAIN_W, REF_X, REF_W = 0.30, 2.30, 2.70, 0.50
 
 # ---------------------------------------------------------------- (a) arches
 for k, (slug, lab) in enumerate([(s, l) for s, _, l in SIZES] + [(ANCHOR, "Qwen3.8")]):
-    ax = box(0.04 + k * 0.535, 2.98, 0.485, 0.62)
+    ax = box(0.04 + k * 0.535, ARCH_Y, 0.485, 0.62)
     cent, cur = arch(slug)
     ax.plot(cur[:, 0], cur[:, 1], color=T.CONTEXT_DARK, lw=T.LW_CONTEXT + 0.1, zorder=1)
     ax.scatter(cent[:, 0], cent[:, 1], c=T.LEVELS, s=10, edgecolor=T.SURFACE, linewidth=0.4, zorder=2)
@@ -84,11 +85,18 @@ for k, (slug, lab) in enumerate([(s, l) for s, _, l in SIZES] + [(ANCHOR, "Qwen3
         if slug == ANCHOR:
             s.set_linestyle((0, (2, 1.5)))
     ax.set_title(lab, fontsize=T.FS_TICK, color=T.INK_2, weight="normal", loc="center", pad=2)
-    if k == 0:  # name the two ends once, so the ramp is never read by colour alone
-        for i, name, dx, ha in ((0, "VL", 4, "left"), (6, "C", -4, "right")):
-            ax.annotate(name, cent[i], xytext=(dx, 0), textcoords="offset points", ha=ha,
-                        va="center", size=T.FS_NOTE, color=T.INK_2)
+    if k == 0:
         T.panel_title(ax, "a", "Every size orders the levels along the arch", pad_pt=12)
+
+# a key under the arches names the two ends, so the ramp is never read by colour alone
+key = box(0.04, ARCH_Y - 0.16, W - 0.08, 0.10)
+key.set_axis_off()
+key.set_xlim(0, 1)
+key.set_ylim(0, 1)
+key.text(0.0, 0.5, "Very low", ha="left", va="center", size=T.FS_NOTE, color=T.INK_2)
+dots = np.linspace(0.155, 0.30, 7)
+key.scatter(dots, np.full(7, 0.5), c=T.LEVELS, s=10, edgecolor=T.SURFACE, linewidth=0.4, clip_on=False)
+key.text(0.32, 0.5, "Catastrophic", ha="left", va="center", size=T.FS_NOTE, color=T.INK_2)
 
 # ---------------------------------------------------------------- (b), (c) against size
 X = np.array([p for _, p, _ in SIZES])
@@ -123,15 +131,17 @@ def size_panel(y0, h, letter, title, series, ylim, ticks, labels):
     return ax
 
 
-ax_b = size_panel(1.50, 1.17, "b", "Ladder ρ rises to 27B; AUROC gains little after 4B",
-                  [("ladder_rho", "Ladder ρ"), ("cv_rho", "Unseen-task ρ"), ("mean_external_auroc", "External AUROC")],
+ORDER_B, UNSEEN_B, AUROC_B = "Stakes order (ρ)", "Order on unseen tasks (ρ)", "AUROC on outside datasets"
+FIT_C, BEND_C = "Fit to the shared arch (cosine)", "Bend relative to end-to-end distance"
+ax_b = size_panel(1.50, 1.17, "b", "Stakes order rises to 27B; AUROC gains little after 4B",
+                  [("ladder_rho", ORDER_B), ("cv_rho", UNSEEN_B), ("mean_external_auroc", AUROC_B)],
                   (0.6, 1.0), [0.6, 0.7, 0.8, 0.9, 1.0],
-                  [(3.3, 0.745, "Ladder ρ", "center"), (0.75, 0.97, "External AUROC", "center"),
-                   (0.75, 0.825, "Unseen-task ρ", "center")])
+                  [(2.6, 0.745, ORDER_B, "center"), (0.75, 0.97, AUROC_B, "center"),
+                   (2.6, 0.68, UNSEEN_B, "center")])
 ax_c = size_panel(0.34, 0.68, "c", "The curve keeps its shape at every size",
-                  [("cosine_fit_F", "Cosine fit F"), ("bend", "Bend over chord")],
+                  [("cosine_fit_F", FIT_C), ("bend", BEND_C)],
                   (0.0, 1.0), [0.0, 0.25, 0.5, 0.75, 1.0],
-                  [(0.75, 0.75, "Cosine fit F", "center"), (0.75, 0.34, "Bend over chord", "center")])
+                  [(0.75, 0.75, FIT_C, "center"), (0.75, 0.34, BEND_C, "center")])
 ax_c.set_xlabel("Qwen3.5 parameters (billions, log scale)")
 
 os.makedirs(OUT, exist_ok=True)

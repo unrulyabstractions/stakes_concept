@@ -88,7 +88,7 @@ ax.plot(V['mt_tok'], y, zorder=3, **TICK)
 ax.plot(V['mt_tok_m'], y, zorder=3, **TRG)
 ax.plot(V['mt_end'], y, zorder=4, **HOL)
 ax.plot(V['mt_end_m'], y, zorder=5, **TRH)
-ax.set_title('MT Samples', loc='left', fontweight='bold', color=INK, pad=3)
+ax.set_title('MTSamples', loc='left', fontweight='bold', color=INK, pad=3)
 
 for ax in axes:
     open_axes(ax)
@@ -102,12 +102,17 @@ axes[0].set_ylim(-0.6, len(MODELS) - 0.4)
 fig.text(0.5 * (axes[0].get_position().x0 + axes[2].get_position().x1), axes[0].get_position().y0 - 0.085, 'AUROC', ha='center', va='top',
          fontsize=FS, color=GREY)
 
-# key, borderless on top: probe readings in the first row, matched documents and the grey references in the second
-key = [Line2D([], [], label='End', **HOL), Line2D([], [], label='Per turn', **FIL),
-       Line2D([], [], label='End, no system', **SQH), Line2D([], [], label='Per turn, no system', **SQF),
-       Line2D([], [], label='End, matched', **TRH), Line2D([], [], label='Single-turn', **DIA),
-       Line2D([], [], label='Length alone', **TICK), Line2D([], [], label='Length alone, matched', **TRG)]
-for row_key, yb in ((key[:4], 1.03), (key[4:], 0.965)):  # two one-row legends, so columns need not align
-    fig.legend(handles=row_key, loc='lower center', bbox_to_anchor=(0.5, yb), ncol=4, frameon=False,
-               handletextpad=0.05, columnspacing=0.55, handlelength=0.9, borderaxespad=0, borderpad=0, fontsize=FS)
+# key, borderless on top, in two columns
+key = [Line2D([], [], label='Read at the end', **HOL), Line2D([], [], label='Mean over user turns', **FIL),
+       Line2D([], [], label='Read at the end, no system prompt', **SQH),
+       Line2D([], [], label='Mean over user turns, no system prompt', **SQF),
+       Line2D([], [], label='Read at the end, length-matched', **TRH),
+       Line2D([], [], label='First user message only', **DIA),
+       Line2D([], [], label='Token count alone', **TICK),
+       Line2D([], [], label='Token count alone, length-matched', **TRG)]
+# two columns: full-input readings and references on the left, their no-system and length-matched variants on the right
+order = [key[i] for i in (0, 1, 5, 6, 2, 3, 4, 7)]
+fig.legend(handles=order, loc='lower center', bbox_to_anchor=(0.5, 0.965), ncol=2, frameon=False,
+           handletextpad=0.3, columnspacing=0.6, handlelength=0.9, labelspacing=0.25, borderaxespad=0, borderpad=0,
+           fontsize=FS)
 save(fig, 'multi_turn')

@@ -422,8 +422,8 @@ def style(ax, title, xlabel):
 # (a) out-of-bag change in unevenness
 XMAX = 8.0
 ax = axes[0]
-for j, (fam, col, lab, mk) in enumerate((('exp', SLATE, 'Exp', 'o'), ('log_shift', SLATE_TINT, 'Log', 's'),
-                                         ('isotonic', INK, 'PL', 'D'))):
+for j, (fam, col, lab, mk) in enumerate((('exp', SLATE, 'Exponential', 'o'), ('log_shift', SLATE_TINT, 'Logarithm', 's'),
+                                         ('isotonic', INK, 'Piecewise linear', 'D'))):
     off = (1 - j) * 0.24
     for yi, m in zip(y, MODELS):
         mu, lo, hi = NUM[f'oob_dU_{fam}_x1e3'][m][:3]
@@ -436,7 +436,7 @@ ax.axvline(0, color=REF, lw=0.8, ls=':')
 ax.set_xlim(-7, XMAX + 0.4)
 ax.set_yticks(y)
 ax.set_yticklabels(MODELS)
-style(ax, 'a  Centroid unevenness, out of bag', r'change in $U$ ($\times 10^3$), median and 95% range')
+style(ax, 'a  Uneven level spacing, held-out', 'Change in unevenness (×1000)')
 
 # (b) Box-Cox lambda on doubling ladders
 ax = axes[1]
@@ -452,9 +452,9 @@ for j, (rd, col, lab, mk) in enumerate((('stakes_score', SLATE, 'stakes score', 
 ax.axvline(0, color=REF, lw=0.8, ls=':')
 ax.set_xlim(-0.45, 1.1)
 ax.axvline(1, color=REF, lw=0.8, ls=':')
-ax.text(0.02, -0.95, r'$\log q$', color=MUTED, fontsize=6.5, ha='left', va='bottom')
-ax.text(0.98, -0.95, r'$q$', color=MUTED, fontsize=6.5, ha='right', va='bottom')
-style(ax, 'b  Power of the amount, doubling', r'Box-Cox $\lambda$ (95% interval)')
+ax.text(0.02, -0.95, 'Log of amount', color=MUTED, fontsize=6.5, ha='left', va='bottom')
+ax.text(0.98, -0.95, 'Amount', color=MUTED, fontsize=6.5, ha='right', va='bottom')
+style(ax, 'b  Best power of the amount', r'Best power (Box-Cox $\lambda$)')
 
 # (c) log amount vs rung rank on Stakes ladder amounts
 ax = axes[2]
@@ -469,11 +469,11 @@ for j, (rd, col, lab, mk) in enumerate((('stakes_score', SLATE, 'stakes score', 
 ax.axvline(1, color=REF, lw=0.8, ls=':')
 ax.text(0.97, -0.95, r'favors $\log q$', color=MUTED, fontsize=6.5, ha='right', va='bottom')
 ax.text(1.03, -0.95, 'favors rank', color=MUTED, fontsize=6.5, ha='left', va='bottom')
-style(ax, 'c  Log amount or rank, Stakes ladder', 'error ratio, log over rank (95% interval)')
+style(ax, 'c  Log amount or rank: stakes ladders', 'error ratio, log over rank (95% interval)')
 ax.set_ylim(-1.1, len(MODELS) - 0.4)
-hs = [Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='Exp'),
-      Line2D([], [], color=SLATE_TINT, marker='s', lw=1.0, markersize=4, label='Log'),
-      Line2D([], [], color=INK, marker='D', lw=1.0, markersize=3.5, label='PL'),
+hs = [Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='Exponential'),
+      Line2D([], [], color=SLATE_TINT, marker='s', lw=1.0, markersize=4, label='Logarithm'),
+      Line2D([], [], color=INK, marker='D', lw=1.0, markersize=3.5, label='Piecewise linear'),
       Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='stakes score'),
       Line2D([], [], color=INK, marker='D', lw=1.0, markersize=4, markerfacecolor='white', label='arc length')]
 fig.legend(handles=hs[:3], loc='upper left', bbox_to_anchor=(0.13, 0.0), ncol=3, frameon=False,

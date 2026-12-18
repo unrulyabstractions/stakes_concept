@@ -90,12 +90,13 @@ d['k'] = d.position.str.extract(r'end-(\d+)')[0].astype(float).fillna(0)
 
 def display(row):
     if row.kind == 'content':
-        return 'last content'
+        return 'last user token'
     if row.kind == 'earlier':
         content_k = d[(d.model == row.model) & (d.kind == 'content')].k.iloc[0]
-        return f'content $-${int(row.k - content_k)}'
+        n = int(row.k - content_k)
+        return f'{n} token{"s" if n > 1 else ""} earlier'
     if row.kind in ('mean', 'max'):
-        return f'{row.kind} pool'
+        return f'{row.kind} over user tokens'
     return row.label
 
 
@@ -202,7 +203,7 @@ for ax, name in zip(axes.flat, ORDER):
                      g[g.kind == 'last']])
     pools = pd.concat([g[g.kind == 'mean'], g[g.kind == 'max']])
     x = np.arange(len(seq)); xp = len(seq) + 0.8 + np.arange(2)
-    for y, c, lab in (('ladder_rho', CRIMSON, r'Ladder $\rho$'), ('ext', COBALT, 'External AUROC')):
+    for y, c, lab in (('ladder_rho', CRIMSON, r'Stakes order ($\rho$)'), ('ext', COBALT, 'AUROC on outside datasets')):
         ax.plot(x, seq[y], '-o', color=c, ms=3.2, lw=1.2, label=lab, zorder=3)
         ax.plot(xp, pools[y], 'D', color=c, ms=3.6, mfc='white', mew=1.2, zorder=3)
         ax.plot(x[-1], seq[y].iloc[-1], 'o', ms=6.5, mfc='none', mec=c, mew=1.0, zorder=4)
@@ -223,12 +224,12 @@ for ax, name in zip(axes.flat, ORDER):
     ax.tick_params(axis='both', length=0)
     ax.set_xlim(-0.6, xp[-1] + 0.6)
 for ax in axes[:, 0]:
-    ax.set_ylabel(r'ladder $\rho$ or AUROC')
+    ax.set_ylabel(r'Stakes order ($\rho$) or AUROC')
 from matplotlib.lines import Line2D
 h, l = axes[0, 0].get_legend_handles_labels()
 h += [Line2D([], [], color=MUTED, marker='D', mfc='white', ls='none', ms=3.6, mew=1.2),
       Line2D([], [], color=MUTED, marker='o', mfc='none', ls='none', ms=6.5, mew=1.0)]
-l += ['pooled over user content', 'final token (the paper' + "'" + 's site)']
+l += ['Pooled over the user message', 'Final token (used in the paper)']
 fig.legend(h, l, loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
 fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=0.6, w_pad=0.6)
 fig.savefig(FIG / 'by_position.pdf'); fig.savefig(HERE / 'by_position.png', dpi=200)
@@ -294,8 +295,8 @@ xs.update({p: 17.2 + 6.0 * k / 32 for k, p in enumerate(CLOSE)})
 fig, axes = plt.subplots(2, len(COT), figsize=(7.0, 3.9), sharey='row', sharex=True)
 for j, m in enumerate(COT):
     g = L[L.model == m].set_index('position')
-    for i, (metric, key, c, ylab) in enumerate((('ladder_rho', 'ladder', SLATE, r'Ladder $\rho$'),
-                                                ('auroc', 'auroc', SLATE, 'MUP AUROC'))):
+    for i, (metric, key, c, ylab) in enumerate((('ladder_rho', 'ladder', SLATE, r'Stakes order ($\rho$)'),
+                                                ('auroc', 'auroc', SLATE, 'Models Under Pressure\nAUROC'))):
         ax = axes[i, j]
         off = g.loc['last-off', metric]
         ax.axhline(off, color=INK, lw=0.8, ls=(0, (3, 2)), zorder=1)
@@ -323,12 +324,12 @@ axes[0, 0].set_ylim(-0.3, 1.0)
 axes[1, 0].set_ylim(0.6, 1.0)
 for ax in axes[1]:
     ax.set_xticks([xs['last-off'], xs['last-on'], 3.0, 11.6, 20.2, xs['close']])
-    ax.set_xticklabels(['off', 'on', 'first 32', 'CoT fraction', 'last 32', 'close'], rotation=90, ha='center', fontsize=6.5)
+    ax.set_xticklabels(['thinking off', 'thinking on', 'first 32 tokens', 'fraction of the reasoning', 'last 32 tokens', 'end of reasoning'], rotation=90, ha='center', fontsize=6.5)
 from matplotlib.lines import Line2D
 handles = [Line2D([], [], color=INK, marker='s', ls=(0, (3, 2)), ms=3.5, lw=0.8, label='last token, thinking off (dashed: its level)'),
            Line2D([], [], color=AMBER, marker='s', ls='none', ms=3.5, label='last token, thinking on'),
-           Line2D([], [], color=SLATE, lw=1.0, label='along the CoT (band: 95% interval)'),
-           Line2D([], [], color=SLATE, marker='o', ls='none', ms=4, label='think-close token')]
+           Line2D([], [], color=SLATE, lw=1.0, label='along the reasoning (band: 95% interval)'),
+           Line2D([], [], color=SLATE, marker='o', ls='none', ms=4, label='end-of-reasoning token')]
 fig.legend(handles=handles, loc='upper center', ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=7)
 fig.tight_layout(rect=(0, 0, 1, 0.9), h_pad=0.5, w_pad=0.4)
 fig.savefig(FIG / 'along_cot.pdf'); fig.savefig(HERE / 'along_cot.png', dpi=200)

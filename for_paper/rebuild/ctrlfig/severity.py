@@ -93,12 +93,12 @@ for readout, title in READOUTS:
         ax.tick_params(axis='both', length=0, colors=INK)
         ax.tick_params(axis='y', labelcolor=MUTED)
     for ax in axes[:, 0]:
-        ax.set_ylabel(title.lower() if readout == 'arc_length' else r'stakes score $\hat{s}_i$', color=INK)
+        ax.set_ylabel(title.lower() if readout == 'arc_length' else 'Stakes score', color=INK)
     for ax in axes[-1]:
         ax.set_xlabel('people affected', color=INK)
     handles = [Line2D([], [], color=SEV_COLORS[v], lw=1.6, marker='o', ms=3.8) for v in SEVERITIES]
     handles.append(Line2D([], [], color=INCIDENTAL, lw=1.1, ls='--', marker='D', ms=3, mfc='white', mew=0.9))
-    fig.legend(handles, ['trivial harm', 'serious harm', 'grave harm', 'incidental control (serious harm to one)'],
+    fig.legend(handles, ['trivial harm', 'serious harm', 'grave harm', 'Control: crowd present, serious harm to one'],
                loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout(rect=(0, 0, 1, 0.96), h_pad=1.0, w_pad=0.8)
     (PAPER / 'figures' / KEY).mkdir(parents=True, exist_ok=True)

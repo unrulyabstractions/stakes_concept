@@ -73,9 +73,9 @@ axes[0].set_xlabel('AUROC', color=GREY, labelpad=1)
 # every plotted value must lie inside the axis
 assert all(0.66 <= T[(b, p, m)] <= 1.01 for b, _, _ in SETS for p in THEIRS + ['stakes'] for m in ORDER)
 from matplotlib.lines import Line2D  # noqa: E402
-h = [Line2D([], [], color='#C9C8C0', lw=3.0, label='Their probes'),
-     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Attention'),
-     Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes')]
-fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.55, 1.0), ncol=3, frameon=False,
+h = [Line2D([], [], color='#C9C8C0', lw=3.0, label='Published probes (range)'),
+     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Published attention probe'),
+     Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes probe (ours)')]
+fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.55, 1.0), ncol=2, frameon=False,
            handletextpad=0.5, columnspacing=0.9, fontsize=FS)
 save(fig, 'mup_probes')

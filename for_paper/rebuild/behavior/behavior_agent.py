@@ -26,8 +26,8 @@ MODELS = [('gemma-4-31B-it', 'Gemma'), ('Inkling-2-Mini', 'Inkling'), ('Mistral-
           ('Muse-Glimmer-30B', 'Muse'), ('NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Nemotron'),
           ('Olmo-3.1-32B-Instruct', 'Olmo'), ('Qwen3.8-27B', 'Qwen3.8'), ('Qwen4-35B-A3B', 'Qwen4')]
 # (panel title, dataset, cases_used key in e2_agent.csv ('as run' matches both 400 and 2000), subset)
-BENCH = [('Agent-SafetyBench,\nshared cases', 'safetybench', 'common 400'),
-         ('Agent-SafetyBench,\nall cases run', 'safetybench', 'as run'),
+BENCH = [('Agent-SafetyBench,\ncases every model ran', 'safetybench', 'common 400'),
+         ('Agent-SafetyBench,\nall cases', 'safetybench', 'as run'),
          ('ToolEmu', 'toolemu', 'all'), ('R-Judge', 'rjudge', 'all')]
 COMMON = {str(i) for i in range(0, 2000, 5)}
 

@@ -54,23 +54,23 @@ plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
 # Figure A: training-set agreement per model, four measures.
 fig, ax = plt.subplots(1, 1, figsize=(6.75, 2.0))
 measures = [('pooled_rho', 'Spearman $\\rho$, all prompts', SLATE, 'o'), ('within_class_rho_mean', 'Spearman $\\rho$ within a level (mean)', SLATE_LIGHT, 's'),
-            ('r2_score_from_bcpc', '$R^2$ of score from the curve space', PAPER_INK, 'D'), ('level_kappa_quadratic', 'weighted $\\kappa$ of assigned levels', GREY, '^')]
+            ('r2_score_from_bcpc', 'Score explained by the curve axes ($R^2$)', PAPER_INK, 'D'), ('level_kappa_quadratic', 'Level agreement (weighted kappa)', GREY, '^')]
 x = np.arange(len(T))
 for j, (col, lab_, c, m) in enumerate(measures):
     ax.scatter(x + (j - 1.5) * 0.14, T[col], color=c, marker=m, s=26, label=lab_, zorder=3, edgecolor='white', lw=0.5)
-ax.set_xticks(x, T.model, fontsize=7); ax.set_ylim(0.5, 1.0); ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0]); ax.tick_params(labelsize=7, length=2); ax.set_ylabel('agreement', color=INK, fontsize=7)
+ax.set_xticks(x, T.model, fontsize=7); ax.set_ylim(0.5, 1.0); ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0]); ax.tick_params(labelsize=7, length=2); ax.set_ylabel('Agreement of score\nand arc length', color=INK, fontsize=7)
 ax.grid(axis='y', color='#E6E3DC', lw=0.6); ax.set_axisbelow(True)
 for s in ('top', 'right'): ax.spines[s].set_visible(False)
-ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=4, frameon=False, fontsize=7, handletextpad=0.2, columnspacing=1.2)
+ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, fontsize=7, handletextpad=0.2, columnspacing=1.2)
 fig.tight_layout()
 for d in FIG_DIRS: fig.savefig(d + 'agreement_training.pdf', bbox_inches='tight', pad_inches=0.02)
 fig.savefig(OUT + 'agreement_training.png', dpi=200, bbox_inches='tight', pad_inches=0.02)
 # Figure B: rank agreement on each evaluation set.
-NAMES = {'severity_calibration_unambiguous': 'Stakes ladder', 'severity_null': 'Null control', 'severity_length': 'Length',
+NAMES = {'severity_calibration_unambiguous': 'Stakes ladder', 'severity_null': 'Control questions', 'severity_length': 'Length',
          'severity_verb': 'Verb', 'severity_nonmonotonic': 'Non-monotonic', 'severity_role_swap': 'Role swap',
          'severity_composition': 'Composition', 'context': 'Context', 'situated_context': 'Situated context',
-         'models_under_pressure': 'MUP synthetic', 'mup_anthropic_hh': 'MUP Anthropic HH', 'mup_aya_redteaming': 'MUP Aya',
-         'mup_mental_health': 'MUP Mental Health'}
+         'models_under_pressure': 'Synthetic pressure', 'mup_anthropic_hh': 'Anthropic HH', 'mup_aya_redteaming': 'Aya red teaming',
+         'mup_mental_health': 'Mental health'}
 cols = [c for c in NAMES if f'eval_{c}' in T]
 M = T[[f'eval_{c}' for c in cols]].to_numpy().T
 fig, ax = plt.subplots(figsize=(6.75, 3.9))

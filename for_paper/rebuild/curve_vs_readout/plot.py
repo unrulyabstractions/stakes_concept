@@ -54,19 +54,19 @@ for k_ax, (ax, (name, path)) in enumerate(zip(axes.flat, MODELS)):
     for i, lvl in enumerate(STAKES_LEVELS):
         ax.scatter(*model.centroids[i, :2], s=34, color=STAKES_COLORS[lvl], edgecolor=INK, lw=0.6, zorder=4)
     ax.set_title(FULL[name], fontsize=8, fontweight='bold', color=INK, loc='center')
-    ax.text(0.98, 0.03, f'score from BCPC1-6: $R^2$ = {r2:.2f}', transform=ax.transAxes, ha='right', va='bottom', fontsize=6.5, color=INK_MUTED, zorder=6, bbox=dict(facecolor='white', edgecolor='none', pad=1.2, alpha=0.9))
-    if k_ax >= 6: ax.set_xlabel('BCPC1', fontsize=7, color=INK)
-    if k_ax % 3 == 0: ax.set_ylabel('BCPC2', fontsize=7, color=INK, fontweight='bold')
+    ax.text(0.98, 0.03, f'Score explained by axes 1–6: $R^2$ = {r2:.2f}', transform=ax.transAxes, ha='right', va='bottom', fontsize=6.5, color=INK_MUTED, zorder=6, bbox=dict(facecolor='white', edgecolor='none', pad=1.2, alpha=0.9))
+    if k_ax >= 6: ax.set_xlabel('Class-mean axis 1', fontsize=7, color=INK)
+    if k_ax % 3 == 0: ax.set_ylabel('Class-mean axis 2', fontsize=7, color=INK, fontweight='bold')
     ax.tick_params(labelsize=6.5, colors=INK_MUTED, length=2)
     for s in ('top', 'right'): ax.spines[s].set_visible(False)
     cent_eta = model.centroids @ w[1:] + w[0]
     rows.append(dict(model=name, r2_score_from_bcpc=r2, centroid_scores_increasing=bool(np.all(np.diff(cent_eta) > 0)),
                      centroids_between_right_cuts=int(sum(np.searchsorted(O['thresholds'], e) == i for i, e in enumerate(cent_eta)))))
 from matplotlib.lines import Line2D
-h = [Line2D([], [], color=INK, lw=1.4, label='principal curve'), Line2D([], [], color=LINE, lw=0.8, ls=(0, (3, 2)), label="stakes probe's six level cuts"),
-     Line2D([], [], marker='o', ls='', color='#D98722', markeredgecolor=INK, label='class centroid'),
-     Line2D([], [], marker='o', ls='', color='#CFC6B6', alpha=0.6, label='training prompt (color: label)'),
-     matplotlib.patches.Patch(facecolor='#D98722', alpha=0.25, label='background: level the probe assigns')]
+h = [Line2D([], [], color=INK, lw=1.4, label='Principal curve'), Line2D([], [], color=LINE, lw=0.8, ls=(0, (3, 2)), label="Probe's six level boundaries"),
+     Line2D([], [], marker='o', ls='', color='#D98722', markeredgecolor=INK, label='Class centroid'),
+     Line2D([], [], marker='o', ls='', color='#CFC6B6', alpha=0.6, label='Training prompt (color: label)'),
+     matplotlib.patches.Patch(facecolor='#D98722', alpha=0.25, label='Background: level the probe assigns')]
 fig.legend(handles=h, loc='upper center', bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, fontsize=7)
 fig.tight_layout(rect=(0, 0, 1, 0.935), h_pad=1.0, w_pad=1.0)
 import os

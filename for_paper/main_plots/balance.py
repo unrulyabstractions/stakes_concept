@@ -18,8 +18,9 @@ assert MODELS == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'O
 rows = parse_table('balance')
 BANDS = [('Mean AUROC, four external datasets', 'mean_auroc', 'External datasets', 'Mean AUROC'),
          ('Stakes ladders, $\\rho$', 'ladder_all', 'Stakes ladders', r'Spearman $\rho$')]
-KINDS = [('All tasks', 'full', 'All tasks'), ('Random subsets', 'random', 'Random'),
-         ('Balanced subsets', 'balanced', 'Balanced'), ('Linked subsets', 'linked', 'Linked'),
+KINDS = [('All tasks', 'full', 'All tasks'), ('Random subsets', 'random', 'Random subsets'),
+         ('Balanced subsets', 'balanced', 'Subsets balanced\non confounds'),
+         ('Linked subsets', 'linked', 'Subsets linked\nto confounds'),
          ('Confounds erased', 'erased', 'Confounds erased')]
 C = pd.read_csv(f'{ROOT}/out/ablations/confound_balance/table.csv').set_index(['model', 'kind'])
 V = {}
@@ -39,7 +40,7 @@ assert V[('ladder_all', 'erased')] == [0.72, 0.48, 0.58, 0.47, 0.58, 0.57, 0.55,
 print('all 90 values match out/ablations/confound_balance/table.csv')
 
 # ---------------------------------------------------------------- draw
-fig, axes = plt.subplots(2, 1, figsize=(3.03, 2.55), sharey=True, gridspec_kw=dict(hspace=0.62))
+fig, axes = plt.subplots(2, 1, figsize=(2.90, 3.35), sharey=True, gridspec_kw=dict(hspace=0.6))
 y = np.arange(len(KINDS))[::-1]
 off = np.linspace(-0.22, 0.22, len(MODELS))
 LIMS = {'mean_auroc': ((0.75, 0.97), [0.8, 0.85, 0.9, 0.95]),
@@ -59,13 +60,13 @@ for ax, (band, col, title, xl) in zip(axes, BANDS):
     ax.set_xticks(ticks)
     ax.set_xticklabels([f'{t:g}' for t in ticks])
     ax.set_xlabel(xl, color=GREY, labelpad=1)
-    ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=3)
+    ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=11)
     ax.set_yticks(y)
-    ax.set_yticklabels([k[2] for k in KINDS])
+    ax.set_yticklabels([k[2] for k in KINDS], linespacing=0.95)
     ax.set_ylim(-0.55, len(KINDS) - 0.45)
-    ax.text(rmed, len(KINDS) - 0.45, 'random', ha='center', va='bottom', fontsize=FS, color=GREY)
+    ax.text(rmed, len(KINDS) - 0.45, 'random-subset median ', ha='right', va='bottom', fontsize=FS, color=GREY)
 hh = [Line2D([], [], ls='', marker='o', ms=3, color=COLOR[m], label=m) for m in MODELS]
 hh.append(Line2D([], [], color=INK, lw=1.1, label='Median'))
-fig.legend(handles=hh, loc='lower center', ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.925),  # key on top
+fig.legend(handles=hh, loc='lower center', ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.945),  # key on top
            columnspacing=0.8, handlelength=1.0, handletextpad=0.25, labelspacing=0.25, fontsize=FS)
 save(fig, 'balance')

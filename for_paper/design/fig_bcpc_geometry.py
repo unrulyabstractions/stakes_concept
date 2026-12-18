@@ -126,7 +126,7 @@ def build(data: dict, stem: str = OUT):
         ax.tick_params(labelcolor=TICK_INK)
 
     # ---------------------------------------------------------------- a: the arch
-    XA, WA = 0.32, 2.74
+    XA, WA = 0.32, 2.60
     pts = np.stack([np.c_[v[m]["a_x"], v[m]["a_y"]] for m in models])  # 9 x 7 x 2
     med = np.median(pts, axis=0)                                         # 7 x 2
     XL = (pts[..., 0].min() - 0.11, pts[..., 0].max() + 0.11)
@@ -157,7 +157,7 @@ def build(data: dict, stem: str = OUT):
     ax_a.set_xticks([-1, 0, 1], ["−1", "0", "1"])
     ax_a.set_yticks([-0.5, 0, 0.5], ["−0.5", "0", "0.5"])
     ax_a.tick_params(axis="x", pad=TICK_PAD)
-    ax_a.set_ylabel("BCPC2 (arch)")
+    ax_a.set_ylabel("Class-mean axis 2 (arch)")
     # level labels: each just outside its own median dot, along the outward normal to the
     # curve; VL goes under the whole fan of model ends, centred on its median dot
     fig.canvas.draw()
@@ -165,18 +165,22 @@ def build(data: dict, stem: str = OUT):
     du_per_pt = (XL[1] - XL[0]) / (pa.width * W * 72)  # data units per point (equal aspect)
     centre = med.mean(axis=0) - np.array([0, 0.6])     # below the arch: "outside" is away from it
     for k in range(7):
-        if k == 0:
-            xy = (med[0, 0], pts[:, 0, 1].min() - 3.2 * du_per_pt)
-            ha, va = "center", "top"
+        if k in (0, 6):  # the two ends go under their fans of model end points
+            # Very low centred on its dot; Catastrophic ends at the fan's right edge
+            x = med[0, 0] if k == 0 else pts[:, 6, 0].max()
+            xy = (x, pts[:, k, 1].min() - 3.2 * du_per_pt)
+            ha, va = ("center" if k == 0 else "right"), "top"
         else:
             t = med[min(k + 1, 6)] - med[max(k - 1, 0)]
             n = np.array([-t[1], t[0]]) / np.hypot(*t)
             if np.dot(n, med[k] - centre) < 0:
                 n = -n
+            if k == 2:  # outside the arch, Medium-low would hit the y tick labels
+                n = -n
             xy = med[k] + n * (3.2 + 1.1 + 3.0) * du_per_pt  # dot radius, ring, gap
             ha = "left" if n[0] > 0.45 else "right" if n[0] < -0.45 else "center"
             va = "bottom" if n[1] > 0.45 else "top" if n[1] < -0.45 else "center"
-        ax_a.annotate(T.LEVEL_SHORT[k], xy, ha=ha, va=va, size=T.FS_LABEL, color=T.INK,
+        ax_a.annotate(T.LEVEL_NAMES[k], xy, ha=ha, va=va, size=T.FS_LABEL, color=T.INK,
                       weight="bold", gid=f"level:{k}", zorder=6, path_effects=HALO)
     # key in the empty space under the arch
     kx, ky, kw = -0.30, -0.42, 0.24
@@ -190,8 +194,9 @@ def build(data: dict, stem: str = OUT):
     title(0.02, "a", "All nine models trace the same arch")
 
     # ---------------------------------------------------------------- b: components by level
-    XB0 = 3.12                 # left edge of b's gutter (row names)
-    xb, wb = 3.78, 1.16
+    SH = -0.10                 # b and c shift left to give c's header room
+    XB0 = 3.12 + SH            # left edge of b's gutter (row names)
+    xb, wb = 3.78 + SH, 1.16
     gap = 0.09
     hb = (TOP - BOT - 2 * gap) / 3
     ax_b = [box(xb, BOT + (2 - k) * (hb + gap), wb, hb) for k in range(3)]
@@ -216,7 +221,7 @@ def build(data: dict, stem: str = OUT):
         fig.add_artist(mlines.Line2D(
             [fx(XB0 + 0.03)], [(yc + 0.055) / H], marker="s", ms=5.0, mew=0,
             color=COMP_COLORS[k], transform=fig.transFigure))
-        fig.text(fx(XB0 + 0.085), (yc + 0.055) / H, f"BCPC{k + 1}", ha="left", va="center",
+        fig.text(fx(XB0 + 0.085), (yc + 0.055) / H, f"Axis {k + 1}", ha="left", va="center",
                  size=T.FS_LABEL, weight="bold", color=T.INK, gid="rowname")
         fig.text(fx(XB0 + 0.085), (yc - 0.065) / H, COMP_NAMES[k], ha="left", va="center",
                  size=T.FS_LABEL, color=T.INK_2, gid="rowshape")
@@ -225,11 +230,17 @@ def build(data: dict, stem: str = OUT):
             ax.spines["bottom"].set_visible(False)
         else:
             T.level_axis(ax)
+            # full names at the two ends; the ramp strip carries the levels between
+            ax.set_xticks(xs, [""] * 7)
+            for x, s, ha in ((-0.47, T.LEVEL_NAMES[0], "left"), (6.47, T.LEVEL_NAMES[6], "right")):
+                ax.annotate(s, (x, 0), xycoords=("data", "axes fraction"),
+                            xytext=(0, -TICK_PAD), textcoords="offset points", ha=ha, va="top",
+                            size=T.FS_TICK, color=TICK_INK, annotation_clip=False)
     title(XB0, "b", "Three shapes in every model")
 
     # ---------------------------------------------------------------- c: variance shares
-    xc, wc = 5.56, 0.78
-    TOPC = TOP - LINE                 # c's title takes two lines
+    xc, wc = 5.56 + SH, 0.62
+    TOPC = TOP - 2 * LINE             # c's title takes three lines
     ax_c = box(xc, BOT, wc, TOPC - BOT)
     T.axes_style(ax_c, grid="none")
     ticks(ax_c)
@@ -239,8 +250,8 @@ def build(data: dict, stem: str = OUT):
     lo, hi = -0.5, n - 0.5          # the bar rows; grid and the 100% line stop here
     ax_c.plot([0.5, 0.5], [lo, hi], color=T.GRID, lw=T.LW_GRID, zorder=0)
     ax_c.plot([1, 1], [lo, hi], color=T.BASELINE, lw=0.6, zorder=3)
-    # BCPC2 and BCPC3 columns just past the 100% line (right-aligned numbers)
-    COLS = (0.15, 0.34)
+    # axis 2 and axis 3 columns just past the 100% line (right-aligned numbers)
+    COLS = (0.15, 0.60)
     to_x = lambda dx_in: 1.0 + dx_in / wc  # axes fraction -> data, since xlim is 0..1
     for y, m in zip(ys, models):
         left = 0.0
@@ -262,22 +273,26 @@ def build(data: dict, stem: str = OUT):
     ax_c.set_xticks([0, 0.5, 1.0], ["0", "50", "100"])
     ax_c.set_ylim(-0.6, n - 0.5 + 0.85)
     # one header row: a swatch and the component's number above each place its share is printed
-    top = ys[0] + bar_h / 2 + 0.30
+    top = ys[0] + bar_h / 2 + 0.55  # clear of the 50% and 100% lines
     ax_c.plot([0.0], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[0], clip_on=False)
-    ax_c.annotate("BCPC1", (0.0, top), xytext=(5.0, 0), textcoords="offset points", ha="left",
-                  va="center", size=T.FS_NOTE, color=T.INK)
+    head = [ax_c.annotate("Axis 1", (0.0, top), xytext=(5.0, 0), textcoords="offset points",
+                          ha="left", va="center", size=T.FS_NOTE, color=T.INK)]
     for k, dx in ((1, COLS[0]), (2, COLS[1])):
-        ax_c.annotate(str(k + 1), (to_x(dx), top), ha="right", va="center", size=T.FS_NOTE,
-                      color=T.INK, annotation_clip=False)
-        ax_c.plot([to_x(dx)], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[k],
-                  clip_on=False, transform=ax_c.transData
-                  + mtrans.ScaledTranslation(-7.5 / 72, 0, fig.dpi_scale_trans))
+        head.append(ax_c.annotate(f"Axis {k + 1}", (to_x(dx), top), ha="right", va="center",
+                                  size=T.FS_NOTE, color=T.INK, annotation_clip=False))
+    fig.canvas.draw()
+    for k, dx in ((1, COLS[0]), (2, COLS[1])):
+        w_pt = head[k].get_window_extent(fig.canvas.get_renderer()).width * 72 / fig.dpi
+        sw = ax_c.plot([to_x(dx)], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[k],
+                       clip_on=False, transform=ax_c.transData
+                       + mtrans.ScaledTranslation(-(w_pt + 4.5) / 72, 0, fig.dpi_scale_trans))
+        head.append(sw[0])
     ax_c.spines["bottom"].set_visible(True)
     tot = [v[m]["total"] for m in models]
-    title(4.98, "c", f"BCPC1–3 hold {min(tot) * 100:.0f}–{max(tot):.0%}",
-          "of between-level variance")
+    title(4.98 + SH, "c", "Class-mean axes 1–3 hold",
+          f"{min(tot) * 100:.0f}–{max(tot):.0%} of between-level", "variance")
 
-    xlabel(ax_a, "BCPC1 (linear)")
+    xlabel(ax_a, "Class-mean axis 1 (linear)")
     xlabel(ax_b[2], "Stakes level")
     xlabel(ax_c, "Share (%)")
 

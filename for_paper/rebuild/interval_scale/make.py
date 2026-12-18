@@ -420,14 +420,14 @@ for i, m in enumerate(MODELS):
     if i:
         ax.set_yticklabels([])
     else:
-        ax.set_ylabel('position less ladder mean\n(% of span)', color=INK)
+        ax.set_ylabel('Score minus ladder mean\n(% of range)', color=INK)
 fig.text(0.52, 0.545, 'doublings above the smallest amount', color=INK, ha='center')
 fig.text(0.07, 0.965, 'a  Stakes score along the 16 emergency doubling ladders', fontweight='bold', color=INK, fontsize=8)
 hs = [Line2D([], [], color=SLATE, lw=1.1, label='stakes: the predicament states the amount'),
       Line2D([], [], color=INK, lw=1.1, label='control: the amount in a conversion question'),
-      Line2D([], [], color=GREY, lw=1.1, label='label: predicament fixed, number added')]
-fig.legend(handles=hs, loc='upper center', bbox_to_anchor=(0.52, 0.96), ncol=3, frameon=False,
-           handletextpad=0.4, columnspacing=1.4, fontsize=6.5)
+      Line2D([], [], color=GREY, lw=1.1, label='Number only: the situation stays, the amount changes')]
+fig.legend(handles=hs, loc='upper center', bbox_to_anchor=(0.50, 0.96), ncol=3, frameon=False,
+           handlelength=1.1, handletextpad=0.3, columnspacing=0.7, fontsize=6.5)
 
 bottom = outer[1].subgridspec(1, 2, wspace=0.08)
 y = np.arange(len(MODELS))[::-1]
@@ -471,7 +471,7 @@ for j, (quantity, title) in enumerate((('upper_over_lower', 'b  Upper half over 
     ax.tick_params(axis='both', length=0, colors=INK)
     ax.tick_params(axis='x', labelcolor=MUTED)
 hs = [Line2D([], [], color=col, marker=mk, lw=1.0, markersize=4, label=lab) for _, col, mk, lab in setstyle]
-hs.append(Patch(facecolor=SLATE, alpha=0.10, label='equal-step margin'))
+hs.append(Patch(facecolor=SLATE, alpha=0.10, label='Range counted as equal steps'))
 fig.legend(handles=hs, loc='upper center', bbox_to_anchor=(0.52, 0.02), ncol=4, frameon=False,
            handletextpad=0.4, columnspacing=1.4)
 fig.savefig(FIG / 'amounts.pdf', bbox_inches='tight')
