@@ -26,6 +26,8 @@ Each entry has a **status**.
 `drawn` means the source is a hand-drawn SVG, exported with `rsvg-convert`.
 `manual` means a script fills cells of a table that already exists, so it is not run automatically.
 `orphan` means the table was typed by hand, and the entry's notes name where its numbers come from.
+An entry with `paper_edited` was restyled by hand in the paper after its script ran.
+Its rebuild has the same numbers in the same order, but other colours, shading or caption words.
 
 ## Pull the data
 
@@ -69,7 +71,10 @@ Only the entry's own paper file is copied to `/tmp/figs/paper/`, so two scripts 
 1. Pull the figure: `scripts/pull_figure_data.py --figure <label>`.
 2. Edit its script at the path the manifest gives, for example `out/ask_model/paper/make.py`.
 3. Redraw into a scratch folder with `scripts/rebuild_figures.py --figure <label>` and look at the result.
-4. Copy the new PDF or table into the paper by hand.
+4. Compare it with the paper's copy:
+   `uv run --no-project --python .venv/bin/python --with pillow python scripts/compare_rebuild.py --out /tmp/figs --paper-dir ../papers/stakes --figure <label>`.
+   It needs `pdftoppm` from poppler.
+5. Copy the new PDF into the paper by hand. For a `paper_edited` table, carry the new cells into the paper copy.
 
 Edits to a script under `out/` or `out/session_scripts/` stay on your machine.
 Share them by sending the file, or ask the dataset owner to republish it.

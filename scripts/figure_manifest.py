@@ -219,7 +219,9 @@ FP_PKG = ['for_paper/__init__.py', 'for_paper/style.py', 'for_paper/grid.py', 'f
 
 
 def _paper_figs_run(module_root: str, fn: str, pythonpath: str) -> dict:
-    return {'steps': [{'argv': [PY, '-c', f'import pathlib; from {module_root} import {fn}; '
+    # -P keeps the working folder off sys.path, so `import for_paper` finds the copy named in PYTHONPATH (a session
+    # or nine-model package) and not the repository's own for_paper/.
+    return {'steps': [{'argv': [PY, '-P', '-c', f'import pathlib; from {module_root} import {fn}; '
                                           f'print({fn}(out_dir=pathlib.Path("{{paper}}/figures")))'],
                        'env': {'PYTHONPATH': pythonpath}}]}
 

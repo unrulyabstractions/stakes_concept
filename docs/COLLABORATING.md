@@ -38,6 +38,11 @@ To pull data you also need a Hugging Face login with read access to our private 
 
 Run the tests with `.venv/bin/python -m pytest -q`.
 They need no GPU and make no paid calls.
+Two tests failed on 2026-12-18 and are not fixed yet.
+`tests/test_box_kit.py::test_the_exemptions_and_the_rsync_excludes_agree` fails because the box kit's rsync excludes
+name `/ports.log`, which its capture exemptions do not.
+`tests/test_token_probes.py::test_a_seed_repeats_exactly_and_does_not_depend_on_the_others[attention]` can miss its
+`1e-4` tolerance by a few ten-thousandths on some machines.
 
 ## Layout
 
@@ -47,7 +52,7 @@ They need no GPU and make no paid calls.
 | top-level `*.py` | One entry point per experiment, such as `capture.py`, `evaluate.py`, `behavior_steer.py` | yes |
 | `scripts/` | Helpers and analyses: ablation grids, Olmo stages, triage, the Hugging Face builders, the figure manifest, the box kit in `scripts/box/` | yes |
 | `configs/` | Capture settings, one file per kind of capture | yes |
-| `for_paper/` | Builders of the paper's figures. Only some subfolders are in git, such as `main_plots/`, `headline/` and `figure1_v2/`; the rest come from the results dataset. | partly |
+| `for_paper/` | Builders of the paper's figures. `design/` (the redesigned figures and their theme), `main_plots/`, `headline/` and `figure1_v2/` are in git. The package files `__init__.py`, `style.py`, `grid.py`, `build.py`, `paper_figs/` and `diagrams/`, and the caches under `cache/`, come from the results dataset and arrive as untracked files. | partly |
 | `data/` | Generated task sets, judge labels and steering directions | yes |
 | `paper_data/` | The figure manifest and its README | yes |
 | `artifacts/` | The original manuscript's values and figures | yes |
@@ -96,8 +101,21 @@ The log of each run is under `/tmp/figs/_logs/`.
 `--dry-run` prints the commands without running them.
 The script never writes into the paper and refuses a folder that holds `main.tex`.
 
+To check a redraw against the paper, run `scripts/compare_rebuild.py` on the same folder:
+
+```
+uv run --no-project --python .venv/bin/python --with pillow python scripts/compare_rebuild.py \
+    --out /tmp/figs --paper-dir ../papers/stakes --figure fig:robustness
+```
+
+It prints SAME, VISUALLY SAME (identical 80 dpi rasters), NUMBERS SAME or DIFFERENT for each entry, and needs
+`pdftoppm` from poppler.
+Tables marked `paper edited` in [`FIGURES.md`](FIGURES.md) were restyled by hand in the paper, so NUMBERS SAME is
+their expected result.
+
 To change a figure, edit its script at the path [`FIGURES.md`](FIGURES.md) gives, redraw it, and look at the result.
 Then copy the new file into the paper by hand.
+For a `paper edited` table, carry the new cells into the paper copy instead of replacing it.
 Edits to a script under `out/` stay on your machine, so send the file or open a pull request that moves it into git.
 
 ## Add a figure
@@ -126,13 +144,13 @@ Edits to a script under `out/` stay on your machine, so send the file or open a 
 
 | Experiment | Code | Outputs | Paper figures |
 |---|---|---|---|
-| Steering | `behavior_steer.py`, `stakes_score/behavior/chat/steering*.py`, `steer_ask.py`, `steer_probe.py`; directions in `data/steering/` | `out/behavior/steering/` | `fig:steering_dose`; a headline steering figure is in progress in `for_paper/headline/` |
+| Steering | `behavior_steer.py`, `stakes_score/behavior/chat/steering*.py`, `steer_ask.py`, `steer_probe.py`; directions in `data/steering/` | `out/behavior/steering/` | `fig:steering_dose`, and `fig:headline` from `for_paper/headline/make_headline_geo.py` |
 | Directional ablation | `behavior_ablate.py`, `stakes_score/behavior/chat/ablate.py`; the report is on branch `ablation` | `out/behavior/ablation/` | not in the paper yet |
 | Method, generator and judge ablations | `scripts/ablation_grid.py`, `evaluate.py`, `stakes_score/methods/` | `out/ablations/`, `out/results/` | `fig:robustness`, `fig:shuffled` and their tables |
 | Olmo 3 training stages | `configs/sites_olmo_stages.yaml`, the box step `olmo_stages`, `scripts/olmo_stages_analysis.py`, `scripts/olmo_stages_table.py`, `scripts/olmo_curve_shape.py` | `out/olmo_stages/` | `fig:olmo_stages` |
-| Rubric variants | `scripts/rubric_variants.py`, `stakes_score/rubric_refit.py`, `stakes_score/corpora/labeling/rubric_variants.py`; on branch `rubric-variants`, not yet merged or pushed | `out/rubric_variants/` | not in the paper yet |
+| Rubric variants | `scripts/rubric_variants.py`, `stakes_score/rubric_refit.py`, `stakes_score/corpora/labeling/rubric_variants.py`; the tables by `scripts/rubric_variants_tables.py` | `out/rubric_variants/` | the `tab:rubric_variants_*` tables |
 | Triage | `scripts/triage_simulation.py` | `out/triage/` | not in the paper yet |
-| Cross-model geometry | the analyses under `out/cross_model_registration/` and `out/cross_model_paper/make.py`, which come from the results dataset; the headline in `for_paper/cross_model_headline/make_fig.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
+| Cross-model geometry | the analyses under `out/cross_model_registration/` and `out/cross_model_paper/make.py`, which come from the results dataset; the headline in `for_paper/design/fig_cross_model.py`, which redraws the older `for_paper/cross_model_headline/make_fig.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
 | Behavior in chat and agents | `behavior_chat.py`, `behavior_agent.py`, `stakes_score/behavior/` | `out/behavior/chat/`, `out/behavior/agent/` | `fig:behavior`, `fig:behavior_chat`, `fig:behavior_agent` |
 
 Each entry point takes `--help`, and its module docstring lists its steps and outputs.

@@ -29,6 +29,8 @@ The label is its LaTeX label, which `scripts/pull_figure_data.py --figure` and `
 The paper file is its path in the paper repository.
 The status says how it is made (see `paper_data/README.md`): `script` runs, `drawn` is an SVG export,
 `manual` fills cells of an existing table, and `orphan` was typed by hand.
+`paper edited` means the paper copy was restyled by hand after the script ran: a rebuild has the same numbers,
+and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 """
@@ -58,7 +60,8 @@ def render(manifest: dict) -> str:
             script = f"`{e['script']}`" if e.get('script') else ''
             restricted = 'yes' if e.get('needs_restricted_data') else ''
             label = e['label'].replace('|', '/')
-            lines.append(f"| `{label}` | `{e['paper_file']}` | {e['status']} | {script} | {inputs} | {restricted} |")
+            status = e['status'] + (', paper edited' if e.get('paper_edited') else '')
+            lines.append(f"| `{label}` | `{e['paper_file']}` | {status} | {script} | {inputs} | {restricted} |")
         lines.append('')
     other = [e for e in entries if e.get('part') not in dict(PARTS)]
     if other:
