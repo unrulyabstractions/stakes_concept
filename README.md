@@ -6,6 +6,14 @@ figure it reports. The code computes these values directly. One command reruns t
 pipeline: it caches activations, fits the stakes readout, computes every value, and draws
 every figure.
 
+## For collaborators
+
+[`docs/COLLABORATING.md`](docs/COLLABORATING.md) explains the five stages of the current paper and the code of
+each, the setup, the layout, the two private datasets, where each experiment's code and outputs live, and how to
+rerun one on rented GPUs. [`docs/FIGURES.md`](docs/FIGURES.md) lists every figure and table of the current paper
+with its script and inputs. To pull only the data of one figure and redraw it, see
+[`paper_data/README.md`](paper_data/README.md).
+
 ## Where each value and figure is
 
 `artifacts/manuscript/` has one folder for each section or appendix of the manuscript that

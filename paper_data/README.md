@@ -2,6 +2,8 @@
 
 This folder says what makes each figure and table of the paper, and where its inputs are.
 A collaborator can pull only the inputs one figure needs, redraw it, and change it.
+[`docs/FIGURES.md`](../docs/FIGURES.md) lists every entry with its script and inputs, and
+[`docs/COLLABORATING.md`](../docs/COLLABORATING.md) explains how to add one.
 
 ## What is here
 
@@ -82,6 +84,7 @@ hf upload unrulyabstractions/stakes-score-results /tmp/stage . --repo-type datas
 ```
 
 `build` hashes every file again, so rerun it whenever an input changes.
+Then rerun `.venv/bin/python scripts/figures_doc.py`, which writes `docs/FIGURES.md` from the new manifest.
 Keep the dataset private, and keep `MANIFEST.json` in this folder in step with the copy on the Hub.
 `figure_manifest.py import` rebuilds `sources.json` from the inventory files that first listed the figures.
 
