@@ -24,6 +24,12 @@ Steps:
                                                                 of each test prompt under every push of the grid
   steer_probe  behavior_steer.py probe_replies                  steering read by the probe on the model's own steered
                                                                 replies (after steer: it reads the box's replies)
+  ablate     behavior_ablate.py respond                         directional ablation: the projection check, then the
+                                                                replies with the stakes direction (and two random ones)
+                                                                projected out at the steering layer
+  ablate_ask  behavior_ablate.py ask                            ablation read by asking: the model's own 1-7 rating
+  ablate_probe  behavior_ablate.py probe                        the unablated model's probe on the ablated replies
+                                                                (after ablate; the driver sends the probe's fit)
   cot        chain_of_thought.py generate                      CoT replies and their sites (thinking models)
   cot_full   scripts/box/cot_full.sh                            the CoT end to end: vLLM replies, stores, sites, the
                                                                 paper's site, analyze --fit-at-sites (needs /workspace/vllm)
@@ -140,7 +146,8 @@ DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
 STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe')   # each needs --teardown
-FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', *STEER_STEPS}   # steps that install the fit's package versions first
+ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')                # each needs --teardown
+FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', *STEER_STEPS, *ABLATE_STEPS}   # steps that install the fit's package versions first
 FITS_DIR = registry.main_checkout() / 'out' / 'paper_tables'      # the probe fits steer_probe sends
 STEER_BOX_OUT = '/workspace/stakes/out/behavior/steering/all'
 UNPACK_REPLIES = (f'mkdir -p {STEER_BOX_OUT}/test && tar --skip-old-files -xzf - -C {STEER_BOX_OUT}/test && echo UNPACKED ok')   # a box's own reply is kept
@@ -224,6 +231,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'steer_ask': ['python', 'behavior_steer.py', 'ask', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
             'steer_probe': ['python', 'behavior_steer.py', 'probe_replies', '--model', model.rsplit('/', 1)[-1],
                             *RESPOND_EXTRA],
+            **{step: ['python', 'behavior_ablate.py', verb, '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA]
+               for step, verb in zip(ABLATE_STEPS, ('respond', 'ask', 'probe'))},
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
             'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
@@ -508,8 +517,8 @@ def main(argv=None) -> int:
     parser.add_argument('--steer-batch-tokens', type=int, metavar='N',
                         help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)')
     args = parser.parse_args(argv)
-    if set(STEER_STEPS) & set(args.steps) and not args.teardown:
-        print('refused: steer needs --teardown, so that the box is not left idle when it ends')
+    if {*STEER_STEPS, *ABLATE_STEPS} & set(args.steps) and not args.teardown:
+        print('refused: steer and ablate need --teardown, so that the box is not left idle when they end')
         return 1
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
@@ -552,7 +561,7 @@ def drive(args, entry: dict) -> int:
                 if code != 0:
                     raise RuntimeError(f'setup failed; the end of its log:\n{log_tail(entry, "setup")[-1500:]}')
                 continue
-            if step in ('chat', *STEER_STEPS):
+            if step in ('chat', *STEER_STEPS, *ABLATE_STEPS):
                 fetched = remote.run(entry, FETCH_CHAT_SETS, timeout=1800)
                 if fetched.returncode != 0:
                     raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
@@ -628,6 +637,10 @@ def drive(args, entry: dict) -> int:
                 say(entry, f'{step}: {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)
                 continue
+            if step == 'ablate_probe':
+                fit = probe_fit(entry['model'])
+                remote.send(entry, fit, f'/workspace/stakes/out/paper_tables/{fit.relative_to(FITS_DIR)}')
+                say(entry, f'ablate_probe: sent the probe fit {fit.relative_to(FITS_DIR)}')
             run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         say(entry, f'!! stopped: {exc}')
