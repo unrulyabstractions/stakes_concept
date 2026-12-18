@@ -86,7 +86,9 @@ SOURCES = {
         f"{PAPER}/sections/results.tex l.211, 214; sections/introduction.tex l.31",
     "R6 caution in chat rises in most sets; unsafe actions weak":
         f"{PAPER}/sections/results.tex l.246, 254",
-    "R6 steering: Qwen3.8 yes, Gemma no": f"{PAPER}/app/steering.tex l.119-125",
+    "R6 steering: caution rises beyond controls after Holm in 3 of 7 models (partly); self-rating rises in 6 of 7 (holds)":
+        f"{REPO}/out/behavior/steering/all/claims.csv; out/behavior/steering/all/ask/tests.csv; "
+        f"{PAPER}/app/steering.tex (app:steering_results)",
 }
 
 TASKS_PER_LEVEL = (62, 56, 64, 45, 62, 61, 22)
@@ -448,8 +450,8 @@ y5 = card(5, [
     ("Behavior", "R6", [
         ("Caution", PASS, None),
         ("Unsafe actions", PART, None),
-        ("Steering Qwen3.8", PASS, None),
-        ("Steering Gemma", FAIL, None),
+        ("Steering: caution", PART, None),
+        ("Steering: self-rating", PASS, None),
     ]),
 ], y=tl_y - 0.34)
 
