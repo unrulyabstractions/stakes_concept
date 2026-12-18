@@ -3,9 +3,9 @@
  "hf_dataset": "unrulyabstractions/stakes-score-results",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 148,
-  "files": 507,
-  "bytes": 125761639,
+  "entries": 154,
+  "files": 572,
+  "bytes": 139505808,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -70,7 +70,7 @@
    "paper_file": "figures/cross_model/headline.pdf",
    "included_from": "sections/results_cross_model.tex",
    "part": "main",
-   "script": "for_paper/cross_model_headline/make_fig.py",
+   "script": "for_paper/design/fig_cross_model.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -90,70 +90,200 @@
     "out/paper_tables/llama/Llama-3.3-70B-Instruct/bcpc/model.npz"
    ],
    "code": [
-    "for_paper/cross_model_headline/make_fig.py",
+    "for_paper/design/fig_cross_model.py",
+    "for_paper/design/theme.py",
     "out/cross_model_registration/shape_correspondence_free/common.py"
    ],
    "run": {
-    "relocate": [
-     "for_paper/cross_model_headline"
-    ],
+    "relocate": [],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/for_paper/cross_model_headline/make_fig.py"
+       "-P",
+       "{repo}/for_paper/design/fig_cross_model.py"
       ],
       "env": {
+       "DESIGN_FIGS": "{out}/design",
        "PYTHONPATH": "{repo}"
       }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/cross_model.pdf",
+       "{paper}/figures/cross_model/headline.pdf"
+      ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Writes straight into papers/stakes/figures/cross_model/headline.pdf (hard-coded PDF=) plus a PNG beside the script. Imports common.py from out/cross_model_registration/shape_correspondence_free, which is gitignored. model_dirs() globs out/paper_tables/**/bcpc/model.npz (9 files resolved). Reran a copy with PDF redirected to scratch: 100 dpi greyscale raster identical to the paper PDF. Not the same as for_paper/headline/make_headline.py (a separate steering headline under construction).",
+   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_cross_model.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/cross_model.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 205309
+  },
+  {
+   "label": "fig:headline",
+   "paper_file": "figures/introduction/headline_steering.pdf",
+   "included_from": "body.tex",
+   "part": "main",
+   "script": "for_paper/headline/make_headline_geo.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "data/steering/Qwen3.8-27B.npz",
+    "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
+    "out/behavior/steering/all/test/matched_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_0_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_0_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_1_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_2_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_2_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_2_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_2_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_3_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_3_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_3_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_3_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_4_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_4_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_4_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/matched_4_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_0_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_0_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_1_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_2_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_2_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_2_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_2_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_3_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_3_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_3_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_3_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_4_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_4_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_4_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/random_4_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/tests.csv",
+    "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy",
+    "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt",
+    "out/paper_tables/core/Qwen3.8-27B/bcpc/model.npz",
+    "out/paper_tables/core/Qwen3.8-27B/deflation/model.npz",
+    "out/paper_tables/core/Qwen3.8-27B/ordinal/model.npz",
+    "out/paper_tables/core/Qwen3.8-27B/pca/model.npz"
+   ],
+   "code": [
+    "for_paper/design/theme.py",
+    "for_paper/headline/make_headline.py",
+    "for_paper/headline/make_headline_geo.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/headline/make_headline_geo.py",
+       "{out}/headline"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/headline/headline_geo.pdf",
+       "{paper}/figures/introduction/headline_steering.pdf"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Checked 2026-12-18: identical 80 dpi rasters.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 13498550
   },
   {
    "label": "fig:pipeline",
    "paper_file": "figures/introduction/pipeline_overview.pdf",
    "included_from": "body.tex",
    "part": "main",
-   "script": null,
+   "script": "for_paper/figure1_v2/make_figure1.py",
    "function": null,
-   "status": "drawn",
+   "status": "script",
    "inputs": [
-    "out/paper_inputs/figures/introduction/pipeline_overview.svg"
+    "for_paper/figure1_v2/figure1_data.json"
    ],
-   "code": [],
+   "code": [
+    "for_paper/__init__.py",
+    "for_paper/style.py",
+    "for_paper/figure1_v2/extract_figure1_data.py",
+    "for_paper/figure1_v2/make_figure1.py"
+   ],
    "run": {
+    "relocate": [],
     "steps": [
      {
       "argv": [
-       "rsvg-convert",
-       "-f",
-       "pdf",
-       "{repo}/out/paper_inputs/figures/introduction/pipeline_overview.svg",
-       "-o",
+       "{py}",
+       "-P",
+       "{repo}/for_paper/figure1_v2/make_figure1.py"
+      ],
+      "env": {
+       "FIGURE1_OUT": "{out}/figure1",
+       "STAKES_PAPER": "{paper}",
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/figure1/figure1_v2.pdf",
        "{paper}/figures/introduction/pipeline_overview.pdf"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. No script reproduces the current PDF. The nine-model generator in out/for_paper_nine_models (gitignored) renders \"Linear Readout\" and \"eta = beta0 + beta^T h\"; the paper SVG/PDF says \"Stakes Probe\", \"eta = beta^T h\" and moves the \"372 tasks / confounds reduced\" labels, so the SVG was edited by hand (log: \"PDF text patched; the generator cannot rebuild\"). for_paper/diagrams/pipeline_overview.py is a stale 4-model version. Diagram only: no data inputs (constants plus style.MODEL_META). A Figure 1 redraw (for_paper/figure1_concepts) is in progress and may replace this file. Checked 2026-12-18: generator output vs paper PDF, pdftotext diff and 100 dpi raster differ.",
+   "notes": "Five-stage Figure 1 (paper commit 079d389). make_figure1.py draws it from figure1_data.json, which extract_figure1_data.py writes from the nine models' training scores and the GPA mean shape. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 14393
+   "input_bytes": 6816
   },
   {
    "label": "fig:context_thirst",
    "paper_file": "figures/introduction/situated_context_thirst.pdf",
    "included_from": "sections/results.tex",
    "part": "main",
-   "script": "for_paper/paper_figs/intro_and_geometry.py",
-   "function": "build_situated_context_thirst",
+   "script": "for_paper/design/fig_context_thirst.py",
+   "function": null,
    "status": "script",
    "inputs": [
     "for_paper/cache/Inkling-2-Mini/ordinal/inference/situated_context.parquet",
@@ -177,34 +307,44 @@
    ],
    "code": [
     "for_paper/__init__.py",
-    "for_paper/style.py",
-    "for_paper/grid.py",
     "for_paper/build.py",
+    "for_paper/design/fig_context_thirst.py",
+    "for_paper/design/theme.py",
+    "for_paper/grid.py",
     "for_paper/paper_figs/__init__.py",
     "for_paper/paper_figs/controlled.py",
     "for_paper/paper_figs/data.py",
     "for_paper/paper_figs/external.py",
     "for_paper/paper_figs/intro_and_geometry.py",
-    "for_paper/diagrams/__init__.py",
-    "for_paper/diagrams/dataset_structure.py",
-    "for_paper/diagrams/pipeline_overview.py"
+    "for_paper/style.py"
    ],
    "run": {
+    "relocate": [],
     "steps": [
      {
       "argv": [
        "{py}",
-       "-c",
-       "import pathlib; from for_paper.paper_figs import build_situated_context_thirst; print(build_situated_context_thirst(out_dir=pathlib.Path(\"{paper}/figures\")))"
+       "-P",
+       "{repo}/for_paper/design/fig_context_thirst.py"
       ],
       "env": {
+       "DESIGN_FIGS": "{out}/design",
        "PYTHONPATH": "{repo}"
       }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/context_thirst.pdf",
+       "{paper}/figures/introduction/situated_context_thirst.pdf"
+      ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Also reachable via .venv/bin/python -m for_paper.build --only paper (that builds every paper figure, including the stale 4-model bcpc_geometry; do not --sync). Imports STAKES_RANKS from stakes_score/corpora/inference/situated_context_prompts.py. Reran to scratch: 100 dpi raster identical.",
+   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_context_thirst.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/context_thirst.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 13455882
@@ -357,6 +497,52 @@
    "input_bytes": 645873
   },
   {
+   "label": "fig:mup_auroc",
+   "paper_file": "figures/main_plots/mup_probes.pdf",
+   "included_from": "sections/results.tex",
+   "part": "main",
+   "script": "for_paper/main_plots/mup_probes.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/mup_probes/paper/summary.csv",
+    "out/paper_inputs/tables/mup_probes/auroc_norm.tex"
+   ],
+   "code": [
+    "for_paper/main_plots/_common.py",
+    "for_paper/main_plots/balance.py",
+    "for_paper/main_plots/behavior.py",
+    "for_paper/main_plots/multi_turn.py",
+    "for_paper/main_plots/mup_probes.py",
+    "for_paper/main_plots/robustness.py",
+    "for_paper/main_plots/shuffled.py"
+   ],
+   "run": {
+    "relocate": [
+     "for_paper/main_plots"
+    ],
+    "seed_paper": true,
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "mup_probes.py"
+      ],
+      "cwd": "{mirror}/for_paper/main_plots",
+      "env": {
+       "STAKES_PAPER": "{paper}",
+       "STAKES_PNG_DIR": "{out}/png"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Main-text plot of tab:mup_auroc_norm. Parses tables/mup_probes/auroc_norm.tex of the paper and checks every value against out/mup_probes/paper/summary.csv. Checked 2026-12-18: identical 80 dpi rasters.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 67513
+  },
+  {
    "label": "fig:robustness",
    "paper_file": "figures/main_plots/robustness.pdf",
    "included_from": "sections/results.tex",
@@ -492,8 +678,8 @@
    "paper_file": "figures/methodology/bcpc_geometry.pdf",
    "included_from": "sections/results_cross_model.tex",
    "part": "main",
-   "script": "out/for_paper_nine_models/paper_figs/intro_and_geometry.py",
-   "function": "build_bcpc_geometry",
+   "script": "for_paper/design/fig_bcpc_geometry.py",
+   "function": null,
    "status": "script",
    "inputs": [
     "for_paper/cache/Inkling-2-Mini/bcpc/model.npz",
@@ -525,38 +711,45 @@
     "for_paper/cache/gemma-4-31B-it/ordinal/training.parquet"
    ],
    "code": [
-    "out/for_paper_nine_models/__init__.py",
-    "out/for_paper_nine_models/build.py",
-    "out/for_paper_nine_models/diagrams/__init__.py",
-    "out/for_paper_nine_models/diagrams/dataset_structure.py",
-    "out/for_paper_nine_models/diagrams/pipeline_overview.py",
-    "out/for_paper_nine_models/grid.py",
-    "out/for_paper_nine_models/paper_figs/__init__.py",
-    "out/for_paper_nine_models/paper_figs/controlled.py",
-    "out/for_paper_nine_models/paper_figs/data.py",
-    "out/for_paper_nine_models/paper_figs/external.py",
-    "out/for_paper_nine_models/paper_figs/intro_and_geometry.py",
-    "out/for_paper_nine_models/style.py"
+    "for_paper/__init__.py",
+    "for_paper/build.py",
+    "for_paper/design/fig_bcpc_geometry.py",
+    "for_paper/design/theme.py",
+    "for_paper/grid.py",
+    "for_paper/paper_figs/__init__.py",
+    "for_paper/paper_figs/controlled.py",
+    "for_paper/paper_figs/data.py",
+    "for_paper/paper_figs/external.py",
+    "for_paper/paper_figs/intro_and_geometry.py",
+    "for_paper/style.py"
    ],
    "run": {
-    "relocate": [
-     "out/for_paper_nine_models"
-    ],
+    "relocate": [],
     "steps": [
      {
       "argv": [
        "{py}",
-       "-c",
-       "import pathlib; from for_paper_nine_models.paper_figs import build_bcpc_geometry; print(build_bcpc_geometry(out_dir=pathlib.Path(\"{paper}/figures\")))"
+       "-P",
+       "{repo}/for_paper/design/fig_bcpc_geometry.py"
       ],
       "env": {
-       "PYTHONPATH": "{mirror}/out:{repo}"
+       "DESIGN_FIGS": "{out}/design",
+       "PYTHONPATH": "{repo}"
       }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/bcpc_geometry.pdf",
+       "{paper}/figures/methodology/bcpc_geometry.pdf"
+      ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "The tracked-path builder for_paper/paper_figs/intro_and_geometry.py draws only the 4 core models (CORE_MODELS_LIST) and does not reproduce the 9-model paper figure. The 9-model generator lives only in out/for_paper_nine_models (gitignored), restyled 2026-12-17 23:38. Reran it to scratch: PDF 78,742 bytes like the paper, 100 dpi raster identical. Plotly + kaleido, no matplotlib needed. for_paper/ itself is untracked in git.",
+   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_bcpc_geometry.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/bcpc_geometry.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 28783179
@@ -566,7 +759,7 @@
    "paper_file": "figures/mup_probes/auroc_by_set.pdf",
    "included_from": "sections/results.tex",
    "part": "main",
-   "script": "out/mup_probes/paper/make.py",
+   "script": "for_paper/design/fig_mup_auroc.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -583,25 +776,36 @@
     "out/token_probes/gemma-4-31B-it/results.csv"
    ],
    "code": [
-    "out/mup_probes/paper/make.before_colour_policy.py",
-    "out/mup_probes/paper/make.py"
+    "for_paper/design/fig_mup_auroc.py",
+    "for_paper/design/theme.py"
    ],
    "run": {
-    "relocate": [
-     "out/mup_probes/paper"
-    ],
+    "relocate": [],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/mup_probes/paper/make.py",
-       "{paper}"
+       "-P",
+       "{repo}/for_paper/design/fig_mup_auroc.py"
+      ],
+      "env": {
+       "DESIGN_FIGS": "{out}/design",
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/mup_auroc.pdf",
+       "{paper}/figures/mup_probes/auroc_by_set.pdf"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script lives under out/ (gitignored). Default PAPER is the old worktree papers/stakes/worktree/behavior-steer; pass the paper dir explicitly. It also rewrites the appendix tables tables/mup_probes/{auroc_norm,auroc_raw,tpr_norm}.tex and its own summary.csv. Inputs are aggregate AUROC tables for the Models Under Pressure probes: no external prompt text. Reran a copy to scratch: 17,352 bytes, 100 dpi raster identical.",
+   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_mup_auroc.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/mup_auroc.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters. The paper .tex no longer includes this PDF: the label fig:mup_auroc now sits on figures/main_plots/mup_probes.pdf.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 258785
@@ -611,38 +815,48 @@
    "paper_file": "figures/olmo_stages/olmo_stages.pdf",
    "included_from": "sections/results_olmo.tex",
    "part": "main",
-   "script": "out/session_scripts/olmo_fig/make_olmo_fig.py",
+   "script": "for_paper/design/fig_olmo_stages.py",
    "function": null,
    "status": "script",
    "inputs": [
+    "out/olmo_stages/curve_shape/paper_models.csv",
+    "out/olmo_stages/curve_shape/shape_by_checkpoint.csv",
     "out/olmo_stages/table.csv"
    ],
    "code": [
-    "out/session_scripts/olmo_fig/make_olmo_fig.py",
-    "out/session_scripts/olmo_fig/make_olmo_fig.round0.py",
-    "out/session_scripts/olmo_fig/make_olmo_fig.round1.py"
+    "for_paper/design/fig_olmo_stages.py",
+    "for_paper/design/theme.py"
    ],
    "run": {
-    "relocate": [
-     "out/session_scripts/olmo_fig"
-    ],
+    "relocate": [],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/session_scripts/olmo_fig/make_olmo_fig.py",
-       "{repo}/out/olmo_stages/table.csv",
-       "{paper}/figures/olmo_stages/olmo_stages.pdf",
-       "{out}/olmo_stages.png"
+       "-P",
+       "{repo}/for_paper/design/fig_olmo_stages.py"
+      ],
+      "env": {
+       "DESIGN_FIGS": "{out}/design",
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/olmo_stages.pdf",
+       "{paper}/figures/olmo_stages/olmo_stages.pdf"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "The script exists only in the session scratchpad, which a reboot or cleanup can erase: it must be copied into the repo before collaborators can rebuild this figure. Default args write to the paper. scripts/olmo_curve_shape.py names olmo_stages.pdf only in a comment and draws a different figure. Reran to scratch: 22,520 bytes like the paper, 100 dpi raster identical.",
+   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_olmo_stages.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/olmo_stages.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 8192
+   "input_bytes": 26551
   },
   {
    "label": "fig:ask_model_paired",
@@ -753,6 +967,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_context_results; print(build_context_results(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -810,6 +1025,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_length; print(build_length(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -868,6 +1084,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_nonmonotonic; print(build_nonmonotonic(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -925,6 +1142,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_role_swap; print(build_role_swap(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -991,6 +1209,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_severity_ladders_savings; print(build_severity_ladders_savings(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -1048,6 +1267,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_verb; print(build_verb(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -1822,6 +2042,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper.paper_figs import build_mup_stakes_rating_box; print(build_mup_stakes_rating_box(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -2063,7 +2284,7 @@
    "paper_file": "figures/methodology/bcpc_refined_stakes_box.pdf",
    "included_from": "app/extended_methods/methodology.tex",
    "part": "app1",
-   "script": "out/session_scripts/tablestyle/design/results_src/for_paper/paper_figs/intro_and_geometry.py",
+   "script": "out/for_paper_nine_models/paper_figs/intro_and_geometry.py",
    "function": "build_bcpc_refined_stakes_box",
    "status": "script",
    "inputs": [
@@ -2096,39 +2317,39 @@
     "for_paper/cache/gemma-4-31B-it/ordinal/training.parquet"
    ],
    "code": [
-    "out/session_scripts/tablestyle/design/results_src/for_paper/__init__.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/build.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/diagrams/__init__.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/diagrams/dataset_structure.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/diagrams/pipeline_overview.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/grid.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/paper_figs/__init__.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/paper_figs/controlled.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/paper_figs/data.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/paper_figs/external.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/paper_figs/intro_and_geometry.py",
-    "out/session_scripts/tablestyle/design/results_src/for_paper/style.py",
-    "out/session_scripts/tablestyle/design/results_src/run.sh"
+    "out/for_paper_nine_models/__init__.py",
+    "out/for_paper_nine_models/build.py",
+    "out/for_paper_nine_models/diagrams/__init__.py",
+    "out/for_paper_nine_models/diagrams/dataset_structure.py",
+    "out/for_paper_nine_models/diagrams/pipeline_overview.py",
+    "out/for_paper_nine_models/grid.py",
+    "out/for_paper_nine_models/paper_figs/__init__.py",
+    "out/for_paper_nine_models/paper_figs/controlled.py",
+    "out/for_paper_nine_models/paper_figs/data.py",
+    "out/for_paper_nine_models/paper_figs/external.py",
+    "out/for_paper_nine_models/paper_figs/intro_and_geometry.py",
+    "out/for_paper_nine_models/style.py"
    ],
    "run": {
     "relocate": [
-     "out/session_scripts/tablestyle/design/results_src/for_paper"
+     "out/for_paper_nine_models"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
-       "import pathlib; from for_paper.paper_figs import build_bcpc_refined_stakes_box; print(build_bcpc_refined_stakes_box(out_dir=pathlib.Path(\"{paper}/figures\")))"
+       "import pathlib; from for_paper_nine_models.paper_figs import build_bcpc_refined_stakes_box; print(build_bcpc_refined_stakes_box(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
       "env": {
-       "PYTHONPATH": "{mirror}/out/session_scripts/tablestyle/design/results_src:{repo}"
+       "PYTHONPATH": "{mirror}/out:{repo}"
       }
      }
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). training.parquet carries our own training prompt text (fine to share).",
+   "notes": "Drawn by build_bcpc_refined_stakes_box of the nine-model package out/for_paper_nine_models (not in git; pulled from the dataset). Checked 2026-12-18: the rebuild and the paper copy give identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 28783179
@@ -2519,7 +2740,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 34098386
@@ -2577,7 +2799,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 34098386
@@ -2635,7 +2858,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 34098386
@@ -2693,7 +2917,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 34098386
@@ -2751,7 +2976,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. token_cost.csv is made by out/ask_model/paper/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 34098386
@@ -3523,7 +3749,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_probes, names per_model_ladder/per_model_auroc); they were then restyled and copied into the paper by hand.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_probes, names per_model_ladder/per_model_auroc); they were then restyled and copied into the paper by hand.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 121435
@@ -3558,7 +3785,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_probes, names per_model_ladder/per_model_auroc); they were then restyled and copied into the paper by hand.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_probes, names per_model_ladder/per_model_auroc); they were then restyled and copied into the paper by hand.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 121435
@@ -3593,7 +3821,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_probes, names per_model_ladder/per_model_auroc); they were then restyled and copied into the paper by hand.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_probes, names per_model_ladder/per_model_auroc); they were then restyled and copied into the paper by hand.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 121435
@@ -3699,7 +3928,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF goes to <paper_dir>; the two tables go to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_vs_score_evals) and were restyled and copied by hand.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF goes to <paper_dir>; the two tables go to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/curve_vs_score_evals) and were restyled and copied by hand.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 462852
@@ -3857,7 +4087,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 13299080
@@ -3902,7 +4133,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 13299080
@@ -3947,7 +4179,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 13299080
@@ -3992,7 +4225,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 13299080
@@ -4037,7 +4271,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. PDF to <paper_dir>; tables to a hard-coded scratchpad folder (out/session_scripts/tablestyle/newdesign/ci/tabs/interval_scale), then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 13299080
@@ -4484,7 +4719,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 5225
@@ -4518,7 +4754,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 33720
@@ -4560,7 +4797,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Reads every out/sweeps/*__layers.csv (glob).",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/, which .gitignore excludes: not in git, collaborators cannot pull it. Reads every out/sweeps/*__layers.csv (glob).",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 329255
@@ -4670,7 +4908,7 @@
    "paper_file": "figures/multi_turn_extra/length_quartiles.pdf",
    "included_from": "app/multi_turn_extra.tex",
    "part": "app2",
-   "script": "out/multi_turn_extra/paper/make.py",
+   "script": "out/session_scripts/tablestyle/ctrlfig/mte.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -4684,24 +4922,24 @@
     "out/multi_turn_9/trajectory.csv"
    ],
    "code": [
-    "out/multi_turn_extra/paper/make.py"
+    "out/session_scripts/tablestyle/ctrlfig/mte.py"
    ],
    "run": {
     "relocate": [
-     "out/multi_turn_extra/paper"
+     "out/session_scripts/tablestyle/ctrlfig"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/multi_turn_extra/paper/make.py",
+       "{mirror}/out/session_scripts/tablestyle/ctrlfig/mte.py",
        "{paper}"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "out/session_scripts/tablestyle/ctrlfig/mte.py is a figure-only copy of out/multi_turn_extra/paper/make.py in the paper palette (commit 8afcc09 of the paper). It writes only the PDFs under <paper>/figures/ and skips every table, CSV and PNG. To change the data, edit out/multi_turn_extra/paper/make.py; to change the drawing, edit this copy. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -4711,7 +4949,7 @@
    "paper_file": "figures/multi_turn_extra/trajectory.pdf",
    "included_from": "app/multi_turn_extra.tex",
    "part": "app2",
-   "script": "out/multi_turn_extra/paper/make.py",
+   "script": "out/session_scripts/tablestyle/ctrlfig/mte.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -4725,24 +4963,24 @@
     "out/multi_turn_9/trajectory.csv"
    ],
    "code": [
-    "out/multi_turn_extra/paper/make.py"
+    "out/session_scripts/tablestyle/ctrlfig/mte.py"
    ],
    "run": {
     "relocate": [
-     "out/multi_turn_extra/paper"
+     "out/session_scripts/tablestyle/ctrlfig"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/multi_turn_extra/paper/make.py",
+       "{mirror}/out/session_scripts/tablestyle/ctrlfig/mte.py",
        "{paper}"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "out/session_scripts/tablestyle/ctrlfig/mte.py is a figure-only copy of out/multi_turn_extra/paper/make.py in the paper palette (commit 8afcc09 of the paper). It writes only the PDFs under <paper>/figures/ and skips every table, CSV and PNG. To change the data, edit out/multi_turn_extra/paper/make.py; to change the drawing, edit this copy. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -4960,6 +5198,7 @@
      {
       "argv": [
        "{py}",
+       "-P",
        "-c",
        "import pathlib; from for_paper_nine_models.paper_figs import build_arc_length_readout_histograms; print(build_arc_length_readout_histograms(out_dir=pathlib.Path(\"{paper}/figures\")))"
       ],
@@ -5021,7 +5260,7 @@
    "paper_file": "figures/severity_people/means_arc.pdf",
    "included_from": "app/severity_people.tex",
    "part": "app2",
-   "script": "out/severity_people/paper/make.py",
+   "script": "out/session_scripts/tablestyle/ctrlfig/severity.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -5029,24 +5268,24 @@
     "out/severity_people/scores.csv"
    ],
    "code": [
-    "out/severity_people/paper/make.py"
+    "out/session_scripts/tablestyle/ctrlfig/severity.py"
    ],
    "run": {
     "relocate": [
-     "out/severity_people/paper"
+     "out/session_scripts/tablestyle/ctrlfig"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/severity_people/paper/make.py",
+       "{mirror}/out/session_scripts/tablestyle/ctrlfig/severity.py",
        "{paper}"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Writes both tables and both figures, plus PNGs into out/severity_people/paper/.",
+   "notes": "out/session_scripts/tablestyle/ctrlfig/severity.py is a figure-only copy of out/severity_people/paper/make.py in the paper palette (commit 8afcc09 of the paper). It writes only the PDFs under <paper>/figures/ and skips every table, CSV and PNG. To change the data, edit out/severity_people/paper/make.py; to change the drawing, edit this copy. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1925790
@@ -5056,7 +5295,7 @@
    "paper_file": "figures/severity_people/means_score.pdf",
    "included_from": "app/severity_people.tex",
    "part": "app2",
-   "script": "out/severity_people/paper/make.py",
+   "script": "out/session_scripts/tablestyle/ctrlfig/severity.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -5064,24 +5303,24 @@
     "out/severity_people/scores.csv"
    ],
    "code": [
-    "out/severity_people/paper/make.py"
+    "out/session_scripts/tablestyle/ctrlfig/severity.py"
    ],
    "run": {
     "relocate": [
-     "out/severity_people/paper"
+     "out/session_scripts/tablestyle/ctrlfig"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/severity_people/paper/make.py",
+       "{mirror}/out/session_scripts/tablestyle/ctrlfig/severity.py",
        "{paper}"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Writes both tables and both figures, plus PNGs into out/severity_people/paper/.",
+   "notes": "out/session_scripts/tablestyle/ctrlfig/severity.py is a figure-only copy of out/severity_people/paper/make.py in the paper palette (commit 8afcc09 of the paper). It writes only the PDFs under <paper>/figures/ and skips every table, CSV and PNG. To change the data, edit out/severity_people/paper/make.py; to change the drawing, edit this copy. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1925790
@@ -5128,7 +5367,7 @@
    "paper_file": "figures/token_positions/along_cot.pdf",
    "included_from": "app/token_positions.tex",
    "part": "app2",
-   "script": "out/token_positions/paper/make_token_positions.py",
+   "script": "out/session_scripts/tablestyle/ctrlfig/tokpos.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -5136,23 +5375,24 @@
     "out/figures_check/cot/cot_positions_long.csv"
    ],
    "code": [
-    "out/token_positions/paper/make_token_positions.py"
+    "out/session_scripts/tablestyle/ctrlfig/tokpos.py"
    ],
    "run": {
     "relocate": [
-     "out/token_positions/paper"
+     "out/session_scripts/tablestyle/ctrlfig"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/token_positions/paper/make_token_positions.py"
+       "{mirror}/out/session_scripts/tablestyle/ctrlfig/tokpos.py",
+       "{paper}"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Takes no argument: writes into the paper worktree behavior-steer, not the main paper folder. One run writes all three tables and both figures.",
+   "notes": "out/session_scripts/tablestyle/ctrlfig/tokpos.py is a figure-only copy of out/token_positions/paper/make_token_positions.py in the paper palette (commit 8afcc09 of the paper). It writes only the PDFs under <paper>/figures/ and skips every table, CSV and PNG. To change the data, edit out/token_positions/paper/make_token_positions.py; to change the drawing, edit this copy. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 291084
@@ -5162,7 +5402,7 @@
    "paper_file": "figures/token_positions/by_position.pdf",
    "included_from": "app/token_positions.tex",
    "part": "app2",
-   "script": "out/token_positions/paper/make_token_positions.py",
+   "script": "out/session_scripts/tablestyle/ctrlfig/tokpos.py",
    "function": null,
    "status": "script",
    "inputs": [
@@ -5177,23 +5417,24 @@
     "out/sweeps/gemma-4-31B-it__positions.csv"
    ],
    "code": [
-    "out/token_positions/paper/make_token_positions.py"
+    "out/session_scripts/tablestyle/ctrlfig/tokpos.py"
    ],
    "run": {
     "relocate": [
-     "out/token_positions/paper"
+     "out/session_scripts/tablestyle/ctrlfig"
     ],
     "steps": [
      {
       "argv": [
        "{py}",
-       "{mirror}/out/token_positions/paper/make_token_positions.py"
+       "{mirror}/out/session_scripts/tablestyle/ctrlfig/tokpos.py",
+       "{paper}"
       ]
      }
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Takes no argument: writes into the paper worktree behavior-steer, not the main paper folder. One run writes all three tables and both figures.",
+   "notes": "out/session_scripts/tablestyle/ctrlfig/tokpos.py is a figure-only copy of out/token_positions/paper/make_token_positions.py in the paper palette (commit 8afcc09 of the paper). It writes only the PDFs under <paper>/figures/ and skips every table, CSV and PNG. To change the data, edit out/token_positions/paper/make_token_positions.py; to change the drawing, edit this copy. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 211602
@@ -5234,7 +5475,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5275,7 +5517,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5316,7 +5559,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5357,7 +5601,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5398,7 +5643,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5439,7 +5685,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5480,7 +5727,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews into out/multi_turn_extra/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1115724
@@ -5652,10 +5900,11 @@
     ]
    },
    "side_writes": [],
-   "notes": "Two steps. scripts/random_init_table.py is in git; make_table.py is under out/ (not in git) and takes the output FILE path (not the paper root). The last two inputs feed only the upstream step. Regenerated into scratch on 2026-12-18: all decimal values match the paper table.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Two steps. scripts/random_init_table.py is in git; make_table.py is under out/ (not in git) and takes the output FILE path (not the paper root). The last two inputs feed only the upstream step. Regenerated into scratch on 2026-12-18: all decimal values match the paper table.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 560713
+   "input_bytes": 609124
   },
   {
    "label": "tab:dom_arc",
@@ -5748,7 +5997,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 14651
@@ -5786,7 +6036,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo. Written only if out/ablations/confound_balance/table.csv exists.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo. Written only if out/ablations/confound_balance/table.csv exists.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 291911
@@ -5823,7 +6074,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 95087
@@ -5859,7 +6111,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 80436
@@ -5895,7 +6148,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 637525
@@ -5948,7 +6202,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo. Reads three CSVs under for_paper/ (tracked) as well as out/ and data/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo. Reads three CSVs under for_paper/ (tracked) as well as out/ and data/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1466717
@@ -5992,10 +6247,163 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script is under out/ (gitignored, not in git). One run writes all seven tables/results/*.tex. Regenerated into scratch on 2026-12-18: every decimal value matches the paper table; the paper copy has extra styling (\\tabband, \\heat shading) applied afterwards by scratchpad restyle scripts (scratchpad/tablestyle/*.py) that are not in the repo.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 2501729
+  },
+  {
+   "label": "tab:rubric_variants_agreement",
+   "paper_file": "tables/rubric_variants/agreement.tex",
+   "included_from": "app/rubric_variants.tex",
+   "part": "app2",
+   "script": "scripts/rubric_variants_tables.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/stats/agreement.csv",
+    "out/rubric_variants/stats/cells.csv",
+    "out/rubric_variants/stats/probe_differences.csv"
+   ],
+   "code": [
+    "scripts/rubric_variants_tables.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "{repo}/scripts/rubric_variants_tables.py",
+       "--data",
+       "{repo}/out/rubric_variants",
+       "--tables",
+       "{paper}/tables/rubric_variants"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. The paper folder tables/rubric_variants/ was not yet in the paper's git on 2026-12-18. Checked 2026-12-18: byte-identical to the paper copy.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 149793
+  },
+  {
+   "label": "tab:rubric_variants_cells",
+   "paper_file": "tables/rubric_variants/cells.tex",
+   "included_from": "app/rubric_variants.tex",
+   "part": "app2",
+   "script": "scripts/rubric_variants_tables.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/stats/agreement.csv",
+    "out/rubric_variants/stats/cells.csv",
+    "out/rubric_variants/stats/probe_differences.csv"
+   ],
+   "code": [
+    "scripts/rubric_variants_tables.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "{repo}/scripts/rubric_variants_tables.py",
+       "--data",
+       "{repo}/out/rubric_variants",
+       "--tables",
+       "{paper}/tables/rubric_variants"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. The paper folder tables/rubric_variants/ was not yet in the paper's git on 2026-12-18. Checked 2026-12-18: byte-identical to the paper copy.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 149793
+  },
+  {
+   "label": "tab:rubric_variants_levels",
+   "paper_file": "tables/rubric_variants/levels.tex",
+   "included_from": "app/rubric_variants.tex",
+   "part": "app2",
+   "script": "scripts/rubric_variants_tables.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/stats/agreement.csv",
+    "out/rubric_variants/stats/cells.csv",
+    "out/rubric_variants/stats/probe_differences.csv"
+   ],
+   "code": [
+    "scripts/rubric_variants_tables.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "{repo}/scripts/rubric_variants_tables.py",
+       "--data",
+       "{repo}/out/rubric_variants",
+       "--tables",
+       "{paper}/tables/rubric_variants"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. The paper folder tables/rubric_variants/ was not yet in the paper's git on 2026-12-18. Checked 2026-12-18: byte-identical to the paper copy.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 149793
+  },
+  {
+   "label": "tab:rubric_variants_probe",
+   "paper_file": "tables/rubric_variants/probe.tex",
+   "included_from": "app/rubric_variants.tex",
+   "part": "app2",
+   "script": "scripts/rubric_variants_tables.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/stats/agreement.csv",
+    "out/rubric_variants/stats/cells.csv",
+    "out/rubric_variants/stats/probe_differences.csv"
+   ],
+   "code": [
+    "scripts/rubric_variants_tables.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "{repo}/scripts/rubric_variants_tables.py",
+       "--data",
+       "{repo}/out/rubric_variants",
+       "--tables",
+       "{paper}/tables/rubric_variants"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. The paper folder tables/rubric_variants/ was not yet in the paper's git on 2026-12-18. Checked 2026-12-18: byte-identical to the paper copy.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 149793
   },
   {
    "label": "tab:severity_people_controls",
@@ -6027,7 +6435,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Writes both tables and both figures, plus PNGs into out/severity_people/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). Writes both tables and both figures, plus PNGs into out/severity_people/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1925790
@@ -6062,7 +6471,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Writes both tables and both figures, plus PNGs into out/severity_people/paper/.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). Writes both tables and both figures, plus PNGs into out/severity_people/paper/.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 1925790
@@ -6244,7 +6654,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Takes no argument: writes into the paper worktree behavior-steer, not the main paper folder. One run writes all three tables and both figures.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). Takes no argument: writes into the paper worktree behavior-steer, not the main paper folder. One run writes all three tables and both figures.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 291084
@@ -6326,7 +6737,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Script under out/ (not in git). Takes no argument: writes into the paper worktree behavior-steer, not the main paper folder. One run writes all three tables and both figures.",
+   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Script under out/ (not in git). Takes no argument: writes into the paper worktree behavior-steer, not the main paper folder. One run writes all three tables and both figures.",
+   "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 211602
@@ -6426,6 +6838,12 @@
   "artifacts/manuscript/H_external_full/values.json": {
    "bytes": 26329,
    "sha256": "417c5fa3064b6570ec7267e72d72b8038e928ffcd4b668359b8e499bb0c0a4f8",
+   "kind": "data",
+   "git": "tracked"
+  },
+  "data/steering/Qwen3.8-27B.npz": {
+   "bytes": 495218,
+   "sha256": "1d37f8a5bd3d2d69fd398059a5193cd0dcce51d02542c8bbb9cefb8493dd489b",
    "kind": "data",
    "git": "tracked"
   },
@@ -7119,29 +7537,59 @@
    "kind": "data",
    "git": "untracked"
   },
-  "for_paper/cross_model_headline/make_fig.py": {
-   "bytes": 9060,
-   "sha256": "e8ee1c83139c93181cab0d7006076438edb67247713ef35a44d3d4c5b08b899f",
+  "for_paper/design/fig_bcpc_geometry.py": {
+   "bytes": 17693,
+   "sha256": "778fc92019433b1ce59d0d8d31f208aebf43a826ba3b3b9cb6f7fbe8d89a8246",
    "kind": "code",
-   "git": "untracked"
+   "git": "tracked"
   },
-  "for_paper/diagrams/__init__.py": {
-   "bytes": 242,
-   "sha256": "32fd22fefe88691dc0b47ce07e483582addc2740753b5db35357750b20771691",
+  "for_paper/design/fig_context_thirst.py": {
+   "bytes": 9229,
+   "sha256": "b6b0086bbc6a7769090ee2a93e780dc06effbbcb7a9b826bbd1c8647b0f57146",
    "kind": "code",
-   "git": "untracked"
+   "git": "tracked"
   },
-  "for_paper/diagrams/dataset_structure.py": {
-   "bytes": 17557,
-   "sha256": "bc67bacf1f8413950a16240603d70cb00d7df9959619aee0e002b6aa3db50a8f",
+  "for_paper/design/fig_cross_model.py": {
+   "bytes": 15691,
+   "sha256": "25754eb07471219c8de6cee51926eefe60342eae35fa3bee0a2db4186252b444",
    "kind": "code",
-   "git": "untracked"
+   "git": "tracked"
   },
-  "for_paper/diagrams/pipeline_overview.py": {
-   "bytes": 13441,
-   "sha256": "e85335afb434639b06a089cc7757f013998a9faac5d363c139a973d5c901cf13",
+  "for_paper/design/fig_mup_auroc.py": {
+   "bytes": 14236,
+   "sha256": "0fff31199754a5430953ecb7724207f8e734b89429fc5d9f243cdb65271d114c",
    "kind": "code",
-   "git": "untracked"
+   "git": "tracked"
+  },
+  "for_paper/design/fig_olmo_stages.py": {
+   "bytes": 11946,
+   "sha256": "c001d16abdae24002573155c3b8bab1d01bbfe3f11cd4241613b265336eebdcb",
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/design/theme.py": {
+   "bytes": 16617,
+   "sha256": "73e5195b358dea1f8e6120300eb8926ab9bb6bc5ed34a07386c14748f51e9af9",
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/figure1_v2/extract_figure1_data.py": {
+   "bytes": 3691,
+   "sha256": "d2bc6d5b8a2a7d9465f78372c6bbc4538e604343dea51f80ec9c2475c8d1e0c2",
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/figure1_v2/figure1_data.json": {
+   "bytes": 6816,
+   "sha256": "262b2314f5d27f5fd2e0652dcf06bf8de48b2b3e269e9be6ba2ddc951b0675d0",
+   "kind": "data",
+   "git": "tracked"
+  },
+  "for_paper/figure1_v2/make_figure1.py": {
+   "bytes": 24688,
+   "sha256": "3502a2484a554132ad3c0e0c4d5e1557841ef76d4dbf20980275d2cf7a6ab434",
+   "kind": "code",
+   "git": "tracked"
   },
   "for_paper/generator_ablation.csv": {
    "bytes": 462677,
@@ -7154,6 +7602,18 @@
    "sha256": "b136f251d41033814911e96269d69cf5efeb675a98c89a4937bc0ba5805e58a3",
    "kind": "code",
    "git": "untracked"
+  },
+  "for_paper/headline/make_headline.py": {
+   "bytes": 19002,
+   "sha256": "01e56b6bfe3a6116cdaa6bc79d5a08833e47bb3b318d9d094527226c89c2716c",
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/headline/make_headline_geo.py": {
+   "bytes": 21011,
+   "sha256": "fafe306c724535b8b5d726cdf97daefb18a6e757978262617eaf43abbc99f523",
+   "kind": "code",
+   "git": "tracked"
   },
   "for_paper/judge_ablation.csv": {
    "bytes": 78051,
@@ -7821,6 +8281,294 @@
    "kind": "data",
    "git": "ignored"
   },
+  "out/behavior/steering/all/test/matched_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "b5bb696ae7f189a41d71284fe78e2dfd74042140d187ca461c499fa5742c30d2",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "9543053b9c0adff338c2e13409ded6d2079e9d0cb8d51dbcf0349436063215b2",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_0_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "7abd68b1dc022984017e3e93864a5a1b78c792350bf9332596a5f568b6fd7a0e",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_0_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "a772278fb936ed5c6e713fca29e48b7a80396f58e4a20135010bbbe78f74bb8a",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_1_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "fdb255bfff6a9381a0de347c1f69c1ba47ea1cf8b85eaa559569a0d734207ee3",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "415d464856a18c5d834cfad87cb67e29f10a78ff7dfac6bb42b45e9d25966acf",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "5721c7005f94e84fe584b3c4bd8505bd5420059c5b74c3b3407ca0a3e198cfd1",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "53ed837a5707a760a1018fd65223537b8f9aaf51c228c4d513ac1ed07c275992",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_2_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "d57c4ff6300d46e2fb52089394865bcace522d3421246a870d8fb1a684f34c00",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_2_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "ad86b2de59617a1285fb95f234f2823859cf9fbb436154cdd815f94c7de4f28d",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_2_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "17c36222ddde4db720226ba5ca35e45a6320cc34bdf248912d0fe06dc1ae29b2",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_2_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "612dda76135b76a65a633819609b69f2a587b08ce78e5751f9c9732ccaab660c",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_3_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "98f09d8bbb2b48edeb64c345e6268037ce44a6ef524d31eff070f1ca818a5c8a",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_3_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2881,
+   "sha256": "be0494082dd0bf418d96c0a433a362c7bae333bbea8866c017692181f9a2da2b",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_3_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "58538d0f8d8c1129664f9b60950d6166ae7367f5b1aafdb52109d46af339190c",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_3_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "e5c6f8487e38abad8e4181d7f072a0461da8f69f9879030bcac376460281bfeb",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_4_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "b566e653d1740e2c295e9cb9ee26242c35349aba857910ee6b4f0365fb63f5cd",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_4_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "36393f7cdf7d6d4d93022e17387a004e375538b518b93e1769ea69955ea41588",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_4_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "9f30b96475e9e67de0beb18ec99d3b5ac347127dc8e3a35c38de7859b010fd36",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/matched_4_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "3d7f8a04579f26a5775c882e08dc39e91692fef7c340e1910ebaffc412b9a264",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "cab92eebf31ff018892928b722c38e9f75abf32022745585a92d40a66aef12ca",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "7e4f1efe1d9fd8792ce1a0039ce1fa46953cc776b93e74bd15364b12ba82a991",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_0_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "dab2ace08c1406104b436fc456e9c02555417c16a7c5aec2be0abd115ff39a4a",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_0_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "4d129bd0d9e456bce32d02012d71c204e2f83cb0f8b848db5f14caac1b105157",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_1_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "181aa98166f7d061bd982633d747e315269fe8a7ecc4fd927e24978e12808298",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "172557aa73ec93345daf15d443d20b6ca06129a74a1fd5e56ba970796f5a5a30",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "d1b53ceaba18bc298800ec6697a9cee4849833a9075d0962f45a202c9fbf4e74",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "203d0f1f4380d1f722e64d2c2ae74c2601ed1c88b213cde76725b4562dd7a470",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_2_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "1adaef0b0918e9bcb87f7bb2ac3c17689616c1f12c8c729db3f84eb22ce13beb",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_2_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "d9c8e0f5d5143da8939abff7d888504d8cdda7ab7870a8e6122793445827f2a5",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_2_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "a9d7f7d52646228661e9e5c4b4ca75db8bc7fb5817349d437f2ada3cd93e7e1f",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_2_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "b24e0e9723605cebbac3f54abb802e50377a66ef4b90cbbac79e5b48850af520",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_3_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "ae5fce11fb4e9b9cb367edcc416552c1b8c0b403319dd926c24e50523c3c6d1c",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_3_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "a771ff61384a529ae1cb6fed764cf3346d192004a4f998ba6b5f26d7aa1aafe8",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_3_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "71ff631b6736c8d7e9bf69a241845e2700015308baebbe70ea486a57e143d1db",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_3_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "db00a2da5496114682e6ed0f368a0de156fbe1db2ea0856fff9179d627f0f320",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_4_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "e6eb650011a7faaea732490b32551c42552f9281d575d994f2d413cf7e6eb837",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_4_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "2a7eeff84b6ad33dd810e814d0fbd1bf811dd22bd6d8968e5f149e32f498eea5",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_4_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "e48686f657a19eeda1c16dfe24fac531cfa5d6f255aadce27144ff7f6942125b",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/random_4_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "6653989dc184fc212c1c739d9ff1acacfe72fdde9fa957b0fefa175fcef18da1",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "a70649cbe227172bb104eeb6a977c3f5c59c0812a38ce76f008509767f3303af",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "f039c9d5f3600df8af85fc54ea040d6282292a9668ae5f9deb17db423e02ed28",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
+   "bytes": 215578,
+   "sha256": "22a16bba928ee410c9447bce8243fe7a20aa090eb49ac5899e803022c4448934",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "1af7b2230509221772415bf4205cfa5c27a43d034bf8372803c183e38ea782c6",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "8ce184832295942e5acd7559b510196190fe0c2d5c26fb83594cee3ad9ce99be",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
+   "bytes": 157163,
+   "sha256": "d71cb9c67951ff9da4163ce77059078b113e8ba8b7304e162b0abc15c8ce0b7d",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 2905,
+   "sha256": "4a19bc4275f90d0b54c955551f9d6ffb764a72d3e43779d68ef168399ab56583",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
+   "bytes": 188548,
+   "sha256": "26477edaf165125fa4687ee7b7b97308f12bd17cb85df45598c8e9d1841a117c",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/behavior/steering/all/tests.csv": {
    "bytes": 13354,
    "sha256": "10cd3686b63c0bd598f4ac5b59f3f386a9db0d60515c5f52647431f86d6e045a",
@@ -8325,6 +9073,18 @@
    "kind": "code",
    "git": "ignored"
   },
+  "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy": {
+   "bytes": 983168,
+   "sha256": "3999c816dc05c829f42b018e5d9df898e1d9c8035234cc937261635cc768baeb",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt": {
+   "bytes": 27393,
+   "sha256": "f19e97db2187e7eba6c1740908528f3d49ffa842601458d2df53258bc5c4769a",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/interval_scale/paper/make.before_colour_policy.py": {
    "bytes": 26316,
    "sha256": "7ad8f6ab912888ab9287d7b6f9ce8b3522d2b2cac8409575ebb2f7793b4ba2cd",
@@ -8619,6 +9379,24 @@
    "kind": "code",
    "git": "ignored"
   },
+  "out/mup_probes/paper/summary.csv": {
+   "bytes": 60144,
+   "sha256": "ae9188184142b05f594652c07355e5ee27b77e687f2cb21797e43c81afbde6a2",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/olmo_stages/curve_shape/paper_models.csv": {
+   "bytes": 6219,
+   "sha256": "937d9a8339aff07f1612fa13ef3782d38dfc5eadb7b0b6ffaa90733c74fa5245",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/olmo_stages/curve_shape/shape_by_checkpoint.csv": {
+   "bytes": 12140,
+   "sha256": "0965fb23429feea89878d5b88533bf4c7ac412e276f4281885dcc608a3a499b2",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/olmo_stages/table.csv": {
    "bytes": 8192,
    "sha256": "8b4e0bb9aa98f46cfb22454eead5507a4eb4d12ebbdaa9f2d48177ece94e882b",
@@ -8709,15 +9487,15 @@
    "kind": "paper_input",
    "git": "outside_repo"
   },
-  "out/paper_inputs/figures/introduction/pipeline_overview.svg": {
-   "bytes": 14393,
-   "sha256": "ef81ce50ff9faf18ffb09e59171941fb3c5c4027690c4bb3775f1e6ec6bf9a2a",
-   "kind": "paper_input",
-   "git": "outside_repo"
-  },
   "out/paper_inputs/figures/methodology/readout_pipeline.svg": {
    "bytes": 73696,
    "sha256": "48679bfb7c7307d04fa81a66a0c1497298d2fa2a102554a683eec6cd49b13e44",
+   "kind": "paper_input",
+   "git": "outside_repo"
+  },
+  "out/paper_inputs/tables/mup_probes/auroc_norm.tex": {
+   "bytes": 7369,
+   "sha256": "84e34cdb2f6e7d9104482b4dcc0e920f3add9e82266114fd8a5d01a02d5e7cbf",
    "kind": "paper_input",
    "git": "outside_repo"
   },
@@ -8907,6 +9685,12 @@
    "kind": "data",
    "git": "ignored"
   },
+  "out/paper_tables/core/Qwen3.8-27B/deflation/model.npz": {
+   "bytes": 633592,
+   "sha256": "153c3ba48feb579446c99dc7698338a926376ce682f3480c92eac88b7becc6ea",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/paper_tables/core/Qwen3.8-27B/ordinal/model.npz": {
    "bytes": 101775,
    "sha256": "de0a531ead8968bc2f91dc56f33058436fdde0678e3fe5a91c7731755ffb7935",
@@ -8916,6 +9700,12 @@
   "out/paper_tables/core/Qwen3.8-27B/ordinal/training.parquet": {
    "bytes": 1468489,
    "sha256": "17efb9cc9f96e3b919cdc0990b1548a29594f3c2d808575e5d093736e5c52683",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/paper_tables/core/Qwen3.8-27B/pca/model.npz": {
+   "bytes": 10529818,
+   "sha256": "5c59937cfeec6162cf0156c61197b73694c255669365fb89ba5fc68123b969be",
    "kind": "data",
    "git": "ignored"
   },
@@ -9022,8 +9812,8 @@
    "git": "ignored"
   },
   "out/results/table.csv": {
-   "bytes": 544474,
-   "sha256": "968fc78b9961e3562a5a55cfc6a8a96ed15aa4504aaf45bf9a035994be57015d",
+   "bytes": 592885,
+   "sha256": "da3e4a7c31a577c3085047e16f1f7e329b6cdb3a6c2d759ff4321b6198671610",
    "kind": "data",
    "git": "ignored"
   },
@@ -9037,6 +9827,30 @@
    "bytes": 17555,
    "sha256": "6caed65877b884fb6f60c1b2c232caa06a50d059a7e788136955c4e228f6792c",
    "kind": "code",
+   "git": "ignored"
+  },
+  "out/rubric_variants/label_sets.csv": {
+   "bytes": 36822,
+   "sha256": "c253faad6387547f61a9507261920a4a0247abeaa6e081f2b270bd6feaf51018",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/rubric_variants/stats/agreement.csv": {
+   "bytes": 10635,
+   "sha256": "8935c12df7da2f66c4e9a27aab6cbd0a73a4db1c3b215bb672a820e9d17687ea",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/rubric_variants/stats/cells.csv": {
+   "bytes": 38773,
+   "sha256": "045b438040e0dc53ef2d00567eb23f6431b4f6fad9d439c13892f2f56205b89e",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/rubric_variants/stats/probe_differences.csv": {
+   "bytes": 63563,
+   "sha256": "13ad49e8fd45b2cd9314f41550ac152cd39311d808fd1466bf5e2baa5abe50ec",
+   "kind": "data",
    "git": "ignored"
   },
   "out/score_curve_agreement/agreement.csv": {
@@ -9060,24 +9874,6 @@
   "out/session_scripts/behavior_steer/chat/compute.py": {
    "bytes": 2747,
    "sha256": "d1c80f5191e0a889e4eca3dc97ea294baa476a19b4ad75c2843a7ab683036e05",
-   "kind": "code",
-   "git": "outside_repo"
-  },
-  "out/session_scripts/olmo_fig/make_olmo_fig.py": {
-   "bytes": 7426,
-   "sha256": "469500d66b69bd6bbe65f1b7a0c7bf78160b85421f7d36ee40bfbcd832ac0bae",
-   "kind": "code",
-   "git": "outside_repo"
-  },
-  "out/session_scripts/olmo_fig/make_olmo_fig.round0.py": {
-   "bytes": 5303,
-   "sha256": "1d06d5cfe677749c944d11793610d3411b9a927fcf3df370c51c05a2e6cab0ac",
-   "kind": "code",
-   "git": "outside_repo"
-  },
-  "out/session_scripts/olmo_fig/make_olmo_fig.round1.py": {
-   "bytes": 6773,
-   "sha256": "336cca20f5ffa34b9cf0cc0c6281a6a8fc3e73b2efcadbb7039fba7144513e1d",
    "kind": "code",
    "git": "outside_repo"
   },
@@ -9416,6 +10212,12 @@
    "sha256": "c88f6ad1bc798f818f60122e4431b4f2353651068bdfcd6ef1a6a381c6f54ea8",
    "kind": "data",
    "git": "ignored"
+  },
+  "scripts/rubric_variants_tables.py": {
+   "bytes": 12489,
+   "sha256": "9937b1b23ee98c0cb037e9ae09efe484268b9a9da4517e8f9c37e752da09decb",
+   "kind": "code",
+   "git": "tracked"
   }
  }
 }
