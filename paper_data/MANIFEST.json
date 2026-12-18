@@ -12,20 +12,20 @@
  },
  "rewrite": [
   [
-   "/Users/unrulyabstractions/work/papers/stakes/worktree/[A-Za-z0-9_.-]+",
-   "{paper}"
-  ],
-  [
-   "/Users/unrulyabstractions/work/papers/stakes",
-   "{paper}"
-  ],
-  [
-   "/Users/unrulyabstractions/work/stakes_score_arxiv",
-   "{repo}"
-  ],
-  [
-   "/private/tmp/claude\\-501/s/724374295451/scratchpad",
+   "(?:/private)?/tmp/clau[d]e-\\d+/s/\\d+/scr[a]tchpad",
    "{out}/scratch"
+  ],
+  [
+   "(?:/[^/\\s'\\\"]+)*/papers/stakes/worktree/[A-Za-z0-9_.-]+",
+   "{paper}"
+  ],
+  [
+   "(?:/[^/\\s'\\\"]+)*/papers/stakes(?![A-Za-z0-9_])",
+   "{paper}"
+  ],
+  [
+   "(?:/[^/\\s'\\\"]+)*/stakes_score_arxiv(?![A-Za-z0-9_])",
+   "{repo}"
   ]
  ],
  "restricted": {
@@ -763,7 +763,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 476055
@@ -820,7 +820,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 424620
@@ -878,7 +878,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). values.json is read only if present (V-depth annotation).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). values.json is read only if present (V-depth annotation).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 193341
@@ -935,7 +935,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 126270
@@ -1001,7 +1001,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 438950
@@ -1058,7 +1058,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 161928
@@ -1832,7 +1832,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). EXTERNAL TEXT: each models_under_pressure.parquet carries the Models Under Pressure prompt text (column text) next to the scores. Share only id + score columns (source_row, task_metadata.labels / high_stakes, stakes_score), never the text.",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). EXTERNAL TEXT: each models_under_pressure.parquet carries the Models Under Pressure prompt text (column text) next to the scores. Share only id + score columns (source_row, task_metadata.labels / high_stakes, stakes_score), never the text.",
    "needs_restricted_data": [
     {
      "path": "for_paper/cache/Inkling-2-Mini/ordinal/inference/models_under_pressure.parquet",
@@ -2007,7 +2007,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. The paper PDF came from this variant (ink colour change only). out/labeler_agreement/paper/make.py draws the same figure with the older ink colour.",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. The paper PDF came from this variant (ink colour change only). out/labeler_agreement/paper/make.py draws the same figure with the older ink colour.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 350840
@@ -2053,7 +2053,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. The paper PDF came from this variant; out/layer_sweep/paper/make_layer_sweep.py draws the same figure with older colours.",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. The paper PDF came from this variant; out/layer_sweep/paper/make_layer_sweep.py draws the same figure with older colours.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 329255
@@ -2128,7 +2128,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). training.parquet carries our own training prompt text (fine to share).",
+   "notes": "VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Producer is a nine-model, colour-policy copy of the repo package for_paper/ (repo for_paper/paper_figs draws only the four core models; out/for_paper_nine_models holds an older nine-model copy without the colour policy). Reads for_paper/cache/<model>/ (refits of out/paper_tables, see for_paper/fit_core_models.py). training.parquet carries our own training prompt text (fine to share).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 28783179
@@ -2775,7 +2775,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -2799,7 +2799,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -2840,7 +2840,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -2864,7 +2864,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -2888,7 +2888,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -2912,7 +2912,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -2936,7 +2936,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 93323
@@ -3740,7 +3740,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Cells filled from values.json; table skeleton hand-made.",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Cells filled from values.json; table skeleton hand-made.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 22011
@@ -3764,7 +3764,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Cells filled from values.json. scripts/paper_tables_csv.py writes the same table as CSV (for_paper/table19_external_new_models.csv) and is in git.",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Cells filled from values.json. scripts/paper_tables_csv.py writes the same table as CSV (for_paper/table19_external_new_models.csv) and is in git.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 60154
@@ -3788,7 +3788,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Cells filled from values.json (reproduce.py / permutation_control.py output); skeleton hand-made.",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Cells filled from values.json (reproduce.py / permutation_control.py output); skeleton hand-made.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 14832
@@ -3812,7 +3812,7 @@
    ],
    "run": null,
    "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (/private/tmp), not in git; copy it into the repo before it is lost. Cells filled from values.json (reproduce.py / permutation_control.py output); skeleton hand-made.",
+   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, then run `tables.py write` and `tables.py check`. VOLATILE: script lives only in a Claude session scratchpad (a temporary folder), not in git; copy it into the repo before it is lost. Cells filled from values.json (reproduce.py / permutation_control.py output); skeleton hand-made.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 14832
