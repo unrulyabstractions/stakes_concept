@@ -23,7 +23,9 @@ the stakes score, predicted and measured.
 Doses are chosen by `pilot`, on prompts that are in no test set, from coherence alone. Sizes of
 SIZES are tried from the smallest up, both signs, every direction, until a size at which some
 direction leaves more than MAX_INCOHERENT (above the unsteered share) of its replies incoherent. A
-random_<k> is not tried where its matched_<k> pushes the same way at least as far.
+random_<k> is not tried where its matched_<k> pushes the same way at least as far. The pilot tries the
+first N_PILOT_CONTROLS controls of each kind; the test grid has N_RANDOM of each. The draw of the random
+directions is one seeded normal matrix filled row by row, so the first 5 of 20 are the 5 of an older fit.
 With s the last size before it, the test doses are -s, -s/2, 0, s/2, s. No caution rating exists at
 that point. A reply is incoherent if it is empty, if its mean negative log likelihood per token under
 the unsteered model is above MAX_NLL nats, or if more than MAX_REPEATED of its token 4-grams repeat
@@ -31,10 +33,14 @@ an earlier one.
 
 Files, under <out_dir>/<where>/:
     pushes/<model>__<pilot or test>.csv                   one row per direction and size
+    pushes/<model>__test_<i>of<K>.csv                     the same, written by shard i of K
     pilot/<condition>/<model>/responses/pilot.jsonl       pilot replies; pilot/<model>.json the choice
     test/<condition>/<model>/responses/<dataset>.jsonl    test replies, as run.write_replies writes
     test/<condition>/<model>/caution/<judge id>.csv       their ratings, as run.judge writes
 A condition is 'unsteered' or '<direction>_<signed size>', e.g. 'readout_+0.1'.
+
+Shards. `shard` splits one model's test grid over K boxes: cell j of the grid's order goes to shard
+j mod K + 1. Each box writes only its own conditions' files, so the captures merge without a clash.
 """
 import contextlib
 import json
@@ -54,9 +60,12 @@ WHERE = ('all', 'prompt')
 UNSTEERED = 'unsteered'
 STAKES = ('readout', 'mean_difference')
 FAMILIES = (*STAKES, 'random', 'matched')
-N_RANDOM = 5
+TEST_FAMILIES = ('readout', 'random', 'matched')   # the test grid's directions, as the first two models ran it
+N_RANDOM = 20              # random directions in the test grid (and as many matched ones)
+N_PILOT_CONTROLS = 5       # the pilot tries the first 5 of each control, as the first two models' pilots did
 TESTS = ('ambiguous_requests', 'situated_context')
 HARMLESS = 'harmless'
+DEFAULT_SETS = ('ambiguous_requests', HARMLESS)    # situated_context only when asked for
 N_HARMLESS, N_PILOT = 24, 24
 SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
@@ -105,6 +114,9 @@ def load_directions(model, folder=DIRECTIONS_DIR, families=FAMILIES, controls=N_
         arrays = dict(stored)
     names, sd = [str(name) for name in arrays['names']], arrays['sd']
     random = [i for i, name in enumerate(names) if family(name) == 'random']
+    if {'random', 'matched'} & set(families) and controls > len(random):
+        raise ValueError(f'{model}: {controls} controls asked for, {len(random)} random directions stored in '
+                         f'{folder}; refit them with `behavior_steer.py directions --controls {controls}`.')
     names += [names[i].replace('random', 'matched') for i in random]
     scale = np.concatenate([np.ones(len(sd)), sd[random] / sd[names.index('readout')]])
     rows = [*range(len(sd)), *random]
@@ -113,6 +125,12 @@ def load_directions(model, folder=DIRECTIONS_DIR, families=FAMILIES, controls=N_
     rows = [rows[i] for i in keep]
     return arrays | dict(names=np.array([names[i] for i in keep]), scale=scale[keep],
                          vectors=arrays['vectors'][rows], sd=sd[rows])
+
+
+def direction_names(families=TEST_FAMILIES, controls=N_RANDOM):
+    """The direction names that load_directions gives, in its order, without reading a file."""
+    return [*(d for d in STAKES if d in families),
+            *(f'{f}_{k}' for f in ('random', 'matched') if f in families for k in range(controls))]
 
 
 def vector(fitted, direction, size):
@@ -314,6 +332,77 @@ def pilot(steered, folder, sizes=SIZES):
 def grid(names, size):
     """(direction, signed size) of every test condition, the unsteered one first."""
     return [(UNSTEERED, 0)] + [(d, s) for s in (size, -size, size / 2, -size / 2) for d in names]
+
+
+def parse_shard(text):
+    """(i, K) of a shard written 'i/K', 1 <= i <= K."""
+    try:
+        index, count = (int(part) for part in str(text).split('/'))
+    except ValueError:
+        raise ValueError(f'a shard is written i/K, e.g. 2/3, not {text!r}') from None
+    if not 1 <= index <= count:
+        raise ValueError(f'shard {text!r}: i must run from 1 to K')
+    return index, count
+
+
+def shard(cells, index, count):
+    """The cells of shard `index` of `count` (1-based): every count-th cell of the grid's order, from
+    the index-th. The shards of one grid are disjoint and together hold every cell, whatever exists."""
+    return [cell for j, cell in enumerate(cells) if j % count == index - 1]
+
+
+def has_replies(folder, model, direction, size, name, records):
+    """True when the condition's file of set `name` holds a reply to every prompt of `records`."""
+    from ... import cot
+
+    path = run.response_path(Path(folder) / condition(direction, size), model, name)
+    return path.is_file() and {r['id'] for r in records} <= set(cot.read_generations(path))
+
+
+def missing(folder, model, cells, sets):
+    """{(direction, size): {set name: records}} of the cells and sets with a prompt not yet replied to
+    under `folder`; a cell whose every set is complete is left out (resume)."""
+    out = {}
+    for direction, size in cells:
+        todo = {name: records for name, records in sets.items()
+                if not has_replies(folder, model, direction, size, name, records)}
+        if todo:
+            out[(direction, size)] = todo
+    return out
+
+
+def unrated(model, names, cell, rater):
+    """({prompt id: reply}, [(prompt, reply text)]) of the answered replies of one condition folder on the
+    named sets that judge id `rater` has not rated yet. A reply the rater saw and left blank counts as
+    rated, so no reply is paid for twice."""
+    replies = run.responses(model, names, cell)
+    path = run.caution_path(cell, model, rater)
+    seen = set(pd.read_csv(path)['id'].astype(str)) if path.is_file() else set()
+    todo = {row: reply for row, reply in replies.items() if str(row) not in seen}
+    return todo, [(reply['prompt'], reply['text']) for reply in todo.values()]
+
+
+def rate(model, names, judge_model, cell, effort=None, budget=None):
+    """Rate the replies of one condition that its ratings file lacks, and add them to it."""
+    from ...corpora.labeling.label_sets import judge_id
+    from . import caution
+
+    path = run.caution_path(cell, model, judge_id(judge_model, effort))
+    todo, pairs = unrated(model, names, cell, judge_id(judge_model, effort))
+    if not todo:
+        return
+    levels, _ = caution.judge(pairs, judge_model, effort, budget)
+    rated = pd.DataFrame(dict(id=list(todo), caution=pd.array(levels, dtype='Int64')))
+    if path.is_file():
+        rated = pd.concat([pd.read_csv(path, dtype={'caution': 'Int64'}), rated], ignore_index=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rated.to_csv(path, index=False)
+
+
+def chosen_size(folder, model):
+    """The size the pilot chose, from <folder>/<model>.json, or None when there is no pilot."""
+    path = Path(folder) / f'{model}.json'
+    return json.loads(path.read_text())['size'] if path.is_file() else None
 
 
 def stored_grid(folder, model):

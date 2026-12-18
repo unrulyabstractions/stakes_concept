@@ -18,6 +18,8 @@ Steps:
   chat       behavior_chat.py respond                           E1: replies and prompt activations
   steer      behavior_steer.py respond                          steering: pilot of the doses, then every condition's
                                                                 replies (data/steering must hold the model's directions)
+  steer_pilot  behavior_steer.py respond --pilot-only           steering: the pilot alone, so that the shards of a
+                                                                model can all start at once from its size
   cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
   cot_full   scripts/box/cot_full.sh                            the CoT end to end: vLLM replies, stores, sites, the
                                                                 paper's site, analyze --fit-at-sites (needs /workspace/vllm)
@@ -67,6 +69,14 @@ of the chat experiment are fetched before it.
 The script creates and stops nothing, and destroys a box only with --teardown. It exits 0 when every step ended with
 exit 0.
 
+steer with --steer-shard i/K runs one share of the model's test grid (behavior_steer.py respond --shard), so K boxes
+of one model run in parallel and write disjoint files. The driver reads this machine's steering out/ first: the
+pilot's size (pilot/<model>.json, or --steer-size), and every condition and set whose replies are already here,
+which the box is told to skip (--skip), so that no box writes a file this machine has. Without a size here only
+shard 1 may start, and it runs the pilot first; or steer_pilot runs it on its own box, and once its capture is placed
+here every shard starts at once. --with-situated adds situated_context. The driver watches a steer stage for
+twice its planned GPU hours (steering_plan), at least WAVE_STEP_HOURS.
+
 --teardown runs the kit's teardown (capture every file, prove it, destroy the box) as soon as the steps end, whether
 they succeeded or failed, so the box never waits for a person. steer refuses to start without it. If the driver gave
 up while the job still runs, or the capture cannot be proven, the teardown refuses and the box stays: the last line says
@@ -110,6 +120,7 @@ for name in corpora.EXTRA:
     print('FETCHED', name, len(corpora.build_extra(name)))
 "
 '''
+STEER_OUT = registry.main_checkout() / 'out' / 'behavior' / 'steering' / 'all'   # where the captures are placed
 TASK_SETS = registry.ROOT / 'data' / 'task_sets'
 TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
 RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
@@ -117,7 +128,7 @@ MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
-FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', 'steer'}   # steps that install the fit's package versions first
+FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', 'steer', 'steer_pilot'}   # steps that install the fit's package versions first
 FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}   # batch limits of each fit's capture
 DEFAULT_FIT_BATCH = [32768, 128]
 # The packages of each fit's capture. Its box used torch 2.15.0 where FIT_TORCH names it, else the image's torch.
@@ -193,6 +204,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                             os.environ.get('WAVE_OLMO_GROUP', 'olmo-post')],
             'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
             'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+            'steer_pilot': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], '--pilot-only',
+                            *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
             'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
@@ -243,8 +256,45 @@ def set_batch(entry: dict, config: str) -> None:
             raise RuntimeError('the batch limits of this box were not written into the copied config')
 
 
-def wait(entry: dict, name: str) -> int:
+def steer_args(model: str, shard: str | None, size: float | None, situated: bool, folder=None) -> tuple[list[str], float]:
+    """(the words added to `behavior_steer.py respond` for one box, its planned GPU hours) from this machine's
+    steering out/ at `folder`: --shard, --size (given, or the local pilot's), --with-situated, and --skip of every
+    condition and set of the shard whose replies are here. RuntimeError for a shard other than 1 without a size."""
+    from stakes_score.behavior.chat import steering, steering_plan
+
+    folder = STEER_OUT if folder is None else folder
+    slug = model.rsplit('/', 1)[-1]
+    index, count = steering.parse_shard(shard) if shard else (1, 1)
+    size = size or steering.chosen_size(folder / 'pilot', slug)
+    if size is None and index != 1:
+        raise RuntimeError(f'steer shard {shard} of {slug} needs the pilot size: no {folder}/pilot/{slug}.json here '
+                           'and no --steer-size; run shard 1 (it pilots), place its capture, then the others')
+    words = [*(['--shard', shard] if shard else []), *(['--size', repr(size)] if size else []),
+             *(['--with-situated'] if situated else [])]
+    sets = steering.build([*steering.DEFAULT_SETS, *(['situated_context'] if situated else [])])
+    seconds, _ = steering_plan.rate(slug)
+    if size is None:
+        cells = steering.shard(steering.grid(steering.direction_names(), 1.0), index, count)
+        replies = steering_plan.pilot_replies() + len(cells) * sum(len(r) for r in sets.values())
+        return words, replies * seconds / 3600
+    cells = steering.shard(steering.grid(steering.direction_names(), size), index, count)
+    skip = steering_plan.done_parts(folder / 'test', slug, cells, sets)
+    todo = steering.missing(folder / 'test', slug, cells, sets)
+    replies = sum(len(r) for parts in todo.values() for r in parts.values())
+    return words + (['--skip', *skip] if skip else []), replies * seconds / 3600
+
+
+def steer_pilot_hours(model: str) -> float:
+    """The planned GPU hours of the steering pilot alone (its worst case) of `model`."""
+    from stakes_score.behavior.chat import steering_plan
+
+    seconds, _ = steering_plan.rate(model.rsplit('/', 1)[-1])
+    return steering_plan.pilot_replies() * seconds / 3600
+
+
+def wait(entry: dict, name: str, timeout_s: float = None) -> int:
     """Watch the job `name` until it ends; its exit code. RuntimeError when the box stops answering."""
+    timeout_s = STEP_TIMEOUT_S if timeout_s is None else timeout_s
     started, lost, last_said = time.time(), 0, 0.0
     while True:
         time.sleep(POLL_S)
@@ -262,8 +312,8 @@ def wait(entry: dict, name: str) -> int:
             last_said = time.time()
             say(entry, f'{name} runs: last work {found.get("AGE")}s ago, {found.get("PROMPTS")} prompts, '
                        f'{found.get("TOKENS")} tokens since setup')
-        if time.time() - started > STEP_TIMEOUT_S:
-            raise RuntimeError(f'{name} ran past {STEP_TIMEOUT_S}s; it still runs on the box')
+        if time.time() - started > timeout_s:
+            raise RuntimeError(f'{name} ran past {timeout_s:.0f}s; it still runs on the box')
 
 
 def kit(*words: str) -> None:
@@ -329,7 +379,7 @@ def key_route(entry: dict):
                    f'({ledger})')
 
 
-def run_stage(entry: dict, step: str, command: list[str], extra_env=()) -> None:
+def run_stage(entry: dict, step: str, command: list[str], extra_env=(), timeout_s: float = None) -> None:
     """Start one stage and wait for it. Online stages are started again after a Hub refusal."""
     slug = entry['model'].rsplit('/', 1)[-1]
     online = b'LOADED yes' not in remote.run(entry, HAS_LOADED.format(slug)).stdout
@@ -340,7 +390,7 @@ def run_stage(entry: dict, step: str, command: list[str], extra_env=()) -> None:
         say(entry, f'{step}: start ({"online, first stage of the box" if online else "offline"})')
         began = time.time()
         kit('run', entry['provider'], entry['id'], '--', *(ONLINE if online else OFFLINE), *extra_env, *command)
-        code = wait(entry, 'stage')
+        code = wait(entry, 'stage', timeout_s)
         say(entry, f'{step}: exit {code} after {time.time() - began:.0f}s')
         if code == 0:
             remote.run(entry, MARK_LOADED.format(slug))
@@ -358,8 +408,11 @@ def main(argv=None) -> int:
     parser.add_argument('steps', nargs='+', choices=['setup', 'setup_light', *stages('-')])
     parser.add_argument('--teardown', action='store_true',
                         help='when the steps end, well or not, capture the box, prove the capture and destroy the box')
+    parser.add_argument('--steer-shard', metavar='I/K', help='steer: run only the i-th of K shares of the test grid')
+    parser.add_argument('--steer-size', type=float, help="steer: the test grid's largest size, in place of the pilot's")
+    parser.add_argument('--with-situated', action='store_true', help='steer: add situated_context to the sets')
     args = parser.parse_args(argv)
-    if 'steer' in args.steps and not args.teardown:
+    if {'steer', 'steer_pilot'} & set(args.steps) and not args.teardown:
         print('refused: steer needs --teardown, so that the box is not left idle when it ends')
         return 1
     entry = registry.live(args.provider, args.id)
@@ -403,7 +456,7 @@ def drive(args, entry: dict) -> int:
                 if code != 0:
                     raise RuntimeError(f'setup failed; the end of its log:\n{log_tail(entry, "setup")[-1500:]}')
                 continue
-            if step in ('chat', 'steer'):
+            if step in ('chat', 'steer', 'steer_pilot'):
                 fetched = remote.run(entry, FETCH_CHAT_SETS, timeout=1800)
                 if fetched.returncode != 0:
                     raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
@@ -450,6 +503,18 @@ def drive(args, entry: dict) -> int:
             if step == 'agent_toolemu':
                 with key_route(entry) as extra_env:
                     run_stage(entry, step, stages(entry['model'], names)[step], extra_env)
+                continue
+            if step == 'steer':
+                words, hours = steer_args(entry['model'], args.steer_shard, args.steer_size, args.with_situated)
+                say(entry, f'steer: {" ".join(w for w in words if ":" not in w)} '
+                           f'({sum(":" in w for w in words)} parts skipped, {hours:.1f} planned GPU hours)')
+                run_stage(entry, step, stages(entry['model'], names)[step] + words,
+                          timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                continue
+            if step == 'steer_pilot':     # Llama's pilot is planned past the default watch of WAVE_STEP_HOURS
+                hours = steer_pilot_hours(entry['model'])
+                say(entry, f'steer_pilot: {hours:.1f} planned GPU hours')
+                run_stage(entry, step, stages(entry['model'], names)[step], timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
                 continue
             run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:

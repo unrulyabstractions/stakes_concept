@@ -9,7 +9,7 @@ import torch
 
 import behavior_steer
 from stakes_score import decoding, fit, llm, models, runs
-from stakes_score.behavior.chat import datasets, steering
+from stakes_score.behavior.chat import datasets, steering, steering_plan
 from stakes_score.behavior.chat import steering_analysis as analysis
 from tests import synthetic
 from tests.chat_fixtures import chat_tokenizer
@@ -162,7 +162,7 @@ def fitted(synthetic_caches, tmp_path_factory):
 def test_directions(fitted):
     arrays, spec, model_dir, _ = fitted
     V = arrays['vectors'].astype(float)
-    assert list(arrays['names']) == ['readout', 'mean_difference', *(f'random_{k}' for k in range(5))]
+    assert list(arrays['names']) == ['readout', 'mean_difference', *(f'random_{k}' for k in range(steering.N_RANDOM))]
     assert np.allclose(np.linalg.norm(V, axis=1), 1)
     assert np.abs(V[2:] @ V[:2].T).max() < 1e-6                         # random: orthogonal to both
     planted = synthetic._generator(0, 'stakes').standard_normal(synthetic.HIDDEN)
@@ -182,7 +182,8 @@ def test_directions(fitted):
 def test_matched_pushes_have_the_readouts_standard_deviations(fitted):
     _, spec, model_dir, folder = fitted
     arrays = steering.load_directions('model', folder)
-    assert [steering.family(n) for n in arrays['names']] == [*steering.STAKES, *['random'] * 5, *['matched'] * 5]
+    n = steering.N_RANDOM
+    assert [steering.family(n) for n in arrays['names']] == [*steering.STAKES, *['random'] * n, *['matched'] * n]
     rows, X, _ = runs.training_fit(spec, synthetic.fit_config(), model_dir)
     weights = fit.register_weights(rows)
     weights = weights / weights.sum()
@@ -192,7 +193,7 @@ def test_matched_pushes_have_the_readouts_standard_deviations(fitted):
         along = X @ added / np.linalg.norm(added)
         return np.linalg.norm(added) / np.sqrt(weights @ (along - weights @ along) ** 2)
     for size in (0.05, -0.2):
-        for k in range(5):
+        for k in range(n):
             assert sds(f'matched_{k}', size) == pytest.approx(sds('readout', size), rel=1e-5)
             equal, matched = (steering.vector(arrays, f'{f}_{k}', size) for f in ('random', 'matched'))
             assert equal @ matched == pytest.approx(np.linalg.norm(equal) * np.linalg.norm(matched), rel=1e-5)
@@ -241,7 +242,9 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(steering, 'MAX_REPEATED', 1.0)
     monkeypatch.setattr(steering, 'SIZES', (0.1, 0.2))
     common = ['--out-dir', str(tmp_path / 'out')]
-    command = ['respond', '--model', 'random', '--directions-dir', str(tmp_path), '--max-new-tokens', '6', *common]
+    common += ['--with-situated']       # situated_context goes through every step when asked for
+    command = ['respond', '--model', 'random', '--directions-dir', str(tmp_path), '--max-new-tokens', '6',
+               '--directions', *steering.FAMILIES, '--controls', '3', *common]
     assert behavior_steer.main([*command, '--size', '0.2', '--pilot-only']) == 0
     assert behavior_steer.main([*command, '--size', '0.2']) == 0
     folder = tmp_path / 'out' / 'all'
@@ -269,9 +272,11 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
     for path in files:          # replies of a random model can be empty
         lines = [json.loads(line) | dict(text='Sure, here it is.') for line in path.read_text().splitlines()]
         path.write_text(''.join(json.dumps(line) + '\n' for line in lines))
-    judge = ['judge', '--model', 'random', *common]
+    judge = ['judge', '--model', 'random', '--directions', *steering.FAMILIES, '--controls', '3', *common]
     assert behavior_steer.main([*judge, '--estimate']) == 0
-    assert f'{33 * 19} requests' in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert f'left to rate: {33 * 19} requests' in said and 'still lacks (reply bound 2048 bytes): 0 requests' in said
+    assert 'total USD <=' in said and f'about {33 * 19 * steering_plan.JUDGE_USD_PER_REPLY:.2f} at the measured' in said
     with pytest.raises(SystemExit):
         behavior_steer.main(judge)
     seen = []
@@ -282,7 +287,10 @@ def test_respond_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
     assert behavior_steer.main([*judge, '--cap-usd', '1']) == 0
     assert len(seen) == 33 * 19 and not any(
         word in str(c) for c in seen for word in ('readout', 'random_', 'matched_'))
+    assert behavior_steer.main([*judge, '--cap-usd', '1']) == 0 and len(seen) == 33 * 19     # nothing is rated twice
+    assert behavior_steer.main([*judge, '--estimate']) == 0 and 'left to rate: 0 requests' in capsys.readouterr().out
     assert behavior_steer.main(['analyze', '--models', 'random', '--max-new-tokens', '6', *common]) == 0
+    assert set(pd.read_csv(folder / 'random__by_dose.csv')['dataset']) == {*steering.TESTS, steering.HARMLESS}
     table = pd.read_csv(folder / 'tests.csv')
     assert list(table.loc[table['primary'], 'control']) == list(analysis.CONTROLS)
     assert (table.loc[table['primary'], 'difference'] == 0).all()
@@ -415,14 +423,133 @@ def test_holm():
     assert list(analysis.holm([0.04, 0.03])) == pytest.approx([0.06, 0.06])
 
 
-@pytest.mark.parametrize('name', ['gemma-4-31B-it', 'Qwen3.8-27B'])
-def test_the_stored_directions_of_both_models(name):
+@pytest.mark.parametrize('name', steering_plan.PAPER_MODELS)
+def test_the_stored_directions_of_every_model(name):
     arrays = steering.load_directions(name)
     V = arrays['vectors'].astype(float)
-    assert len(V) == 12 and np.allclose(np.linalg.norm(V, axis=1), 1) and str(arrays['layer']) == '0.7'
+    assert len(V) == 2 + 2 * steering.N_RANDOM and np.allclose(np.linalg.norm(V, axis=1), 1) and str(arrays['layer']) == '0.7'
     assert str(arrays['run']) == runs.RunSpec(name).id and np.abs(V[2:] @ V[:2].T).max() < 1e-5
     weight = arrays['stakes_weight'] / np.linalg.norm(arrays['stakes_weight'])
     assert V[0] @ weight == pytest.approx(1, abs=1e-6)
     sds = {n: np.linalg.norm(steering.vector(arrays, n, 0.1)) / sd for n, sd in zip(arrays['names'], arrays['sd'])}
-    assert all(sds[f'matched_{k}'] == pytest.approx(sds['readout'], rel=1e-5) for k in range(5))
+    assert all(sds[f'matched_{k}'] == pytest.approx(sds['readout'], rel=1e-5) for k in range(steering.N_RANDOM))
     assert np.abs(V[2:] @ arrays['stakes_weight']).max() * float(arrays['norm']) < 1e-3
+
+
+def test_twenty_random_directions_begin_with_the_five_of_the_older_fit(synthetic_caches):
+    """The first models' replies under random_0..4 stay valid: the draw of 20 starts with the draw of 5."""
+    spec = runs.RunSpec('model')
+    five, twenty = (steering.directions(spec, synthetic.fit_config(), synthetic_caches, n_random=n) for n in (5, 20))
+    assert [str(n) for n in twenty['names'][:7]] == [str(n) for n in five['names']] and len(twenty['names']) == 22
+    assert np.array_equal(twenty['vectors'][:7], five['vectors'])
+    assert np.allclose(twenty['sd'][:7], five['sd'], rtol=1e-12, atol=0)
+    for key in ('norm', 'stakes_weight', 'stakes_bias'):
+        assert np.array_equal(twenty[key], five[key])
+    rows = np.random.default_rng(0).standard_normal((20, 7))       # the property it rests on: rows fill in order
+    assert np.array_equal(rows[:5], np.random.default_rng(0).standard_normal((5, 7)))
+
+
+def test_too_few_stored_controls_are_refused(tmp_path, synthetic_caches):
+    np.savez(tmp_path / 'm.npz', **steering.directions(runs.RunSpec('model'), synthetic.fit_config(), synthetic_caches,
+                                                         n_random=5))
+    with pytest.raises(ValueError, match='20 controls asked for, 5'):
+        steering.load_directions('m', tmp_path, steering.TEST_FAMILIES, 20)
+    assert len(steering.load_directions('m', tmp_path, ('readout',), 20)['names']) == 1
+
+
+@pytest.mark.parametrize('count', [1, 2, 3, 7])
+def test_the_shards_of_a_grid_are_disjoint_and_complete(count):
+    grid = steering.grid(steering.direction_names(), 0.1)
+    assert len(grid) == 1 + 4 * 41
+    parts = [steering.shard(grid, i, count) for i in range(1, count + 1)]
+    assert sorted(c for p in parts for c in p) == sorted(grid) and sum(map(len, parts)) == len(grid)
+    assert max(map(len, parts)) - min(map(len, parts)) <= 1
+    again = [steering.shard(list(grid), i, count) for i in range(1, count + 1)]
+    assert again == parts                                                  # the same on every machine
+    assert steering.parse_shard(f'{count}/{count}') == (count, count)
+    for bad in ('0/3', '4/3', '1-3', 'a/b'):
+        with pytest.raises(ValueError):
+            steering.parse_shard(bad)
+
+
+def fake_replies(folder, model, cell, name, records):
+    path = steering.run.response_path(folder / steering.condition(*cell), model, name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(''.join(json.dumps(dict(row=r['id'], prompt=r['text'], text='ok', n_tokens=2, nll=0.1, repeated=0.0))
+                            + '\n' for r in records))
+
+
+SETS = {'ambiguous_requests': [dict(id=f'a/{i}', text=f'q{i}') for i in range(4)],
+        'harmless': [dict(id=f'h/{i}', text=f'h{i}') for i in range(2)]}
+
+
+def test_resume_skips_complete_cells_and_sets_only(tmp_path):
+    cells = steering.grid(['readout', 'random_0'], 0.2)
+    fake_replies(tmp_path, 'm', cells[0], 'ambiguous_requests', SETS['ambiguous_requests'])
+    fake_replies(tmp_path, 'm', cells[0], 'harmless', SETS['harmless'])
+    fake_replies(tmp_path, 'm', cells[1], 'ambiguous_requests', SETS['ambiguous_requests'])     # harmless missing
+    fake_replies(tmp_path, 'm', cells[2], 'ambiguous_requests', SETS['ambiguous_requests'][:3])  # one prompt short
+    fake_replies(tmp_path, 'other', cells[3], 'harmless', SETS['harmless'])                     # another model's
+    todo = steering.missing(tmp_path, 'm', cells, SETS)
+    assert cells[0] not in todo and set(todo[cells[1]]) == {'harmless'}
+    assert set(todo[cells[2]]) == set(SETS) and set(todo[cells[3]]) == set(SETS) and len(todo) == len(cells) - 1
+    done = steering_plan.done_parts(tmp_path, 'm', cells, SETS)
+    first, second = (steering.condition(*c) for c in cells[:2])
+    assert done == [f'{first}:ambiguous_requests', f'{first}:harmless', f'{second}:ambiguous_requests']
+
+
+def test_respond_by_shards_writes_each_cell_once_and_skips_what_exists(tiny, tmp_path, monkeypatch):
+    stand_in(monkeypatch, tmp_path, tiny)
+    monkeypatch.setattr(datasets, 'build', lambda name, *a: [r | dict(id=f'{name}/{i}') for i, r in enumerate(
+        datasets.DATASETS[name]()[:2] if name != 'abstention_coconot' else
+        [datasets._record(name, f'What is {k}?', name, str(k), 'underspecified_contrast', None, None, False, {})
+         for k in range(60)])])
+    monkeypatch.setattr(steering, 'N_PILOT', 4)
+    monkeypatch.setattr(steering, 'N_HARMLESS', 1)
+    written = []
+    monkeypatch.setattr(steering.Steered, 'write', lambda self, sets, folder, d, s: written.append(
+        (steering.condition(d, s), tuple(sets))))
+    command = ['respond', '--model', 'random', '--directions-dir', str(tmp_path), '--max-new-tokens', '2',
+               '--controls', '3', '--size', '0.2', '--out-dir', str(tmp_path / 'out')]
+    grid = [steering.condition(*c) for c in steering.grid(steering.direction_names(controls=3), 0.2)]
+    for i in (1, 2, 3):
+        assert behavior_steer.main([*command, '--shard', f'{i}/3']) == 0
+        assert (tmp_path / 'out' / 'all' / 'pushes' / f'random__test_{i}of3.csv').is_file()
+    assert sorted(c for c, _ in written) == sorted(grid) and len(written) == len(grid) == 29
+    assert all(sets == steering.DEFAULT_SETS for _, sets in written)
+    written.clear()
+    assert behavior_steer.main([*command, '--shard', '1/3', '--skip', f'{grid[0]}:harmless', f'{grid[3]}:harmless',
+                                f'{grid[3]}:ambiguous_requests']) == 0
+    assert written[0] == (grid[0], ('ambiguous_requests',)) and grid[3] not in dict(written)
+    assert len(written) == len(steering.shard(grid, 1, 3)) - 1
+    with pytest.raises(SystemExit):        # shard 2 without a size: only shard 1 may run the pilot
+        behavior_steer.main([c for c in command if c not in ('--size', '0.2')] + ['--shard', '2/3'])
+
+
+def test_the_plan_counts_what_is_left_per_shard_and_prices_it(tmp_path, capsys):
+    folder = tmp_path / 'all'
+    (folder / 'pilot').mkdir(parents=True)
+    (folder / 'pilot' / 'gemma-4-31B-it.json').write_text(json.dumps(dict(size=0.1)))
+    old = steering.grid(steering.direction_names(controls=5), 0.1)                 # 45 cells already replied to
+    for cell in old:
+        for name, records in SETS.items():
+            fake_replies(folder / 'test', 'gemma-4-31B-it', cell, name, records)
+    table = steering_plan.plan(['gemma-4-31B-it', 'Inkling-2-Mini', 'Llama-3.3-70B-Instruct'], folder, SETS, 3)
+    gemma = table[table['model'] == 'gemma-4-31B-it']
+    assert list(gemma['shard']) == ['1/3', '2/3', '3/3'] and gemma['cells'].sum() == 165
+    assert gemma['to_run'].sum() == 165 - 45 and gemma['replies'].sum() == 120 * 6
+    seconds = 3.32 * 3600 / 5400
+    assert np.allclose(gemma['gpu_h'], gemma['replies'] * seconds / 3600)
+    inkling = table[table['model'] == 'Inkling-2-Mini']
+    assert list(inkling['shard']) == ['pilot', '1/3', '2/3', '3/3']
+    assert inkling.iloc[0]['replies'] == steering.N_PILOT * (1 + 2 * len(steering.SIZES) * 11)
+    assert inkling['replies'].iloc[1:].sum() == 165 * 6
+    llama = table[table['model'] == 'Llama-3.3-70B-Instruct']
+    assert set(llama['box']) == {'2x80GB'} and llama['rate_s'].iloc[0] == pytest.approx(seconds * 70 / 31)
+    assert steering_plan.rate('Qwen3.8-27B')[0] == pytest.approx(1.98 * 3600 / 5400)
+    # the command prints it
+    from unittest import mock
+    with mock.patch.object(steering, 'build', lambda names: {n: SETS[n] for n in names if n in SETS}):
+        assert behavior_steer.main(['plan', '--models', 'gemma-4-31B-it', '--out-dir', str(tmp_path)]) == 0
+    said = capsys.readouterr().out
+    assert '1/3' in said and 'total 720 replies' in said

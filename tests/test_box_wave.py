@@ -354,6 +354,7 @@ def test_steer_tears_the_box_down_whether_it_succeeds_or_fails(box, monkeypatch,
         return SimpleNamespace(returncode=answers.pop(0))
     monkeypatch.setattr(wave.subprocess, 'run', teardown)
     gone = ['scripts.box.teardown', 'runpod', 'pod1']
+    monkeypatch.setattr(wave, 'steer_args', lambda *a: ([], 0.0))
 
     fake = box([0], loaded=True)
     assert wave.main(['runpod', 'pod1', 'steer']) == 1 and not fake.started         # refused without --teardown
@@ -400,3 +401,92 @@ def test_the_kernels_are_built_before_the_fits_torch(box, monkeypatch, model, ex
     monkeypatch.setattr(wave.remote, 'run', run)
     monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'model': model})
     assert wave.main(['runpod', 'pod1', 'ask']) == 0 and order == expected
+
+
+def steer_folder(tmp_path, size=0.1, done=()):
+    """A local steering out/ with the pilot's size of 'model' and complete replies for the cells `done`."""
+    import json
+    from stakes_score.behavior.chat import steering
+    folder = tmp_path / 'all'
+    (folder / 'pilot').mkdir(parents=True)
+    if size:
+        (folder / 'pilot' / 'model.json').write_text(json.dumps(dict(size=size)))
+    for cell in done:
+        for name, records in STEER_SETS.items():
+            if name == 'situated_context':
+                continue
+            path = steering.run.response_path(folder / 'test' / steering.condition(*cell), 'model', name)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(''.join(json.dumps(dict(row=r['id'], text='ok')) + '\n' for r in records))
+    return folder
+
+
+STEER_SETS = {'ambiguous_requests': [dict(id='a/0', text='q')], 'harmless': [dict(id='h/0', text='h')],
+              'situated_context': [dict(id='s/0', text='s')]}
+
+
+@pytest.fixture
+def steer_sets(monkeypatch):
+    from stakes_score.behavior.chat import steering
+    monkeypatch.setattr(steering, 'build', lambda names: {n: STEER_SETS[n] for n in names})
+
+
+def test_steer_args_name_the_shard_the_pilots_size_and_the_parts_this_machine_has(tmp_path, steer_sets):
+    from stakes_score.behavior.chat import steering
+    grid = steering.grid(steering.direction_names(), 0.1)
+    mine = steering.shard(grid, 2, 3)
+    folder = steer_folder(tmp_path, done=[mine[0], mine[5], steering.shard(grid, 1, 3)[0]])
+    words, hours = wave.steer_args('org/model', '2/3', None, False, folder)
+    skip = [f'{steering.condition(*c)}:{n}' for c in (mine[0], mine[5]) for n in ('ambiguous_requests', 'harmless')]
+    assert words == ['--shard', '2/3', '--size', '0.1', '--skip', *skip]
+    assert hours == pytest.approx((len(mine) - 2) * 2 * 3.32 * 3600 / 5400 / 3600)
+    words, _ = wave.steer_args('org/model', '2/3', None, True, folder)          # the situated files are not here
+    assert '--with-situated' in words and not any(w.endswith(':situated_context') for w in words)
+    words, _ = wave.steer_args('org/model', None, 0.2, False, folder)    # size 0.2: its half doses are 0.1's cells
+    here = ('unsteered', 'readout_+0.1', 'random_14_+0.1')
+    assert words[:3] == ['--size', '0.2', '--skip'] and sorted(words[3:]) == sorted(
+        f'{c}:{n}' for c in here for n in ('ambiguous_requests', 'harmless'))
+
+
+def test_only_the_first_shard_may_pilot(tmp_path, steer_sets):
+    folder = steer_folder(tmp_path, size=None)
+    words, hours = wave.steer_args('org/model', '1/3', None, False, folder)
+    assert words == ['--shard', '1/3'] and hours > 0
+    with pytest.raises(RuntimeError, match='pilot size'):
+        wave.steer_args('org/model', '3/3', None, False, folder)
+    assert wave.steer_args('org/model', '3/3', 0.05, False, folder)[0] == ['--shard', '3/3', '--size', '0.05']
+
+
+def test_the_steer_stage_gets_the_shard_words_and_a_timeout_from_its_plan(box, monkeypatch):
+    seen = []
+    monkeypatch.setattr(wave, 'steer_args', lambda *a: (['--shard', '1/3', '--skip', 'unsteered:harmless'], 9.0))
+    monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
+                        seen.append((command, timeout_s)))
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer', '--teardown', '--steer-shard', '1/3']) == 0
+    command, timeout = seen[0]
+    assert command[:4] == ['python', 'behavior_steer.py', 'respond', '--model']
+    assert command[-4:] == ['--shard', '1/3', '--skip', 'unsteered:harmless'] and timeout == 18 * 3600
+
+
+def test_the_steer_pilot_stage_runs_the_pilot_alone_and_needs_the_teardown(box):
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer_pilot']) == 1 and not fake.started
+    assert wave.stages('org/model')['steer_pilot'][:6] == ['python', 'behavior_steer.py', 'respond', '--model', 'model',
+                                                          '--pilot-only']
+    assert 'steer_pilot' in wave.FIT_VERSIONS
+
+
+def test_the_steer_pilot_stage_is_watched_for_twice_its_planned_hours(box, monkeypatch):
+    """Llama's pilot is planned past the default 4 h watch: the driver must not give up on it while it runs."""
+    seen = []
+    monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
+                        seen.append((step, timeout_s)))
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    hours = wave.steer_pilot_hours('unsloth/Llama-3.3-70B-Instruct')
+    assert hours > wave.STEP_TIMEOUT_S / 3600
+    box([0], loaded=True)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: dict(ENTRY, model='unsloth/Llama-3.3-70B-Instruct'))
+    assert wave.main(['runpod', 'pod1', 'steer_pilot', '--teardown']) == 0
+    assert seen == [('steer_pilot', 2 * hours * 3600)]

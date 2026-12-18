@@ -37,7 +37,20 @@ IMAGE = 'runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404'
 KEY = '~/.ssh/id_ed25519'
 DISK_GB = 400                # weights (Llama 3.3 70B: 141 GB) + every-block caches (up to 118 GB) + venv
 MIN_GPU_GB = 80              # of each GPU
+# GPU memory (GB, all GPUs together) below which a model cannot run: Llama 3.3 70B has 141 GB of bf16 weights,
+# so one 141 GB card leaves nothing for the cache; two 80 GB cards are the smallest box it ran on.
+NEEDS_GPU_GB = {'unsloth/Llama-3.3-70B-Instruct': 160}
+# GB of a RunPod --gpu id that does not name it ('NVIDIA A100-SXM4-80GB' does); an id with neither is not counted
+RUNPOD_GPU_GB = {'NVIDIA H200': 141, 'NVIDIA H200 NVL': 143, 'NVIDIA H100 NVL': 94, 'NVIDIA B200': 180}
 SSH_WAIT_S = 20 * 60
+
+
+def runpod_gpu_gb(gpu: str | None) -> int | None:
+    """The memory of one GPU of a RunPod --gpu id, from the id ('...80GB') or RUNPOD_GPU_GB; None when unknown."""
+    if not gpu:
+        return None
+    named = re.search(r'(\d+)\s*GB', gpu, re.IGNORECASE)
+    return int(named.group(1)) if named else RUNPOD_GPU_GB.get(gpu)
 
 
 def guard_refusal(provider: str) -> str | None:
@@ -90,6 +103,13 @@ def wait_for_ssh(entry: dict) -> dict:
 def create(a) -> None:
     if '/' not in a.model:     # setup would look up a repository that does not exist while the box bills
         raise SystemExit(f'refused: {a.model!r} is not a full Hugging Face repository name (owner/name)')
+    each = a.min_gpu_gb if a.provider == 'vast' else runpod_gpu_gb(a.gpu)
+    if a.model in NEEDS_GPU_GB and each is None:
+        raise SystemExit(f'refused: {a.model} needs {NEEDS_GPU_GB[a.model]} GB of GPU memory, and the memory of RunPod '
+                         f'GPU {a.gpu!r} is not known here (name one whose id gives its GB, e.g. NVIDIA A100-SXM4-80GB)')
+    if a.model in NEEDS_GPU_GB and a.gpus * each < NEEDS_GPU_GB[a.model]:
+        raise SystemExit(f'refused: {a.model} needs {NEEDS_GPU_GB[a.model]} GB of GPU memory; {a.gpus} x {each} GB '
+                         'is less (give --gpus 2, and on vast.ai --min-gpu-gb 80 or more)')
     why = guard_refusal(a.provider)
     if why and not a.dry_run:
         raise SystemExit(f'refused: {why}')
