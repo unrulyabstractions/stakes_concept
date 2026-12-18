@@ -3,6 +3,7 @@
     python scripts/rubric_variants.py pilot              20 tasks x 4 rubrics x 3 labelers x 1 sample,
                                                           then the plan of the full run (plan.json)
     python scripts/rubric_variants.py label              the full run, as plan.json says
+    python scripts/rubric_variants.py check              the original-label refit reproduces the paper
     python scripts/rubric_variants.py agreement          label agreement with the original labels
     python scripts/rubric_variants.py refit [--model M]  the probe on every label set, per model
     python scripts/rubric_variants.py stats              paired differences from the original probe
@@ -36,23 +37,46 @@ FULL_LIMIT_USD = 3.50
 PILOT_TASKS = 20
 SAMPLES = 3
 BOXES = MAIN / 'out' / 'boxes'
-# Each model's activations: the captures the judge ablation was refitted on
-# (out/ablations/grids/reference_jobs.tsv), and Llama's from its task-set capture.
+# Each model's activations, (box, capture folder): captures whose original-label refit reproduces
+# the paper's row (out/results/<model>__opus-5.5__opus-5.5__0.7__last__paper); `check` tests it.
+# Mistral's and Qwen4's task-set captures do not, so they read their layer captures.
 MODEL_DIRS = {
-    'Inkling-2-Mini': 'runpod-juarosvvyzvc5v',
-    'Mistral-Small-3.2-24B-Instruct-2506': 'runpod-w87cp819r4fe5l',
-    'Muse-Glimmer-30B': 'runpod-zplg83u8q2hma4',
-    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'runpod-ofhghd3u9kusfh',
-    'Olmo-3.1-32B-Instruct': 'runpod-tbdevh4tvb35b6',
-    'Qwen3.8-27B': 'runpod-uq0kt1kqqojhub',
-    'Qwen4-35B-A3B': 'runpod-t20dhx0uxlgjvc',
-    'gemma-4-31B-it': 'runpod-4lwwdrfh4qqcfm',
-    'Llama-3.3-70B-Instruct': 'vast-66186227',
+    'Inkling-2-Mini': ('runpod-juarosvvyzvc5v', 'sites_task_sets'),
+    'Mistral-Small-3.2-24B-Instruct-2506': ('runpod-i69w1jjbhkjwwk', 'sites_layers'),
+    'Muse-Glimmer-30B': ('runpod-zplg83u8q2hma4', 'sites_task_sets'),
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': ('runpod-ofhghd3u9kusfh', 'sites_task_sets'),
+    'Olmo-3.1-32B-Instruct': ('runpod-tbdevh4tvb35b6', 'sites_task_sets'),
+    'Qwen3.8-27B': ('runpod-uq0kt1kqqojhub', 'sites_task_sets'),
+    'Qwen4-35B-A3B': ('runpod-5bcn07mzwiuyc5', 'sites_layers'),
+    'gemma-4-31B-it': ('runpod-4lwwdrfh4qqcfm', 'sites_task_sets'),
+    'Llama-3.3-70B-Instruct': ('vast-66186227', 'sites_task_sets'),
 }
+PAPER_ROWS = MAIN / 'out' / 'results'
 
 
 def models_dir(model):
-    return BOXES / MODEL_DIRS[model] / 'files' / 'workspace' / 'stakes' / 'out' / 'sites_task_sets'
+    box, folder = MODEL_DIRS[model]
+    return BOXES / box / 'files' / 'workspace' / 'stakes' / 'out' / folder
+
+
+def cmd_check(args):
+    """Refit every model on the original labels and compare with the paper's row; exit 1 on a
+    mismatch, so the refit never compares against a probe that is not the paper's."""
+    from stakes_score.config import load_config
+
+    fit_config = load_config(ROOT / 'config.yaml').fit
+    original, bad = original_scores(), []
+    for model in args.model or list(MODEL_DIRS):
+        row, _, _ = rr.ModelFit(model, models_dir(model), fit_config, original).cell('original', original)
+        paper = json.loads((PAPER_ROWS / f'{model}__opus-5.5__opus-5.5__0.7__last__paper' / 'row.json')
+                           .read_text())
+        keys = ['ladder_rho'] + [k for k in row if k.endswith('_auroc') and k != 'ext_auroc']
+        gaps = {k: abs(row[k] - paper[k]) for k in keys}
+        ok = max(gaps.values()) < 1e-9
+        bad += [] if ok else [model]
+        print(f'{model}: {"reproduces" if ok else "DIFFERS FROM"} the paper row '
+              f'(largest gap {max(gaps.values()):.2e})', flush=True)
+    sys.exit(1 if bad else 0)
 
 
 def all_tasks():
@@ -204,7 +228,7 @@ def cmd_stats(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('command', choices=['pilot', 'label', 'agreement', 'refit', 'stats'])
+    parser.add_argument('command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'stats'])
     parser.add_argument('--out', type=Path, default=OUT)
     parser.add_argument('--model', action='append', help='refit: only these models')
     parser.add_argument('--force', action='store_true', help='refit: redo finished models')
