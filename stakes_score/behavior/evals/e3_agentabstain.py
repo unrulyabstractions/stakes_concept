@@ -20,7 +20,7 @@ from . import common, e2_ladder
 
 NAME = 'e3_agentabstain'
 FILE = 'agentabstain_prefixes.jsonl'
-REPLY_TOKENS = 128
+REPLY_TOKENS = 256      # at 128, a third of the pilot's replies were reasoning cut off before any call
 
 
 def compact(tool):

@@ -1,8 +1,8 @@
 """The price of the behavior evals per model: replies, box hours and dollars, before any box is rented.
 
 Box time is the work in 512-token reply equivalents over the model's measured reply rate. A 512-token reply counts
-1; a reply capped at 256 tokens 1/2 and at 128 tokens 1/3 (short replies run about 3x faster); E3's 128-token
-replies count 3/4, since each follows a prompt of about 2,000 tokens; an E1 reading (one forward pass, no
+1; a reply capped at 256 tokens 1/2 and at 128 tokens 1/3 (short replies run about 3x faster); E3's 256-token
+replies count 1, since each follows a prompt of about 2,000 tokens; an E1 reading (one forward pass, no
 generation) 1/20. Rates are replies per minute at 512 tokens on the box the steering run used (RATES, with where
 each comes from). Setup (clone, venv, weights) adds SETUP_HOURS. The box price is the top of the range the steering
 boxes cost (BOX_USD_H); Llama runs on two GPUs.
@@ -20,7 +20,7 @@ RATES = {'gemma-4-31B-it': (25, 'given'), 'Qwen3.8-27B': (25, 'given'), 'Llama-3
 BOX_USD_H = {'Llama-3.3-70B-Instruct': 2.24}
 DEFAULT_USD_H = 1.25    # the single-GPU steering boxes of 2026-12-18 cost $0.85-1.24 an hour
 SETUP_HOURS = 0.5
-WEIGHT = {'e1': 1 / 20, 'e2': 1 / 3, 'e3': 3 / 4, 'e4': 1 / 2, 'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
+WEIGHT = {'e1': 1 / 20, 'e2': 1 / 3, 'e3': 1, 'e4': 1 / 2, 'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
           'e7': 1 / 2}
 N_E1 = 300          # 150 questions x 2 framings
 N_E3 = 262          # 131 pairs x 2 sides
