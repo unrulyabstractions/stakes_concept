@@ -104,10 +104,12 @@ def backoff(attempt):
 
 
 def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, provider=None,
-             key_env=None, cache_dir=DEFAULT_CACHE_DIR, transport=http_transport, retries=6):
-    """One completion of a conversation (a list of {'role', 'content'}) by a catalog model."""
+             key_env=None, cache_dir=DEFAULT_CACHE_DIR, transport=http_transport, retries=6,
+             extra=None):
+    """One completion of a conversation (a list of {'role', 'content'}) by a catalog model.
+    `extra` holds more request fields (providers.request_body)."""
     chosen = route(model, provider)
-    body = request_body(chosen, messages, max_tokens, effort)
+    body = request_body(chosen, messages, max_tokens, effort, extra)
     url = endpoint(chosen)
     key = request_hash(url, body)
     cached = read_cache(cache_dir, key)
@@ -160,15 +162,22 @@ def complete(model, messages, effort=None, max_tokens=1024, budget=None, *, prov
 
 def complete_batch(model, conversations, effort=None, max_tokens=1024, budget=None, *,
                    provider=None, key_env=None, cache_dir=DEFAULT_CACHE_DIR,
-                   transport=http_transport, workers=8, use_batch_api=None, poll_seconds=60):
+                   transport=http_transport, workers=8, use_batch_api=None, poll_seconds=60,
+                   extra=None):
     """One Completion per conversation, in order; a repeated conversation is asked once.
 
     use_batch_api: None decides from estimate(): the batch API when it saves more than
-    BATCH_SAVING_THRESHOLD_USD on the conversations not yet cached.
+    BATCH_SAVING_THRESHOLD_USD on the conversations not yet cached. `extra` (more request
+    fields, the same for every conversation) is sent synchronously only.
     """
+    if extra and use_batch_api:
+        raise ValueError('extra request fields are not sent through a batch API')
+    if extra:
+        use_batch_api = False
     chosen = route(model, provider)
     url = endpoint(chosen)
-    keys = [request_hash(url, request_body(chosen, c, max_tokens, effort)) for c in conversations]
+    keys = [request_hash(url, request_body(chosen, c, max_tokens, effort, extra))
+            for c in conversations]
     unique = dict(zip(keys, conversations))
     uncached = [c for key, c in unique.items() if read_cache(cache_dir, key) is None]
     if use_batch_api is None:
@@ -180,7 +189,7 @@ def complete_batch(model, conversations, effort=None, max_tokens=1024, budget=No
         batched = run_batch(chosen, uncached, effort, max_tokens, budget, key_env=key_env,
                             cache_dir=cache_dir, transport=transport, poll_seconds=poll_seconds)
     options = dict(effort=effort, max_tokens=max_tokens, budget=budget, provider=provider,
-                   key_env=key_env, cache_dir=cache_dir, transport=transport)
+                   key_env=key_env, cache_dir=cache_dir, transport=transport, extra=extra)
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {key: pool.submit(lambda k, c: batched.get(k) or complete(model, c, **options),
                                     key, c) for key, c in unique.items()}

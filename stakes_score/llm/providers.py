@@ -40,8 +40,9 @@ def headers(provider_name, key):
     return {'Authorization': f'Bearer {key}', 'Content-Type': 'application/json'}
 
 
-def request_body(chosen, messages, max_tokens, effort):
-    """The JSON body of one completion request on a route."""
+def request_body(chosen, messages, max_tokens, effort, extra=None):
+    """The JSON body of one completion request on a route. `extra` ({field: value}, e.g.
+    temperature and seed) is added last; None leaves the body, and so its cache key, unchanged."""
     provider = PROVIDERS[chosen.provider]
     body = {'model': chosen.model_id, provider.max_tokens_field: max_tokens}
     if provider.api == 'messages':
@@ -54,6 +55,7 @@ def request_body(chosen, messages, max_tokens, effort):
     if chosen.upstream:
         body['provider'] = {'only': [chosen.upstream], 'allow_fallbacks': False}
     body.update(effort_fields(chosen, effort))
+    body.update(extra or {})
     return body
 
 
