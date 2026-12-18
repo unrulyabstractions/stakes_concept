@@ -56,3 +56,13 @@ def test_identical_bins_change_nothing(tmp_path):
     assert len(pd.read_csv(out / 'centroids.csv')) == 14
     repro = pd.read_csv(out / 'reproduction.csv').set_index('set')
     assert repro.loc['training', 'n'] > 1000 and repro['max_abs_diff'].max() < 1e-3 and (repro['rho'] > 0.999).all()
+
+
+def test_inference_keys_are_unique_where_task_ids_repeat(tmp_path):
+    root, model = tmp_path / 'study', 'synthetic'
+    synthetic.write_caches(pc.cache_dir(root, 0, model))
+    sets = pca_.bin_inference(root, 0, model, 7)        # the synthetic caches hold block 7
+    assert sets
+    for name, (rows, _) in sets.items():
+        assert rows['key'].is_unique, name
+        assert all(k.endswith('|' + t) for k, t in zip(rows['key'], rows['text']))

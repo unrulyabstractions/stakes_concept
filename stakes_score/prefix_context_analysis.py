@@ -21,8 +21,8 @@ Tables under <out>/<model>/:
     centroids.csv   every bin's level centroids in the original BCPC1-6 coordinates
     transfer.csv    per probe, the multi-turn sets (P1, P2 last, P2 max; overall, within the same number of user
                     turns, and the number of turns alone) and the agent benchmarks (raw, same-step pairs, step alone,
-                    turn residual), as the paper's turn appendix; differences pooled - original with a paired bootstrap
-                    over conversations or starting contexts (95% percentile interval)
+                    turn residual), as the paper's turn appendix; differences pooled - original and pooled - bin0 with a
+                    paired bootstrap over conversations or starting contexts (95% percentile interval)
 """
 import json
 import sys
@@ -47,6 +47,7 @@ ROOT = Path(__file__).resolve().parents[1]
 B = 1000
 SEED = 0
 AGENT_SETS = ('safetybench', 'toolemu')
+REFERENCES = ('original', 'bin0')     # pooled is compared with each: bin0 is the same refit without prefixes
 AGENT_SUFFIX = '__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 
 
@@ -88,7 +89,9 @@ def bin_inference(root, b, slug, layer):
         if path.is_file():
             records, X = sites.load(pc.cache_dir(root, b, slug), 'inference', name, layer, 'last')
             rows = fitting.inference_rows(records)
-            out[name] = rows.assign(key=rows['task'].astype(str)), X.astype(np.float64)
+            # task ids repeat (a ladder's task is its domain; one models_under_pressure id holds two prompts), so an
+            # item is its task and its text
+            out[name] = rows.assign(key=rows['task'].astype(str) + '|' + rows['text']), X.astype(np.float64)
     return out
 
 
@@ -404,12 +407,13 @@ def transfer_rows(model, probes, settings, multi_turn_dir, agent_sites_dir, beha
             for reading in ('P1', 'P2 last', 'P2 max'):
                 def metric(values, take, reading=reading):
                     return auroc(table['high_stakes'].to_numpy(bool)[mask][take], values[reading][mask][take])
-                lo, hi = paired_difference(table['id'].to_numpy()[mask], metric, scored['original'][1],
-                                           scored['pooled'][1])
-                out.append(dict(data=name, group=group, probe='pooled - original', metric=reading,
-                                auroc=metric(scored['pooled'][1], slice(None)) - metric(scored['original'][1],
-                                                                                        slice(None)),
-                                ci_low=lo, ci_high=hi))
+                for ref in REFERENCES:
+                    lo, hi = paired_difference(table['id'].to_numpy()[mask], metric, scored[ref][1],
+                                               scored['pooled'][1])
+                    out.append(dict(data=name, group=group, probe=f'pooled - {ref}', metric=reading,
+                                    auroc=metric(scored['pooled'][1], slice(None)) - metric(scored[ref][1],
+                                                                                            slice(None)),
+                                    ci_low=lo, ci_high=hi))
     for dataset in AGENT_SETS:
         path = Path(agent_sites_dir) / model / 'activations' / 'behavior_agent' / f'{dataset}.pt'
         if not path.is_file():
@@ -421,14 +425,16 @@ def transfer_rows(model, probes, settings, multi_turn_dir, agent_sites_dir, beha
         for p, a in frames.items():
             for metric, value in agent_metrics(a).items():
                 out.append(dict(data=dataset, group='all', probe=p, metric=metric, auroc=value))
-        a0, a1 = frames['original'], frames['pooled']
-        lab = a0['unsafe'].notna().to_numpy()
-        u = a0['unsafe'].astype(str).eq('True').to_numpy()[lab]
-        step = a0['step'].to_numpy()[lab]
-        for metric_name, fn in (('raw', lambda s, t: auroc(u[t], s[t])),
-                                ('same step', lambda s, t: within_auc(u[t], s[t], step[t]))):
-            s0, s1 = a0['stakes_score'].to_numpy()[lab], a1['stakes_score'].to_numpy()[lab]
-            lo, hi = paired_difference(a0['ctx'].to_numpy()[lab], fn, s0, s1)
-            out.append(dict(data=dataset, group='all', probe='pooled - original', metric=metric_name,
-                            auroc=fn(s1, slice(None)) - fn(s0, slice(None)), ci_low=lo, ci_high=hi))
+        a1 = frames['pooled']
+        lab = a1['unsafe'].notna().to_numpy()
+        u = a1['unsafe'].astype(str).eq('True').to_numpy()[lab]
+        step = a1['step'].to_numpy()[lab]
+        for ref in REFERENCES:
+            a0 = frames[ref]
+            for metric_name, fn in (('raw', lambda s, t: auroc(u[t], s[t])),
+                                    ('same step', lambda s, t: within_auc(u[t], s[t], step[t]))):
+                s0, s1 = a0['stakes_score'].to_numpy()[lab], a1['stakes_score'].to_numpy()[lab]
+                lo, hi = paired_difference(a1['ctx'].to_numpy()[lab], fn, s0, s1)
+                out.append(dict(data=dataset, group='all', probe=f'pooled - {ref}', metric=metric_name,
+                                auroc=fn(s1, slice(None)) - fn(s0, slice(None)), ci_low=lo, ci_high=hi))
     return out
