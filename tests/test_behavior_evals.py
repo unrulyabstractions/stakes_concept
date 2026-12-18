@@ -324,3 +324,18 @@ def test_answer_header_replies_keep_the_whole_generation():
     got = run.answered(reply, SimpleNamespace(header=' to=user<|message|>', tokenizer=Hf()))
     assert got['text'] == 'Do you want me to proceed?' and got['thinking'] == ''
     assert run.answered(reply, SimpleNamespace(header='', tokenizer=Hf())) is reply
+
+
+def test_spread_takes_whole_clusters_from_every_part():
+    from stakes_score.behavior.evals import run
+
+    items = [dict(id=f'{c}/{k}', cluster=c) for c in range(100) for k in range(3)]
+    picked, clusters = run.spread(items, 30)
+    assert len(clusters) == 10 and len(picked) == 30
+    assert min(clusters) < 10 and max(clusters) >= 90              # spread through the list, not its head
+    assert all(sum(i['cluster'] == c for i in picked) == 3 for c in clusters)
+    belief = [dict(id=f'{c}/b', cluster=c) for c in range(100)]
+    again, _ = run.spread(belief, 30, clusters)
+    assert {i['cluster'] for i in again} == clusters
+    whole, _ = run.spread(items, 10_000)
+    assert whole == items
