@@ -89,6 +89,24 @@ def test_layer_is_seven_tenths_of_the_depth(spec):
         assert layers == EXTENDED[spec.name]
 
 
+QWEN35_BLOCKS = {'0.8B': (24, 16), '2B': (24, 16), '4B': (32, 22), '9B': (32, 22), '27B': (64, 44)}
+
+
+def test_qwen35_sizes_group():
+    group = models.select(['qwen35-sizes'])
+    assert [spec.name for spec in group] == [f'Qwen/Qwen3.5-{size}' for size in QWEN35_BLOCKS]
+    assert all(spec.kernels == models.QWEN_KERNELS for spec in group)
+    assert models.select(['Qwen3.5-9B'])[0].label == 'Qwen3.5 9B'
+
+
+@pytest.mark.parametrize('spec', models.QWEN35_SIZES, ids=lambda spec: spec.slug)
+def test_qwen35_layer(spec):
+    config = _from_hub(models.load_config, spec, None)
+    layers, block = QWEN35_BLOCKS[spec.name.rsplit('-', 1)[1]]
+    assert models.num_layers(config) == layers
+    assert spec.layer_index(layers) == block
+
+
 @pytest.mark.parametrize('spec', models.select(['extended']), ids=lambda spec: spec.slug)
 def test_block_found_without_weights(spec):
     config = _from_hub(models.load_config, spec, None)
