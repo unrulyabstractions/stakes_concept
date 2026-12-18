@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 154 entries and 572 files (139.5 MB) in the dataset `unrulyabstractions/stakes-score-results`.
+The manifest lists 156 entries and 572 files (139.5 MB) in the dataset `unrulyabstractions/stakes-score-results`.
 
 ## Main text
 
@@ -30,7 +30,9 @@ The manifest lists 154 entries and 572 files (139.5 MB) in the dataset `unrulyab
 | `fig:shuffled` | `figures/main_plots/shuffled.pdf` | script | `for_paper/main_plots/shuffled.py` | 27 (2.6 MB) |  |
 | `fig:bcpc_geometry` | `figures/methodology/bcpc_geometry.pdf` | script | `for_paper/design/fig_bcpc_geometry.py` | 38 (28.9 MB) |  |
 | `fig:mup_auroc` | `figures/mup_probes/auroc_by_set.pdf` | script | `for_paper/design/fig_mup_auroc.py` | 13 (0.3 MB) |  |
-| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (55 kB) |  |
+| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
+| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
+| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
 
 ## Appendix, first half
 

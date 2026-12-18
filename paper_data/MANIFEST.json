@@ -3,9 +3,9 @@
  "hf_dataset": "unrulyabstractions/stakes-score-results",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 154,
+  "entries": 156,
   "files": 572,
-  "bytes": 139505808,
+  "bytes": 139512990,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -811,6 +811,54 @@
    "input_bytes": 258785
   },
   {
+   "label": "fig:olmo_shape",
+   "paper_file": "figures/olmo_stages/olmo_shape.pdf",
+   "included_from": "sections/results_olmo.tex",
+   "part": "main",
+   "script": "for_paper/design/fig_olmo_stages.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/olmo_stages/curve_shape/paper_models.csv",
+    "out/olmo_stages/curve_shape/shape_by_checkpoint.csv",
+    "out/olmo_stages/table.csv"
+   ],
+   "code": [
+    "for_paper/design/fig_olmo_stages.py",
+    "for_paper/design/theme.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_olmo_stages.py"
+      ],
+      "env": {
+       "DESIGN_FIGS": "{out}/design",
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/olmo_shape.pdf",
+       "{paper}/figures/olmo_stages/olmo_shape.pdf"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Olmo 3 32B training figure: the curve through the level centroids at each checkpoint, against the range of the nine paper models. One run of for_paper/design/fig_olmo_stages.py writes olmo_stages, olmo_transfer and olmo_shape into $DESIGN_FIGS; the second step copies this one to the paper path.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 26551
+  },
+  {
    "label": "fig:olmo_stages",
    "paper_file": "figures/olmo_stages/olmo_stages.pdf",
    "included_from": "sections/results_olmo.tex",
@@ -853,7 +901,55 @@
     ]
    },
    "side_writes": [],
-   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_olmo_stages.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/olmo_stages.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
+   "notes": "Redesigned figure. One run of for_paper/design/fig_olmo_stages.py (in git, follows for_paper/design/DESIGN.md) writes olmo_stages, olmo_transfer and olmo_shape into $DESIGN_FIGS from out/olmo_stages/table.csv and the two curve-shape tables; the second step copies olmo_stages.pdf to the paper path.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 26551
+  },
+  {
+   "label": "fig:olmo_transfer",
+   "paper_file": "figures/olmo_stages/olmo_transfer.pdf",
+   "included_from": "sections/results_olmo.tex",
+   "part": "main",
+   "script": "for_paper/design/fig_olmo_stages.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/olmo_stages/curve_shape/paper_models.csv",
+    "out/olmo_stages/curve_shape/shape_by_checkpoint.csv",
+    "out/olmo_stages/table.csv"
+   ],
+   "code": [
+    "for_paper/design/fig_olmo_stages.py",
+    "for_paper/design/theme.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_olmo_stages.py"
+      ],
+      "env": {
+       "DESIGN_FIGS": "{out}/design",
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import shutil, sys; shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/olmo_transfer.pdf",
+       "{paper}/figures/olmo_stages/olmo_transfer.pdf"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Olmo 3 32B training figure: the cosine of each checkpoint probe with the released Instruct probe, and the Instruct probe read on each checkpoint. One run of for_paper/design/fig_olmo_stages.py writes olmo_stages, olmo_transfer and olmo_shape into $DESIGN_FIGS; the second step copies this one to the paper path.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 26551
@@ -5904,7 +6000,7 @@
    "paper_edited": true,
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 609124
+   "input_bytes": 610940
   },
   {
    "label": "tab:dom_arc",
@@ -7562,8 +7658,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_olmo_stages.py": {
-   "bytes": 11946,
-   "sha256": "c001d16abdae24002573155c3b8bab1d01bbfe3f11cd4241613b265336eebdcb",
+   "bytes": 17312,
+   "sha256": "fc37097d5e18978c69e8ed6774eff45bde93742137a454bc1c75499e7e48a210",
    "kind": "code",
    "git": "tracked"
   },
@@ -9812,8 +9908,8 @@
    "git": "ignored"
   },
   "out/results/table.csv": {
-   "bytes": 592885,
-   "sha256": "da3e4a7c31a577c3085047e16f1f7e329b6cdb3a6c2d759ff4321b6198671610",
+   "bytes": 594701,
+   "sha256": "6409e251d65d356823bb15d01381b6c2ab5092cc6ca3a634155b49c4428fdced",
    "kind": "data",
    "git": "ignored"
   },
