@@ -120,14 +120,19 @@ OLMO_THINK_CHAIN = (
 )
 OLMO_STAGES = OLMO_PRETRAINING + (OLMO_BASE,) + OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN
 
-REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS + OLMO_STAGES}
+# The size sweep: Qwen3.5's dense chat models, the architecture of Qwen3.8 27B (MODELS).
+QWEN35_SIZES = tuple(ModelSpec(f'Qwen/Qwen3.5-{size}', '0.7', f'Qwen3.5 {size}', kernels=QWEN_KERNELS)
+                     for size in ('0.8B', '2B', '4B', '9B', '27B'))
+
+REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS + OLMO_STAGES + QWEN35_SIZES}
 
 GROUPS = {'paper': MODELS, 'extended': EXTENDED_MODELS,
           # the Olmo training study, split over boxes; the final Instruct model (EXTENDED_MODELS)
           # is captured again with each part, so every part has its own reference on that box
           'olmo-pre-a': OLMO_PRETRAINING[:5] + EXTENDED_MODELS[2:],
           'olmo-pre-b': OLMO_PRETRAINING[5:] + (OLMO_BASE,) + EXTENDED_MODELS[2:],
-          'olmo-post': OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN + EXTENDED_MODELS[2:]}
+          'olmo-post': OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN + EXTENDED_MODELS[2:],
+          'qwen35-sizes': QWEN35_SIZES}
 
 
 def select(names=None):
