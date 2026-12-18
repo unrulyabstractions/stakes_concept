@@ -1,5 +1,48 @@
-# Tool settings only. The pipeline runs from the repository root (`python reproduce.py`, `python evaluate.py`, ...)
-# and is not installed as a package; dependencies are in requirements.txt.
+# The pipeline runs from the repository root (`python reproduce.py`, `python evaluate.py`, ...) and is not
+# installed as a package. The pins below are the versions the paper's figures were rebuilt with (Python 3.12).
+# requirements.txt keeps lower bounds for rented GPU boxes, whose CUDA torch comes from the image.
+
+[project]
+name = "stakes-score"
+version = "1.0.0"
+description = "Code for the paper The Ordinal Geometry of Stakes in Large Language Models"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Anonymous" }]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "pandas==3.1.2",
+    "scikit-learn==1.10.0",
+    "pyyaml==6.0.5",
+    "packaging==26.4",
+    "pyarrow==26.0.1",
+    "threadpoolctl==3.8.0",
+    "huggingface_hub==2.7.0",
+]
+
+[project.optional-dependencies]
+# Activation caching and steering (GPU). Install a CUDA build of torch first from the PyTorch index.
+models = [
+    "torch==2.15.0",
+    "transformers==5.27.1",
+    "accelerate==1.16.0",
+    "datasets==5.2.0",
+]
+# Figures and the rebuild check (rsvg-convert and pdftoppm come from the system).
+figures = [
+    "matplotlib==3.11.2",
+    "plotly==7.2.0",
+    "kaleido==1.5.2",
+    "pymupdf==2.2",
+    "pillow==13.0.0",
+]
+test = ["pytest==9.2.0"]
+
+[tool.setuptools]
+packages = { find = { include = ["stakes_score*"] } }
 
 [tool.ruff]
 line-length = 120
@@ -18,3 +61,7 @@ ignore = ["E701", "E702", "E731", "E741"]
 
 [tool.ruff.format]
 quote-style = "preserve"
+
+[tool.pytest.ini_options]
+# Collect only this checkout's tests, never those of worktrees under worktree/.
+testpaths = ["tests"]
