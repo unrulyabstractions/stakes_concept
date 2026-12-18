@@ -49,6 +49,13 @@ JOINED = ('out/behavior/chat', 'out/behavior/agent', 'out/cot', 'out/multi_turn_
           'out/mup_baseline', 'out/mup_baseline_llama', 'out/interval_scale', 'out/interval_scale_doubling',
           'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'out/text_baselines', 'out/ask_model',
           'out/severity_people', 'out/behavior/steering', 'for_paper')
+# Folders whose arrays and tables are results too: the paper's fits, probes, baselines, run rows.
+# Source folder: its name on the Hub (under PREFIX). Paths with a part named 'broken' stay off the Hub.
+WHOLE = {'out/paper_tables': 'paper_tables', 'for_paper/cache': 'for_paper/cache',
+         'out/text_baselines': 'text_baselines', 'out/multi_turn': 'multi_turn', 'out/multi_turn_9': 'multi_turn_9',
+         'out/multi_turn_rerun': 'multi_turn_rerun', 'out/multi_turn_mistral': 'multi_turn_mistral',
+         'out/labels': 'label_agreement', 'out/results': 'run_rows/results', 'out/ablations': 'run_rows/ablations'}
+WHOLE_SUFFIXES = ('.csv', '.json', '.jsonl', '.md', '.parquet', '.npz', '.npy', '.pt', '.pkl', '.tsv')
 TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 
 # Never upload these. Checked against every planned source path.
@@ -126,6 +133,14 @@ def plan_small(now: float) -> dict[str, Path]:
         for f in visible_files(MAIN / source):
             if f.suffix in ('.csv', '.json', '.jsonl', '.md') and finished(f, now):
                 plan[f'{PREFIX}/{source.removeprefix("out/")}/{f.relative_to(MAIN / source)}'] = f
+    for source, name in WHOLE.items():
+        for f in visible_files(MAIN / source):
+            rel = f.relative_to(MAIN / source)
+            if f.suffix in WHOLE_SUFFIXES and 'broken' not in rel.parts and finished(f, now):
+                key = f'{PREFIX}/{name}/{rel}'
+                if key in plan and plan[key].stat().st_size != f.stat().st_size:
+                    sys.exit(f'refusing: {key} would replace {plan[key]} with {f}')
+                plan[key] = f
     return plan
 
 
