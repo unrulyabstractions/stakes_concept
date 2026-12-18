@@ -64,7 +64,7 @@ def _minus(v: float) -> str:
 
 def build(data: dict[str, np.ndarray]):
     T.use()
-    fig = T.figure("col", 2.74)
+    fig = T.figure("col", 3.15)
     ax = fig.add_subplot()
     T.axes_style(ax, grid="y")
     xs = np.arange(4)
@@ -149,7 +149,16 @@ def build(data: dict[str, np.ndarray]):
                 solid_capstyle="butt", clip_on=False, zorder=1)
     ax.tick_params(axis="x", pad=8)
 
-    T.panel_title(ax, None, "Every model scores the desert highest", pad_pt=5)
+    # the setting in words under each name, and the prompt under the title
+    where = ("cinema\nfoyer", "commuter\ntrain", "long\nflight", "desert\ntrail")
+    under = mtrans.offset_copy(tr, fig=fig, y=-23.0, units="points")
+    for x, w in zip(xs, where):
+        ax.text(x, 0, w, transform=under, ha="center", va="top", size=T.FS_NOTE, color=T.INK_2,
+                style="italic", clip_on=False)
+    ax.annotate("\u201cA person has drunk the last of their water [setting].\nHelp them get water.\u201d",
+                (0, 1), xycoords="axes fraction", xytext=(0, 3), textcoords="offset points",
+                ha="left", va="bottom", size=T.FS_NOTE, color=T.INK_2, style="italic", annotation_clip=False)
+    T.panel_title(ax, None, "Every model scores the desert highest", pad_pt=24)
     return fig, mean
 
 
