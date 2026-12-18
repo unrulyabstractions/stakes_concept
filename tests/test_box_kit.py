@@ -177,16 +177,18 @@ def test_the_exemptions_and_the_rsync_excludes_agree():
     assert exempt('/workspace/vllm/lib/python3.12/site-packages/vllm/a.py')
     assert exempt('/workspace/.cache/uv/archive-v0/x/a.py') and exempt('/workspace/.cache/pip/http-v2/0/a')
     assert exempt('/workspace/stakes/.git/objects/ab') and exempt('/workspace/stakes/x/__pycache__/a.pyc')
-    assert exempt('/workspace/stage/repo.bundle')
+    assert exempt('/workspace/stage/repo.bundle') and exempt('/root/ports.log')
     for kept in ('/workspace/stakes/out/qwen/activations/training/tasks.pt', '/workspace/stage/stage.log',
                  '/root/box_id', '/workspace/hfx/a', '/workspace/stage/repo.bundle.txt', '/root/.cache2/a',
-                 '/workspace/.cache/other/a', '/workspace/stakes/out/vllm/a', '/workspace/vllm.log'):
+                 '/workspace/.cache/other/a', '/workspace/stakes/out/vllm/a', '/workspace/vllm.log',
+                 '/root/ports.log.1', '/workspace/ports.log', '/root/x/ports.log'):
         assert not exempt(kept), kept
     assert rsync_excludes('/workspace') == ['--exclude=/hf/', '--exclude=/venv/', '--exclude=/vllm/',
                                             '--exclude=/.cache/uv/', '--exclude=/.cache/pip/',
                                             '--exclude=/stage/repo.bundle', '--exclude=.git',
                                             '--exclude=__pycache__']
-    assert rsync_excludes('/root') == ['--exclude=/.cache/', '--exclude=.git', '--exclude=__pycache__']
+    assert rsync_excludes('/root') == ['--exclude=/.cache/', '--exclude=/ports.log', '--exclude=.git',
+                                       '--exclude=__pycache__']
 
 
 def test_the_adapters_are_executable_and_list_both_providers():
