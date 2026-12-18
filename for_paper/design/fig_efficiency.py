@@ -114,20 +114,36 @@ def table() -> pd.DataFrame:
     return out
 
 
-# Direct labels, about a dozen words in all. One label per group of points: the three pooling probes
-# (softmax, rolling max, attention) share one label, and so do the two TF-IDF baselines.
-# Each entry: the methods it names, the point its text is offset from, (dx pt, dy pt, ha, va), and
-# for each point that gets a thin leader line, where the line leaves the text (fractions of its box).
-LEFT, RIGHT, TOP = (0, 0.5), (1, 0.5), (0.5, 1)
-LABELS = [('Stakes probe', ('stakes',), 'stakes', (-3, -7, 'right', 'center'), {'stakes': RIGHT}),
-          ('Last token', ('last_token',), 'last_token', (-3, 7, 'right', 'center'), {'last_token': RIGHT}),
-          ('Pooling probes', ('softmax', 'rolling_max', 'attention'), 'attention',
-           (6, 0, 'left', 'center'), {}),
-          ('Asked rating', ('asked',), 'asked', (0, -6, 'center', 'top'), {}),
-          ('Word count', ('word_count',), 'word_count', (5, 0, 'left', 'center'), {}),
-          ('TF-IDF', ('tfidf_word', 'tfidf_char'), 'tfidf_word', (14, -1, 'left', 'center'),
-           {'tfidf_word': LEFT, 'tfidf_char': TOP}),
-          ('E5', ('e5',), 'e5', (0, -6, 'center', 'top'), {})]
+# One style per monitor family. Our probe wears the accent; each probe of McKenzie et al. has its
+# own colour and marker; the asked rating and the text baselines are grey.
+FAMILY = {  # method: (label, colour, marker)
+    'stakes': ('Stakes probe', T.ACCENT, 'o'),
+    'attention': ('Attention', '#1F9A8E', 'D'),
+    'softmax': ('Softmax', '#7E57A6', 's'),
+    'rolling_max': ('Rolling max', '#B8475E', '^'),
+    'last_token': ('Last token', '#B5731A', 'v'),
+    'asked': ('Asked rating', T.CONTEXT_DARK, 'o'),
+}
+TEXT = {'word_count': 'Word count', 'tfidf_word': 'TF-IDF', 'tfidf_char': 'TF-IDF', 'e5': 'E5'}
+# Label of each family mean: offset of the text from the mean (pt), alignment, and whether a thin
+# leader joins them. The pooling probes stack to the right of their points, the two cheap probes
+# to the left of theirs.
+MEAN_LABELS = {'stakes': (-14, 7, 'right', True), 'last_token': (-14, -8, 'right', True),
+               'attention': (36, 9, 'left', True), 'softmax': (36, 0, 'left', True),
+               'rolling_max': (36, -9, 'left', True), 'asked': (0, -9, 'center', False)}
+# Text baselines: the methods a label names, the point its text is offset from, (dx pt, dy pt, ha,
+# va), and for each point that gets a thin leader, where the line leaves the text (box fractions).
+TEXT_LABELS = [('Word count', ('word_count',), 'word_count', (5, 0, 'left', 'center'), {}),
+               ('TF-IDF', ('tfidf_word', 'tfidf_char'), 'tfidf_word', (14, -1, 'left', 'center'),
+                {'tfidf_word': (0, 0.5), 'tfidf_char': (0.5, 1)}),
+               ('E5', ('e5',), 'e5', (0, -6, 'center', 'top'), {})]
+
+
+def means(data: pd.DataFrame) -> pd.DataFrame:
+    """Mean over models per family: AUROC arithmetic, FLOPs geometric (the axis is log)."""
+    fam = data[data.method.isin(FAMILY)]
+    return fam.groupby('method').agg(n=('auroc', 'size'), auroc=('auroc', 'mean'),
+                                     flops=('flops', lambda f: float(np.exp(np.log(f).mean()))))
 
 
 def draw(data: pd.DataFrame, stem: str):
@@ -137,27 +153,45 @@ def draw(data: pd.DataFrame, stem: str):
     T.axes_style(ax, grid='y')
     ax.set_xscale('log')
     T.ref_line(ax, 0.5, 'Chance', axis='y', where='end')
-    context = data[(data.model != FOCUS) & (data.model != '-')]
-    ax.scatter(context.flops, context.auroc, s=T.MS_SMALL ** 2, color=T.CONTEXT, linewidths=T.RING,
-               edgecolors=T.SURFACE, zorder=2)
-    focal = pd.concat([data[data.model == FOCUS], data[data.model == '-']])
-    for r in focal.itertuples():
-        color = T.ACCENT if r.method == 'stakes' else T.CONTEXT_DARK
-        ax.scatter([r.flops], [r.auroc], s=T.MS ** 2, color=color, linewidths=T.RING,
-                   edgecolors=T.SURFACE, zorder=5 if r.method == 'stakes' else 4)
-    at = focal.set_index('method')
-    assert sorted(m for _, ms, *_ in LABELS for m in ms) == sorted(at.index)
-    for text, methods, anchor, (dx, dy, ha, va), leaders in LABELS:
-        xy = (at.loc[anchor, 'flops'], at.loc[anchor, 'auroc'])
-        label = ax.annotate(text, xy, xytext=(dx, dy), textcoords='offset points', ha=ha, va=va,
-                            size=T.FS_LABEL, color=T.INK, weight='bold' if text == 'Stakes probe' else 'normal')
+    mean = means(data)
+    assert set(mean.index) == set(FAMILY)
+    for method, (_, color, marker) in FAMILY.items():
+        pts = data[data.method == method]
+        small = T.CONTEXT if method == 'asked' else T.tint(color, 0.6)
+        ax.scatter(pts.flops, pts.auroc, s=T.MS_SMALL ** 2, marker=marker, color=small,
+                   linewidths=0.4, edgecolors=T.SURFACE, zorder=3 if method == 'stakes' else 2)
+    for method, (_, color, marker) in FAMILY.items():
+        # the last-token probe costs what ours costs, so its mean sits on ours: draw it smaller, on top
+        big = {'stakes': 7.0, 'last_token': 4.4}.get(method, 5.2)
+        ax.scatter([mean.loc[method, 'flops']], [mean.loc[method, 'auroc']], s=big ** 2,
+                   marker=marker, color=color, linewidths=0.7, edgecolors=T.SURFACE,
+                   zorder={'stakes': 6, 'last_token': 7}.get(method, 5))
+    for method, (dx, dy, ha, leader) in MEAN_LABELS.items():
+        xy = (mean.loc[method, 'flops'], mean.loc[method, 'auroc'])
+        label = ax.annotate(FAMILY[method][0], xy, xytext=(dx, dy), textcoords='offset points',
+                            ha=ha, va='center' if leader else 'top', size=T.FS_LABEL, color=T.INK,
+                            weight='bold' if method == 'stakes' else 'normal')
+        if leader:
+            start = (1, 0.5) if ha == 'right' else (0, 0.5)
+            ax.annotate('', xy, xytext=start, textcoords=label,
+                        arrowprops=dict(arrowstyle='-', lw=0.5, color=T.INK_3, shrinkA=1,
+                                        shrinkB=4.5 if method == 'stakes' else 3.5))
+    text = data[data.method.isin(TEXT)].set_index('method')
+    assert sorted(text.index) == sorted(TEXT)
+    ax.scatter(text.flops, text.auroc, s=T.MS ** 2, color=T.CONTEXT_DARK, linewidths=T.RING,
+               edgecolors=T.SURFACE, zorder=4)
+    assert sorted(m for _, ms, *_ in TEXT_LABELS for m in ms) == sorted(TEXT)
+    for name, methods, anchor, (dx, dy, ha, va), leaders in TEXT_LABELS:
+        label = ax.annotate(name, (text.loc[anchor, 'flops'], text.loc[anchor, 'auroc']),
+                            xytext=(dx, dy), textcoords='offset points', ha=ha, va=va,
+                            size=T.FS_LABEL, color=T.INK)
         for m, start in leaders.items():
-            # a leader from the label's near edge to the point, stopping short of the marker
-            ax.annotate('', (at.loc[m, 'flops'], at.loc[m, 'auroc']), xytext=start,
+            ax.annotate('', (text.loc[m, 'flops'], text.loc[m, 'auroc']), xytext=start,
                         textcoords=label, arrowprops=dict(arrowstyle='-', lw=0.5, color=T.INK_3,
                                                           shrinkA=1, shrinkB=2.5))
-    probe = focal[focal.method == 'stakes'].iloc[0]
-    asked = focal[focal.method == 'asked'].iloc[0]
+    # the FLOPs arrow: Llama's asked rating against Llama's stakes probe
+    llama = data[data.model == FOCUS].set_index('method')
+    probe, asked = llama.loc['stakes'], llama.loc['asked']
     ratio = asked.flops / probe.flops
     y = 1.0
     ax.annotate('', xy=(probe.flops, y), xytext=(asked.flops, y),
@@ -165,7 +199,7 @@ def draw(data: pd.DataFrame, stem: str):
                                 mutation_scale=6))
     exp = int(np.floor(np.log10(ratio)))
     mant = ratio / 10 ** exp
-    ax.annotate(rf'${mant:.1f}\times10^{{{exp}}}$ fewer FLOPs',
+    ax.annotate(rf'${mant:.1f}\times10^{{{exp}}}$ fewer FLOPs (Llama)',
                 (np.sqrt(probe.flops * asked.flops), y), xytext=(0, 2.5), textcoords='offset points',
                 ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
     ax.set_xlim(5, 2e14)
