@@ -37,7 +37,8 @@ HUNG_S = 1800
 COPY_WAIT_S = 45 * 60   # under the guard's 75 minutes for one teardown
 EXEMPT_DIRS = ('/workspace/hf/', '/workspace/venv/', '/workspace/vllm/', '/workspace/.cache/uv/',
                '/workspace/.cache/pip/', '/root/.cache/')
-EXEMPT_FILES = ('/workspace/stage/repo.bundle',)
+# vast.ai's ssh login appends the port to /root/ports.log on some hosts, so the sweep itself grows it and no size proof can hold.
+EXEMPT_FILES = ('/workspace/stage/repo.bundle', '/root/ports.log')
 EXEMPT_NAMES = ('.git', '__pycache__')
 FREE_MARGIN_BYTES = 20 * 2**30
 
