@@ -251,7 +251,8 @@ def run(args):
     (folder / SUBDIR).mkdir(parents=True, exist_ok=True)
     (folder / SUBDIR / f'{spec.slug}.json').write_text(json.dumps(
         dict(source=probe['source'], cosine_with_readout=probe['cosine'], where=args.where), indent=1))
-    cells = steer_ask.shard(steering.grid(fitted['names'], size), *steer_ask.parse_shard(args.shard))
+    cells = steer_ask.shard(steering.grid(fitted['names'], size, not args.top_dose_only),
+                            *steer_ask.parse_shard(args.shard))
     print(f'{spec.slug}: size {size}, {len(cells)} cells of this shard; probe {probe["source"]}, '
           f'cosine with the readout direction {probe["cosine"]:.4f}', flush=True)
     config = models.load_config(spec, args.hf_cache_dir)
@@ -322,6 +323,7 @@ def add_steps(steps):
     probed.add_argument('--controls', type=int, default=steering.N_RANDOM,
                         help='how many random and how many matched directions')
     probed.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
+    probed.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
     probed.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
     probed.add_argument('--max-batch-tokens', type=int, default=16384)
     probed.add_argument('--max-batch-size', type=int, default=64)

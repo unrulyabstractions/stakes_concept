@@ -498,15 +498,15 @@ def test_steer_ask_and_probe_run_after_steer_with_the_controls_the_size_and_the_
     monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
                         seen.append((step, command)))
     monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
-    monkeypatch.setattr(wave, 'steer_args', lambda *a: (['--size', '0.1', '--with-situated', '--controls', str(a[-1])], 1.0))
-    monkeypatch.setattr(wave, 'steer_read_args', lambda model, size, situated, controls: [
+    monkeypatch.setattr(wave, 'steer_args', lambda *a: (['--size', '0.1', '--with-situated', '--controls', str(a[5])], 1.0))
+    monkeypatch.setattr(wave, 'steer_read_args', lambda model, size, situated, controls, folder, halves: [
         '--size', '0.1', '--controls', str(controls), '--datasets', *wave.steer_sets(situated)])
     monkeypatch.setattr(wave, 'send_probe_inputs', lambda entry, *a: sent.append(a) or 3)
     fake = box([0], loaded=True)
     assert wave.main(['runpod', 'pod1', 'steer_ask']) == 1 and not fake.started       # refused without --teardown
     assert wave.main(['runpod', 'pod1', 'steer', 'steer_ask', 'steer_probe', '--teardown', '--with-situated',
                       '--steer-controls', '2']) == 0
-    assert [step for step, _ in seen] == ['steer', 'steer_ask', 'steer_probe'] and sent == [(None, True, 2)]
+    assert [step for step, _ in seen] == ['steer', 'steer_ask', 'steer_probe'] and sent == [(None, True, 2, None, True)]
     assert seen[0][1][2:3] == ['respond'] and seen[0][1][-2:] == ['--controls', '2']
     for (step, command), verb in zip(seen[1:], ('ask', 'probe_replies')):
         assert command[:5] == ['python', 'behavior_steer.py', verb, '--model', 'model']
@@ -538,3 +538,24 @@ def test_the_probe_fit_is_the_one_of_the_model(tmp_path):
     (tmp_path / 'llama/model/ordinal/model.npz').write_bytes(b'y')
     with pytest.raises(RuntimeError, match='one probe fit'):
         wave.probe_fit('org/model', tmp_path)
+
+
+def test_the_top_dose_grid_and_the_batch_tokens_reach_respond_ask_and_probe(tmp_path, steer_sets):
+    from stakes_score.behavior.chat import steering
+    folder = steer_folder(tmp_path, done=[steering.grid(steering.direction_names(controls=1), 0.1)[-1]])  # a half dose
+    words, hours = wave.steer_args('org/model', None, None, True, folder, 1, False)
+    assert words == ['--size', '0.1', '--with-situated', '--controls', '1', '--top-dose-only']   # the half is not skipped
+    assert hours == pytest.approx(7 * 3 * 3.32 * 3600 / 5400 / 3600)
+    assert '--top-dose-only' in wave.steer_read_args('org/model', None, True, 1, folder, False)
+    assert wave.local_replies('org/model', None, True, 1, folder, False) == []
+
+
+def test_long_reply_models_get_the_papers_cap_and_the_cut_grid_is_whole():
+    from stakes_score.behavior.chat import steering
+    assert steering.reply_cap('Muse-Glimmer-30B') == steering.reply_cap('Inkling-2-Mini') == 8192
+    assert steering.reply_cap('gemma-4-31B-it') == 512
+    names = steering.direction_names(controls=1)
+    top = steering.grid(names, 0.2, halves=False)
+    assert len(top) == 7 and all(abs(s) in (0, 0.2) for _, s in top)
+    assert steering.whole_grid(top, names, 0.2) and steering.whole_grid(steering.grid(names, 0.2), names, 0.2)
+    assert not steering.whole_grid(top[:-1], names, 0.2)

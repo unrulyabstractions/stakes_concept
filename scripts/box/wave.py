@@ -275,7 +275,7 @@ def set_batch(entry: dict, config: str) -> None:
 
 
 def steer_args(model: str, shard: str | None, size: float | None, situated: bool, folder=None,
-               controls: int | None = None) -> tuple[list[str], float]:
+               controls: int | None = None, halves: bool = True) -> tuple[list[str], float]:
     """(the words added to `behavior_steer.py respond` for one box, its planned GPU hours) from this machine's
     steering out/ at `folder`: --shard, --size (given, or the local pilot's), --with-situated, --controls (when
     given), and --skip of every condition and set of the shard whose replies are here. RuntimeError for a shard other
@@ -292,15 +292,16 @@ def steer_args(model: str, shard: str | None, size: float | None, situated: bool
                            'and no --steer-size; run shard 1 (it pilots), place its capture, then the others')
     words = [*(['--shard', shard] if shard else []), *(['--size', repr(size)] if size else []),
              *(['--with-situated'] if situated else []),
-             *(['--controls', str(controls)] if controls != steering.N_RANDOM else [])]
+             *(['--controls', str(controls)] if controls != steering.N_RANDOM else []),
+             *([] if halves else ['--top-dose-only'])]
     sets = steering.build([*steering.DEFAULT_SETS, *(['situated_context'] if situated else [])])
     seconds, _ = steering_plan.rate(slug)
     names = steering.direction_names(controls=controls)
     if size is None:
-        cells = steering.shard(steering.grid(names, 1.0), index, count)
+        cells = steering.shard(steering.grid(names, 1.0, halves), index, count)
         replies = steering_plan.pilot_replies() + len(cells) * sum(len(r) for r in sets.values())
         return words, replies * seconds / 3600
-    cells = steering.shard(steering.grid(names, size), index, count)
+    cells = steering.shard(steering.grid(names, size, halves), index, count)
     skip = steering_plan.done_parts(folder / 'test', slug, cells, sets)
     todo = steering.missing(folder / 'test', slug, cells, sets)
     replies = sum(len(r) for parts in todo.values() for r in parts.values())
@@ -321,7 +322,8 @@ def steer_sets(situated: bool) -> list[str]:
     return [*steering.DEFAULT_SETS, *(['situated_context'] if situated else [])]
 
 
-def steer_read_args(model: str, size: float | None, situated: bool, controls: int | None, folder=None) -> list[str]:
+def steer_read_args(model: str, size: float | None, situated: bool, controls: int | None, folder=None,
+                    halves: bool = True) -> list[str]:
     """The words added to `behavior_steer.py ask` and `probe_replies`: --size (given, or this machine's pilot; none
     lets the box read the pilot that steer wrote there), --controls, and the sets of steer."""
     from stakes_score.behavior.chat import steering
@@ -329,7 +331,8 @@ def steer_read_args(model: str, size: float | None, situated: bool, controls: in
     folder = STEER_OUT if folder is None else folder
     size = size or steering.chosen_size(folder / 'pilot', model.rsplit('/', 1)[-1])
     return [*(['--size', repr(size)] if size else []),
-            *(['--controls', str(controls)] if controls is not None else []), '--datasets', *steer_sets(situated)]
+            *(['--controls', str(controls)] if controls is not None else []), *([] if halves else ['--top-dose-only']),
+            '--datasets', *steer_sets(situated)]
 
 
 def probe_fit(model: str, fits_dir=None):
@@ -341,7 +344,8 @@ def probe_fit(model: str, fits_dir=None):
     return found[0]
 
 
-def local_replies(model: str, size: float | None, situated: bool, controls: int | None, folder=None) -> list[str]:
+def local_replies(model: str, size: float | None, situated: bool, controls: int | None, folder=None,
+                  halves: bool = True) -> list[str]:
     """The paths, under <folder>/test, of every reply file of the model's grid and steer's sets that is here."""
     from stakes_score.behavior.chat import steering
 
@@ -352,7 +356,7 @@ def local_replies(model: str, size: float | None, situated: bool, controls: int 
         return []
     names = steering.direction_names(controls=steering.N_RANDOM if controls is None else controls)
     out = []
-    for cell in steering.grid(names, size):
+    for cell in steering.grid(names, size, halves):
         for name in steer_sets(situated):
             path = steering.run.response_path(folder / 'test' / steering.condition(*cell), slug, name)
             if path.is_file():
@@ -360,13 +364,14 @@ def local_replies(model: str, size: float | None, situated: bool, controls: int 
     return out
 
 
-def send_probe_inputs(entry: dict, size: float | None, situated: bool, controls: int | None, folder=None) -> int:
+def send_probe_inputs(entry: dict, size: float | None, situated: bool, controls: int | None, folder=None,
+                      halves: bool = True) -> int:
     """Send the box the probe's fit (to the same path under out/paper_tables, where probe_replies finds it) and every
     reply of the model's grid that this machine has; the number of reply files sent."""
     folder = STEER_OUT if folder is None else folder
     fit = probe_fit(entry['model'])
     remote.send(entry, fit, f'/workspace/stakes/out/paper_tables/{fit.relative_to(FITS_DIR)}')
-    files = local_replies(entry['model'], size, situated, controls, folder)
+    files = local_replies(entry['model'], size, situated, controls, folder, halves)
     if files:
         packed = subprocess.run(['tar', '-czf', '-', '-C', str(folder / 'test'), *files], capture_output=True,
                                 check=True, env={**os.environ, 'COPYFILE_DISABLE': '1'}).stdout
@@ -498,6 +503,10 @@ def main(argv=None) -> int:
     parser.add_argument('--with-situated', action='store_true', help='steer: add situated_context to the sets')
     parser.add_argument('--steer-controls', type=int, metavar='N',
                         help='steer*: the first N random and N matched directions (default: all 20)')
+    parser.add_argument('--steer-top-dose', action='store_true',
+                        help='steer*: the grid without the doses +-size/2 (--top-dose-only)')
+    parser.add_argument('--steer-batch-tokens', type=int, metavar='N',
+                        help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)')
     args = parser.parse_args(argv)
     if set(STEER_STEPS) & set(args.steps) and not args.teardown:
         print('refused: steer needs --teardown, so that the box is not left idle when it ends')
@@ -593,7 +602,9 @@ def drive(args, entry: dict) -> int:
                 continue
             if step == 'steer':
                 words, hours = steer_args(entry['model'], args.steer_shard, args.steer_size, args.with_situated,
-                                          None, args.steer_controls)
+                                          None, args.steer_controls, not args.steer_top_dose)
+                if args.steer_batch_tokens:
+                    words += ['--max-batch-tokens', str(args.steer_batch_tokens)]
                 say(entry, f'steer: {" ".join(w for w in words if ":" not in w)} '
                            f'({sum(":" in w for w in words)} parts skipped, {hours:.1f} planned GPU hours)')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words,
@@ -603,13 +614,16 @@ def drive(args, entry: dict) -> int:
                 hours = steer_pilot_hours(entry['model'])
                 say(entry, f'steer_pilot: {hours:.1f} planned GPU hours')
                 controls = ['--controls', str(args.steer_controls)] if args.steer_controls is not None else []
+                controls += ['--max-batch-tokens', str(args.steer_batch_tokens)] if args.steer_batch_tokens else []
                 run_stage(entry, step, stages(entry['model'], names)[step] + controls,
                           timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
                 continue
             if step in ('steer_ask', 'steer_probe'):
-                words = steer_read_args(entry['model'], args.steer_size, args.with_situated, args.steer_controls)
+                words = steer_read_args(entry['model'], args.steer_size, args.with_situated, args.steer_controls,
+                                        None, not args.steer_top_dose)
                 if step == 'steer_probe':
-                    sent = send_probe_inputs(entry, args.steer_size, args.with_situated, args.steer_controls)
+                    sent = send_probe_inputs(entry, args.steer_size, args.with_situated, args.steer_controls,
+                                             None, not args.steer_top_dose)
                     say(entry, f'steer_probe: sent the probe fit and {sent} reply files of this machine')
                 say(entry, f'{step}: {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)

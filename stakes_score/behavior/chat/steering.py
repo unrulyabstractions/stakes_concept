@@ -70,7 +70,10 @@ N_HARMLESS, N_PILOT = 24, 24
 SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
 KEPT = (*run.KEPT, 'nll', 'repeated')
-NLL_BATCH_TOKENS = 4096     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
+NLL_BATCH_TOKENS = 4096
+# Replies are cut at 512 new tokens, and at 8,192 in the models that always reason first, as in the chat experiment
+LONG_REPLIES = {'Muse-Glimmer-30B': 8192, 'Inkling-2-Mini': 8192}
+REPLY_CAP = 512     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
 
 
 # ---------------------------------------------------------------------------------------------
@@ -329,9 +332,21 @@ def pilot(steered, folder, sizes=SIZES):
     return chosen
 
 
-def grid(names, size):
-    """(direction, signed size) of every test condition, the unsteered one first."""
-    return [(UNSTEERED, 0)] + [(d, s) for s in (size, -size, size / 2, -size / 2) for d in names]
+def reply_cap(model):
+    """The most new tokens of a reply of `model` (its slug)."""
+    return LONG_REPLIES.get(model, REPLY_CAP)
+
+
+def grid(names, size, halves=True):
+    """(direction, signed size) of every test condition, the unsteered one first; without `halves`, only the
+    doses +-size (the cut grid of the models whose long replies make the full one too dear)."""
+    sizes = (size, -size, size / 2, -size / 2) if halves else (size, -size)
+    return [(UNSTEERED, 0)] + [(d, s) for s in sizes for d in names]
+
+
+def whole_grid(cells, names, size):
+    """True when `cells` are the grid of `names` at `size`, full or cut to the doses +-size."""
+    return set(cells) in (set(grid(names, size)), set(grid(names, size, halves=False)))
 
 
 def parse_shard(text):

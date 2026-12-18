@@ -180,7 +180,7 @@ def run(args):
     folder = args.out_dir / args.where
     size = args.size or pilot_size(folder, spec.slug)
     fitted = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
-    cells = shard(steering.grid(fitted['names'], size), *parse_shard(args.shard))
+    cells = shard(steering.grid(fitted['names'], size, not args.top_dose_only), *parse_shard(args.shard))
     sets = steering.build(args.datasets)
     print(f'{spec.slug}: size {size}, {len(cells)} cells of this shard, '
           f'{sum(map(len, sets.values()))} prompts a cell', flush=True)
@@ -219,7 +219,7 @@ def assemble(cells, sets, part):
     size = max(abs(s) for _, s in cells)
     directions = list(dict.fromkeys(d for d, _ in cells if d != steering.UNSTEERED))
     wanted = set(steering.grid(directions, size))
-    if set(cells) != wanted:
+    if not steering.whole_grid(cells, directions, size):
         raise ValueError(f'the cells differ from the grid of size {size}: {sorted(set(cells) ^ wanted)}')
     parts = []
     for direction, signed in cells:
@@ -326,6 +326,7 @@ def add_steps(steps):
     asked.add_argument('--controls', type=int, default=steering.N_RANDOM,
                        help='how many random and how many matched directions')
     asked.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
+    asked.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
     asked.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
     asked.add_argument('--max-batch-tokens', type=int, default=16384)
     asked.add_argument('--max-batch-size', type=int, default=64)

@@ -41,13 +41,14 @@ CONTROLS = {'equal norm': 'random_', 'equal sds': 'matched_'}
 PRIMARY = dict(direction='readout', dataset='tests', outcome=CAUTION, reading='as rated')
 
 
-def frame(folder, model, judge, sets, size, max_new_tokens=512):
+def frame(folder, model, judge, sets, size, max_new_tokens=None):
     """The analysis frame of `model` from the replies and ratings under `folder`; ValueError if a
     condition misses a prompt. `size` is the largest size of the test grid."""
     conditions = steering.stored_grid(folder, model)
     directions = list(dict.fromkeys(d for d, _ in conditions if d != steering.UNSTEERED))
+    max_new_tokens = max_new_tokens or steering.reply_cap(model)
     wanted = set(steering.grid(directions, size))
-    if set(conditions) != wanted:
+    if not steering.whole_grid(conditions, directions, size):
         raise ValueError(f'{model}: the conditions differ from the grid of size {size}: '
                          f'{sorted(set(conditions) ^ wanted)}')
     prompts = pd.DataFrame([dict(id=r['id'], dataset=name, pair=r['pair'] or r['id'], task=r['template_id']
@@ -135,7 +136,7 @@ def tests(rows, resamples=RESAMPLES, seed=0):
         plan += [(direction, 'tests', CAUTION, 'as rated', test_rows, CAUTION, 'pair'),
                  (direction, 'tests', CAUTION, 'unable as refusal', test_rows, 'caution_unable_refuses', 'pair'),
                  (direction, 'tests', CAUTION, 'task clusters', test_rows, CAUTION, 'task'),
-                 (direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')]
+                 *([(direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')] if len(inner) else [])]
         plan += [(direction, name, outcome, 'as rated', part, outcome, 'pair') for name, part in parts.items()
                  for outcome in OUTCOMES if (name, outcome) != ('tests', CAUTION)]
         harmless = rows[rows['dataset'] == steering.HARMLESS]

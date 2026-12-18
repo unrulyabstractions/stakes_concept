@@ -67,12 +67,15 @@ def main(argv=None):
     respond.add_argument('--pilot-controls', type=int, default=steering.N_PILOT_CONTROLS,
                          help='how many of each control the pilot tries')
     respond.add_argument('--pilot-only', action='store_true')
+    respond.add_argument('--top-dose-only', action='store_true',
+                         help='the test grid without the doses +-size/2 (the cut grid of the long-reply models)')
     respond.add_argument('--max-batch-tokens', type=int, default=16384)
     respond.add_argument('--max-batch-size', type=int, default=64)
     respond.add_argument('--hf-cache-dir', type=Path)
     respond.add_argument('--skip-kernels', action='store_true')
     for step in (respond, judge, analyze):
-        step.add_argument('--max-new-tokens', type=int, default=512)
+        step.add_argument('--max-new-tokens', type=int,
+                          help='default: 512, and 8192 in the models that always reason first (steering.LONG_REPLIES)')
     judge.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls, all models together')
     judge.add_argument('--estimate', action='store_true',
                        help='print the worst-case cost of the replies left to rate, and of the replies the grid '
@@ -131,7 +134,7 @@ def main(argv=None):
         model = models.load_model(spec, config, args.hf_cache_dir)
         models.report_placement(model)
         layer = sites.layer_index(str(arrays['layer']), models.num_layers(config))
-        options = dict(max_new_tokens=args.max_new_tokens, max_batch_tokens=args.max_batch_tokens,
+        options = dict(max_new_tokens=args.max_new_tokens or steering.reply_cap(spec.slug), max_batch_tokens=args.max_batch_tokens,
                        max_batch_size=args.max_batch_size)
         texts = [r['text'] for r in steering.build(['pilot'])['pilot'][:8]]
         (folder / 'pushes').mkdir(parents=True, exist_ok=True)
@@ -152,7 +155,7 @@ def main(argv=None):
             return 0
         pushes(arrays, (size / 2, size), 'test' + (f'_{index}of{count}' if args.shard else ''))
         steered = steering.Steered(spec, model, tokenizer, layer, arrays, args.where, **options)
-        cells = steering.shard(steering.grid(arrays['names'], size), index, count)
+        cells = steering.shard(steering.grid(arrays['names'], size, not args.top_dose_only), index, count)
         todo = steering.missing(folder / 'test', spec.slug, cells, steering.build(names))
         todo = {cell: kept for cell, parts in todo.items()
                 if (kept := {n: r for n, r in parts.items() if f'{steering.condition(*cell)}:{n}' not in skip})}
@@ -173,14 +176,14 @@ def main(argv=None):
             for model in args.models:
                 left = [pair for cell in stored[model]
                         for pair in steering.unrated(model, names, folder / 'test' / steering.condition(*cell), rater)[1]]
-                planned = steering_plan.planned_pairs(model, folder, sets, args.controls, args.directions,
-                                                      args.max_new_tokens)
+                cap = args.max_new_tokens or steering.reply_cap(model)
+                planned = steering_plan.planned_pairs(model, folder, sets, args.controls, args.directions, cap)
                 now, later = (llm.estimate(args.caution_judge, [caution.messages(p, r) for p, r in pairs],
                                            caution.MAX_TOKENS) for pairs in (left, planned))
                 total += now.usd + later.usd
                 likely += (len(left) + len(planned)) * steering_plan.JUDGE_USD_PER_REPLY
                 print(f'{model}: stored replies left to rate: {now}', flush=True)
-                print(f'{model}: replies the grid still lacks (reply bound {4 * args.max_new_tokens} bytes): {later}')
+                print(f'{model}: replies the grid still lacks (reply bound {4 * cap} bytes): {later}')
                 print(f'{model}: USD <= {now.usd + later.usd:.2f} worst case; about '
                       f'{(len(left) + len(planned)) * steering_plan.JUDGE_USD_PER_REPLY:.2f} at the first runs\' '
                       'measured cost per reply', flush=True)
