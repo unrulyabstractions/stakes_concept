@@ -559,3 +559,15 @@ def test_long_reply_models_get_the_papers_cap_and_the_cut_grid_is_whole():
     assert len(top) == 7 and all(abs(s) in (0, 0.2) for _, s in top)
     assert steering.whole_grid(top, names, 0.2) and steering.whole_grid(steering.grid(names, 0.2), names, 0.2)
     assert not steering.whole_grid(top[:-1], names, 0.2)
+
+
+def test_steer_skip_joins_the_parts_this_machine_has_in_one_list(box, monkeypatch):
+    seen = []
+    monkeypatch.setattr(wave, 'steer_args', lambda *a: (['--size', '0.2', '--skip', 'unsteered:harmless'], 1.0))
+    monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None: seen.append(command))
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer', '--teardown', '--steer-skip', 'readout_+0.2:harmless',
+                      'unsteered:harmless', '--steer-batch-tokens', '9']) == 0
+    assert seen[0][-7:] == ['--size', '0.2', '--skip', 'unsteered:harmless', 'readout_+0.2:harmless',
+                            '--max-batch-tokens', '9']

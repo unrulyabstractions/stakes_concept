@@ -514,6 +514,8 @@ def main(argv=None) -> int:
                         help='steer*: the first N random and N matched directions (default: all 20)')
     parser.add_argument('--steer-top-dose', action='store_true',
                         help='steer*: the grid without the doses +-size/2 (--top-dose-only)')
+    parser.add_argument('--steer-skip', nargs='+', default=[], metavar='CONDITION:SET',
+                        help='steer: more parts for respond to leave out (another box of the model writes them)')
     parser.add_argument('--steer-batch-tokens', type=int, metavar='N',
                         help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)')
     args = parser.parse_args(argv)
@@ -612,6 +614,10 @@ def drive(args, entry: dict) -> int:
             if step == 'steer':
                 words, hours = steer_args(entry['model'], args.steer_shard, args.steer_size, args.with_situated,
                                           None, args.steer_controls, not args.steer_top_dose)
+                if args.steer_skip:       # one --skip list: respond keeps only the last one given
+                    done = words[words.index('--skip') + 1:] if '--skip' in words else []
+                    words = [*(words[:words.index('--skip')] if '--skip' in words else words), '--skip',
+                             *dict.fromkeys([*done, *args.steer_skip])]
                 if args.steer_batch_tokens:
                     words += ['--max-batch-tokens', str(args.steer_batch_tokens)]
                 say(entry, f'steer: {" ".join(w for w in words if ":" not in w)} '
