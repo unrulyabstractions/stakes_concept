@@ -163,3 +163,21 @@ run it before landing.
 
 - `for_paper/figure1_concepts/` (draft Figure 1 concepts, unreferenced).
 - The untracked junk in the main checkout (`--1.png`, `-.pgm`, `-.png`, `eval_offset.csv`). It was not touched.
+
+## Done on this branch
+
+- Items 3 and 4: `LICENSE` (MIT), `CITATION.cff` (authors anonymous for review), pinned versions in `pyproject.toml`,
+  and the four missing packages in `requirements.txt`.
+- Item 1, in part: `STAKES_HF_OWNER` sets the dataset account in one place, and `pull_figure_data.py --repo-id` pulls
+  from a mirror. The default account and the docs still name the owner. The review copy still needs an anonymous
+  mirror of the repository and the dataset.
+- Item 5: the README is a reproduction guide for the ICML paper. The old guide is `docs/PIPELINE.md`.
+- Items 10 and 11: no lint errors remain; `ruff format` ran in its own commit.
+- Items 15 and 16: `make_headline.py` loads the macOS fonts only where they exist; `lint_prose.py` reads `$STAKES_PAPER`.
+- Items 18, 20 and 22: `--cap-usd` and `analyze` everywhere, the old names kept as aliases; every option has help text.
+- Item 23, for `stakes_score/`: every public function and class has a docstring.
+- Items 24 and 26: the README has one section per entry point, and `COLLABORATING.md` names only paths in git.
+- Item 30: `testpaths = ["tests"]`.
+
+Open: items 2, 6, 7, 8 (manifest entries for the five new figures), 9, 12 (merge), 19, 21, 23 outside `stakes_score/`,
+25, 28 and 29.
