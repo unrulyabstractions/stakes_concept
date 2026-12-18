@@ -42,6 +42,10 @@ Steps:
                                                                 the paper's site, randomly initialised weights
   token_probes  token_probes.py                                 Models Under Pressure's token-pooling probes
   multi_turn  multi_turn.py capture                              the multi-turn and tool-use sets the paper left out
+  prefix_context  prefix_context.py capture                      the paper's prompts after WildChat excerpts of 0 to
+                                                                8,000 tokens; first sends this checkout's
+                                                                out/prefix_context/records.jsonl.gz (the box never
+                                                                downloads WildChat) and checks its SHA-256 there
   ask        ask_model.py ask                                   the asking baseline: the digits' probabilities and the
                                                                 greedy digit, with no reasoning
   ask_natural  ask_model.py ask --mode natural                  the same question after the model's own reasoning, on
@@ -265,6 +269,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
                              *RESPOND_EXTRA],
             'multi_turn': ['python', 'multi_turn.py', 'capture', '--model', model, *RESPOND_EXTRA],
             EVALS_STEP: ['python', 'behavior_evals.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+            'prefix_context': ['python', 'prefix_context.py', 'capture', '--model', model, *RESPOND_EXTRA],
             'ask': ['python', 'ask_model.py', 'ask', '--model', model, *RESPOND_EXTRA],
             'ask_natural': [RESPOND_PYTHON, 'ask_model.py', 'ask', '--model', model, '--mode', 'natural',
                             '--corpora', *ASK_NATURAL_SETS, *RESPOND_EXTRA],
@@ -274,6 +279,26 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             **{f'agent_{name}': [RESPOND_PYTHON, 'behavior_agent.py', 'respond', '--dataset', name,
                                  '--root', f'{AGENT_ROOT}/{name}', '--model', model,
                                  *(EMULATOR if name == 'toolemu' else []), *RESPOND_EXTRA] for name in AGENT_SETS}}
+
+
+PREFIX_RECORDS = 'out/prefix_context/records.jsonl.gz'
+CHECK_SHA = 'sha256sum "/workspace/stakes/$path" | cut -d" " -f1\n'
+
+
+def send_prefix_records(entry: dict) -> str:
+    """Copy the prefix-context records (WildChat excerpts built on this machine) to the box; their SHA-256, checked
+    on the box."""
+    import hashlib
+
+    local = registry.main_checkout() / PREFIX_RECORDS
+    if not local.is_file():
+        raise RuntimeError(f'no {local}: run prefix_context.py build first')
+    want = hashlib.sha256(local.read_bytes()).hexdigest()
+    remote.send(entry, local, f'/workspace/stakes/{PREFIX_RECORDS}')
+    got = remote.run(entry, CHECK_SHA, path=PREFIX_RECORDS).stdout.decode().strip()
+    if got != want:
+        raise RuntimeError(f'the records on the box hash to {got!r}, here to {want}')
+    return want
 
 
 def send_task_sets(entry: dict) -> list[str]:
@@ -677,6 +702,8 @@ def drive(args, box: dict) -> int:
                     raise RuntimeError('the multi-turn sets did not download: '
                                        f'{fetched.stderr.decode(errors="replace")[-600:]}')
                 say(entry, 'multi_turn: sets fetched')
+            if step == 'prefix_context':
+                say(entry, f'prefix_context: records sent, sha256 {send_prefix_records(entry)}')
             names = ()
             if step == 'task_sets':
                 names = send_task_sets(entry)

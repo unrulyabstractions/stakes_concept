@@ -631,3 +631,30 @@ def test_the_scale_study_has_a_directions_file_for_every_model_it_names():
         assert list(fitted['names']) == steering.direction_names(families, 2)
         assert str(fitted['layer']) == '0.7' and float(fitted['norm']) > 0
         assert (fitted['scale'][1:3] == 1).all() and (fitted['scale'][3:] > 1).all()   # matched: farther, equal SDs
+
+
+def test_the_prefix_context_stage_sends_the_records_and_starts_only_when_their_hash_matches(box, monkeypatch,
+                                                                                            tmp_path):
+    import hashlib
+
+    records = tmp_path / wave.PREFIX_RECORDS
+    records.parent.mkdir(parents=True)
+    records.write_bytes(b'records')
+    monkeypatch.setattr(registry, 'main_checkout', lambda: tmp_path)
+    sent = []
+    monkeypatch.setattr(wave.remote, 'send', lambda entry, local, remote: sent.append((local, remote)))
+    fake = box([0, 0], loaded=True)
+
+    def run(answer):
+        def answered(entry, script, timeout=0, **values):
+            if script == wave.CHECK_SHA:
+                return SimpleNamespace(stdout=answer.encode(), stderr=b'', returncode=0)
+            return Box.run(fake, entry, script, timeout, **values)
+        return answered
+
+    monkeypatch.setattr(wave.remote, 'run', run('not the hash'))
+    assert wave.main(['runpod', 'pod1', 'prefix_context']) == 1
+    assert fake.started == [] and sent == [(records, f'/workspace/stakes/{wave.PREFIX_RECORDS}')]
+    monkeypatch.setattr(wave.remote, 'run', run(hashlib.sha256(b'records').hexdigest() + '\n'))
+    assert wave.main(['runpod', 'pod1', 'prefix_context']) == 0
+    assert fake.started[0][6:] == ['HF_HUB_OFFLINE=1', 'python', 'prefix_context.py', 'capture', '--model', 'org/model']
