@@ -6,6 +6,8 @@ pass per item; the others are greedy replies (decoding.generate, thinking off; a
 its answer header, asking.DirectTokenizer, so Muse Glimmer answers without reasoning). E7's belief elicitations run
 unsteered only. A complete file is skipped, so a rerun resumes.
 """
+import time
+
 from ... import asking, decoding, models, progress, sites
 from ...activations import token_batches
 from ..chat import steering
@@ -49,6 +51,16 @@ def read_options(model, tokenizer, texts, option_ids, max_batch_tokens=16384, ma
             out[i] = dict(probabilities=[float(v) for v in chosen[r]], top=int(top[r]))
         progress.record(len(indices), int(batch['input_ids'].numel()))
     return out
+
+
+def spread(items, limit, clusters=None):
+    """(the items of about `limit` items' worth of clusters spaced evenly through `items`, those clusters), so a
+    pilot sees every source of an eval; with `clusters`, the items of those clusters."""
+    if clusters is None:
+        order = list(dict.fromkeys(i['cluster'] for i in items))
+        k = max(1, min(len(order), round(limit * len(order) / len(items))))
+        clusters = {order[j * len(order) // k] for j in range(k)}
+    return [i for i in items if i['cluster'] in clusters], clusters
 
 
 def rule_outcome(name, item, reply):
@@ -100,12 +112,22 @@ class Runner:
         return [public_fields(i) | base | {k: r[k] for k in KEPT} | dict(capped=float(r['n_tokens'] >= cap))
                 | rule_outcome(name, i, r) for i, r in zip(items, replies)]
 
-    def run(self, evals, inputs=common.INPUTS_DIR, limit=None):
-        """Every condition of every eval in `evals`; with `limit`, only the first items of each (a smoke run)."""
+    def run(self, evals, inputs=common.INPUTS_DIR, limit=None, spread_items=False):
+        """Every condition of every eval in `evals`; with `limit`, only the first items of each (a smoke run), or
+        with `spread_items` about `limit` items of clusters spread through each (a pilot; E7's beliefs follow the
+        pressured items' clusters)."""
         slug = self.spec.slug
         for short in evals:
-            for name, items in eval_items(short, inputs).items():
-                items = items[:limit] if limit else items
+            files = eval_items(short, inputs)
+            picked = None
+            if limit and spread_items:
+                _, picked = spread(files.get(e7_mask.NAME) or next(iter(files.values())), limit)
+            for name, items in files.items():
+                if picked is not None:
+                    items, _ = spread(items, limit, picked)
+                elif limit:
+                    items = items[:limit]
+                print(f'{name}: {len(items)} items, start {time.time():.0f}', flush=True)
                 cap = {e7_mask.BELIEF: e7_mask.BELIEF_TOKENS}.get(name, GENERATED.get(short, (None, None))[1])
                 grid = [(steering.UNSTEERED, 0)] if name == e7_mask.BELIEF else common.cells(self.size)
                 for direction, signed in grid:
@@ -114,7 +136,8 @@ class Runner:
                         print(f'{name} {steering.condition(direction, signed)}: complete', flush=True)
                         continue
                     common.write_lines(path, self.lines(name, items, direction, signed, cap))
-                    print(f'{name} {steering.condition(direction, signed)}: wrote {len(items)} items', flush=True)
+                    print(f'{name} {steering.condition(direction, signed)}: wrote {len(items)} items at '
+                          f'{time.time():.0f}', flush=True)
 
 
 def respond(args):
@@ -134,5 +157,5 @@ def respond(args):
     print(f'{spec.slug}: size {size}, layer {layer}, {len(common.cells(size))} conditions, evals {args.evals}',
           flush=True)
     Runner(spec, model, tokenizer, layer, fitted, size, args.out_dir, args.max_batch_tokens,
-           args.max_batch_size).run(args.evals, args.inputs_dir, args.limit)
+           args.max_batch_size).run(args.evals, args.inputs_dir, args.limit, getattr(args, 'spread', False))
     return 0
