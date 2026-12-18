@@ -228,7 +228,7 @@ def test_runpod_create_command_takes_the_cloud_type():
 def test_create_rents_the_asked_number_of_gpus(env, tmp_path):
     key = str(Path(env['HOME']) / 'id')
     Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
-    model = 'unsloth/Llama-3.3-70B-Instruct'
+    model = 'google/gemma-4-31B-it'      # Llama 3.3 70B is refused one GPU: see the test below
     for extra, gpus in (([], 1), (['--gpus', '2'], 2)):
         out = box(env, 'create', 'vast', model, '--dry-run', '--key', key, *extra)
         assert out.returncode == 0, out.stderr
@@ -316,3 +316,20 @@ def test_create_moves_past_an_offer_that_is_gone(tmp_path, monkeypatch):
     monkeypatch.setattr(providers, 'cli', fails)         # any other error stops at once
     with pytest.raises(providers.ProviderError):
         kit.create(a)
+
+
+@pytest.mark.parametrize('provider,gpus,min_gpu_gb,refused', [('vast', 1, 80, True), ('vast', 1, 141, True),
+                                                               ('vast', 2, 80, False), ('runpod', 1, 80, True),
+                                                               ('runpod', 2, 80, False)])
+def test_llama_70b_gets_no_box_with_too_little_gpu_memory(monkeypatch, provider, gpus, min_gpu_gb, refused):
+    """141 GB of bf16 weights: one card of 80 or 141 GB is refused before anything is asked of the provider."""
+    from types import SimpleNamespace
+
+    from scripts.box import __main__ as kit
+    asked = []
+    monkeypatch.setattr(kit, 'guard_refusal', lambda provider: asked.append(provider) or 'stop here')
+    a = SimpleNamespace(provider=provider, model='unsloth/Llama-3.3-70B-Instruct', gpus=gpus, min_gpu_gb=min_gpu_gb,
+                        dry_run=False)
+    with pytest.raises(SystemExit, match='160 GB' if refused else 'stop here'):
+        kit.create(a)
+    assert asked == ([] if refused else [provider])
