@@ -44,7 +44,9 @@ def main() -> int:
             continue
         top, bot = min(b[1] for b in body), 0.90 * h
         for name, lo, hi in (('left', 0, w / 2), ('right', w / 2, w)):
-            col = sorted((b for b in body if lo <= (b[0] + b[2]) / 2 < hi), key=lambda b: b[1])
+            # A block that crosses the page centre (the title, a full-width figure) fills both columns.
+            col = sorted((b for b in body if lo <= (b[0] + b[2]) / 2 < hi or b[0] < w / 2 < b[2]),
+                         key=lambda b: b[1])
             spans = [(top, top)] + [(b[1], b[3]) for b in col] + [(bot, bot)]
             if len(col) == 0:
                 continue
