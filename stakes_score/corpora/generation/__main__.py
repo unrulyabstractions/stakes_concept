@@ -41,7 +41,7 @@ def main():
     parser.add_argument("--model", help="a model of the llm catalog")
     parser.add_argument("--effort", help="none, low, medium, default or max")
     parser.add_argument("--grid", action="store_true", help="every model and effort of the plan")
-    parser.add_argument("--budget", type=float, required=True, help="hard cap in dollars")
+    parser.add_argument("--cap-usd", "--budget", dest="budget", type=float, required=True, help="hard cap in dollars")
     parser.add_argument("--dry-run", action="store_true", help="price the build; call nothing")
     parser.add_argument("--seed", type=int, default=0, help="random seed")
     args = parser.parse_args()

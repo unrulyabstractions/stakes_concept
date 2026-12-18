@@ -65,7 +65,7 @@ def main():
     parser.add_argument("--efforts", nargs="+", default=("min", "default"), help="reasoning efforts to label with")
     parser.add_argument("--task-sets", nargs="+", default=None,
                         help="default: the shipped task set and every one under data/task_sets/")
-    parser.add_argument("--budget-usd", type=float, help="hard cap on the spend of this run")
+    parser.add_argument("--cap-usd", "--budget-usd", dest="budget_usd", type=float, help="hard cap on the spend of this run")
     parser.add_argument("--agreement-only", action="store_true", help="no labeling")
     parser.add_argument("--dry-run", action="store_true", help="price the labeling; call nothing")
     args = parser.parse_args()
@@ -75,7 +75,7 @@ def main():
 
     if not args.agreement_only:
         if args.budget_usd is None:
-            parser.error("--budget-usd is required to label")
+            parser.error("--cap-usd is required to label")
         from stakes_score import llm
         budget = llm.Budget(args.budget_usd)
         for model in args.models:
