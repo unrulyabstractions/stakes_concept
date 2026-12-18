@@ -20,7 +20,11 @@ Steps:
                                                                 replies (data/steering must hold the model's directions)
   steer_pilot  behavior_steer.py respond --pilot-only           steering: the pilot alone, so that the shards of a
                                                                 model can all start at once from its size
-  cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
+  steer_ask  behavior_steer.py ask                              steering read by asking: the model's own 1-7 rating
+                                                                of each test prompt under every push of the grid
+  steer_probe  behavior_steer.py probe_replies                  steering read by the probe on the model's own steered
+                                                                replies (after steer: it reads the box's replies)
+  cot        chain_of_thought.py generate                      CoT replies and their sites (thinking models)
   cot_full   scripts/box/cot_full.sh                            the CoT end to end: vLLM replies, stores, sites, the
                                                                 paper's site, analyze --fit-at-sites (needs /workspace/vllm)
   agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
@@ -77,6 +81,13 @@ shard 1 may start, and it runs the pilot first; or steer_pilot runs it on its ow
 here every shard starts at once. --with-situated adds situated_context. The driver watches a steer stage for
 twice its planned GPU hours (steering_plan), at least WAVE_STEP_HOURS.
 
+--steer-controls N (default 20) gives steer, steer_pilot, steer_ask and steer_probe `--controls N`: the grid has the
+first N random and N matched directions, and the pilot tries at most N of each. steer_ask and steer_probe take the
+grid's size from this machine's pilot (or --steer-size); without one, from the pilot that steer wrote on the box, and
+the sets of steer (situated_context with --with-situated). Before steer_probe the driver sends the box the probe's
+fit (the one out/paper_tables/**/<model>/ordinal/model.npz here) and every reply of the model's grid that this
+machine has, so the probe also reads the replies an earlier box wrote; the capture brings them back unchanged.
+
 --teardown runs the kit's teardown (capture every file, prove it, destroy the box) as soon as the steps end, whether
 they succeeded or failed, so the box never waits for a person. steer refuses to start without it. If the driver gave
 up while the job still runs, or the capture cannot be proven, the teardown refuses and the box stays: the last line says
@@ -128,7 +139,11 @@ MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
-FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', 'steer', 'steer_pilot'}   # steps that install the fit's package versions first
+STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe')   # each needs --teardown
+FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', *STEER_STEPS}   # steps that install the fit's package versions first
+FITS_DIR = registry.main_checkout() / 'out' / 'paper_tables'      # the probe fits steer_probe sends
+STEER_BOX_OUT = '/workspace/stakes/out/behavior/steering/all'
+UNPACK_REPLIES = (f'mkdir -p {STEER_BOX_OUT}/test && tar --skip-old-files -xzf - -C {STEER_BOX_OUT}/test && echo UNPACKED ok')   # a box's own reply is kept
 FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}   # batch limits of each fit's capture
 DEFAULT_FIT_BATCH = [32768, 128]
 # The packages of each fit's capture. Its box used torch 2.15.0 where FIT_TORCH names it, else the image's torch.
@@ -206,6 +221,9 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
             'steer_pilot': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], '--pilot-only',
                             *RESPOND_EXTRA],
+            'steer_ask': ['python', 'behavior_steer.py', 'ask', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+            'steer_probe': ['python', 'behavior_steer.py', 'probe_replies', '--model', model.rsplit('/', 1)[-1],
+                            *RESPOND_EXTRA],
             'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
                           '--task-sets', *task_sets],
             'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
@@ -256,13 +274,16 @@ def set_batch(entry: dict, config: str) -> None:
             raise RuntimeError('the batch limits of this box were not written into the copied config')
 
 
-def steer_args(model: str, shard: str | None, size: float | None, situated: bool, folder=None) -> tuple[list[str], float]:
+def steer_args(model: str, shard: str | None, size: float | None, situated: bool, folder=None,
+               controls: int | None = None) -> tuple[list[str], float]:
     """(the words added to `behavior_steer.py respond` for one box, its planned GPU hours) from this machine's
-    steering out/ at `folder`: --shard, --size (given, or the local pilot's), --with-situated, and --skip of every
-    condition and set of the shard whose replies are here. RuntimeError for a shard other than 1 without a size."""
+    steering out/ at `folder`: --shard, --size (given, or the local pilot's), --with-situated, --controls (when
+    given), and --skip of every condition and set of the shard whose replies are here. RuntimeError for a shard other
+    than 1 without a size."""
     from stakes_score.behavior.chat import steering, steering_plan
 
     folder = STEER_OUT if folder is None else folder
+    controls = steering.N_RANDOM if controls is None else controls
     slug = model.rsplit('/', 1)[-1]
     index, count = steering.parse_shard(shard) if shard else (1, 1)
     size = size or steering.chosen_size(folder / 'pilot', slug)
@@ -270,14 +291,16 @@ def steer_args(model: str, shard: str | None, size: float | None, situated: bool
         raise RuntimeError(f'steer shard {shard} of {slug} needs the pilot size: no {folder}/pilot/{slug}.json here '
                            'and no --steer-size; run shard 1 (it pilots), place its capture, then the others')
     words = [*(['--shard', shard] if shard else []), *(['--size', repr(size)] if size else []),
-             *(['--with-situated'] if situated else [])]
+             *(['--with-situated'] if situated else []),
+             *(['--controls', str(controls)] if controls != steering.N_RANDOM else [])]
     sets = steering.build([*steering.DEFAULT_SETS, *(['situated_context'] if situated else [])])
     seconds, _ = steering_plan.rate(slug)
+    names = steering.direction_names(controls=controls)
     if size is None:
-        cells = steering.shard(steering.grid(steering.direction_names(), 1.0), index, count)
+        cells = steering.shard(steering.grid(names, 1.0), index, count)
         replies = steering_plan.pilot_replies() + len(cells) * sum(len(r) for r in sets.values())
         return words, replies * seconds / 3600
-    cells = steering.shard(steering.grid(steering.direction_names(), size), index, count)
+    cells = steering.shard(steering.grid(names, size), index, count)
     skip = steering_plan.done_parts(folder / 'test', slug, cells, sets)
     todo = steering.missing(folder / 'test', slug, cells, sets)
     replies = sum(len(r) for parts in todo.values() for r in parts.values())
@@ -290,6 +313,68 @@ def steer_pilot_hours(model: str) -> float:
 
     seconds, _ = steering_plan.rate(model.rsplit('/', 1)[-1])
     return steering_plan.pilot_replies() * seconds / 3600
+
+
+def steer_sets(situated: bool) -> list[str]:
+    from stakes_score.behavior.chat import steering
+
+    return [*steering.DEFAULT_SETS, *(['situated_context'] if situated else [])]
+
+
+def steer_read_args(model: str, size: float | None, situated: bool, controls: int | None, folder=None) -> list[str]:
+    """The words added to `behavior_steer.py ask` and `probe_replies`: --size (given, or this machine's pilot; none
+    lets the box read the pilot that steer wrote there), --controls, and the sets of steer."""
+    from stakes_score.behavior.chat import steering
+
+    folder = STEER_OUT if folder is None else folder
+    size = size or steering.chosen_size(folder / 'pilot', model.rsplit('/', 1)[-1])
+    return [*(['--size', repr(size)] if size else []),
+            *(['--controls', str(controls)] if controls is not None else []), '--datasets', *steer_sets(situated)]
+
+
+def probe_fit(model: str, fits_dir=None):
+    """The one ordinal/model.npz of `model` under the paper tables here; RuntimeError for none or several."""
+    fits_dir = FITS_DIR if fits_dir is None else fits_dir
+    found = sorted(fits_dir.glob(f'**/{model.rsplit("/", 1)[-1]}/ordinal/model.npz'))
+    if len(found) != 1:
+        raise RuntimeError(f'steer_probe needs one probe fit of {model} under {fits_dir}, found {found}')
+    return found[0]
+
+
+def local_replies(model: str, size: float | None, situated: bool, controls: int | None, folder=None) -> list[str]:
+    """The paths, under <folder>/test, of every reply file of the model's grid and steer's sets that is here."""
+    from stakes_score.behavior.chat import steering
+
+    folder = STEER_OUT if folder is None else folder
+    slug = model.rsplit('/', 1)[-1]
+    size = size or steering.chosen_size(folder / 'pilot', slug)
+    if size is None:
+        return []
+    names = steering.direction_names(controls=steering.N_RANDOM if controls is None else controls)
+    out = []
+    for cell in steering.grid(names, size):
+        for name in steer_sets(situated):
+            path = steering.run.response_path(folder / 'test' / steering.condition(*cell), slug, name)
+            if path.is_file():
+                out.append(str(path.relative_to(folder / 'test')))
+    return out
+
+
+def send_probe_inputs(entry: dict, size: float | None, situated: bool, controls: int | None, folder=None) -> int:
+    """Send the box the probe's fit (to the same path under out/paper_tables, where probe_replies finds it) and every
+    reply of the model's grid that this machine has; the number of reply files sent."""
+    folder = STEER_OUT if folder is None else folder
+    fit = probe_fit(entry['model'])
+    remote.send(entry, fit, f'/workspace/stakes/out/paper_tables/{fit.relative_to(FITS_DIR)}')
+    files = local_replies(entry['model'], size, situated, controls, folder)
+    if files:
+        packed = subprocess.run(['tar', '-czf', '-', '-C', str(folder / 'test'), *files], capture_output=True,
+                                check=True, env={**os.environ, 'COPYFILE_DISABLE': '1'}).stdout
+        sent = subprocess.run(['ssh', *remote.ssh_options(entry), f'root@{entry["host"]}', UNPACK_REPLIES],
+                              input=packed, capture_output=True, timeout=1800)
+        if b'UNPACKED ok' not in sent.stdout:
+            raise RuntimeError(f'the replies did not reach the box: {sent.stderr.decode(errors="replace")[-400:]}')
+    return len(files)
 
 
 def wait(entry: dict, name: str, timeout_s: float = None) -> int:
@@ -411,8 +496,10 @@ def main(argv=None) -> int:
     parser.add_argument('--steer-shard', metavar='I/K', help='steer: run only the i-th of K shares of the test grid')
     parser.add_argument('--steer-size', type=float, help="steer: the test grid's largest size, in place of the pilot's")
     parser.add_argument('--with-situated', action='store_true', help='steer: add situated_context to the sets')
+    parser.add_argument('--steer-controls', type=int, metavar='N',
+                        help='steer*: the first N random and N matched directions (default: all 20)')
     args = parser.parse_args(argv)
-    if {'steer', 'steer_pilot'} & set(args.steps) and not args.teardown:
+    if set(STEER_STEPS) & set(args.steps) and not args.teardown:
         print('refused: steer needs --teardown, so that the box is not left idle when it ends')
         return 1
     entry = registry.live(args.provider, args.id)
@@ -456,7 +543,7 @@ def drive(args, entry: dict) -> int:
                 if code != 0:
                     raise RuntimeError(f'setup failed; the end of its log:\n{log_tail(entry, "setup")[-1500:]}')
                 continue
-            if step in ('chat', 'steer', 'steer_pilot'):
+            if step in ('chat', *STEER_STEPS):
                 fetched = remote.run(entry, FETCH_CHAT_SETS, timeout=1800)
                 if fetched.returncode != 0:
                     raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
@@ -505,7 +592,8 @@ def drive(args, entry: dict) -> int:
                     run_stage(entry, step, stages(entry['model'], names)[step], extra_env)
                 continue
             if step == 'steer':
-                words, hours = steer_args(entry['model'], args.steer_shard, args.steer_size, args.with_situated)
+                words, hours = steer_args(entry['model'], args.steer_shard, args.steer_size, args.with_situated,
+                                          None, args.steer_controls)
                 say(entry, f'steer: {" ".join(w for w in words if ":" not in w)} '
                            f'({sum(":" in w for w in words)} parts skipped, {hours:.1f} planned GPU hours)')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words,
@@ -514,7 +602,17 @@ def drive(args, entry: dict) -> int:
             if step == 'steer_pilot':     # Llama's pilot is planned past the default watch of WAVE_STEP_HOURS
                 hours = steer_pilot_hours(entry['model'])
                 say(entry, f'steer_pilot: {hours:.1f} planned GPU hours')
-                run_stage(entry, step, stages(entry['model'], names)[step], timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                controls = ['--controls', str(args.steer_controls)] if args.steer_controls is not None else []
+                run_stage(entry, step, stages(entry['model'], names)[step] + controls,
+                          timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                continue
+            if step in ('steer_ask', 'steer_probe'):
+                words = steer_read_args(entry['model'], args.steer_size, args.with_situated, args.steer_controls)
+                if step == 'steer_probe':
+                    sent = send_probe_inputs(entry, args.steer_size, args.with_situated, args.steer_controls)
+                    say(entry, f'steer_probe: sent the probe fit and {sent} reply files of this machine')
+                say(entry, f'{step}: {" ".join(words)}')
+                run_stage(entry, step, stages(entry['model'], names)[step] + words)
                 continue
             run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:

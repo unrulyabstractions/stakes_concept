@@ -490,3 +490,51 @@ def test_the_steer_pilot_stage_is_watched_for_twice_its_planned_hours(box, monke
     monkeypatch.setattr(registry, 'live', lambda provider, box_id: dict(ENTRY, model='unsloth/Llama-3.3-70B-Instruct'))
     assert wave.main(['runpod', 'pod1', 'steer_pilot', '--teardown']) == 0
     assert seen == [('steer_pilot', 2 * hours * 3600)]
+
+
+def test_steer_ask_and_probe_run_after_steer_with_the_controls_the_size_and_the_sets(box, monkeypatch, tmp_path):
+    """One box: respond, then ask, then probe_replies, each with --controls; the probe gets its fit and the replies here."""
+    seen, sent = [], []
+    monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
+                        seen.append((step, command)))
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    monkeypatch.setattr(wave, 'steer_args', lambda *a: (['--size', '0.1', '--with-situated', '--controls', str(a[-1])], 1.0))
+    monkeypatch.setattr(wave, 'steer_read_args', lambda model, size, situated, controls: [
+        '--size', '0.1', '--controls', str(controls), '--datasets', *wave.steer_sets(situated)])
+    monkeypatch.setattr(wave, 'send_probe_inputs', lambda entry, *a: sent.append(a) or 3)
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer_ask']) == 1 and not fake.started       # refused without --teardown
+    assert wave.main(['runpod', 'pod1', 'steer', 'steer_ask', 'steer_probe', '--teardown', '--with-situated',
+                      '--steer-controls', '2']) == 0
+    assert [step for step, _ in seen] == ['steer', 'steer_ask', 'steer_probe'] and sent == [(None, True, 2)]
+    assert seen[0][1][2:3] == ['respond'] and seen[0][1][-2:] == ['--controls', '2']
+    for (step, command), verb in zip(seen[1:], ('ask', 'probe_replies')):
+        assert command[:5] == ['python', 'behavior_steer.py', verb, '--model', 'model']
+        assert command[-7:] == ['--size', '0.1', '--controls', '2', '--datasets', 'ambiguous_requests', 'harmless',
+                                'situated_context'][-7:]
+    assert {'steer_ask', 'steer_probe'} <= wave.FIT_VERSIONS
+
+
+def test_steer_read_args_and_the_replies_sent_to_the_probe_come_from_the_local_pilot(tmp_path, steer_sets):
+    from stakes_score.behavior.chat import steering
+    grid = steering.grid(steering.direction_names(controls=2), 0.1)
+    folder = steer_folder(tmp_path, done=[grid[0], grid[3], (steering.grid(steering.direction_names(), 0.1)[-1])])
+    assert wave.steer_read_args('org/model', None, True, 2, folder) == [
+        '--size', '0.1', '--controls', '2', '--datasets', 'ambiguous_requests', 'harmless', 'situated_context']
+    files = wave.local_replies('org/model', None, True, 2, folder)      # the cell of random_19 is not in a 2-control grid
+    assert sorted(files) == sorted(f'{steering.condition(*c)}/model/responses/{n}.jsonl'
+                                   for c in (grid[0], grid[3]) for n in ('ambiguous_requests', 'harmless'))
+    empty = steer_folder(tmp_path / 'none', size=None)
+    assert wave.steer_read_args('org/model', None, False, None, empty) == ['--datasets', 'ambiguous_requests', 'harmless']
+    assert wave.local_replies('org/model', None, False, None, empty) == []
+
+
+def test_the_probe_fit_is_the_one_of_the_model(tmp_path):
+    for sub in ('core/model', 'other/elsewhere'):
+        (tmp_path / sub / 'ordinal').mkdir(parents=True)
+        (tmp_path / sub / 'ordinal' / 'model.npz').write_bytes(b'x')
+    assert wave.probe_fit('org/model', tmp_path) == tmp_path / 'core/model/ordinal/model.npz'
+    (tmp_path / 'llama/model/ordinal').mkdir(parents=True)
+    (tmp_path / 'llama/model/ordinal/model.npz').write_bytes(b'y')
+    with pytest.raises(RuntimeError, match='one probe fit'):
+        wave.probe_fit('org/model', tmp_path)
