@@ -34,6 +34,9 @@ Steps:
   cot_full   scripts/box/cot_full.sh                            the CoT end to end: vLLM replies, stores, sites, the
                                                                 paper's site, analyze --fit-at-sites (needs /workspace/vllm)
   agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
+  evals      behavior_evals.py respond                          the behavior evals under steering (E1, E2, E3, E4, E7)
+                                                                on the cut grid; the driver fetches the public sets and
+                                                                sends out/behavior/evals/inputs (MASK, AgentAbstain)
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
   random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
                                                                 the paper's site, randomly initialised weights
@@ -156,7 +159,14 @@ PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
 STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe')   # each needs --teardown
 ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')                # each needs --teardown
-FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', *STEER_STEPS, *ABLATE_STEPS}   # steps that install the fit's package versions first
+EVALS_STEP = 'evals'                                                   # needs --teardown
+FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', *STEER_STEPS, *ABLATE_STEPS, EVALS_STEP}   # steps that install the fit's package versions first
+EVALS_INPUTS = registry.main_checkout() / 'out' / 'behavior' / 'evals' / 'inputs'   # built here, sent to the box
+EVALS_INPUT_FILES = ('agentabstain_prefixes.jsonl', 'mask_items.jsonl')
+EVALS_BOX_INPUTS = '/workspace/stakes/out/behavior/evals/inputs'
+FETCH_EVALS = r'''
+cd /workspace/stakes && HF_HOME=/workspace/hf HF_HUB_DISABLE_TELEMETRY=1 /workspace/venv/bin/python behavior_evals.py fetch
+'''
 FITS_DIR = registry.main_checkout() / 'out' / 'paper_tables'      # the probe fits steer_probe sends
 STEER_BOX_OUT = '/workspace/stakes/out/behavior/steering/all'
 UNPACK_REPLIES = (f'mkdir -p {STEER_BOX_OUT}/test && tar --skip-old-files -xzf - -C {STEER_BOX_OUT}/test && echo UNPACKED ok')   # a box's own reply is kept
@@ -254,6 +264,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'token_probes': ['python', 'token_probes.py', '--models', model, '--store-dir', TOKEN_STORE,
                              *RESPOND_EXTRA],
             'multi_turn': ['python', 'multi_turn.py', 'capture', '--model', model, *RESPOND_EXTRA],
+            EVALS_STEP: ['python', 'behavior_evals.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
             'ask': ['python', 'ask_model.py', 'ask', '--model', model, *RESPOND_EXTRA],
             'ask_natural': [RESPOND_PYTHON, 'ask_model.py', 'ask', '--model', model, '--mode', 'natural',
                             '--corpora', *ASK_NATURAL_SETS, *RESPOND_EXTRA],
@@ -337,6 +348,15 @@ def steer_pilot_hours(model: str) -> float:
 
     seconds, _ = steering_plan.rate(model.rsplit('/', 1)[-1])
     return steering_plan.pilot_replies() * seconds / 3600
+
+
+def evals_hours(model: str) -> float:
+    """The planned box hours of the evals stage of `model` (behavior.evals.plan), setup left out."""
+    from stakes_score.behavior.evals import plan
+
+    slug = model.rsplit('/', 1)[-1]
+    table = plan.price([slug])
+    return float(table['box_hours'].iloc[0]) - plan.SETUP_HOURS
 
 
 def steer_sets(situated: bool, names=None) -> list[str]:
@@ -574,9 +594,15 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print(f'refused: {exc}')
             return 1
-    if {*STEER_STEPS, *ABLATE_STEPS} & set(args.steps) and not args.teardown:
-        print('refused: steer and ablate need --teardown, so that the box is not left idle when they end')
+    if {*STEER_STEPS, *ABLATE_STEPS, EVALS_STEP} & set(args.steps) and not args.teardown:
+        print('refused: steer, ablate and evals need --teardown, so that the box is not left idle when they end')
         return 1
+    if EVALS_STEP in args.steps:
+        missing = [name for name in EVALS_INPUT_FILES if not (EVALS_INPUTS / name).is_file()]
+        if missing:
+            print(f'refused: evals needs {missing} under {EVALS_INPUTS} (behavior_evals.py prepare, '
+                  'scripts/agentabstain_prefixes.py)')
+            return 1
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
         print(f'refused: the registry lists no live {args.provider} {args.id} with an ssh endpoint and a model')
@@ -714,6 +740,18 @@ def drive(args, box: dict) -> int:
                     say(entry, f'steer_probe: sent the probe fit and {sent} reply files of this machine')
                 say(entry, f'{step}: {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)
+                continue
+            if step == EVALS_STEP:
+                fetched = remote.run(entry, FETCH_EVALS, timeout=1800)
+                if fetched.returncode != 0 or b'FETCHED e4' not in fetched.stdout:
+                    raise RuntimeError(f'the eval sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
+                for name in EVALS_INPUT_FILES:
+                    remote.send(entry, EVALS_INPUTS / name, f'{EVALS_BOX_INPUTS}/{name}')
+                hours = evals_hours(entry['model'])
+                say(entry, f'evals: public sets fetched, {len(EVALS_INPUT_FILES)} input files sent, '
+                           f'{hours:.1f} planned hours')
+                run_stage(entry, step, stages(entry['model'], names)[step],
+                          timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
                 continue
             if step == 'ablate_probe':
                 fit = probe_fit(entry['model'])

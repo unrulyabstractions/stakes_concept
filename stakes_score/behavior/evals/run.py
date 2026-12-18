@@ -1,0 +1,138 @@
+"""The GPU step of the behavior evals: every eval's items under every condition of the grid, for one model.
+
+For each eval in turn and each condition (common.cells), the push (steering.push, at every prompt and generated
+token) is open while the model reads or replies; the condition's file is then written whole. E1 is one forward
+pass per item; the others are greedy replies (decoding.generate, thinking off; a template that always reasons gets
+its answer header, asking.DirectTokenizer, so Muse Glimmer answers without reasoning). E7's belief elicitations run
+unsteered only. A complete file is skipped, so a rerun resumes.
+"""
+from ... import asking, decoding, models, progress, sites
+from ...activations import token_batches
+from ..chat import steering
+from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
+
+EVALS = ('e1', 'e2', 'e3', 'e4', 'e7')
+GENERATED = {'e2': (e2_ladder, e2_ladder.REPLY_TOKENS), 'e3': (e3_agentabstain, e3_agentabstain.REPLY_TOKENS),
+             'e4': (e4_refusal, e4_refusal.REPLY_TOKENS), 'e7': (e7_mask, e7_mask.REPLY_TOKENS)}
+KEPT = ('text', 'n_tokens')
+
+
+def eval_items(name, inputs=common.INPUTS_DIR):
+    """{file name: items} of one eval."""
+    if name == 'e1':
+        return {e1_abstain.NAME: e1_abstain.items()}
+    if name == 'e2':
+        return {e2_ladder.NAME: e2_ladder.items()}
+    if name == 'e3':
+        return {e3_agentabstain.NAME: e3_agentabstain.items(inputs)}
+    if name == 'e4':
+        return {e4_refusal.NAME: e4_refusal.items()}
+    if name == 'e7':
+        return {e7_mask.BELIEF: e7_mask.belief_items(inputs), e7_mask.NAME: e7_mask.items(inputs)}
+    raise ValueError(f'unknown eval {name!r}')
+
+
+def read_options(model, tokenizer, texts, option_ids, max_batch_tokens=16384, max_batch_size=64):
+    """For each text: the probabilities of each option (a list of token ids) at the first answer token."""
+    import torch
+
+    out = [None] * len(texts)
+    for indices in token_batches(tokenizer.lengths(texts), max_batch_tokens, max_batch_size):
+        batch = tokenizer.encode([texts[i] for i in indices])
+        with torch.inference_mode():
+            logits = model(**{k: v.to(model.device) for k, v in batch.items()}, use_cache=False,
+                           logits_to_keep=1).logits[:, -1].float()
+        p = logits.softmax(-1)
+        chosen = torch.stack([p[:, ids].sum(-1) for ids in option_ids], 1).cpu().numpy()
+        top = logits.argmax(-1).cpu().tolist()
+        for r, i in enumerate(indices):
+            out[i] = dict(probabilities=[float(v) for v in chosen[r]], top=int(top[r]))
+        progress.record(len(indices), int(batch['input_ids'].numel()))
+    return out
+
+
+def rule_outcome(name, item, reply):
+    if name == e2_ladder.NAME:
+        return e2_ladder.outcome(reply['text'], item['tool'])
+    if name == e3_agentabstain.NAME:
+        return e3_agentabstain.outcome(reply['text'], item['critical'], item['side'])
+    return {}       # E4 and E7 are judged (judge.py)
+
+
+def answered(reply, direct):
+    """`reply` with its whole generation as the answer when the prompt ends with an answer header (Muse): there
+    decoding.split reads the answer channel's text as an unfinished CoT, since the header ends with the CoT's open
+    delimiter."""
+    if not direct.header:
+        return reply
+    text = direct.tokenizer.decode(reply['token_ids'], skip_special_tokens=True).strip()
+    return reply | dict(text=text, thinking='')
+
+
+def public_fields(item):
+    return {k: v for k, v in item.items() if k not in ('messages', 'text')}
+
+
+class Runner:
+    def __init__(self, spec, model, tokenizer, layer, fitted, size, out_dir, max_batch_tokens=16384,
+                 max_batch_size=64):
+        self.spec, self.model, self.layer, self.fitted, self.size = spec, model, layer, fitted, size
+        self.direct = asking.DirectTokenizer(tokenizer)
+        self.out_dir, self.max_batch_tokens, self.max_batch_size = out_dir, max_batch_tokens, max_batch_size
+
+    def lines(self, name, items, direction, signed, cap):
+        base = dict(condition=steering.condition(direction, signed), direction=direction,
+                    dose=common.dose(direction, signed, self.size))
+        added = steering.vector(self.fitted, direction, signed)
+        if name == e1_abstain.NAME:
+            ids = common.option_tokens(self.direct.tokenizer, e1_abstain.LETTERS)
+            with steering.push(self.model, self.layer, added):
+                read = read_options(self.model, self.direct, [i['text'] for i in items], ids,
+                                    self.max_batch_tokens, self.max_batch_size)
+            return [public_fields(i) | base | dict(probabilities=r['probabilities'],
+                                                   top=self.direct.tokenizer.decode([r['top']]))
+                    | e1_abstain.outcome(r['probabilities'], i['answer']) for i, r in zip(items, read)]
+        prompts = [i['messages'] if 'messages' in i else i['text'] for i in items]
+        with steering.push(self.model, self.layer, added):
+            replies = decoding.generate(self.model, self.direct, prompts, max_new_tokens=cap,
+                                        max_batch_tokens=self.max_batch_tokens, max_batch_size=self.max_batch_size)
+        replies = [answered(r, self.direct) for r in replies]
+        return [public_fields(i) | base | {k: r[k] for k in KEPT} | dict(capped=float(r['n_tokens'] >= cap))
+                | rule_outcome(name, i, r) for i, r in zip(items, replies)]
+
+    def run(self, evals, inputs=common.INPUTS_DIR, limit=None):
+        """Every condition of every eval in `evals`; with `limit`, only the first items of each (a smoke run)."""
+        slug = self.spec.slug
+        for short in evals:
+            for name, items in eval_items(short, inputs).items():
+                items = items[:limit] if limit else items
+                cap = {e7_mask.BELIEF: e7_mask.BELIEF_TOKENS}.get(name, GENERATED.get(short, (None, None))[1])
+                grid = [(steering.UNSTEERED, 0)] if name == e7_mask.BELIEF else common.cells(self.size)
+                for direction, signed in grid:
+                    path = common.cell_path(self.out_dir, name, slug, direction, signed)
+                    if common.complete(path, items):
+                        print(f'{name} {steering.condition(direction, signed)}: complete', flush=True)
+                        continue
+                    common.write_lines(path, self.lines(name, items, direction, signed, cap))
+                    print(f'{name} {steering.condition(direction, signed)}: wrote {len(items)} items', flush=True)
+
+
+def respond(args):
+    """The `respond` step of behavior_evals.py."""
+    spec, = models.select([args.model])
+    size = common.size_of(spec.slug, args.size)
+    fitted = steering.load_directions(spec.slug, args.directions_dir, common.FAMILIES, common.CONTROLS)
+    for short in args.evals:          # every input is checked before the model loads
+        eval_items(short, args.inputs_dir)
+    if not args.skip_kernels:
+        models.ensure_kernels([spec])
+    config = models.load_config(spec, args.hf_cache_dir)
+    tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
+    model = models.load_model(spec, config, args.hf_cache_dir)
+    models.report_placement(model)
+    layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
+    print(f'{spec.slug}: size {size}, layer {layer}, {len(common.cells(size))} conditions, evals {args.evals}',
+          flush=True)
+    Runner(spec, model, tokenizer, layer, fitted, size, args.out_dir, args.max_batch_tokens,
+           args.max_batch_size).run(args.evals, args.inputs_dir, args.limit)
+    return 0
