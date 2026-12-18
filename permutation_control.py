@@ -203,16 +203,19 @@ def build_table(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--models', nargs='*', default=[])
-    parser.add_argument('--permutations', type=int, default=999)
-    parser.add_argument('--seed', type=int, default=0)
-    parser.add_argument('--workers', type=int, default=4)
-    parser.add_argument('--progress', type=int, default=25)
-    parser.add_argument('--boxes-dir', type=Path, default=MAIN / 'out' / 'boxes')
-    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out' / 'ablations' / 'permutation')
-    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml')
-    parser.add_argument('--paper-copy', type=Path)
-    parser.add_argument('--table-only', action='store_true')
+    parser.add_argument('--models', nargs='*', default=[], help='models to run (default: all nine)')
+    parser.add_argument('--permutations', type=int, default=999, help='label permutations per test')
+    parser.add_argument('--seed', type=int, default=0, help='random seed')
+    parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
+    parser.add_argument('--progress', type=int, default=25, help='print progress every this many permutations')
+    parser.add_argument('--boxes-dir', type=Path, default=MAIN / 'out' / 'boxes',
+                        help='folder of the captures pulled from the boxes')
+    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out' / 'ablations' / 'permutation',
+                        help='output folder')
+    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml', help='pipeline config file')
+    parser.add_argument('--paper-copy', type=Path, help='also copy table.csv to this path')
+    parser.add_argument('--table-only', action='store_true',
+                        help='rebuild table.csv from the saved results, run nothing')
     args = parser.parse_args(argv)
     if not args.table_only:
         for model in args.models:

@@ -177,16 +177,16 @@ def analyze(config, spec, out, layer, method, fit_at_sites):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('step', choices=['generate', 'analyze'])
+    parser.add_argument('step', choices=['generate', 'analyze'], help='generate the replies, or analyze them')
     parser.add_argument('--config', type=Path, required=True,
                         help="a .yaml config: models output_dir, batch sizes, fit settings")
     parser.add_argument('--model', required=True, help='name, slug or label (models.select)')
-    parser.add_argument('--out', type=Path, default=ROOT / 'out' / 'cot')
+    parser.add_argument('--out', type=Path, default=ROOT / 'out' / 'cot', help='output path')
     parser.add_argument('--layers', nargs='+', default=['0.7'],
                         help='generate: blocks kept along the CoT (layer names, sites.py)')
     parser.add_argument('--layer', default='0.7', help='analyze: the readout block')
     parser.add_argument('--method', default='paper', help='analyze: the readout method')
-    parser.add_argument('--max-new-tokens', type=int, default=4096)
+    parser.add_argument('--max-new-tokens', type=int, default=4096, help='most tokens to generate per reply')
     parser.add_argument('--limit', type=int, help='generate: at most this many prompts per corpus')
     parser.add_argument('--seed', type=int, default=0, help='generate: the sample seed')
     parser.add_argument('--from-end', action='store_true',

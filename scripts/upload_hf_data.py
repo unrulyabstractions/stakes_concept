@@ -267,8 +267,8 @@ def verify(repo: str, plan: dict[str, Path], prefixes: list[str]) -> bool:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry-run', action='store_true', help='plan and stage, do not upload')
-    ap.add_argument('--only', choices=['small', 'activations'])
-    ap.add_argument('--verify-only', action='store_true')
+    ap.add_argument('--only', choices=['small', 'activations'], help='upload only one of the two datasets')
+    ap.add_argument('--verify-only', action='store_true', help='compare the Hub with the local files, upload nothing')
     args = ap.parse_args()
     now = time.time()
     ok = True

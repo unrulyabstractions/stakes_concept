@@ -914,7 +914,8 @@ def main(argv=None):
                     help='glob patterns relative to each path (default: the abstract, the introduction, worktree/, tmp/)')
     ap.add_argument('--json', action='store_true', help='print hits and counts as JSON')
     ap.add_argument('--rules', nargs='*', help='only these rule ids')
-    ap.add_argument('--fail-on', choices=('error', 'warn', 'none'), default='error')
+    ap.add_argument('--fail-on', choices=('error', 'warn', 'none'), default='error',
+                    help='lowest severity that makes the exit status 1')
     ap.add_argument('--doc', action='store_true', help='print the rule table as Markdown and exit')
     a = ap.parse_args(argv)
     if a.doc:

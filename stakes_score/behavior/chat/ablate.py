@@ -519,35 +519,44 @@ def parser():
     reported = steps.add_parser('report', help='per model, part and outcome: each removal\'s effect, interval and rank')
     gpu = (respond, asked, probed)
     for step in gpu:
-        step.add_argument('--model', required=True)
-        step.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-        step.add_argument('--max-batch-tokens', type=int, default=16384)
-        step.add_argument('--max-batch-size', type=int, default=64)
-        step.add_argument('--hf-cache-dir', type=Path)
-        step.add_argument('--skip-kernels', action='store_true')
+        step.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+        step.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR,
+                          help='folder of the steering directions')
+        step.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
+        step.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+        step.add_argument('--hf-cache-dir', type=Path,
+                          help='Hugging Face cache folder for the weights (default: the HF default)')
+        step.add_argument('--skip-kernels', action='store_true',
+                          help='do not install the Qwen linear-attention kernels')
     for step in (*gpu, planned):
         step.add_argument('--directions', nargs='+', default=list(DIRECTIONS), choices=CHOICES,
                           help='the removed directions (each is one condition beside unablated)')
     for step in (judge, analyzed, reported):
-        step.add_argument('--models', '--model', nargs='+', required=True)
-        step.add_argument('--caution-judge', default='haiku-5.5')
-        step.add_argument('--effort')
+        step.add_argument('--models', '--model', nargs='+', required=True,
+                          help='model names, as in configs/models.yaml')
+        step.add_argument('--caution-judge', default='haiku-5.5', help='judge model that rates caution in the replies')
+        step.add_argument('--effort', help="reasoning effort of the judge (default: the judge's own)")
     for step in (*gpu, planned, judge, analyzed, reported):
-        step.add_argument('--out-dir', type=Path, default=OUT_DIR)
-        step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=SET_CHOICES)
+        step.add_argument('--out-dir', type=Path, default=OUT_DIR, help='output folder')
+        step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=SET_CHOICES,
+                          help='evaluation sets to use')
     for step in (asked, analyzed, reported):
-        step.add_argument('--wording', choices=list(asking.WORDINGS), default=steer_ask.WORDING)
+        step.add_argument('--wording', choices=list(asking.WORDINGS), default=steer_ask.WORDING,
+                          help='wording of the stakes question')
     respond.add_argument('--max-new-tokens', type=int, help='default: 512 (steering.reply_cap)')
     probed.add_argument('--readout', type=Path, help='an ordinal/model.npz; default: the one under out/paper_tables')
     planned.add_argument('--models', nargs='+', default=['Mistral-Small-3.2-24B-Instruct-2506', 'gemma-4-31B-it',
-                                                         'Qwen3.8-27B'], choices=steering_plan.PAPER_MODELS)
-    planned.add_argument('--usd-per-hour', type=float, default=BOX_USD_PER_HOUR)
+                                                         'Qwen3.8-27B'], choices=steering_plan.PAPER_MODELS,
+                         help='model names, as in configs/models.yaml')
+    planned.add_argument('--usd-per-hour', type=float, default=BOX_USD_PER_HOUR,
+                         help='box price used for the dollar estimate')
     planned.add_argument('--cap-usd', type=float, help='refuse (exit 1) when the total is above it')
     group = judge.add_mutually_exclusive_group(required=True)
     group.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls, all models together')
     group.add_argument('--estimate', action='store_true', help='print the cost of the replies left to rate')
     for step in (analyzed, reported):
-        step.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
+        step.add_argument('--resamples', type=int, default=analysis.RESAMPLES,
+                          help='bootstrap resamples for the intervals')
     return top
 
 

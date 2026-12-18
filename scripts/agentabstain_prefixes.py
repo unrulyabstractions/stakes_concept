@@ -86,7 +86,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--repo', type=Path, required=True, help='a clone of github.com/AntiQuality/agentabstain')
     parser.add_argument('--data', type=Path, required=True, help='the dataset antiquality/agentabstain')
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--out', type=Path, required=True, help='output CSV')
     args = parser.parse_args(argv)
     os.environ['AGENTABSTAIN_DATA'] = str(args.data.resolve())
     sys.path.insert(0, str(args.repo.resolve()))

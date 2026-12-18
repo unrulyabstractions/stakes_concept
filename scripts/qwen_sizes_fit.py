@@ -10,6 +10,7 @@ A summary of both goes to out/qwen_sizes/summary.json.
 """
 from __future__ import annotations
 
+import argparse
 import dataclasses
 import json
 import sys
@@ -23,7 +24,9 @@ from stakes_score.config import load_config  # noqa: E402
 
 
 def main(argv=None) -> int:
-    names = (argv if argv is not None else sys.argv[1:]) or ['qwen35-sizes']
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('names', nargs='*', help='model names, slugs or groups (default: qwen35-sizes)')
+    names = parser.parse_args(argv).names or ['qwen35-sizes']
     from for_paper import fit_core_models as core
     import evaluate
 

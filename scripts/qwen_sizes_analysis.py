@@ -219,9 +219,9 @@ def figure(table, pdf, png):
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument('--permutations', type=int, default=999)
-    parser.add_argument('--workers', type=int, default=12)
-    parser.add_argument('--skip-permutations', action='store_true')
+    parser.add_argument('--permutations', type=int, default=999, help='label permutations per test')
+    parser.add_argument('--workers', type=int, default=12, help='parallel worker processes')
+    parser.add_argument('--skip-permutations', action='store_true', help='skip the permutation tests')
     args = parser.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     if not args.skip_permutations:

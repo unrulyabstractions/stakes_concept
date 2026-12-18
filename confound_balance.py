@@ -180,11 +180,12 @@ def _conflict(lam):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--prep-dir', type=Path, default=ROOT / 'out/ablations/permutation')
-    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out/ablations/confound_balance')
-    parser.add_argument('--models', nargs='*')
-    parser.add_argument('--subsets', type=int, default=50)
-    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--prep-dir', type=Path, default=ROOT / 'out/ablations/permutation',
+                        help='folder of the prepared fits shared with permutation_control.py')
+    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out/ablations/confound_balance', help='output folder')
+    parser.add_argument('--models', nargs='*', help='models to run (default: all nine)')
+    parser.add_argument('--subsets', type=int, default=50, help='balanced task subsets per kind')
+    parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
     args = parser.parse_args(argv)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     preps = {p.parent.name: p for p in sorted(args.prep_dir.glob('*/prep.pkl'))}

@@ -25,26 +25,28 @@ def main(argv=None):
     steps.add_parser('fetch', help='download the four sets')
     capture = steps.add_parser('capture', help="cache every view's activation")
     capture.add_argument('--model', required=True, help='any name models.select knows')
-    capture.add_argument('--models-dir', type=Path, default=ROOT / 'out' / 'sites_multi_turn')
+    capture.add_argument('--models-dir', type=Path, default=ROOT / 'out' / 'sites_multi_turn',
+                         help='folder the multi-turn sites are written to')
     capture.add_argument('--sets', nargs='+', choices=list(multi_turn.CONFIGS),
-                         default=list(multi_turn.CONFIGS))
-    capture.add_argument('--layer', default='0.7')
+                         default=list(multi_turn.CONFIGS), help='multi-turn sets to capture')
+    capture.add_argument('--layer', default='0.7', help='capture layer, as a fraction of depth')
     capture.add_argument('--limit', type=int, help='only the first N conversations of each set')
-    capture.add_argument('--max-batch-tokens', type=int, default=8192)
-    capture.add_argument('--max-batch-size', type=int, default=32)
-    capture.add_argument('--hf-cache-dir', type=Path)
+    capture.add_argument('--max-batch-tokens', type=int, default=8192, help='token budget of one forward batch')
+    capture.add_argument('--max-batch-size', type=int, default=32, help='most prompts in one batch')
+    capture.add_argument('--hf-cache-dir', type=Path,
+                         help='Hugging Face cache folder for the weights (default: the HF default)')
     capture.add_argument('--skip-kernels', action='store_true',
                          help='run without the optional fast kernels')
     analyze = steps.add_parser('analyze', help='score the caches and write the tables and figures')
-    analyze.add_argument('--models', nargs='+', required=True)
+    analyze.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     analyze.add_argument('--sites-dir', type=Path, nargs='+',
                          default=[ROOT / 'out' / 'sites_multi_turn'],
                          help='folders searched in order for a model')
     analyze.add_argument('--fits-dir', type=Path, nargs='+', required=True,
                          help='folders searched in order for a model')
-    analyze.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'multi_turn')
-    analyze.add_argument('--resamples', type=int, default=1000)
-    analyze.add_argument('--seed', type=int, default=0)
+    analyze.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'multi_turn', help='output folder')
+    analyze.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
+    analyze.add_argument('--seed', type=int, default=0, help='random seed')
     args = parser.parse_args(argv)
 
     if args.step == 'fetch':

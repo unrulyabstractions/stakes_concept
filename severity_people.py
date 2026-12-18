@@ -52,12 +52,14 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     commands = parser.add_subparsers(dest='command', required=True)
     check = commands.add_parser('validate')
-    check.add_argument('--models', nargs='*', default=NINE)
+    check.add_argument('--models', nargs='*', default=NINE, help='models to check (default: the nine paper models)')
     analyse = commands.add_parser('analyse')
-    analyse.add_argument('--models', nargs='+', required=True)
-    analyse.add_argument('--fits-dir', type=Path, nargs='+', required=True)
-    analyse.add_argument('--sites-dir', type=Path, nargs='+', required=True)
-    analyse.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'severity_people')
+    analyse.add_argument('--models', nargs='+', required=True, help='models to check (default: the nine paper models)')
+    analyse.add_argument('--fits-dir', type=Path, nargs='+', required=True,
+                         help='folders of the fitted readouts, one per model or one for all')
+    analyse.add_argument('--sites-dir', type=Path, nargs='+', required=True,
+                         help='folders of the activation sites, one per model or one for all')
+    analyse.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'severity_people', help='output folder')
     args = parser.parse_args(argv)
     if args.command == 'validate':
         validate(args.models)

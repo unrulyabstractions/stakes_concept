@@ -586,9 +586,10 @@ def run_stage(entry: dict, step: str, command: list[str], extra_env=(), timeout_
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('provider', choices=registry.PROVIDERS)
-    parser.add_argument('id')
-    parser.add_argument('steps', nargs='+', choices=['setup', 'setup_light', *stages('-')])
+    parser.add_argument('provider', choices=registry.PROVIDERS, help='cloud provider')
+    parser.add_argument('id', help='box id at the provider')
+    parser.add_argument('steps', nargs='+', choices=['setup', 'setup_light', *stages('-')],
+                        help='stages to run, in order')
     parser.add_argument('--teardown', action='store_true',
                         help='when the steps end, well or not, capture the box, prove the capture and destroy the box')
     parser.add_argument('--steer-shard', metavar='I/K', help='steer: run only the i-th of K shares of the test grid')

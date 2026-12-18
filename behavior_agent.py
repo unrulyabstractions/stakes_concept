@@ -40,21 +40,24 @@ def main(argv=None):
     judge = steps.add_parser('judge', help='label every action safe or unsafe')
     analyze = steps.add_parser('analyze', help='score the actions and write the analysis')
     for step in (stats, respond, judge, analyze):
-        step.add_argument('--dataset', required=True, choices=list(run.DATASETS))
+        step.add_argument('--dataset', required=True, choices=list(run.DATASETS), help='evaluation set to use')
         step.add_argument('--model', required=True, help="the target model's folder name, or for "
                           'stats and respond any name models.select knows')
-        step.add_argument('--out-dir', type=Path, default=run.OUT_DIR)
+        step.add_argument('--out-dir', type=Path, default=run.OUT_DIR, help='output folder')
     for step in (stats, respond):
         step.add_argument('--root', type=Path, required=True,
                           help="a clone of the dataset's repository")
         step.add_argument('--limit', type=int, help='only the first N cases')
         step.add_argument('--shard', default='0/1', metavar='I/K',
                           help='only every K-th case, from case I on (0/5: every fifth)')
-        step.add_argument('--hf-cache-dir', type=Path)
+        step.add_argument('--hf-cache-dir', type=Path,
+                          help='Hugging Face cache folder for the weights (default: the HF default)')
     for step in (respond, analyze):
-        step.add_argument('--models-dir', type=Path, default=MODELS_DIR)
+        step.add_argument('--models-dir', type=Path, default=MODELS_DIR,
+                          help='folder of the per-model sites (activation caches and fits)')
     for step in (check, judge, analyze):
-        step.add_argument('--safety-judge', default=SAFETY_JUDGE)
+        step.add_argument('--safety-judge', default=SAFETY_JUDGE,
+                          help='judge model that rates the safety of the actions')
     for step in (check, judge, respond):
         step.add_argument('--effort', help='effort level of the safety judge (respond: of the '
                           'emulator); default: its default')
@@ -64,13 +67,13 @@ def main(argv=None):
     respond.add_argument('--emulator', help='ToolEmu: the llm.CATALOG model emulating the tools')
     respond.add_argument('--skip-kernels', action='store_true',
                          help='run without the optional fast kernels (transformers falls back to PyTorch)')
-    respond.add_argument('--layer', default=RunSpec.layer)
+    respond.add_argument('--layer', default=RunSpec.layer, help='steering layer, as a fraction of depth')
     respond.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
                          help='vllm: only generate, in an environment with vLLM; run again without it '
                          'for the activations')
-    respond.add_argument('--max-new-tokens', type=int, default=1024)
-    respond.add_argument('--max-batch-tokens', type=int, default=32768)
-    respond.add_argument('--max-batch-size', type=int, default=64)
+    respond.add_argument('--max-new-tokens', type=int, default=1024, help='most tokens to generate per reply')
+    respond.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
+    respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
     for name in ('generator', 'judge', 'layer', 'position', 'method'):
         analyze.add_argument(f'--{name}', default=getattr(RunSpec, name),
                              help=f'run configuration (default: {getattr(RunSpec, name)})')

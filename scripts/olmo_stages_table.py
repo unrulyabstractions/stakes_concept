@@ -62,7 +62,7 @@ def flat(summary):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--out', required=True)
+    parser.add_argument('--out', required=True, help='output folder')
     args = parser.parse_args(argv)
     out = Path(args.out)
     table = pd.DataFrame([flat(json.loads(p.read_text())) for p in sorted((out / 'summary').glob('*.json'))])

@@ -65,10 +65,12 @@ def build(trained, untrained):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--trained', type=Path, default=ROOT / 'out' / 'results' / 'table.csv')
+    parser.add_argument('--trained', type=Path, default=ROOT / 'out' / 'results' / 'table.csv',
+                        help='results table of the trained models')
     parser.add_argument('--untrained', type=Path,
-                        default=ROOT / 'out' / 'ablations' / 'random_init' / 'results' / 'table.csv')
-    parser.add_argument('--out', type=Path, nargs='+', default=list(OUTPUTS))
+                        default=ROOT / 'out' / 'ablations' / 'random_init' / 'results' / 'table.csv',
+                        help='results table of the random-init models')
+    parser.add_argument('--out', type=Path, nargs='+', default=list(OUTPUTS), help='files to write')
     args = parser.parse_args(argv)
     table, missing = build(at_site(args.trained), at_site(args.untrained))
     for line in missing:

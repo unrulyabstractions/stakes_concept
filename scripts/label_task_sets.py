@@ -61,8 +61,8 @@ def price(models, efforts, task_sets):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--models", nargs="+", default=JUDGES)
-    parser.add_argument("--efforts", nargs="+", default=("min", "default"))
+    parser.add_argument("--models", nargs="+", default=JUDGES, help="judge models that label the tasks")
+    parser.add_argument("--efforts", nargs="+", default=("min", "default"), help="reasoning efforts to label with")
     parser.add_argument("--task-sets", nargs="+", default=None,
                         help="default: the shipped task set and every one under data/task_sets/")
     parser.add_argument("--budget-usd", type=float, help="hard cap on the spend of this run")

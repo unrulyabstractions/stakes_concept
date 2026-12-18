@@ -218,12 +218,13 @@ def run_model(model, fit_config, args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--models', nargs='+', required=True, help='folders under --models-dir')
-    parser.add_argument('--models-dir', type=Path, default=ROOT / 'out' / 'sites_mup_baseline')
-    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'mup_baseline')
+    parser.add_argument('--models-dir', type=Path, default=ROOT / 'out' / 'sites_mup_baseline',
+                        help='folder of the Models Under Pressure baseline sites')
+    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'mup_baseline', help='output folder')
     parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml',
                         help='the fit settings of our readout (default: config.yaml)')
     parser.add_argument('--seeds', type=int, default=3, help='fits per probe (default 3, as theirs)')
-    parser.add_argument('--resamples', type=int, default=1000)
+    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
     if args.seeds < 1 or args.resamples < 1:
         parser.error('--seeds and --resamples must be positive')

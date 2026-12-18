@@ -44,24 +44,27 @@ def main(argv=None):
     judged = steps.add_parser('judge', help='rate the replies of E4 and E7 (paid)')
     analyzed = steps.add_parser('analyze', help='slopes per unit dose, stakes gaps, means by dose')
     for step in (prepare, fetch, respond, judged, analyzed):
-        step.add_argument('--inputs-dir', type=Path, default=common.INPUTS_DIR)
+        step.add_argument('--inputs-dir', type=Path, default=common.INPUTS_DIR,
+                          help='folder of the inputs built on this machine and sent to a box')
     for step in (respond, judged, analyzed):
-        step.add_argument('--out-dir', type=Path, default=common.OUT_DIR)
-    respond.add_argument('--model', required=True)
-    respond.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.EVALS)
+        step.add_argument('--out-dir', type=Path, default=common.OUT_DIR, help='output folder')
+    respond.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+    respond.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.EVALS, help='evals to use')
     respond.add_argument('--size', type=float, help="the grid's size, in place of the steering pilot's (common.SIZES)")
-    respond.add_argument('--directions-dir', type=Path, default=ROOT / 'data' / 'steering')
-    respond.add_argument('--max-batch-tokens', type=int, default=32768)
-    respond.add_argument('--max-batch-size', type=int, default=64)
-    respond.add_argument('--hf-cache-dir', type=Path)
-    respond.add_argument('--skip-kernels', action='store_true')
+    respond.add_argument('--directions-dir', type=Path, default=ROOT / 'data' / 'steering',
+                         help='folder of the steering directions')
+    respond.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
+    respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+    respond.add_argument('--hf-cache-dir', type=Path,
+                         help='Hugging Face cache folder for the weights (default: the HF default)')
+    respond.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
     respond.add_argument('--limit', type=int, help='only the first N items of each eval (a smoke run)')
     for step in (judged, analyzed):
-        step.add_argument('--models', nargs='+', required=True)
-        step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.EVALS)
+        step.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
+        step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.EVALS, help='evals to use')
     judged.add_argument('--cap-usd', type=float, help='hard dollar cap of every judge run together (the ledger)')
     judged.add_argument('--estimate', action='store_true', help='price the unjudged replies; call nothing')
-    analyzed.add_argument('--resamples', type=int, default=10000)
+    analyzed.add_argument('--resamples', type=int, default=10000, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
 
     if args.step == 'prepare':

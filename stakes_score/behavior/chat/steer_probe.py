@@ -312,26 +312,31 @@ def analyze(args):
 def add_steps(steps):
     probed = steps.add_parser('probe_replies', help="the stakes probe on the model's own steered replies")
     analyzed = steps.add_parser('probe_replies_analyze', help='slopes of the reply readings on dose, and the ranks')
-    probed.add_argument('--model', required=True)
-    analyzed.add_argument('--models', nargs='+', required=True)
+    probed.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+    analyzed.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     for step in (probed, analyzed):
-        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR)
+        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR, help='output folder')
         step.add_argument('--where', choices=steering.WHERE, default='all',
                           help='the grid whose replies are read, pushed as respond pushed them')
-        step.add_argument('--datasets', nargs='+', default=list(steer_ask.DATASETS), choices=steer_ask.DATASETS)
+        step.add_argument('--datasets', nargs='+', default=list(steer_ask.DATASETS), choices=steer_ask.DATASETS,
+                          help='evaluation sets to use')
     probed.add_argument('--readout', type=Path, help='an ordinal/model.npz; default: the one under out/paper_tables')
     probed.add_argument('--probe-from-directions', action='store_true',
                         help="the score of the directions file (the fit the directions came from), not a search of "
                              "out/paper_tables")
-    probed.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-    probed.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES)
+    probed.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR,
+                        help='folder of the steering directions')
+    probed.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES,
+                        help='steering direction families to use')
     probed.add_argument('--controls', type=int, default=steering.N_RANDOM,
                         help='how many random and how many matched directions')
     probed.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
     probed.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
     probed.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
-    probed.add_argument('--max-batch-tokens', type=int, default=16384)
-    probed.add_argument('--max-batch-size', type=int, default=64)
-    probed.add_argument('--hf-cache-dir', type=Path)
-    probed.add_argument('--skip-kernels', action='store_true')
-    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
+    probed.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
+    probed.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+    probed.add_argument('--hf-cache-dir', type=Path,
+                        help='Hugging Face cache folder for the weights (default: the HF default)')
+    probed.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
+    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES,
+                          help='bootstrap resamples for the intervals')

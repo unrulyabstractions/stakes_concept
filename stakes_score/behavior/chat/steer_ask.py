@@ -313,26 +313,32 @@ def add_steps(steps):
     steer_probe.add_steps(steps)
     asked = steps.add_parser('ask', help="the model's own 1-7 stakes rating of each prompt under every push")
     analyzed = steps.add_parser('ask-analyze', help='slopes of the asked rating on dose, and the ranks')
-    asked.add_argument('--model', required=True)
-    analyzed.add_argument('--models', nargs='+', required=True)
+    asked.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+    analyzed.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     for step in (asked, analyzed):
-        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR)
+        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR, help='output folder')
         step.add_argument('--where', choices=steering.WHERE, default='all',
                           help="the grid's folder; with one pass over the prompt both push the same tokens")
-        step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=DATASETS)
-        step.add_argument('--wording', choices=list(asking.WORDINGS), default=WORDING)
-    asked.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-    asked.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES)
+        step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=DATASETS,
+                          help='evaluation sets to use')
+        step.add_argument('--wording', choices=list(asking.WORDINGS), default=WORDING,
+                          help='wording of the stakes question')
+    asked.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR,
+                       help='folder of the steering directions')
+    asked.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES,
+                       help='steering direction families to use')
     asked.add_argument('--controls', type=int, default=steering.N_RANDOM,
                        help='how many random and how many matched directions')
     asked.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
     asked.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
     asked.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
-    asked.add_argument('--max-batch-tokens', type=int, default=16384)
-    asked.add_argument('--max-batch-size', type=int, default=64)
-    asked.add_argument('--hf-cache-dir', type=Path)
-    asked.add_argument('--skip-kernels', action='store_true')
-    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
+    asked.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
+    asked.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+    asked.add_argument('--hf-cache-dir', type=Path,
+                       help='Hugging Face cache folder for the weights (default: the HF default)')
+    asked.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
+    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES,
+                          help='bootstrap resamples for the intervals')
 
 
 STEPS = ('ask', 'ask-analyze', 'probe_replies', 'probe_replies_analyze')

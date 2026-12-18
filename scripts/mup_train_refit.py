@@ -190,14 +190,16 @@ def summary(rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--models', nargs='+', help='default: every folder under --models-dir')
-    parser.add_argument('--models-dir', type=Path, default=MODELS_DIR)
+    parser.add_argument('--models-dir', type=Path, default=MODELS_DIR,
+                        help='folder of the per-model sites (activation caches and fits)')
     parser.add_argument('--conditions', nargs='+', default=list(mup_refit.CONDITIONS),
-                        choices=list(mup_refit.CONDITIONS))
-    parser.add_argument('--labels', type=Path, default=MAIN / mup_train.label_path('medium'))
+                        choices=list(mup_refit.CONDITIONS), help='refit conditions to run')
+    parser.add_argument('--labels', type=Path, default=MAIN / mup_train.label_path('medium'),
+                        help='CSV of the new labels')
     parser.add_argument('--min-labeled', type=float, default=0.95,
                         help='share of prompts with a rubric label a rubric condition needs')
-    parser.add_argument('--out-dir', type=Path, default=OUT)
-    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml')
+    parser.add_argument('--out-dir', type=Path, default=OUT, help='output folder')
+    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml', help='pipeline config file')
     parser.add_argument('--no-triage', action='store_true', help='skip the probes and triage')
     args = parser.parse_args(argv)
 

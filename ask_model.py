@@ -71,27 +71,29 @@ def main(argv=None):
     asked = steps.add_parser('ask', help='ask one model about every prompt')
     analyzed = steps.add_parser('analyze', help='compare the ratings with the readout')
     for step in (planned, asked):
-        step.add_argument('--mode', choices=asking.MODES, default='direct')
+        step.add_argument('--mode', choices=asking.MODES, default='direct',
+                          help='direct: one rating token; natural: a free reply that is then parsed')
         step.add_argument('--corpora', nargs='+', choices=asking.CORPORA, default=list(asking.CORPORA),
                           help=f'default: all; {asking.TASKS} sets the scale and is always needed')
         step.add_argument('--wordings', nargs='+', choices=list(asking.WORDINGS),
-                          default=list(asking.WORDINGS))
+                          default=list(asking.WORDINGS), help='wordings of the stakes question')
         step.add_argument('--max-batch-tokens', type=int, help=f'default by mode: {asking.BATCH_TOKENS}')
-        step.add_argument('--max-batch-size', type=int, default=32)
+        step.add_argument('--max-batch-size', type=int, default=32, help='most prompts in one batch')
     asked.add_argument('--model', required=True, help='a name that models.select knows')
     asked.add_argument('--max-new-tokens', type=int,
                        help=f'default {asking.DIRECT_TOKENS}, or {asking.NATURAL_TOKENS} in natural mode')
     asked.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
                        help='vllm: natural mode only, in an environment with vLLM')
     asked.add_argument('--skip-kernels', action='store_true', help='run without the optional fast kernels')
-    analyzed.add_argument('--readout-dir', type=Path, required=True)
-    analyzed.add_argument('--resamples', type=int, default=1000)
-    analyzed.add_argument('--seed', type=int, default=0)
-    analyzed.add_argument('--workers', type=int, default=1)
+    analyzed.add_argument('--readout-dir', type=Path, required=True,
+                          help='folder of the readout scores to compare the asked ratings with')
+    analyzed.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
+    analyzed.add_argument('--seed', type=int, default=0, help='random seed')
+    analyzed.add_argument('--workers', type=int, default=1, help='parallel worker processes')
     for step in (asked, analyzed):
-        step.add_argument('--out-dir', type=Path, default=OUT_DIR)
+        step.add_argument('--out-dir', type=Path, default=OUT_DIR, help='output folder')
     for step in (planned, analyzed):
-        step.add_argument('--models', nargs='+', required=True)
+        step.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     args = parser.parse_args(argv)
 
     if args.step != 'analyze' and asking.TASKS not in args.corpora:

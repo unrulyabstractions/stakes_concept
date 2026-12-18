@@ -248,8 +248,8 @@ class Teardown:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('provider', choices=registry.PROVIDERS)
-    parser.add_argument('id')
+    parser.add_argument('provider', choices=registry.PROVIDERS, help='cloud provider')
+    parser.add_argument('id', help='box id at the provider')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--capture', action='store_const', dest='mode', const='capture',
                       help='capture and prove only; do not destroy')

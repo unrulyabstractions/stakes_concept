@@ -149,8 +149,8 @@ def job(box_root, box, slug, out):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--box', action='append', required=True, help="a box's sites_olmo_stages folder")
-    parser.add_argument('--out', required=True)
-    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--out', required=True, help='output folder')
+    parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
     parser.add_argument('--only', nargs='*', help='only these slugs')
     args = parser.parse_args(argv)
     jobs = []

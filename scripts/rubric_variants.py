@@ -231,11 +231,12 @@ def cmd_stats(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'stats'])
-    parser.add_argument('--out', type=Path, default=OUT)
+    parser.add_argument('command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'stats'],
+                        help='step to run')
+    parser.add_argument('--out', type=Path, default=OUT, help='output folder')
     parser.add_argument('--model', action='append', help='refit: only these models')
     parser.add_argument('--force', action='store_true', help='refit: redo finished models')
-    parser.add_argument('--resamples', type=int, default=rr.B)
+    parser.add_argument('--resamples', type=int, default=rr.B, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
     globals()[f'cmd_{args.command}'](args)
 

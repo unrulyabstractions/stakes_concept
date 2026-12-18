@@ -88,10 +88,13 @@ def compare(new: Path, old: Path) -> tuple[str, str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, required=True, help='the --out folder of rebuild_figures.py')
-    ap.add_argument('--paper-dir', type=Path, default=REPO.parent / 'papers' / 'stakes')
-    ap.add_argument('--figure', action='append', default=[], metavar='LABEL')
-    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH')
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
+    ap.add_argument('--paper-dir', type=Path, default=REPO.parent / 'papers' / 'stakes',
+                    help='the paper checkout (default: ../papers/stakes beside this repo)')
+    ap.add_argument('--figure', action='append', default=[], metavar='LABEL',
+                    help='a LaTeX label, e.g. fig:robustness (repeatable)')
+    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH',
+                    help='a paper file path, e.g. figures/main_plots/robustness.pdf (repeatable)')
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
     a = ap.parse_args(argv)
     entries = select_entries(load_manifest(a.manifest), a.figure, a.paper_file)
     counts: dict[str, int] = {}

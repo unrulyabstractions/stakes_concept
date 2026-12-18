@@ -42,7 +42,7 @@ def main():
     parser.add_argument("--grid", action="store_true", help="every model and effort of the plan")
     parser.add_argument("--budget", type=float, required=True, help="hard cap in dollars")
     parser.add_argument("--dry-run", action="store_true", help="price the build; call nothing")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0, help="random seed")
     args = parser.parse_args()
     if args.grid == bool(args.model and args.effort):
         parser.error("give either --model and --effort, or --grid")

@@ -246,8 +246,8 @@ def cells_table(data):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--data', type=Path, default=DATA)
-    parser.add_argument('--tables', type=Path, default=TABLES)
+    parser.add_argument('--data', type=Path, default=DATA, help='folder of the rubric-variant results')
+    parser.add_argument('--tables', type=Path, default=TABLES, help='folder the tables are written to')
     args = parser.parse_args(argv)
     args.tables.mkdir(parents=True, exist_ok=True)
     for name, build in [('levels', levels_table), ('agreement', agreement_table),

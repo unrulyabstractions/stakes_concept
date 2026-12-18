@@ -82,8 +82,9 @@ def main(argv=None):
                             help=f'default: {getattr(RunSpec, name)}')
     parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml',
                         help='the fit settings (default: config.yaml)')
-    parser.add_argument('--models-dir', type=Path, default=MODELS_DIR)
-    parser.add_argument('--results-dir', type=Path, default=RESULTS_DIR)
+    parser.add_argument('--models-dir', type=Path, default=MODELS_DIR,
+                        help='folder of the per-model sites (activation caches and fits)')
+    parser.add_argument('--results-dir', type=Path, default=RESULTS_DIR, help='folder of the evaluation results')
     parser.add_argument('--force', action='store_true',
                         help='with --grid, also rerun configurations whose row exists')
     args = parser.parse_args(argv)

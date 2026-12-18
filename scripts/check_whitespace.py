@@ -29,7 +29,7 @@ def blocks(pdf: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('pdf')
+    ap.add_argument('pdf', help='the compiled paper PDF')
     ap.add_argument('--max-gap', type=float, default=0.12, help='largest allowed empty share of the text height')
     a = ap.parse_args()
     bad = 0

@@ -532,11 +532,13 @@ def write_summary(folder, resamples):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--tables', type=Path, default=MAIN / 'out/paper_tables')
-    parser.add_argument('--prep-dir', type=Path, default=MAIN / 'out/ablations/permutation')
-    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/text_baselines')
-    parser.add_argument('--resamples', type=int, default=2000)
-    parser.add_argument('--device', default='mps')
+    parser.add_argument('--tables', type=Path, default=MAIN / 'out/paper_tables',
+                        help='folder of the stored paper fits (out/paper_tables)')
+    parser.add_argument('--prep-dir', type=Path, default=MAIN / 'out/ablations/permutation',
+                        help='folder of the prepared fits shared with permutation_control.py')
+    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/text_baselines', help='output folder')
+    parser.add_argument('--resamples', type=int, default=2000, help='bootstrap resamples for the intervals')
+    parser.add_argument('--device', default='mps', help='torch device of the sentence encoder')
     args = parser.parse_args(argv)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()

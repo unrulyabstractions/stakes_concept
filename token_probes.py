@@ -229,15 +229,17 @@ def main(argv=None):
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--models', nargs='+', help='names, slugs, labels or groups (models.select)')
-    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'token_probes')
+    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'token_probes', help='output folder')
     parser.add_argument('--store-dir', type=Path, help='where the token stores go (default: --out-dir)')
-    parser.add_argument('--hf-cache-dir', type=Path)
+    parser.add_argument('--hf-cache-dir', type=Path,
+                        help='Hugging Face cache folder for the weights (default: the HF default)')
     for name, choices in (('--probes', pooling_probes.POOLS), ('--inputs', pooling_probes.INPUTS)):
-        parser.add_argument(name, nargs='+', choices=choices, default=list(choices))
-    parser.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2])
-    parser.add_argument('--resamples', type=int, default=1000)
-    parser.add_argument('--max-batch-tokens', type=int, default=32768)
-    parser.add_argument('--max-batch-size', type=int, default=128)
+        parser.add_argument(name, nargs='+', choices=choices, default=list(choices),
+                            help='which ones to fit (default: all)')
+    parser.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2], help='training seeds of the token probes')
+    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
+    parser.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
+    parser.add_argument('--max-batch-size', type=int, default=128, help='most prompts in one batch')
     parser.add_argument('--limit', type=int, help='smoke runs: prompts kept per corpus')
     parser.add_argument('--epochs', type=int, help='smoke runs: most epochs (default: the recipe)')
     parser.add_argument('--keep-store', action='store_true', help='do not delete the token store')

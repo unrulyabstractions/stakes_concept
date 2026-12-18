@@ -101,9 +101,9 @@ def write(path, header, rows):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--manuscript', type=Path, required=True)
-    parser.add_argument('--table19', type=Path, required=True)
-    parser.add_argument('--tables-dir', type=Path, required=True)
+    parser.add_argument('--manuscript', type=Path, required=True, help='the manuscript LaTeX folder')
+    parser.add_argument('--table19', type=Path, required=True, help='CSV of the external-set table')
+    parser.add_argument('--tables-dir', type=Path, required=True, help='folder the CSV tables are written to')
     args = parser.parse_args(argv)
     external = json.loads((args.manuscript / 'H_external_full' / 'values.json').read_text())
     models = external['models']

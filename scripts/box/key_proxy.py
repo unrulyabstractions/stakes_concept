@@ -109,9 +109,9 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--port', type=int, default=0, help='0: any free port (printed)')
     parser.add_argument('--key-env', required=True, help='the NAME of the variable that holds the key')
-    parser.add_argument('--cap-usd', type=float, required=True)
-    parser.add_argument('--ledger', required=True)
-    parser.add_argument('--upstream', default=UPSTREAM)
+    parser.add_argument('--cap-usd', type=float, required=True, help='dollar cap; the proxy refuses calls past it')
+    parser.add_argument('--ledger', required=True, help='file that records the spend of every call')
+    parser.add_argument('--upstream', default=UPSTREAM, help='API base URL the calls are forwarded to')
     args = parser.parse_args(argv)
     key = os.environ.get(args.key_env)
     if not key:

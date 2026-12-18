@@ -164,7 +164,7 @@ def figure(summary, pdf, png):
 
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument('--resamples', type=int, default=10000)
+    parser.add_argument('--resamples', type=int, default=10000, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
     OUT.mkdir(parents=True, exist_ok=True)
     models = [m for m, _ in SIZES] + [m for m, _ in STAGES]

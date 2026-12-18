@@ -144,15 +144,16 @@ def write_yaml(grid, path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('kind', choices=['methods', 'appendix-l', 'judges', 'appendix-l-table',
-                                         'judge-table', 'generator-table', 'method-table'])
-    parser.add_argument('--model', action='append', default=[])
+                                         'judge-table', 'generator-table', 'method-table'],
+                        help='grid to run, or table to write')
+    parser.add_argument('--model', action='append', default=[], help='model name (repeatable)')
     parser.add_argument('--model-dir', type=Path, help="a looped model's folder (appendix-l)")
-    parser.add_argument('--results-dir', type=Path)
+    parser.add_argument('--results-dir', type=Path, help='folder of the grid results')
     parser.add_argument('--reference-dir', type=Path,
                         help="the reference pair's rows (generator-table)")
-    parser.add_argument('--layer', default='0.7')
-    parser.add_argument('--position', default='last')
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--layer', default='0.7', help='layer, as a fraction of depth (0.7) or an index')
+    parser.add_argument('--position', default='last', help='token position of the readout')
+    parser.add_argument('--out', type=Path, required=True, help='output path')
     args = parser.parse_args(argv)
     if args.kind == 'methods':
         if len(args.model) != 1:

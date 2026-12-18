@@ -74,8 +74,8 @@ def render(manifest: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
-    ap.add_argument('--out', type=Path, default=DOC)
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
+    ap.add_argument('--out', type=Path, default=DOC, help='Markdown file to write')
     ap.add_argument('--check', action='store_true', help='compare only; exit 1 when the file differs')
     args = ap.parse_args(argv)
     text = render(json.loads(args.manifest.read_text()))

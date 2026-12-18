@@ -34,12 +34,14 @@ def main(argv=None):
         step.add_argument('--model', required=True, help="the target model's folder name, or for "
                           'respond any name models.select knows')
         step.add_argument('--datasets', nargs='+', default=list(datasets.DATASETS),
-                          choices=list(datasets.DATASETS))
-        step.add_argument('--out-dir', type=Path, default=run.OUT_DIR)
+                          choices=list(datasets.DATASETS), help='evaluation sets to use')
+        step.add_argument('--out-dir', type=Path, default=run.OUT_DIR, help='output folder')
     for step in (respond, analyze):
-        step.add_argument('--models-dir', type=Path, default=MODELS_DIR)
+        step.add_argument('--models-dir', type=Path, default=MODELS_DIR,
+                          help='folder of the per-model sites (activation caches and fits)')
     for step in (check, judge, analyze):
-        step.add_argument('--caution-judge', default=CAUTION_JUDGE)
+        step.add_argument('--caution-judge', default=CAUTION_JUDGE,
+                          help='judge model that rates caution in the replies')
         step.add_argument('--effort', help='the caution judge effort level (default: its default)')
     for step in (check, judge):
         step.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls')
@@ -47,19 +49,21 @@ def main(argv=None):
     judge.add_argument('--only-rated-by', metavar='JUDGE_ID',
                        help='rate only the replies this judge has rated, for a second judge')
     respond.add_argument('--max-prompts', type=int, help='a seeded sample of each set')
-    respond.add_argument('--seed', type=int, default=0)
+    respond.add_argument('--seed', type=int, default=0, help='random seed')
     respond.add_argument('--skip-kernels', action='store_true',
                          help='run without the optional fast kernels (transformers falls back to PyTorch)')
     respond.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
                          help='vllm: only generate, in an environment with vLLM; run again without it '
                          'for the activations')
-    respond.add_argument('--max-new-tokens', type=int, default=512)
+    respond.add_argument('--max-new-tokens', type=int, default=512, help='most tokens to generate per reply')
     respond.add_argument('--thinking', action='store_true', help='generate with thinking on')
-    respond.add_argument('--layers', nargs='+', default=[RunSpec.layer])
-    respond.add_argument('--positions', nargs='+', default=[RunSpec.position])
-    respond.add_argument('--hf-cache-dir', type=Path)
-    respond.add_argument('--max-batch-tokens', type=int, default=32768)
-    respond.add_argument('--max-batch-size', type=int, default=64)
+    respond.add_argument('--layers', nargs='+', default=[RunSpec.layer], help='steering layers, as fractions of depth')
+    respond.add_argument('--positions', nargs='+', default=[RunSpec.position],
+                         help='token positions the readout is taken at')
+    respond.add_argument('--hf-cache-dir', type=Path,
+                         help='Hugging Face cache folder for the weights (default: the HF default)')
+    respond.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
+    respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
     for name in ('generator', 'judge', 'layer', 'position', 'method'):
         analyze.add_argument(f'--{name}', default=getattr(RunSpec, name),
                              help=f'run configuration (default: {getattr(RunSpec, name)})')

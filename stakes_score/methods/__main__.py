@@ -25,9 +25,10 @@ def main(argv=None):
                         help=f'methods {", ".join(METHODS)}; runners {", ".join(RUNNERS)}')
     parser.add_argument('--config', type=Path, default=runs.ROOT / 'config.yaml',
                         help='the fit settings (default: config.yaml)')
-    parser.add_argument('--models-dir', type=Path, default=runs.MODELS_DIR)
-    parser.add_argument('--results-dir', type=Path, default=runs.RESULTS_DIR)
-    parser.add_argument('--output', type=Path, default=OUTPUT_DIR)
+    parser.add_argument('--models-dir', type=Path, default=runs.MODELS_DIR,
+                        help='folder of the per-model sites (activation caches and fits)')
+    parser.add_argument('--results-dir', type=Path, default=runs.RESULTS_DIR, help='folder of the evaluation results')
+    parser.add_argument('--output', type=Path, default=OUTPUT_DIR, help='output folder')
     parser.add_argument('--force', action='store_true', help='rerun entries that exist')
     args = parser.parse_args(argv)
 

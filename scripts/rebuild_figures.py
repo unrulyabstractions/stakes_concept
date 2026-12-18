@@ -166,14 +166,16 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, required=True, help='folder for the rebuilt files (created if absent)')
-    ap.add_argument('--figure', action='append', default=[], metavar='LABEL')
-    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH')
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
+    ap.add_argument('--figure', action='append', default=[], metavar='LABEL',
+                    help='a LaTeX label, e.g. fig:robustness (repeatable)')
+    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH',
+                    help='a paper file path, e.g. figures/main_plots/robustness.pdf (repeatable)')
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
     ap.add_argument('--python', default=sys.executable, help='interpreter for the figure scripts')
     ap.add_argument('--allow-side-writes', action='store_true',
                     help='also run entries whose scripts write preview files into this repository')
     ap.add_argument('--ignore-input-check', action='store_true', help='run even if inputs are missing or differ')
-    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--dry-run', action='store_true', help='print the commands only')
     a = ap.parse_args(argv)
 
     out = a.out.resolve()

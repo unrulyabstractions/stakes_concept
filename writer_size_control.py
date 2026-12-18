@@ -56,10 +56,11 @@ def fit_cut(job):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--prep-dir', type=Path, default=MAIN / 'out/ablations/permutation')
-    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/ablations/writer_size')
-    parser.add_argument('--draws', type=int, default=10)
-    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--prep-dir', type=Path, default=MAIN / 'out/ablations/permutation',
+                        help='folder of the prepared fits shared with permutation_control.py')
+    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/ablations/writer_size', help='output folder')
+    parser.add_argument('--draws', type=int, default=10, help='random writer subsets per size')
+    parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
     args = parser.parse_args()
     from stakes_score.corpora.training.task_set import tasks
 

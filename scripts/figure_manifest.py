@@ -492,11 +492,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     b = sub.add_parser('build', help='write paper_data/MANIFEST.json from sources.json and the files on disk')
-    b.add_argument('--paper-dir', type=Path, default=REPO.parent / 'papers' / 'stakes')
-    b.add_argument('--session-dir', type=Path, default=os.environ.get('FIGURE_SESSION_DIR'))
+    b.add_argument('--paper-dir', type=Path, default=REPO.parent / 'papers' / 'stakes',
+                   help='the paper checkout (default: ../papers/stakes beside this repo)')
+    b.add_argument('--session-dir', type=Path, default=os.environ.get('FIGURE_SESSION_DIR'),
+                   help='folder of the session scripts (default: $FIGURE_SESSION_DIR)')
     b.add_argument('--stage', type=Path, help='also copy every shareable file here, at its manifest path')
     i = sub.add_parser('import', help='rebuild paper_data/sources.json from inventory JSONs')
-    i.add_argument('inventories', nargs='+', type=Path)
+    i.add_argument('inventories', nargs='+', type=Path, help='inventory JSON files to merge')
     i.add_argument('--session-dir', required=True, help='the session folder the inventories name')
     a = ap.parse_args(argv)
     if a.cmd == 'import':

@@ -60,7 +60,7 @@ def main(argv=None) -> int:
     ap.add_argument('--figure', action='append', default=[], metavar='LABEL', help='a LaTeX label, e.g. fig:robustness')
     ap.add_argument('--paper-file', action='append', default=[], metavar='PATH',
                     help='a file of the paper repo, e.g. figures/main_plots/robustness.pdf')
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
     ap.add_argument('--dest', type=Path, default=REPO, help='root to write into (default: this repository)')
     ap.add_argument('--repo-id', help='dataset to pull from (default: the manifest\'s hf_dataset)')
     ap.add_argument('--revision', help='a dataset commit or branch')
