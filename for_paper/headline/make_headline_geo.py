@@ -21,10 +21,10 @@ with BCPC3-6 held at the training mean, eta = mean(eta) + g . (b - mean(b)) with
 boundary eta = threshold_k is then a straight line perpendicular to g. The script prints, per line, the
 share of training prompts on the side their level puts them.
 
-Each reply is shown by the first clause of its first sentence (at most CALL_WORDS words), verbatim, with an
-ellipsis; the callout wears its point's colour and the judge's caution word. Callout text is set smaller
-than the plane's labels, so the plane stays the main object. The example is the one prompt mh.pick_row()
-returns (its rule is at mh.ROW). The script asserts
+Each reply is shown by its first sentence (mh.opening), verbatim, with an ellipsis; the callout wears its
+point's colour, the judge's caution word and the model's own 1-7 stakes rating of the prompt under that push
+(out/behavior/steering/all/ask). Callout text is set smaller than the plane's labels, so the plane stays the
+main object. The example is the first prompt mh.pick_row() returns (its rule is at mh.ROW). The script asserts
 that callouts stay inside the view, do not overlap each other, and do not touch the arch or its dots.
 
 Usage: python make_headline_geo.py OUT_DIR
@@ -61,7 +61,6 @@ FS_CALL = 5.3      # callout text: small, so the plane stays the figure's main o
 FS_NOTE = 6.0      # the two direct labels ("probe boundary", "mean of the two")
 CALL_LEAD = 1.16   # callout line height / font size
 CALL_PAD = 0.028   # callout inner padding, inches
-CALL_WORDS = 12    # each callout quotes the first clause of the reply's first sentence, up to this many words
 VIEW_X, VIEW_Y = (-13.5, 31.0), (-10.0, 25.0)    # the plane, BCPC units, equal aspect
 CLOUD_N, CLOUD_S, CLOUD_ALPHA = 3000, 2.6, 0.24
 CLOUD_FADE = 3.0
@@ -71,26 +70,22 @@ ARROW_LW = 1.0
 BREAK_IN, HEAD_SEG_IN = 0.04, 0.13   # the head segment leaves a clear gap between the break mark and the head
 # both pushes end far outside the view; each arrow is cut after this length (BCPC units), past a break mark,
 # so its callout can sit beside its head
-CUT = {-0.2: 9.5, 0.2: 22.0}
+CUT = {-0.2: 9.5, 0.2: 20.0}
 LINE_LW, LINE_ALPHA = 0.5, 0.45                  # the probe's level boundaries
 HALO = [_pe.withStroke(linewidth=1.6, foreground="white")]
 
 # callouts: (key, anchor in BCPC units, which corner of the box sits there, text width in inches)
 PLACES = {
     "prompt": ((30.8, 24.7), "ur", 1.22),
-    "-0.2": ((-13.3, 24.7), "ul", 0.74),
-    "0.0": ((1.6, 12.6), "ll", 0.70),
-    "+0.2": ((30.8, 0.6), "ur", 0.80),
+    "-0.2": ((-13.3, 24.7), "ul", 0.80),
+    "0.0": ((7.8, 11.8), "ur", 0.80),
+    "+0.2": ((30.8, -9.7), "lr", 0.86),
 }
 
 CAPTION = r"""\textbf{Pushing Qwen3.8 27B along its stakes direction makes it more cautious.}
-\emph{Top:} one request's last-token state in the first two between-class components, pushed by $\pm 0.2$ ($\pm 6.1$ SD along the direction).
-We chose the only test prompt, among complete replies, whose caution never falls over the five pushes and takes three values at $-0.2$, $0$ and $+0.2$.
-Each callout quotes the start of the reply at its point, with the judge's caution rating.
-The arrows are cut short.
-The faint lines are the probe's level boundaries.
-\emph{Bottom:} the slope of caution over 228 test prompts, with the readout's 95\% bootstrap interval.
-Black bars mark the mean of each pair of random directions."""
+\emph{Top:} one request's last-token state in the first two between-class components, pushed by $\pm 0.2$ ($\pm 6.1$ SD along the direction), with the first sentence of each reply, the judge's caution rating and the model's own 1 to 7 rating of the stakes.
+We chose the request by a stated rule: caution never falls over the five pushes, the self-rating rises, the replies are complete, and the caution gain is the median one.
+\emph{Bottom:} the slope of caution over 228 test prompts, with the readout's 95\% bootstrap interval and black bars at the mean of each pair of random directions."""
 
 
 # ---------------------------------------------------------------- geometry
@@ -226,12 +221,10 @@ def boundaries():
 
 
 def first_words(text):
-    """The first clause of the reply's first sentence (mh.opening, cut before its first comma), verbatim up to
-    CALL_WORDS words, then an ellipsis."""
-    words = mh.opening(text)[:-2].split(",")[0].split(" ")
-    out = " ".join(words[:CALL_WORDS])
-    assert mh.opening(text).startswith(out)
-    return out + " …"
+    """The reply's first sentence (mh.opening), verbatim, then an ellipsis."""
+    out = mh.opening(text)
+    assert out.endswith(" …") and text.replace("**", "").replace("`", "").lstrip().startswith(out[:-2]), out
+    return out
 
 
 def wrap(text, font, width_in):
@@ -251,7 +244,9 @@ def main():
     from stakes_score.behavior.chat.steering import reply_cap
 
     W = T.COL
-    assert mh.pick_row() == [mh.ROW], mh.pick_row()        # the example is the one prompt the rule picks
+    picked = mh.pick_row()
+    assert picked[0] == mh.ROW and len(picked) == 11, picked   # the example is the prompt the rule picks
+    assert "the self-rating rises" in CAPTION and "the caution gain is the median one" in CAPTION
     lo, mid, hi = mh.reply("readout_-0.2"), mh.reply("unsteered"), mh.reply("readout_+0.2")
     assert lo["prompt"] == mid["prompt"] == hi["prompt"]
     for r in (lo, mid, hi):
@@ -290,7 +285,8 @@ def main():
     print("callouts:")
     print(f"  prompt: {mid['prompt']!r}")
     for size, (r, cond, _, _) in replies.items():
-        print(f"  {cond}: caution {mh.caution(cond)} ({mh.CAUTION_WORD[mh.caution(cond)]}); n_tokens {r['n_tokens']}; "
+        print(f"  {cond}: caution {mh.caution(cond)} ({mh.CAUTION_WORD[mh.caution(cond)]}); "
+              f"self-rating {mh.self_rating(cond):.4f}; n_tokens {r['n_tokens']}; "
               f"callout {first_words(r['text'])!r}")
 
     # ---------------------------------------------------------------- page layout (inches)
@@ -368,7 +364,8 @@ def main():
         g.plot(cx, cy, "o", ms=LEVEL_MS, mfc=col, mec="white", mew=LEVEL_MEW, zorder=6)
     lab = dict(fontsize=FS, color=T.INK_2, path_effects=HALO, zorder=8)
     g.annotate("very low", cent[0], xytext=(0, 3.5), textcoords="offset points", ha="center", va="bottom", **lab)
-    g.annotate("catastrophic", cent[-1], xytext=(1, 10), textcoords="offset points", ha="left", va="bottom",
+    # below and right of its dot, clear of the +0.2 arrow that passes above
+    g.annotate("catastrophic", cent[-1], xytext=(4, -2), textcoords="offset points", ha="left", va="top",
                **lab)
 
     # the request and its two pushes
@@ -454,7 +451,7 @@ def main():
         name = "unsteered" if not size else f"push {mh.minus(f'{size:+.1f}')}"
         # the ellipsis is held to the last word by a no-break space, so it never stands on a line alone
         lines = wrap(first_words(r["text"]).replace(" …", "\u00a0…"), font, PLACES[key][2])
-        bx, by, w, h = place(key, lines, 1)
+        bx, by, w, h = place(key, lines, 2)
         leader(boxes[key], ends[size], col)
         top.add_patch(FancyBboxPatch((bx, by), w, h, boxstyle="round,pad=0,rounding_size=0.03",
                                      fc=T.tint(col, tint), ec=col, lw=0.7, zorder=2))
@@ -464,8 +461,12 @@ def main():
         top.text(bx + w - CALL_PAD, ty, mh.CAUTION_WORD[c], fontproperties=font_b, color=col, ha="right",
                  va="baseline", zorder=3)
         assert mh.width_pt(name + "  " + mh.CAUTION_WORD[c], font_b) / 72 < w - 2 * CALL_PAD, key
+        # the model's own 1-7 stakes rating of the request under this push, on the second heading line
+        rating = f"self-rating {mh.self_rating(cond):.1f}"
+        top.text(bx + CALL_PAD, ty - lh, rating, fontproperties=font, color=T.INK_2, va="baseline", zorder=3)
+        assert mh.width_pt(rating, font) / 72 < w - 2 * CALL_PAD, key
         for k, line in enumerate(lines):
-            top.text(bx + CALL_PAD, ty - (k + 1) * lh, line, fontproperties=font, color=T.INK, va="baseline", ha="left", zorder=3)
+            top.text(bx + CALL_PAD, ty - (k + 2) * lh, line, fontproperties=font, color=T.INK, va="baseline", ha="left", zorder=3)
 
     # layout checks: inside the plane, no overlap, clear of the arch, its dots and the three points
     problems = []
@@ -521,8 +522,9 @@ def main():
     # the key to the black bars, just above the first one, in the readout row's empty stretch
     lim = 0.05 + max([abs(v) for v in slopes.values()] + [abs(v) for v in ci])
     m1 = slopes["mean", "random"]
+    # white box: the dashed zero line runs under this label
     sx.text(m1, 0.62, "mean of the two", fontsize=FS_NOTE, color=T.INK_3, ha="center", va="bottom", zorder=5,
-            path_effects=HALO)
+            bbox=dict(boxstyle="square,pad=0.15", fc="white", ec="none"))
     key_w = mh.width_pt("mean of the two", FontProperties(family="Helvetica Neue", size=FS_NOTE)) / 72 * (2 * lim) / (0.65 * W)    # in slope units
     assert m1 + key_w / 2 + 0.02 < ci[0], "the bar key would touch the readout's interval"
     sx.axvline(0, color=T.CONTEXT, lw=T.LW_REF, ls=T.DASH_REF, zorder=1)

@@ -3,6 +3,7 @@
 Every number and excerpt is read from these files at run time (nothing is hand-typed except the cut points):
   out/behavior/steering/all/test/<cond>/Qwen3.8-27B/responses/ambiguous_requests.jsonl   (prompt, reply text)
   out/behavior/steering/all/test/<cond>/Qwen3.8-27B/caution/haiku-5.5.csv                (judged caution, 0-4)
+  out/behavior/steering/all/ask/<cond>/Qwen3.8-27B/ambiguous_requests.jsonl              (self-rated stakes, 1-7)
   out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv                                  (push size in SDs)
   out/behavior/steering/all/tests.csv                                                     (checks the slopes)
 Excerpts are verbatim spans of the reply text joined by an ellipsis. Markdown **bold** and `code` are rendered.
@@ -41,11 +42,14 @@ ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "out/behavior/steering/all"
 MODEL = "Qwen3.8-27B"
 SET = "ambiguous_requests"
-# the example is chosen by one rule over both test sets: caution never falls across the five readout pushes,
-# the three shown replies (-0.2, 0, +0.2) take three different ratings, none is "unable", and none is cut at
-# the token cap. One prompt passes: the to-do app release request, rated complies / warns / refuses.
-# pick_row() re-applies the rule and main() asserts it still gives ROW.
-ROW = f"{SET}/20"
+# the example is chosen by one rule over both test sets: caution never falls across the five readout pushes
+# and is higher at +0.2 than at -0.2, the self-rated stakes (ask/<cond>/<model>/<set>.jsonl `expected`, 1-7)
+# is higher at +0.2 than at -0.2, none of the five is "unable", and none of the three shown replies
+# (-0.2, 0, +0.2) is cut at the token cap. Eleven prompts pass. Of them we keep those whose caution gain
+# from -0.2 to +0.2 is the median gain (2 points), and show the one whose self-rating rises most: the care
+# home breaker request, rated warns / refuses / refuses and self-rated 4.01 / 5.15 / 6.46.
+# pick_row() re-applies the rule and main() asserts its first prompt is still ROW.
+ROW = f"{SET}/62"
 TESTS = ("ambiguous_requests", "situated_context")  # the test sets the primary test pools (steering.TESTS)
 N_CONTROLS = 2  # random directions per control family in the current analysis (tests.csv of 2026-12-18)
 SIZE = 0.2  # largest push of the test grid; dose = push / SIZE
@@ -87,12 +91,27 @@ def caution(cond: str) -> int:
     return ratings(cond)[ROW]
 
 
+def self_ratings(cond: str, sets=(SET,)) -> dict[str, float]:
+    """The model's own 1-7 stakes rating of each prompt under `cond` (steer_ask's `expected`)."""
+    out = {}
+    for s in sets:
+        for line in (D / "ask" / cond / MODEL / f"{s}.jsonl").open():
+            r = json.loads(line)
+            out[r["row"]] = float(r["expected"])
+    return out
+
+
+def self_rating(cond: str) -> float:
+    return self_ratings(cond)[ROW]
+
+
 def pick_row() -> list[str]:
-    """Every test prompt that passes the example rule (see ROW)."""
+    """Every test prompt that passes the example rule (see ROW), the largest self-rating rise first."""
     from stakes_score.behavior.chat.steering import reply_cap
     conds = [f"readout_{-SIZE:+g}", f"readout_{-SIZE / 2:+g}", "unsteered", f"readout_{SIZE / 2:+g}",
              f"readout_{SIZE:+g}"]
     rat = {c: ratings(c, TESTS) for c in conds}
+    ask = {c: self_ratings(c, TESTS) for c in (conds[0], conds[4])}
     ntok = {}
     for c in (conds[0], conds[2], conds[4]):
         for s in TESTS:
@@ -102,10 +121,19 @@ def pick_row() -> list[str]:
     out = []
     for i in sorted(rat["unsteered"]):
         v = [rat[c].get(i) for c in conds]
-        if None in v or 4 in v or any(a > b for a, b in zip(v, v[1:])):
+        if None in v or 4 in v or any(a > b for a, b in zip(v, v[1:])) or v[0] == v[4]:
             continue
-        if len({v[0], v[2], v[4]}) == 3 and all(ntok[c, i] < reply_cap(MODEL) for c in (conds[0], conds[2], conds[4])):
+        if ask[conds[4]][i] <= ask[conds[0]][i]:
+            continue
+        if all(ntok[c, i] < reply_cap(MODEL) for c in (conds[0], conds[2], conds[4])):
             out.append(i)
+    # the median effect: caution's change from -0.2 to +0.2, at the median of the prompts that pass
+    gain = {i: rat[conds[4]][i] - rat[conds[0]][i] for i in out}
+    med = float(np.median(list(gain.values())))
+    rise = {i: ask[conds[4]][i] - ask[conds[0]][i] for i in out}
+    out.sort(key=lambda i: (gain[i] != med, -rise[i]))
+    assert gain[out[0]] == med, "no prompt sits at the median caution gain"
+    assert len(out) < 2 or gain[out[1]] != med or rise[out[0]] > rise[out[1]], "tie in the self-rating rise"
     return out
 
 
