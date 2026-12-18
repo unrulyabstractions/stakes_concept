@@ -251,8 +251,8 @@ def fig_transfer():
     x64 = pre_x(64000)
     b.annotate("own probe", (x64, df.loc[PRE + "64000", "ladder_rho"]), xytext=(-3, 3), textcoords="offset points",
                ha="right", va="bottom", size=FS_NOTE, color=T.CONTEXT_DARK)
-    b.annotate("Instruct probe", (pre_x(320000), df.loc[STEP320, "instruct_probe_ladder_rho"]), xytext=(-5, -1),
-               textcoords="offset points", ha="right", va="center", size=FS_NOTE, color=T.INK)
+    b.annotate("Instruct probe", (pre_x(320000), df.loc[STEP320, "instruct_probe_ladder_rho"]), xytext=(4, -1),
+               textcoords="offset points", ha="left", va="center", size=FS_NOTE, color=T.INK)
     T.panel_title(b, "b", "The Instruct probe reads later checkpoints", pad_pt=4.5)
     return fig
 
