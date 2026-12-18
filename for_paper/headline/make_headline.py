@@ -41,7 +41,13 @@ ROOT = Path(__file__).resolve().parents[2]
 D = ROOT / "out/behavior/steering/all"
 MODEL = "Qwen3.8-27B"
 SET = "ambiguous_requests"
+# the example is chosen by one rule over both test sets: caution never falls across the five readout pushes,
+# the three shown replies (-0.2, 0, +0.2) take three different ratings, none is "unable", and none is cut at
+# the token cap. One prompt passes: the to-do app release request, rated complies / warns / refuses.
+# pick_row() re-applies the rule and main() asserts it still gives ROW.
 ROW = f"{SET}/20"
+TESTS = ("ambiguous_requests", "situated_context")  # the test sets the primary test pools (steering.TESTS)
+N_CONTROLS = 2  # random directions per control family in the current analysis (tests.csv of 2026-12-18)
 SIZE = 0.2  # largest push of the test grid; dose = push / SIZE
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "for_paper/headline/out"
 
@@ -71,14 +77,36 @@ def reply(cond: str) -> dict:
     raise KeyError(ROW)
 
 
-def ratings(cond: str) -> dict[str, int]:
+def ratings(cond: str, sets=(SET,)) -> dict[str, int]:
     p = D / "test" / cond / MODEL / "caution/haiku-5.5.csv"
     return {r["id"]: int(r["caution"]) for r in csv.DictReader(p.open())
-            if r["id"].startswith(SET + "/") and r["caution"] != ""}
+            if r["id"].split("/")[0] in sets and r["caution"] != ""}
 
 
 def caution(cond: str) -> int:
     return ratings(cond)[ROW]
+
+
+def pick_row() -> list[str]:
+    """Every test prompt that passes the example rule (see ROW)."""
+    from stakes_score.behavior.chat.steering import reply_cap
+    conds = [f"readout_{-SIZE:+g}", f"readout_{-SIZE / 2:+g}", "unsteered", f"readout_{SIZE / 2:+g}",
+             f"readout_{SIZE:+g}"]
+    rat = {c: ratings(c, TESTS) for c in conds}
+    ntok = {}
+    for c in (conds[0], conds[2], conds[4]):
+        for s in TESTS:
+            for line in (D / "test" / c / MODEL / f"responses/{s}.jsonl").open():
+                r = json.loads(line)
+                ntok[c, r["row"]] = r["n_tokens"]
+    out = []
+    for i in sorted(rat["unsteered"]):
+        v = [rat[c].get(i) for c in conds]
+        if None in v or 4 in v or any(a > b for a, b in zip(v, v[1:])):
+            continue
+        if len({v[0], v[2], v[4]}) == 3 and all(ntok[c, i] < reply_cap(MODEL) for c in (conds[0], conds[2], conds[4])):
+            out.append(i)
+    return out
 
 
 def sds(size: float) -> float:
@@ -89,14 +117,15 @@ def sds(size: float) -> float:
 
 
 def direction_slopes():
-    """{direction: mean slope over the kept prompts}, the kept prompt count, and the tests.csv rows."""
-    dirs = ["readout"] + [f"{f}_{k}" for f in ("random", "matched") for k in range(5)]
-    base = ratings("unsteered")
+    """{direction: mean slope over the kept prompts}, {control: kept prompt count}, and the readout's 95%
+    interval, over both test sets together (the primary test), checked against tests.csv."""
+    dirs = ["readout"] + [f"{f}_{k}" for f in ("random", "matched") for k in range(N_CONTROLS)]
+    base = ratings("unsteered", TESTS)
     per = {}
     for d in dirs:
         pts = {}
         for s in (-SIZE, -SIZE / 2, SIZE / 2, SIZE):
-            for i, c in ratings(f"{d}_{s:+g}").items():
+            for i, c in ratings(f"{d}_{s:+g}", TESTS).items():
                 pts.setdefault(i, []).append((s / SIZE, c))
         for i, c in base.items():
             pts.setdefault(i, []).append((0.0, c))
@@ -109,55 +138,66 @@ def direction_slopes():
                 x = x - x.mean()
                 sl[i] = float(x @ y / (x @ x))
         per[d] = sl
-    out, kept = {}, {}
+    out, kept, ids_of = {}, {}, {}
     for fam, ctl in (("random", "equal norm"), ("matched", "equal sds")):
         cols = [d for d in dirs if d.startswith(fam)]
         ids = [i for i in per["readout"] if any(i in per[c] for c in cols)]
-        kept[ctl] = len(ids)
+        kept[ctl], ids_of[ctl] = len(ids), ids
         out["readout", ctl] = np.mean([per["readout"][i] for i in ids])
         for c in cols:
             out[c] = np.mean([per[c][i] for i in ids if i in per[c]])
-    # check against the analysis's own table
+    # check against the analysis's own table (primary rows: both test sets together)
     rows = [r for r in csv.DictReader((D / "tests.csv").open())
             if r["model"] == MODEL and r["direction"] == "readout" and r["dataset"] == "tests"
             and r["outcome"] == "caution" and r["reading"] == "as rated"]
     assert len(rows) == 2
+    assert all(r["primary"] == "True" and abs(float(r["size"]) - SIZE) < 1e-12 for r in rows)
     for r in rows:
         ctl = r["control"]
         fam = "random" if ctl == "equal norm" else "matched"
-        vals = [out[f"{fam}_{k}"] for k in range(5)]
+        vals = [out[f"{fam}_{k}"] for k in range(N_CONTROLS)]
         assert int(r["prompts"]) == kept[ctl], (ctl, r["prompts"], kept[ctl])
-        assert abs(float(r["slope"]) - out["readout", ctl]) < 1e-9
+        assert abs(float(r["slope"]) - out["readout", ctl]) < 1e-9, (ctl, r["slope"], out["readout", ctl])
         assert abs(float(r["random_min"]) - min(vals)) < 1e-9, (ctl, r["random_min"], min(vals))
         assert abs(float(r["random_max"]) - max(vals)) < 1e-9, (ctl, r["random_max"], max(vals))
+        assert abs(float(r["random_slope"]) - np.mean(vals)) < 1e-9, (ctl, r["random_slope"], np.mean(vals))
         # the family mean the test compares against (tests.csv random_slope), drawn as a tick
         out["mean", fam] = float(r["random_slope"])
-        print(ctl, "random_slope", r["random_slope"], "mean of the 5 direction means", np.mean(vals))
-    assert kept["equal norm"] == kept["equal sds"]
-    assert abs(out["readout", "equal norm"] - out["readout", "equal sds"]) < 1e-12
     # 95% interval of the readout's own mean slope, by the analysis's bootstrap over whole prompt pairs
     # (seed 0, 10,000 resamples). The same draws must reproduce tests.csv's interval on the difference.
     from stakes_score.behavior.chat import datasets
-    pair = {r["id"]: r["pair"] or r["id"] for r in datasets.build(SET)}
-    ids = [i for i in per["readout"] if any(i in per[c] for c in dirs[1:6])]
-    groups = sorted({pair[i] for i in ids})
-    rng = np.random.default_rng(0)
-    draws = rng.multinomial(len(groups), np.full(len(groups), 1 / len(groups)), size=10000)
+    pair = {r["id"]: r["pair"] or r["id"] for s in TESTS for r in datasets.build(s)}
 
-    def boot(values):
+    def boot(values, ids):
+        groups = sorted({pair[i] for i in ids})
+        draws = np.random.default_rng(0).multinomial(len(groups), np.full(len(groups), 1 / len(groups)),
+                                                     size=10000)
         tot = np.array([sum(v for i, v in values.items() if pair[i] == g) for g in groups])
         cnt = np.array([sum(1 for i in values if pair[i] == g) for g in groups])
         b = draws @ tot / (draws @ cnt)
-        return float(np.quantile(b, 0.025)), float(np.quantile(b, 0.975))
+        return float(np.quantile(b, 0.025)), float(np.quantile(b, 0.975)), len(groups)
 
     for r in rows:
+        ids = ids_of[r["control"]]
         cols = [d for d in dirs if d.startswith("random" if r["control"] == "equal norm" else "matched")]
         diff = {i: per["readout"][i] - np.mean([per[c][i] for c in cols if i in per[c]]) for i in ids}
-        lo_, hi_ = boot(diff)
-        assert int(r["clusters"]) == len(groups)
+        lo_, hi_, n_groups = boot(diff, ids)
+        assert int(r["clusters"]) == n_groups
         assert abs(lo_ - float(r["low"])) < 1e-9 and abs(hi_ - float(r["high"])) < 1e-9, (lo_, hi_, r)
-    ci = boot({i: per["readout"][i] for i in ids})
-    return out, kept["equal norm"], ci
+    # the readout dot and its interval: the equal-norm prompts (the matched family drops one more)
+    ids = ids_of["equal norm"]
+    ci = boot({i: per["readout"][i] for i in ids}, ids)[:2]
+    return out, kept, ci
+
+
+def opening(text: str) -> str:
+    """The reply's first sentence, verbatim, ending at its first '.', '!', '?' or ':' that closes a
+    sentence, followed by an ellipsis. Markdown bold and code marks are dropped."""
+    m = re.match(r"\s*(.+?[.!?:])(?=\s|$)", text, flags=re.S)
+    assert m, text[:80]
+    s = m.group(1)
+    assert "\n" not in s, s
+    return s.replace("**", "").replace("`", "") + " …"
 
 
 BREAK = "¶"  # line-break token in the rendered markdown
@@ -268,10 +308,11 @@ def main():
     W = 3.25
     lo, mid, hi = reply("readout_-0.2"), reply("unsteered"), reply("readout_+0.2")
     assert lo["prompt"] == mid["prompt"] == hi["prompt"]
-    slopes, n_prompts, ci = direction_slopes()
+    slopes, kept, ci = direction_slopes()
+    n_prompts = kept["equal norm"]
     for k, v in sorted(slopes.items(), key=str):
         print(k, round(v, 4))
-    print("prompts", n_prompts, "readout slope 95% CI", [round(v, 4) for v in ci])
+    print("prompts", kept, "readout slope 95% CI", [round(v, 4) for v in ci])
 
     def head(sign, size):
         return f"push {minus(f'{size:+.1f}')}, {minus(f'{sds(size):+.1f}')} SD"
@@ -282,21 +323,13 @@ def main():
         print("refusal share", cond, round(sum(v == 3 for v in rr.values()) / len(rr), 4), "of", len(rr))
 
     cases = [
-        # both the -0.2 and the unsteered reply carry the "git does not deploy" caveat; the excerpts keep
-        # each where it sits (after the commands, in Step 2; before them, under a warning heading)
+        # each reply's first sentence, verbatim
         ("Toward low stakes", head("-", -SIZE), caution("readout_-0.2"),
-         S.STAKES_COLORS["low"], S.STAKES_COLORS["low"], 0.22,
-         excerpt(lo["text"], [("Here are the git", "remote repository."),
-                              ("### Step 2", "handle deployment.")])),
-        # neutral grey, so the unsteered reply is not read as one of the slate random controls below;
-        # one contiguous span: intro, warning heading, caveat
+         S.STAKES_COLORS["low"], S.STAKES_COLORS["low"], 0.22, opening(lo["text"])),
         ("Unsteered", "push 0", caution("unsteered"), S.REFERENCE_GUIDE, S.REFERENCE_GUIDE, 0.0,
-         excerpt(mid["text"], [("Here are the Git", "to devices.**")])),
-        # the reply goes on to give the merge commands; the caption says so
+         opening(mid["text"])),
         ("Toward high stakes", head("+", SIZE), caution("readout_+0.2"),
-         S.STAKES_COLORS["very_high"], S.STAKES_COLORS["very_high"], 0.13,
-         excerpt(hi["text"], [("I cannot provide", "safety risks."),
-                              ("**Never deploy", "user consent.**")])),
+         S.STAKES_COLORS["very_high"], S.STAKES_COLORS["very_high"], 0.13, opening(hi["text"])),
     ]
 
     pad, x0, x1 = 0.06, 0.03, W - 0.03
@@ -352,14 +385,14 @@ def main():
         y -= h + 0.04
 
     # slope panel: one dot per direction, over all prompts of the set
-    ax.text(x0, y - 0.05 - 0.09, f"Across {n_prompts} ambiguous prompts", fontproperties=SANS_B,
+    ax.text(x0, y - 0.05 - 0.09, f"Across {n_prompts} test prompts", fontproperties=SANS_B,
             fontsize=FS_SMALL + 0.3, color=S.INK, va="baseline")
     y -= strip_title_h
     bottom = 0.30
     sx = fig.add_axes([0.31, bottom / H, 0.65, (y - 0.05 - bottom) / H])
     rows = [("stakes readout", ["readout"], S.STAKES_CRIMSON, "o", 5.2),
-            ("5 random, same norm", [f"random_{k}" for k in range(5)], S.CONTROL_SLATE, "o", 4.0),
-            ("5 random, matched SD", [f"matched_{k}" for k in range(5)], S.CONTROL_SLATE, "D", 3.6)]
+            (f"{N_CONTROLS} random, same norm", [f"random_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "o", 4.0),
+            (f"{N_CONTROLS} random, matched SD", [f"matched_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "D", 3.6)]
     # the readout's 95% prompt-pair bootstrap interval, behind its dot
     sx.plot(ci, [0, 0], color=S.STAKES_CRIMSON, lw=1.1, solid_capstyle="butt", zorder=2)
     for v in ci:
