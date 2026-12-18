@@ -14,12 +14,11 @@ A collaborator can pull only the inputs one figure needs, redraw it, and change 
 
 The inputs live in the private Hugging Face dataset `unrulyabstractions/stakes-score-results`.
 Each file sits there at its path in this repository, such as `out/ask_model/table.csv`.
-Two prefixes stand for files that are not in this repository.
+One prefix stands for files that are not in this repository.
 
 | Prefix | Meaning |
 |---|---|
 | `out/paper_inputs/<p>` | File `<p>` of the paper repository: the results tables the main plots parse, and the hand-drawn SVGs. |
-| `out/session_scripts/<p>` | A figure script that is in no repository yet. The dataset is its only durable copy. |
 
 Each entry has a **status**.
 `script` means a script makes it.
@@ -69,15 +68,14 @@ Only the entry's own paper file is copied to `/tmp/figs/paper/`, so two scripts 
 ## Change a figure
 
 1. Pull the figure: `scripts/pull_figure_data.py --figure <label>`.
-2. Edit its script at the path the manifest gives, for example `out/ask_model/paper/make.py`.
+2. Edit its script at the path the manifest gives, for example `for_paper/rebuild/ask_model/make.py`.
 3. Redraw into a scratch folder with `scripts/rebuild_figures.py --figure <label>` and look at the result.
 4. Compare it with the paper's copy:
    `uv run --no-project --python .venv/bin/python --with pillow python scripts/compare_rebuild.py --out /tmp/figs --paper-dir ../papers/stakes --figure <label>`.
    It needs `pdftoppm` from poppler.
 5. Copy the new PDF into the paper by hand. For a `paper_edited` table, carry the new cells into the paper copy.
 
-Edits to a script under `out/` or `out/session_scripts/` stay on your machine.
-Share them by sending the file, or ask the dataset owner to republish it.
+Every script is in git, so share an edit as a commit or a pull request.
 
 ## Update the manifest
 

@@ -1,0 +1,354 @@
+"""Tables and figure for the paper appendix 'Comparing the Geometry Across Models'.
+
+Reads only the saved outputs of out/cross_model_registration/ (no refits) and writes:
+  tables/cross_model/{maps,fitfree,nulls,ridge,within_task,shared_space,blind}.tex
+  figures/cross_model/nulls.pdf
+into the paper tree given by PAPER (default: the table-style worktree). Prints every number it writes.
+"""
+import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
+RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
+RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import os
+
+import matplotlib
+import numpy as np
+import pandas as pd
+
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
+
+ROOT = (str(RB_REPO) + '/out/cross_model_registration')
+PAPER = os.environ.get('PAPER', str(RB_PAPER))
+TAB = f'{PAPER}/tables/cross_model'
+FIG = f'{PAPER}/figures/cross_model'
+HERE = str(RB_SCRATCH / 'cross_model')  # figure_data.csv and a preview
+os.makedirs(HERE, exist_ok=True)
+os.makedirs(TAB, exist_ok=True)
+os.makedirs(FIG, exist_ok=True)
+
+NAME = {'gemma': 'Gemma', 'inkling': 'Inkling', 'llama': 'Llama', 'mistral': 'Mistral', 'muse': 'Muse',
+        'nemotron': 'Nemotron', 'olmo': 'Olmo', 'qwen3.8': 'Qwen3.8', 'qwen4': 'Qwen4'}
+# ordered pairs of the stronger-null review, as (source B, target A)
+PAIRS = [('olmo', 'gemma'), ('inkling', 'qwen4'), ('mistral', 'nemotron'), ('llama', 'muse'), ('gemma', 'llama')]
+
+
+def f2(x, d=2):
+    if pd.isna(x):
+        return '--'
+    s = f'{x:.{d}f}'
+    if s.startswith('-'):
+        s = '$-$' + s[1:]
+    if s in ('$-$0.00', '$-$0.000'):
+        s = s[3:]
+    return s
+
+
+def heat(x, lo, hi, d=2, top=45):
+    """Slate shade, darker = higher (better). Values at or below lo get no shade."""
+    if pd.isna(x):
+        return '--'
+    p = int(round(top * min(max((x - lo) / (hi - lo), 0), 1)))
+    return f'\\heat{{{p}}}{{{f2(x, d)}}}' if p > 0 else f2(x, d)
+
+
+def write(name, body):
+    with open(f'{TAB}/{name}.tex', 'w') as fh:
+        fh.write(body)
+    print(f'--- wrote {TAB}/{name}.tex')
+
+
+def table(label, caption, colspec, head, rows, sep='4pt'):
+    return ('\\begin{widetable}\n\\centering\n\\caption{%\n' + caption + '%\n}\n'
+            f'\\label{{{label}}}\n\\small\n\\setlength{{\\tabcolsep}}{{{sep}}}\n'
+            '\\begin{adjustbox}{max width=\\linewidth}\n'
+            f'\\begin{{tabular}}{{{colspec}}}\n\\toprule\n' + head + '\\midrule\n' + rows +
+            '\\bottomrule\n\\end{tabular}\n\\end{adjustbox}\n\\end{widetable}\n')
+
+
+# ---------------------------------------------------------------- 1. maps over all 72 ordered pairs
+P = pd.read_parquet(f'{ROOT}/known_correspondence/pairs.parquet')
+P = P[P.space == 'deflated']
+assert P.groupby('method').size().eq(72).all(), P.groupby('method').size()
+med = P.groupby('method').median(numeric_only=True)
+own = pd.read_csv(f'{ROOT}/known_correspondence/per_pair_deflated.csv')
+assert len(own) == 72
+own_lad, own_au = own.own_B_ladder.median(), own.own_B_auroc.median()
+# cross-check against the angle's saved summaries
+sm = pd.read_csv(f'{ROOT}/known_correspondence/summary_methods_median.csv').query("space=='deflated'").set_index('method')
+ss = pd.read_csv(f'{ROOT}/known_correspondence/summary_subspace.csv').set_index('method')
+for m in ['offset', 'procrustes', 'similarity', 'ridge', 'null_shuffled_similarity']:
+    for c in ['r2_heldout', 'r2_eval', 'stitch_ladder_rho', 'stitch_mup_auroc']:
+        assert abs(med.loc[m, c] - sm.loc[m, c]) < 1e-9, (m, c)
+    for c in ['r2_heldout_probe_dir', 'r2_eval_probe_dir']:
+        assert abs(med.loc[m, c] - ss.loc[m, c]) < 1e-9, (m, c)
+MAPS = [('offset', 'Offset only'), ('procrustes', 'Offset and rotation'),
+        ('similarity', 'Offset, rotation and one scale'), ('ridge', 'Affine ridge'),
+        ('null_shuffled_similarity', 'Rotation and scale, fully shuffled pairs')]
+cols = ['r2_heldout', 'r2_heldout_probe_dir', 'r2_eval', 'r2_eval_probe_dir', 'stitch_ladder_rho', 'stitch_mup_auroc']
+print(med.loc[[m for m, _ in MAPS], cols].round(3).to_string())
+print('own B median ladder, auroc', round(own_lad, 3), round(own_au, 3))
+rows = '\\tabband\\multicolumn{7}{@{}l}{\\emph{Maps fitted on true prompt pairs}} \\\\\n'
+for m, lab in MAPS:
+    if m.startswith('null'):
+        rows += '\\addlinespace\n\\tabband\\multicolumn{7}{@{}l}{\\emph{Null}} \\\\\n'
+    r = med.loc[m]
+    rows += (f'\\quad {lab} & ' + ' & '.join(heat(r[c], 0, 1) for c in cols[:4]) + ' & '
+             + ' & '.join(heat(r[c], 0.5, 1) if c == 'stitch_mup_auroc' else heat(r[c], 0, 1) for c in cols[4:]) + ' \\\\\n')
+rows += '\\addlinespace\n\\tabband\\multicolumn{7}{@{}l}{\\emph{Reference}} \\\\\n'
+rows += f'\\quad Source model\'s own probe & -- & -- & -- & -- & {f2(own_lad)} & {f2(own_au)} \\\\\n'
+write('maps', table(
+    'tab:cross_model_maps',
+    '    \\textbf{Maps from one model\'s deflated activations to another\'s.}\n'
+    '    Medians over the 72 ordered pairs of models.\n'
+    '    \\emph{$R^2$:} variance of the target activations explained by the mapped source activations, on all coordinates or along the target\'s stakes-probe direction.\n'
+    '    \\emph{Held-out tasks:} 5-fold cross-validation grouped by task.\n'
+    '    \\emph{Evaluation sets:} maps fitted on all training prompts and applied to the 13 evaluation sets.\n'
+    '    \\emph{Stitched:} the target\'s stakes probe read on the mapped source activations; ladder $\\rho$ and the mean AUROC over the four external datasets.\n'
+    '    Darker cells are higher.',
+    '@{}lcccccc@{}',
+    ' & \\multicolumn{2}{c}{Held-out tasks} & \\multicolumn{2}{c}{Evaluation sets} & \\multicolumn{2}{c}{Stitched} \\\\\n'
+    '\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(l){6-7}\n'
+    'Map & $R^2$ & $R^2$ on probe & $R^2$ & $R^2$ on probe & Ladder $\\rho$ & AUROC \\\\\n',
+    rows))
+
+# ---------------------------------------------------------------- 2. fit-free similarity, 36 unordered pairs
+S = pd.read_parquet(f'{ROOT}/known_correspondence/sim.parquet')
+assert len(S) == 36
+sumsim = pd.read_csv(f'{ROOT}/known_correspondence/summary_similarity.csv', index_col=0)
+FF = [('Linear CKA', [('cka_train', 'Training prompts'), ('cka_within_class_train', 'Training, stakes-level means removed'),
+                      ('cka_bcpc_complement_train', 'Training, outside the between-class subspace'),
+                      ('cka_eval', 'Evaluation sets'), ('cka_train_shuffled', 'Training, rows shuffled')]),
+      ('RSA', [('rsa_train', 'Training prompts'), ('rsa_eval', 'Evaluation sets'), ('rsa_eval_shuffled', 'Evaluation sets, rows shuffled')])]
+rows = ''
+for g, items in FF:
+    if rows:
+        rows += '\\addlinespace\n'
+    rows += f'\\tabband\\multicolumn{{4}}{{@{{}}l}}{{\\emph{{{g}}}}} \\\\\n'
+    for c, lab in items:
+        v = S[c]
+        assert abs(v.median() - sumsim.loc[c, 'median']) < 1e-9
+        print(c, round(v.median(), 3), round(v.min(), 3), round(v.max(), 3))
+        rows += f'\\quad {lab} & {heat(v.median(), 0, 1)} & {f2(v.min())} & {f2(v.max())} \\\\\n'
+write('fitfree', table(
+    'tab:cross_model_fitfree',
+    '    \\textbf{Similarity of the deflated activations without a fitted map.}\n'
+    '    Median, minimum and maximum over the 36 unordered pairs of models.\n'
+    '    \\emph{RSA:} Spearman correlation of the pairwise distances between 1,500 prompts in the two models.\n'
+    '    Darker cells are higher.',
+    '@{}lccc@{}', 'Measure & Median & Min & Max \\\\\n', rows))
+
+# ---------------------------------------------------------------- 3. stronger nulls, rotation and one scale
+R = pd.read_csv(f'{ROOT}/known_correspondence_review/review_pairs.csv')
+R['null'] = R['null'].fillna('-')
+g = R.groupby(['a', 'b', 'method', 'null']).mean(numeric_only=True)
+nd = R.groupby(['a', 'b', 'method', 'null']).size()
+COND = [('true', 'True pairs'), ('shuf_within_task', 'Pairs shuffled within task'),
+        ('shuf_within_stakes', 'Pairs shuffled within stakes level'), ('shuf_all', 'Pairs fully shuffled')]
+NC = ['r2_heldout', 'r2_heldout_probe_dir', 'r2_eval', 'cos_readout_vs_wB', 'stitch_ladder_rho', 'stitch_mup_auroc']
+rows = ''
+fig_rows = []
+for b, a in PAIRS:
+    assert nd[(a, b, 'similarity', 'true')] == 1
+    for k in ['shuf_all', 'shuf_within_stakes', 'shuf_within_task']:
+        assert nd[(a, b, 'similarity', k)] == 5 and nd[(a, b, 'ridge', k)] == 5
+    if rows:
+        rows += '\\addlinespace\n'
+    rows += f'\\tabband\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{NAME[b]} $\\to$ {NAME[a]}}}}} \\\\\n'
+    for k, lab in COND:
+        r = g.loc[(a, b, 'similarity', k)]
+        fig_rows.append(dict(pair=f'{NAME[b]} $\\rightarrow$ {NAME[a]}', cond=k, **{c: r[c] for c in NC}))
+        print(NAME[b], '->', NAME[a], k, [round(r[c], 3) for c in NC])
+        rows += (f'\\quad {lab} & ' + ' & '.join(heat(r[c], 0, 1) for c in NC[:5]) + ' & '
+                 + heat(r[NC[5]], 0.5, 1) + ' \\\\\n')
+    base = g.loc[(a, b, 'baseline_A_stakes_means', '-')]
+    ownB = g.loc[(a, b, f'own_probe_{b}', '-')]
+    fig_rows.append(dict(pair=f'{NAME[b]} $\\rightarrow$ {NAME[a]}', cond='label_only', r2_heldout=base.r2_heldout,
+                         r2_heldout_probe_dir=base.r2_heldout_probe_dir))
+    fig_rows.append(dict(pair=f'{NAME[b]} $\\rightarrow$ {NAME[a]}', cond='own_B', stitch_ladder_rho=ownB.stitch_ladder_rho,
+                         stitch_mup_auroc=ownB.stitch_mup_auroc))
+    print('  label-only', round(base.r2_heldout, 3), round(base.r2_heldout_probe_dir, 3), ' own B', round(ownB.stitch_ladder_rho, 3), round(ownB.stitch_mup_auroc, 3))
+    rows += (f'\\quad Target\'s stakes-level means & {heat(base.r2_heldout, 0, 1)} & {heat(base.r2_heldout_probe_dir, 0, 1)} '
+             '& -- & -- & -- & -- \\\\\n')
+    rows += (f'\\quad Source model\'s own probe & -- & -- & -- & -- & {f2(ownB.stitch_ladder_rho)} & {f2(ownB.stitch_mup_auroc)} \\\\\n')
+write('nulls', table(
+    'tab:cross_model_nulls',
+    '    \\textbf{Offset, rotation and one scale against nulls that keep the labels.}\n'
+    '    Five ordered pairs, source $\\to$ target.\n'
+    '    Each null shuffles the prompt pairs before the map is fitted and tests it on the true pairs; values are means over five draws.\n'
+    '    \\emph{Target\'s stakes-level means:} the target\'s training mean of each stakes level, used as the prediction; it never sees the source.\n'
+    '    \\emph{Probe cos:} cosine between the target\'s probe direction carried back by the fitted rotation and the source\'s own probe direction.\n'
+    '    Other columns as in Table~\\ref{tab:cross_model_maps}.\n'
+    '    Darker cells are higher.',
+    '@{}lcccccc@{}',
+    ' & \\multicolumn{2}{c}{Held-out tasks} & Eval. sets & & \\multicolumn{2}{c}{Stitched} \\\\\n'
+    '\\cmidrule(lr){2-3}\\cmidrule(lr){4-4}\\cmidrule(l){6-7}\n'
+    'Fit & $R^2$ & $R^2$ on probe & $R^2$ & Probe cos & Ladder $\\rho$ & AUROC \\\\\n',
+    rows))
+
+# ---------------------------------------------------------------- 4. affine ridge against the label-only nulls
+rows = ''
+for b, a in PAIRS:
+    t, w = g.loc[(a, b, 'ridge', 'true')], g.loc[(a, b, 'ridge', 'shuf_within_stakes')]
+    base = g.loc[(a, b, 'baseline_A_stakes_means', '-')]
+    ownB = g.loc[(a, b, f'own_probe_{b}', '-')]
+    vals = [t.r2_heldout_probe_dir, w.r2_heldout_probe_dir, base.r2_heldout_probe_dir,
+            t.cos_readout_vs_wB, w.cos_readout_vs_wB,
+            t.stitch_ladder_rho, w.stitch_ladder_rho, ownB.stitch_ladder_rho,
+            t.stitch_mup_auroc, w.stitch_mup_auroc, ownB.stitch_mup_auroc]
+    print('ridge', NAME[b], '->', NAME[a], [round(v, 3) for v in vals])
+    rows += f'{NAME[b]} $\\to$ {NAME[a]} & ' + ' & '.join(f2(v) for v in vals) + ' \\\\\n'
+write('ridge', table(
+    'tab:cross_model_ridge',
+    '    \\textbf{Affine ridge maps against the label-only nulls.}\n'
+    '    \\emph{True:} map fitted on the true prompt pairs.\n'
+    '    \\emph{Level:} map fitted on pairs shuffled within stakes level (mean of five draws).\n'
+    '    \\emph{Means:} the target\'s stakes-level means, which never see the source.\n'
+    '    \\emph{Own:} the source model\'s own probe.\n'
+    '    \\emph{Readout cos:} cosine between the stitched readout direction in the source and the source\'s own probe direction.\n'
+    '    Columns otherwise as in Table~\\ref{tab:cross_model_nulls}.',
+    '@{}lccccccccccc@{}',
+    ' & \\multicolumn{3}{c}{$R^2$ on probe} & \\multicolumn{2}{c}{Readout cos} & \\multicolumn{3}{c}{Ladder $\\rho$} & \\multicolumn{3}{c}{AUROC} \\\\\n'
+    '\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}\\cmidrule(lr){7-9}\\cmidrule(l){10-12}\n'
+    'Source $\\to$ target & True & Level & Means & True & Level & True & Level & Own & True & Level & Own \\\\\n',
+    rows, sep='3.5pt'))
+
+# ---------------------------------------------------------------- 5. between-task and within-task parts
+W = pd.read_csv(f'{ROOT}/known_correspondence_review/within_task.csv').set_index(['a', 'b', 'method', 'fit'])
+rows = ''
+chance = None
+for b, a in PAIRS:
+    t, s = W.loc[(a, b, 'similarity', 'true')], W.loc[(a, b, 'similarity', 'shuf_within_task')]
+    chance = t.within_task_chance
+    vals = [t.within_task_var_share, t.r2_total, t.r2_between, t.r2_within, s.r2_within, t.r2_within_testperm_null_max,
+            t.within_task_top1, s.within_task_top1]
+    print('within', NAME[b], '->', NAME[a], [round(v, 3) for v in vals])
+    rows += (f'{NAME[b]} $\\to$ {NAME[a]} & {f2(vals[0])} & {f2(vals[1])} & {f2(vals[2])} & {f2(vals[3])} & {f2(vals[4])} & {f2(vals[5])} '
+             f'& {f2(vals[6])} & {f2(vals[7])} \\\\\n')
+print('within-task retrieval chance', round(chance, 4))
+write('within_task', table(
+    'tab:cross_model_within',
+    '    \\textbf{Between-task and within-task parts of the held-out fit.}\n'
+    '    Offset, rotation and one scale, 5-fold cross-validation grouped by task.\n'
+    '    \\emph{Within share:} share of the target\'s variance left after removing each task\'s mean.\n'
+    '    \\emph{Between $R^2$:} $R^2$ of the task means.\n'
+    '    \\emph{Within $R^2$:} $R^2$ of the deviations from each task\'s mean; a value at or below 0 is no better than the task mean.\n'
+    '    \\emph{Permuted:} the largest within-task $R^2$ over five draws that permute the predictions among the prompts of each task.\n'
+    '    \\emph{Same-prompt top-1:} share of held-out prompts whose nearest target prompt within the same task is their own pair (chance '
+    + f2(chance, 3) + ').\n'
+    '    \\emph{True} and \\emph{task-shuffled} are maps fitted on the true pairs and on pairs shuffled within task.',
+    '@{}lcccccccc@{}',
+    ' & & \\multicolumn{2}{c}{$R^2$} & \\multicolumn{3}{c}{Within $R^2$} & \\multicolumn{2}{c}{Same-prompt top-1} \\\\\n'
+    '\\cmidrule(lr){3-4}\\cmidrule(lr){5-7}\\cmidrule(l){8-9}\n'
+    'Source $\\to$ target & Within share & Total & Between & True & Task-shuffled & Permuted & True & Task-shuffled \\\\\n',
+    rows, sep='3.5pt'))
+
+# ---------------------------------------------------------------- 6. shared-space Procrustes, review pairs
+Q = pd.read_csv(f'{ROOT}/shared_space_review/pairs_recheck.csv')
+rows = ''
+QC = ['proc_train', 'proc_test', 'null_within_task', 'null_within_stakes', 'null_global', 'B_vs_its_stakes_class_means',
+      'resid_proc_test', 'resid_null_global']
+for _, r in Q.iterrows():
+    print('shared', r.a, r.b, [round(r[c], 3) for c in QC], round(r.B_test_var_frac_task_means, 3))
+    rows += (f'{r.a} \\& {r.b} & ' + ' & '.join(f2(r[c]) for c in QC) + ' \\\\\n')
+write('shared_space', table(
+    'tab:cross_model_shared',
+    '    \\textbf{Rotation between the top 88 principal axes of two models.}\n'
+    '    Trace correlation of the rotated and the target activations (1 is a perfect match up to rotation), mean over five folds grouped by task.\n'
+    '    \\emph{Training} and \\emph{held-out:} rotation fitted on the true pairs.\n'
+    '    \\emph{Task}, \\emph{level} and \\emph{all:} rotation fitted on pairs shuffled within task, within stakes level, or fully (mean of three draws), tested on held-out tasks.\n'
+    '    \\emph{Level means:} trace correlation of the target\'s held-out activations with its own stakes-level means.\n'
+    '    \\emph{Task-demeaned:} rotation fitted and tested after removing each task\'s mean, with true or fully shuffled pairs.',
+    '@{}lcccccccc@{}',
+    ' & \\multicolumn{2}{c}{True pairs} & \\multicolumn{3}{c}{Shuffled pairs} & & \\multicolumn{2}{c}{Task-demeaned} \\\\\n'
+    '\\cmidrule(lr){2-3}\\cmidrule(lr){4-6}\\cmidrule(l){8-9}\n'
+    'Models & Training & Held-out & Task & Level & All & Level means & True & All \\\\\n',
+    rows, sep='3.5pt'))
+
+# ---------------------------------------------------------------- 7. registration without correspondences
+G = pd.read_csv(f'{ROOT}/shape_correspondence_free/registration_pairs.csv').query("space=='pca8'")
+summ = pd.read_csv(f'{ROOT}/shape_correspondence_free/registration_summary_by_method.csv').query("space=='pca8'").set_index('method')
+BL = [('supervised_procrustes', 'Procrustes on true pairs'), ('icp', 'Iterative closest point'),
+      ('cpd_rigid', 'Coherent point drift, rigid'), ('cpd_affine', 'Coherent point drift, affine'),
+      ('gw_procrustes', 'Gromov--Wasserstein, then Procrustes'), ('shuffled_procrustes', 'Procrustes on shuffled pairs')]
+rows = ''
+for m, lab in BL:
+    d = G[G.method == m]
+    assert len(d) == 36, (m, len(d))
+    v = [d.level_knn_rho.median(), d.twin_rank.median(), d.eval_twin_rank.median(), int((d.level_knn_rho < 0).sum())]
+    for c, x in zip(['level_knn_rho', 'twin_rank', 'eval_twin_rank'], v[:3]):
+        assert abs(summ.loc[m, c] - round(x, 3)) < 1e-3 + 1e-9, (m, c, x, summ.loc[m, c])
+    assert v[3] == summ.loc[m, 'pairs_level_rho_negative']
+    print('blind', m, [round(x, 3) for x in v[:3]], v[3])
+    if m == 'icp':
+        rows += '\\addlinespace\n\\tabband\\multicolumn{5}{@{}l}{\\emph{Without prompt pairs}} \\\\\n'
+    if m == 'shuffled_procrustes':
+        rows += '\\addlinespace\n\\tabband\\multicolumn{5}{@{}l}{\\emph{Null}} \\\\\n'
+    if m == 'supervised_procrustes':
+        rows += '\\tabband\\multicolumn{5}{@{}l}{\\emph{With prompt pairs}} \\\\\n'
+    rows += f'\\quad {lab} & {f2(v[0])} & {f2(v[1])} & {f2(v[2])} & {v[3]}/36 \\\\\n'
+write('blind', table(
+    'tab:cross_model_blind',
+    '    \\textbf{Registration of two models\' activation clouds without prompt pairs.}\n'
+    '    Both clouds are the top eight principal axes of the deflated activations, centred and scaled; medians over the 36 pairs of models.\n'
+    '    \\emph{Level $\\rho$:} Spearman correlation, on held-out tasks, between a mapped prompt\'s stakes level and the mean level of its 15 nearest target prompts.\n'
+    '    \\emph{Twin rank:} normalised rank of the same prompt among the target prompts (0 is best, 0.5 is chance), on held-out tasks and on the evaluation sets.\n'
+    '    \\emph{Reversed:} pairs whose level $\\rho$ is negative.',
+    '@{}lcccc@{}',
+    ' & & \\multicolumn{2}{c}{Twin rank} & \\\\\n\\cmidrule(lr){3-4}\n'
+    'Registration & Level $\\rho$ & Held-out & Eval. sets & Reversed \\\\\n',
+    rows))
+
+# ---------------------------------------------------------------- figure
+F = pd.DataFrame(fig_rows)
+F.to_csv(f'{HERE}/figure_data.csv', index=False)
+INK, GREY, SLATE = '#2D2C28', '#8E8D86', '#3B5B85'
+plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
+pairs = list(dict.fromkeys(F.pair))
+STY = {'true': dict(marker='o', s=34, facecolor=SLATE, edgecolor=SLATE, lw=0.8, zorder=5, label='True pairs'),
+       'shuf_within_task': dict(marker='o', s=70, facecolor='none', edgecolor=SLATE, lw=0.9, zorder=4,
+                                label='Pairs shuffled within task'),
+       'shuf_within_stakes': dict(marker='s', s=26, facecolor=GREY, edgecolor=GREY, lw=0.6, zorder=4,
+                                  label='Pairs shuffled within stakes level'),
+       'shuf_all': dict(marker='X', s=28, facecolor=(0.176, 0.173, 0.157, 0.22), edgecolor='none', zorder=3,
+                        label='Pairs fully shuffled'),
+       'label_only': dict(marker='D', s=24, facecolor='white', edgecolor=INK, lw=0.9, zorder=6,
+                          label="Target's stakes-level means"),
+       'own_B': dict(marker='|', s=110, color=INK, lw=1.4, zorder=6, label="Source model's own probe")}
+PANELS = [('r2_heldout', 'Held-out $R^2$', (-0.1, 1.0)), ('r2_heldout_probe_dir', 'Held-out $R^2$, probe direction', (-0.1, 1.0)),
+          ('cos_readout_vs_wB', 'Probe cosine', (-0.1, 1.0)), ('stitch_mup_auroc', 'Stitched AUROC', (0.4, 1.0))]
+fig, axes = plt.subplots(1, 4, figsize=(6.75, 1.95), sharey=True)
+for ax, (c, title, xl) in zip(axes, PANELS):
+    for i, p in enumerate(pairs):
+        y = len(pairs) - 1 - i
+        ax.axhline(y, color=INK, alpha=0.08, lw=0.6, zorder=0)
+        for k, st in STY.items():
+            d = F[(F.pair == p) & (F.cond == k)]
+            if d.empty or d[c].isna().all():
+                continue
+            ax.scatter(d[c], [y], **{kk: vv for kk, vv in st.items() if kk != 'label'})
+    ax.set_xlim(*xl)
+    ax.set_title(title, fontsize=8, fontweight='bold', color=INK, loc='center')
+    ax.tick_params(labelsize=6.5, colors=INK, length=2)
+    for s in ('top', 'right', 'left'):
+        ax.spines[s].set_visible(False)
+    ax.spines['bottom'].set_color(GREY)
+    ax.tick_params(axis='y', length=0)
+axes[0].set_yticks(range(len(pairs)))
+axes[0].set_yticklabels(pairs[::-1], fontsize=7, color=INK)
+axes[0].set_ylim(-0.6, len(pairs) - 0.4)
+h = []
+for k, st in STY.items():
+    if k == 'own_B':
+        h.append(Line2D([], [], marker='|', ls='', color=INK, markersize=9, markeredgewidth=1.4, label=st['label']))
+    else:
+        h.append(Line2D([], [], marker=st['marker'], ls='', markerfacecolor=st['facecolor'],
+                        markeredgecolor=st.get('edgecolor', 'none'), markeredgewidth=st.get('lw', 0),
+                        markersize=np.sqrt(st['s']), label=st['label']))
+fig.legend(handles=h, loc='upper center', bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, fontsize=7,
+           handletextpad=0.3, columnspacing=1.2)
+fig.tight_layout(rect=(0, 0, 1, 0.80), w_pad=0.8)
+fig.savefig(f'{FIG}/nulls.pdf', bbox_inches='tight', pad_inches=0.02)
+fig.savefig(f'{HERE}/nulls.png', dpi=220, bbox_inches='tight', pad_inches=0.02)
+print('--- wrote', f'{FIG}/nulls.pdf')

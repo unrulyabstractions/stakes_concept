@@ -49,11 +49,11 @@ stable: in one run on 2026-12-18 it missed its `1e-4` tolerance by a few ten-tho
 | top-level `*.py` | One entry point per experiment, such as `capture.py`, `evaluate.py`, `behavior_steer.py` | yes |
 | `scripts/` | Helpers and analyses: ablation grids, Olmo stages, triage, the Hugging Face builders, the figure manifest, the box kit in `scripts/box/` | yes |
 | `configs/` | Capture settings, one file per kind of capture | yes |
-| `for_paper/` | Builders of the paper's figures. `design/` (the redesigned figures and their theme), `main_plots/`, `headline/` and `figure1_v2/` are in git. The package files `__init__.py`, `style.py`, `grid.py`, `build.py`, `paper_figs/` and `diagrams/`, and the caches under `cache/`, come from the results dataset and arrive as untracked files. | partly |
+| `for_paper/` | Builders of the paper's figures. `design/` (the redesigned figures and their theme), `main_plots/`, `headline/`, `figure1_v2/` and `rebuild/` (every other figure and table script, one folder per topic) are in git. The package files `__init__.py`, `style.py`, `grid.py`, `build.py`, `paper_figs/` and `diagrams/`, and the caches under `cache/`, come from the results dataset and arrive as untracked files. | partly |
 | `data/` | Generated task sets, judge labels and steering directions | yes |
 | `paper_data/` | The figure manifest and its README | yes |
 | `artifacts/` | The original manuscript's values and figures | yes |
-| `out/` | Every other output, including most figure scripts under `out/<experiment>/paper/` | no |
+| `out/` | Every other output | no |
 | `tests/` | The pytest suite | yes |
 
 `out/` is ignored by git.
@@ -113,7 +113,7 @@ their expected result.
 To change a figure, edit its script at the path [`FIGURES.md`](FIGURES.md) gives, redraw it, and look at the result.
 Then copy the new file into the paper by hand.
 For a `paper edited` table, carry the new cells into the paper copy instead of replacing it.
-Edits to a script under `out/` stay on your machine, so send the file or open a pull request that moves it into git.
+The scripts under `for_paper/rebuild/` find the repository from their own path, the paper from `STAKES_PAPER` (default `../papers/stakes`), and write previews and summary files under `STAKES_SCRATCH` (default `out/rebuild_scratch`).
 
 ## Add a figure
 
@@ -146,8 +146,8 @@ Edits to a script under `out/` stay on your machine, so send the file or open a 
 | Method, generator and judge ablations | `scripts/ablation_grid.py`, `evaluate.py`, `stakes_score/methods/` | `out/ablations/`, `out/results/` | `fig:robustness`, `fig:shuffled` and their tables |
 | Olmo 3 training stages | `configs/sites_olmo_stages.yaml`, the box step `olmo_stages`, `scripts/olmo_stages_analysis.py`, `scripts/olmo_stages_table.py`, `scripts/olmo_curve_shape.py` | `out/olmo_stages/` | `fig:olmo_stages` |
 | Rubric variants | `scripts/rubric_variants.py`, `stakes_score/rubric_refit.py`, `stakes_score/corpora/labeling/rubric_variants.py`; the tables by `scripts/rubric_variants_tables.py` | `out/rubric_variants/` | the `tab:rubric_variants_*` tables |
-| Triage | `scripts/triage_simulation.py` | `out/triage/` | not in the paper yet |
-| Cross-model geometry | the analyses under `out/cross_model_registration/` and `out/cross_model_paper/make.py`, which come from the results dataset; the headline in `for_paper/design/fig_cross_model.py`, which redraws the older `for_paper/cross_model_headline/make_fig.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
+| Triage | `scripts/triage_simulation.py`; the figure by `for_paper/design/fig_triage.py` | `out/triage/` | `fig:mup_triage` |
+| Cross-model geometry | the analyses under `out/cross_model_registration/`, which come from the results dataset, and `for_paper/rebuild/cross_model/make.py`; the headline in `for_paper/design/fig_cross_model.py`, which redraws the older `for_paper/cross_model_headline/make_fig.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
 | Behavior in chat and agents | `behavior_chat.py`, `behavior_agent.py`, `stakes_score/behavior/` | `out/behavior/chat/`, `out/behavior/agent/` | `fig:behavior`, `fig:behavior_chat`, `fig:behavior_agent` |
 
 Each entry point takes `--help`, and its module docstring lists its steps and outputs.

@@ -40,7 +40,7 @@ MEAS = [('r2_heldout', 'All coordinates'), ('r2_heldout_probe_dir', 'Along the p
 
 # ---------------------------------------------------------------- data (identical to the old builder)
 def compute():
-    sys.path.insert(0, SCF)
+    sys.path.insert(0, f'{ROOT}/for_paper/rebuild/cross_model_registration')
     from common import SHORT, load_bcpc, model_dirs, preshape, procrustes
 
     def gpa(shapes, iters=100):
