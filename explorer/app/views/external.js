@@ -18,8 +18,9 @@ STAKES.views.external = {
         <div class="controls" id="ctl"></div></div>
       <div class="grid2"><div class="panel"><h3>Scores by label</h3><div class="sub" id="asub"></div><div id="hist" style="height:380px"></div>
         <div class="legend-inline"><span><i class="dot" style="background:${T.LEVELS[5]}"></i>Labelled high stakes (above the line)</span><span><i class="dot" style="background:${T.LEVELS[0]}"></i>Labelled low stakes (below the line)</span></div></div>
-      <div class="panel"><h3>${S.term("AUROC")} and ${S.term("TPR at 1% FPR")} per model</h3><div class="sub" id="bsub"></div><div id="auc" style="height:410px"></div></div></div>
-      <div class="panel"><h3>Our probe against dedicated probes</h3><div class="sub">AUROC on the picked set. The dedicated probes of McKenzie et al. were trained on Models Under Pressure; ours was trained only on our own prompts. Hover for details.</div>
+      <div class="panel"><h3>${S.term("AUROC")} and ${S.term("TPR at 1% FPR")} per model</h3><div class="sub" id="bsub"></div><div id="auc" style="height:410px"></div>
+        <div class="legend-inline"><span>● AUROC (left)</span><span>◆ TPR at 1% FPR (right)</span></div></div></div>
+      <div class="panel"><h3>Our probe against dedicated probes</h3><div class="sub">AUROC on the picked set. The dedicated probes of McKenzie et al. were trained on Models Under Pressure; ours was trained only on our own prompts. Two of their six probes are drawn as markers; the grey bar spans all six. Hover for details.</div>
         <div id="indist"></div>
         <div class="controls" id="pctl" style="margin-bottom:6px"></div><div id="probes" style="height:420px"></div>
         <div class="legend-inline" id="plegend"></div>
@@ -92,7 +93,16 @@ STAKES.views.external = {
       const order = models.map((m) => m.key).filter((k) => rows.some((r) => r.model === k));
       const find = (k, p) => rows.find((r) => r.model === k && r.probe === p) || {};
       const best = (k) => Object.keys(DEDICATED).map((p) => ({ p, v: find(k, p).auroc })).filter((x) => x.v !== undefined && x.v !== null).sort((a, b) => b.v - a.v)[0];
-      const traces = PROBES.map(([p, label, color, symbol]) => {
+      // grey bar from the lowest to the highest of the six dedicated probes, and a ring on the best
+      const span = (k) => Object.keys(DEDICATED).map((p) => find(k, p).auroc).filter((v) => v !== undefined && v !== null);
+      const rx = [], ry = [];
+      order.forEach((k) => { const v = span(k); if (v.length) { rx.push(Math.min(...v), Math.max(...v), null); ry.push(S.full(k), S.full(k), null); } });
+      const range = { type: "scatter", mode: "lines", x: rx, y: ry, line: { color: T.BAND, width: 9 }, hoverinfo: "skip" };
+      const ring = { type: "scatter", mode: "markers", y: order.map(S.full), x: order.map((k) => (best(k) || {}).v ?? null),
+        marker: { size: 19, color: T.INK_2, symbol: "circle-open", line: { width: 1.6 } },
+        hovertext: order.map((k) => { const b = best(k); return b ? `${S.full(k)}, best dedicated probe: ${DEDICATED[b.p]}<br>AUROC ${S.fmt(b.v, 3)}` : ""; }), hoverinfo: "text" };
+      // our probe is drawn last so no other marker covers it
+      const traces = [range, ring, ...[...PROBES.slice(1), PROBES[0]].map(([p, label, color, symbol]) => {
         const v = order.map((k) => find(k, p).auroc ?? null);
         const t = order.map((k) => find(k, p).tpr ?? null);
         return { type: "scatter", mode: "markers", name: label, y: order.map(S.full), x: v, marker: { size: 11, color, symbol, line: { color: "#fff", width: 1 } },
@@ -101,8 +111,9 @@ STAKES.views.external = {
             return `${S.full(k)}, ${label}<br>AUROC ${S.fmt(v[i], 3)}, TPR at 1% FPR ${S.fmt(t[i], 3)}` +
               (b && ours !== undefined ? `<br>Ours minus best dedicated (${DEDICATED[b.p]}): ${(ours - b.v >= 0 ? "+" : "") + S.fmt(ours - b.v, 3)}` : "");
           }), hoverinfo: "text" };
-      });
-      el.querySelector("#plegend").innerHTML = PROBES.map(([, label, color, symbol]) => `<span><i class="dot" style="background:${color};${SHAPE[symbol]}"></i>${label}</span>`).join("");
+      })];
+      el.querySelector("#plegend").innerHTML = PROBES.map(([, label, color, symbol]) => `<span><i class="dot" style="background:${color};${SHAPE[symbol]}"></i>${label}</span>`).join("") +
+        `<span><i style="background:${T.BAND};height:8px;width:22px;border-radius:2px"></i>Range of all six dedicated probes</span><span><i class="dot" style="background:#fff;border:1.6px solid ${T.INK_2};width:12px;height:12px"></i>Best dedicated probe (named in the table)</span>`;
       await S.plot(el.querySelector("#probes"), traces, { margin: { l: 130, r: 10, t: 6, b: 44 }, xaxis: T.valueAxis({ title: { text: "AUROC" }, showgrid: true }), yaxis: T.axis({ autorange: "reversed", showline: false }) });
       const gapRows = order.map((k) => {
         const b = best(k), ours = find(k, "stakes").auroc;

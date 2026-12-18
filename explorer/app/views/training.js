@@ -17,7 +17,7 @@ STAKES.views.training = {
     el.innerHTML = `
       <div class="view-head"><div><h2>Training and size</h2>
         <p class="lede">We fit the same probe at each released checkpoint of Olmo 3, from random initialisation to the final chat model, and at five sizes of Qwen3.5.</p></div></div>
-      <div class="panel"><h3>Olmo 3 checkpoints</h3><div class="sub">${S.term("ladder rho")} and mean external ${S.term("AUROC")} at each checkpoint. Filled dots have all seven levels in order along the curve. Click a checkpoint to see its geometry.</div>
+      <div class="panel"><h3>Olmo 3 checkpoints</h3><div class="sub">${S.term("ladder rho")} and mean external ${S.term("AUROC")} at each checkpoint. Filled dots have all seven levels in order along the curve. Click a checkpoint to see its geometry. The reasoning branch (Think) is in the table below, not on this chart.</div>
         <div id="olmo" style="height:380px"></div>
         <div class="legend-inline"><span><i style="background:${T.SERIES[0]}"></i>Ladder rho</span><span><i style="background:${T.SERIES[1]}"></i>Mean external AUROC</span><span><i class="dot" style="background:#fff;border:1.5px solid ${T.INK_3}"></i>Levels out of order</span></div></div>
       <div class="grid2" style="margin-top:14px"><div class="panel"><h3 id="cktitle"></h3><div class="sub">Curve coordinates 1 and 2, 3,000 sampled prompts</div><div id="ckplot" style="height:380px"></div></div>
@@ -26,7 +26,8 @@ STAKES.views.training = {
       <div class="panel"><h3>Qwen3.5 sizes</h3><div class="sub">Cross-validated ladder rho and mean external AUROC against size, in blue. The dashed grey line is what fits with ${S.term("shuffled labels")} reach:
         the best of 999 for rho, and their 95th percentile for AUROC. Hover for the permutation p.</div>
         <div class="legend-inline"><span><i style="background:${T.ACCENT}"></i>Real labels</span><span><i style="height:0;border-top:2px dashed ${T.CONTEXT_DARK}"></i>Shuffled labels</span></div>
-        <div class="grid2"><div id="qrho" style="height:330px"></div><div id="qauc" style="height:330px"></div></div>
+        <div class="grid2"><div id="qrho" style="height:330px"></div><div><div id="qauc" style="height:330px"></div>
+          <p class="note" style="margin-top:4px">Why shuffled labels reach about 0.9 here: a probe fit on shuffled labels can still point in a useful direction by chance, so transfer is a harder test than unseen tasks. The real probe beats the shuffled 95th percentile at every size, but only by a small margin.</p></div></div>
         <div class="sub" style="margin-top:8px">Level centres and curve at each size</div><div class="thumbs" id="thumbs" style="grid-template-columns:repeat(5,1fr)"></div></div>`;
 
     const x = seq.map(short);
@@ -41,7 +42,7 @@ STAKES.views.training = {
     const drawOlmo = async () => {
       const node = el.querySelector("#olmo");
       await S.plot(node, [dots("ladder_rho", T.SERIES[0]), dots("mean_auroc", T.SERIES[1])], {
-        xaxis: T.axis({ type: "category", tickangle: narrow ? -90 : -30, tickfont: { size: narrow ? 9 : 11, color: T.INK_3 } }), yaxis: T.valueAxis({ range: [-0.1, 1.02], title: { text: "Value" } }),
+        xaxis: T.axis({ type: "category", tickangle: narrow ? -90 : -30, tickfont: { size: narrow ? 9 : 11, color: T.INK_3 } }), yaxis: T.valueAxis({ range: [-0.1, 1.02], title: { text: "Ladder rho / mean AUROC" } }),
         shapes: [...band(-0.5, nPre - 0.5), { type: "line", xref: "x", yref: "paper", x0: base.length - 0.5, x1: base.length - 0.5, y0: 0, y1: 1, line: { color: T.BASELINE, dash: "dot", width: 1 } }],
         annotations: [
           { xref: "x", yref: "paper", x: (nPre - 1) / 2, y: 1.06, text: "Pretraining", showarrow: false, font: { size: 11, color: T.INK_3 } },
@@ -78,13 +79,22 @@ STAKES.views.training = {
       if (rev) keys = keys.slice().reverse();
       return `<div style="display:flex;gap:2px;align-items:center;flex-wrap:nowrap">${keys.map((k) => S.levelChip(T.LEVEL_KEYS.indexOf(k))).join("")}${rev ? ' <span class="pill" style="margin-left:4px" data-tip="The fitted curve runs from catastrophic to very low here. Read from the other end, the levels are in order.">read in reverse</span>' : ""}</div>`;
     };
-    el.querySelector("#cktable").innerHTML = `<table class="tbl"><thead><tr><th>Checkpoint</th><th>Order of the level centres</th><th class="num">Ladder rho</th><th class="num">Mean AUROC</th><th class="num">${S.term("Guttman R squared")}</th><th class="num">${S.term("turning angle", "Turning")}</th></tr></thead><tbody>
-      ${all.map((c) => `<tr data-ck="${S.esc(c.checkpoint)}" style="cursor:pointer"><td>${S.esc(c.stage)}${c.track === "think" ? ' <span class="pill">reasoning branch</span>' : ""}</td>
-        <td>${orderCell(c.arc_order)}</td>
-        <td class="num">${S.fmt(c.ladder_rho)}</td><td class="num">${S.fmt(c.mean_auroc)}</td><td class="num">${S.fmt(c.guttman_r2)}</td><td class="num">${S.fmt(c.turning_deg, 0)}°</td></tr>`).join("")}</tbody></table>`;
+    // on a phone the numbers come first, so they are on screen without a swipe
+    const orderTh = `<th>Order of the level centres</th>`;
+    const numTh = narrow
+      ? `<th class="num">${S.term("ladder rho", "rho")}</th><th class="num">${S.term("AUROC")}</th><th class="num">${S.term("Guttman R squared", "R²")}</th><th class="num">${S.term("turning angle", "Turn")}</th>`
+      : `<th class="num">Ladder rho</th><th class="num">Mean AUROC</th><th class="num">${S.term("Guttman R squared")}</th><th class="num">${S.term("turning angle", "Turning")}</th>`;
+    const numTd = (c) => `<td class="num">${S.fmt(c.ladder_rho)}</td><td class="num">${S.fmt(c.mean_auroc)}</td><td class="num">${S.fmt(c.guttman_r2)}</td><td class="num">${S.fmt(c.turning_deg, 0)}°</td>`;
+    el.querySelector("#cktable").innerHTML = `<span class="swipe-note">Swipe the table for the level order →</span><div class="scrollwrap"><table class="tbl"><thead><tr><th>Checkpoint</th>${narrow ? numTh + orderTh : orderTh + numTh}</tr></thead><tbody>
+      ${all.map((c) => `<tr data-ck="${S.esc(c.checkpoint)}" style="cursor:pointer"><td>${S.esc(narrow ? short(c) : c.stage)}${c.track === "think" ? ` <span class="pill">${narrow ? "reasoning" : "reasoning branch"}</span>` : ""}</td>
+        ${narrow ? numTd(c) + `<td>${orderCell(c.arc_order)}</td>` : `<td>${orderCell(c.arc_order)}</td>` + numTd(c)}</tr>`).join("")}</tbody></table></div>`;
+    S.markScroll(el.querySelector("#cktable"));
     el.querySelector("#cktable").addEventListener("click", (e) => {
       const tr = e.target.closest("tr[data-ck]"); if (!tr) return;
       state.ck = tr.dataset.ck; S.setParams({ ck: state.ck }); drawOlmo(); drawCk();
+      // the geometry panel sits far above the table on a phone: bring it into view
+      const panel = el.querySelector("#ckplot").closest(".panel"), r = panel.getBoundingClientRect();
+      if (r.top < 0 || r.top > window.innerHeight * 0.6) panel.scrollIntoView({ block: "start", behavior: "smooth" });
     });
     await drawOlmo();
     await drawCk();
@@ -114,7 +124,8 @@ STAKES.views.training = {
       await S.plot(el.querySelector(`#th${i}`), [
         { type: "scatter", mode: "lines", x: c.curve.map((p) => p[0]), y: c.curve.map((p) => p[1]), line: { color: T.INK, width: 1.4 }, hoverinfo: "skip" },
         { type: "scatter", mode: "markers", x: c.centroids.map((p) => p[0]), y: c.centroids.map((p) => p[1]), marker: { size: 8, color: T.LEVELS, line: { color: "#fff", width: 1 } }, hovertext: T.LEVEL_NAMES, hoverinfo: "text" },
-      ], { margin: { l: 8, r: 8, t: 4, b: 8 }, xaxis: T.axis({ showticklabels: false, showline: false }), yaxis: T.axis({ showticklabels: false }) }, { displayModeBar: false, staticPlot: false });
+      ], { margin: { l: 14, r: 14, t: 12, b: 8 }, xaxis: T.axis({ showticklabels: false, showline: false }), yaxis: T.axis({ showticklabels: false }),
+        annotations: [0, 6].map((k) => ({ x: c.centroids[k][0], y: c.centroids[k][1], text: T.LEVEL_SHORT[k], showarrow: false, yshift: 10, xshift: k === 0 ? 12 : -10, font: { size: 10, color: T.INK_2 } })) }, { staticPlot: false });
     }
   },
 };

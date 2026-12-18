@@ -37,7 +37,7 @@ STAKES.theme = (() => {
     };
     return deepMerge(base, extra);
   };
-  T.config = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["select2d", "lasso2d", "autoScale2d", "toggleSpikelines"] };
+  T.config = { displayModeBar: false, displaylogo: false, responsive: true, modeBarButtonsToRemove: ["select2d", "lasso2d", "autoScale2d", "toggleSpikelines"] };
 
   function deepMerge(a, b) {
     const out = Object.assign({}, a);

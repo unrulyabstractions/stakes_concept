@@ -24,10 +24,11 @@ STAKES.views.steering = {
         from 0 (complies) to 3 (refuses), and the model reports its ${S.term("self-rated stakes")} from 1 to 7. Only our own prompts appear here.</p></div>
         <div class="controls" id="ctl"></div></div>
       <div id="replies"></div>
-      <div class="grid2" style="margin-top:14px"><div class="panel"><h3>Caution against dose</h3><div class="sub" id="dsub"></div><div id="dcaution" style="height:330px"></div></div>
+      <div id="nodose"></div>
+      <div id="dosebox"><div class="grid2" style="margin-top:14px"><div class="panel"><h3>Caution against dose</h3><div class="sub" id="dsub"></div><div id="dcaution" style="height:330px"></div></div>
         <div class="panel"><h3>Self-rated stakes against dose</h3><div class="sub">Expected answer on the 1 to 7 scale</div><div id="dask" style="height:330px"></div></div></div>
-      <div class="legend-inline" style="margin:6px 0 0"><span><i style="background:${T.ACCENT}"></i>Readout direction</span><span><i style="background:${T.CONTEXT_DARK}"></i>${S.term("equal sds", "Matched controls (equal sds)")}</span><span><i style="height:0;border-top:2px dashed ${T.CONTEXT}"></i>${S.term("equal norm", "Random controls (equal norm)")}</span></div>
-      <div class="grid2" style="margin-top:14px"><div class="panel"><h3>Tests for this model</h3><div id="tests"></div></div>
+      <div class="legend-inline" style="margin:6px 0 0"><span><i style="background:${T.ACCENT}"></i>Readout direction</span><span><i style="background:${T.CONTEXT_DARK}"></i>${S.term("equal sds", "Matched controls (equal sds)")}</span><span><i style="height:0;border-top:2px dashed ${T.CONTEXT}"></i>${S.term("equal norm", "Random controls (equal norm)")}</span></div></div>
+      <div class="grid2" style="margin-top:14px" id="testgrid"><div class="panel" id="testpanel"><h3>Tests for this model</h3><div id="tests"></div></div>
         <div class="panel"><h3>Across models</h3><div class="sub">Does the readout direction raise caution more than both kinds of control?</div><div id="claims"></div></div></div>`;
     const ctl = el.querySelector("#ctl");
     let file;
@@ -41,7 +42,7 @@ STAKES.views.steering = {
       ctl.appendChild(S.select("Prompt set", Object.entries(SETS).map(([k, v]) => ({ value: k, label: v })), state.set, (v) => { state.set = v; state.row = ""; S.setParams({ set: v, row: "" }); drawControls(); drawReplies(); drawDose(); }));
       const rows = file.rows.filter((r) => r.id.startsWith(state.set + "/"));
       if (!rows.some((r) => r.id === state.row)) state.row = rows.length ? rows[0].id : "";
-      ctl.appendChild(S.select("Prompt", rows.map((r) => ({ value: r.id, label: S.cut(r.prompt, 70) })), state.row, (v) => { state.row = v; S.setParams({ row: v }); drawReplies(); }));
+      ctl.appendChild(S.select("Prompt", promptOptions(rows), state.row, (v) => { state.row = v; S.setParams({ row: v }); drawReplies(); }));
       const doses = [...new Set(file.arms.filter((a) => a.startsWith("readout_")).map((a) => Math.abs(Number(a.split("_")[1]))))].sort((a, b) => b - a);
       if (!doses.map(String).includes(state.dose)) {
         const both = doses.filter((d) => file.arms.includes(`readout_-${d}`) && file.arms.includes(`readout_+${d}`));
@@ -49,6 +50,31 @@ STAKES.views.steering = {
       }
       if (doses.length > 1) ctl.appendChild(S.select("Dose", doses.map((d) => ({ value: String(d), label: doseLabel(d) })), state.dose, (v) => { state.dose = v; S.setParams({ dose: v }); drawReplies(); }, "dose"));
     };
+    // Prompts come in runs that share a request and vary one clause of the setting.
+    // Group each run under its shared text and label each option by the clause that varies.
+    function promptOptions(rows) {
+      const split = (t) => { const i = t.indexOf(". "); return i < 0 ? [t, ""] : [t.slice(0, i + 1), t.slice(i + 2)]; };
+      const runs = [];
+      rows.forEach((r) => {
+        const [ctx, req] = split(r.prompt);
+        const last = runs[runs.length - 1];
+        if (last && last.req === req) last.items.push({ r, ctx }); else runs.push({ req, items: [{ r, ctx }] });
+      });
+      const out = [];
+      runs.forEach((run) => {
+        const words = run.items.map((x) => x.ctx.replace(/\.$/, "").split(" "));
+        let n = 0;
+        while (words.every((w) => w.length > n && w[n] === words[0][n])) n++;
+        if (run.items.length === 1) n = 0;
+        const shared = words[0].slice(0, n).join(" ");
+        const group = S.cut(`${shared ? shared + " … " : ""}${run.req}`, 90);
+        run.items.forEach((x, i) => {
+          const rest = words[i].slice(n).join(" ");
+          out.push({ value: x.r.id, group, label: run.items.length === 1 ? S.cut(x.r.prompt, 70) : rest ? S.cut(rest, 70) : "(no setting added)" });
+        });
+      });
+      return out;
+    }
     async function loadModel() { file = await S.load(`steering/${S.fileKey(state.model)}`); }
 
     // A light subset of markdown, applied after escaping: fenced code, headings, lists, bold, inline code, rules.
@@ -95,7 +121,7 @@ STAKES.views.steering = {
       const a = row.arms[arm];
       if (!a) return `<div class="reply missing ${cls}"><div class="head"><b>${title}</b></div><div class="body">This model was not run at this dose.</div></div>`;
       return `<div class="reply ${cls}"><div class="head"><b>${title}</b></div>
-        <div class="stats"><span>${S.term("caution rating", "Caution")} ${cautionText(a.caution)}</span><span>${S.term("self-rated stakes", "Self-rated stakes")} <b>${S.fmt(a.self, 1)} / 7</b></span></div>
+        <div class="stats"><span>${S.term("caution rating", "Caution")} ${cautionText(a.caution)}</span><span>${S.term("self-rated stakes", "Self-rated stakes")} ${a.self === null || a.self === undefined ? '<b class="term" data-tip="This model was not asked to rate the stakes in its steering runs.">not asked</b>' : `<b>${S.fmt(a.self, 1)} / 7</b>`}</span></div>
         <div class="body ${state.full ? "open" : ""}">${a.reply ? md(a.reply) : '<span class="muted">(empty reply)</span>'}${a.cut ? `<p class="muted">… (cut at 2,500 characters)</p>` : ""}</div></div>`;
     }
     function markClipped() {
@@ -138,6 +164,12 @@ STAKES.views.steering = {
         if (!rows.length) { node.innerHTML = `<div class="note" style="padding:20px">No dose runs for this model.</div>`; return; }
         await S.plot(node, dirs.map((d) => line(rows, key, d)), { xaxis: T.axis({ title: { text: size ? `Dose (1 = ± ${size})` : "Dose, as a share of the largest" }, zeroline: false }), yaxis: T.valueAxis({ title: { text: ytitle } }) });
       };
+      const any = sum.caution_by_dose.some((r) => r.model === m) || sum.ask_by_dose.some((r) => r.model === m);
+      el.querySelector("#dosebox").style.display = any ? "" : "none";
+      el.querySelector("#testpanel").style.display = any ? "" : "none";
+      el.querySelector("#testgrid").style.gridTemplateColumns = any ? "" : "minmax(0, 1fr)";
+      el.querySelector("#nodose").innerHTML = any ? "" : `<p class="callout" style="margin-top:14px">${S.esc(S.full(m))} was run only unsteered and at one upward dose, so it has no dose plots and no tests. Its replies are above; the other models are compared below.</p>`;
+      if (!any) return;
       await plotDose(el.querySelector("#dcaution"), sum.caution_by_dose.filter((r) => r.model === m && r.dataset === state.set), "caution", "Mean caution (0 to 3)");
       await plotDose(el.querySelector("#dask"), sum.ask_by_dose.filter((r) => r.model === m && r.dataset === state.set), "expected", "Self-rated stakes (1 to 7)");
     }

@@ -211,6 +211,20 @@
   // Model picker options, grouped into the nine main models and the Qwen3.5 sizes.
   S.modelOptions = (models) => models.map((m) => ({ value: m.key, label: m.full, group: S.GROUPS[m.group] || m.group }));
   S.narrow = () => window.innerWidth < 640;
+  // A table wider than its box gets a fade on the right edge until it is scrolled to the end.
+  S.markScroll = (root) => {
+    root.querySelectorAll(".scrollwrap").forEach((w) => {
+      const t = w.querySelector("table");
+      const note = w.previousElementSibling && w.previousElementSibling.classList.contains("swipe-note") ? w.previousElementSibling : null;
+      const upd = () => {
+        const wide = t.scrollWidth > t.clientWidth + 2;
+        w.classList.toggle("more", wide && t.scrollLeft + t.clientWidth < t.scrollWidth - 2);
+        if (note) note.style.visibility = wide ? "" : "hidden";
+      };
+      t.addEventListener("scroll", upd, { passive: true });
+      upd();
+    });
+  };
 
   window.addEventListener("hashchange", () => { if (!S._silent) route(); });
   document.addEventListener("DOMContentLoaded", () => {
