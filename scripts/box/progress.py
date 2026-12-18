@@ -36,6 +36,10 @@ def answer(provider: str, box_id: str) -> str:
     if got != str(box_id):
         return f'unreachable wrong box: /root/box_id says {got}'
     job = found.get('JOB')
+    pulling = _capture_age(provider, box_id)
+    if pulling is not None and found.get('ALIVE') != '1':
+        # Our own teardown holds the box and its pull is still writing here: that pull is the box's work.
+        return f'progress {pulling}'
     if job in (None, 'none'):
         return 'ended no job started on the box'
     alive, code, age = found.get('ALIVE'), found.get('EXIT'), found.get('AGE', '')
@@ -47,6 +51,24 @@ def answer(provider: str, box_id: str) -> str:
     if code not in (None, 'none'):
         return f'ended {job} exited {code} {work}'
     return f'ended {job} died without an exit code {work}'
+
+
+def _capture_age(provider: str, box_id: str) -> int | None:
+    """Seconds since the last byte our teardown's pull wrote for this box, or None when no teardown of ours
+    holds its lock. A pull that stalls ages like any job, so the guard still treats it as idle in time."""
+    import os
+    import time
+    boxes = registry.registry_path().parent
+    if not (boxes / f'.teardown_{provider}_{box_id}.lock').exists():
+        return None
+    newest = 0.0
+    for root, dirs, files in os.walk(boxes / f'{provider}-{box_id}'):
+        for name in dirs + files:
+            try:
+                newest = max(newest, os.lstat(os.path.join(root, name)).st_mtime)
+            except OSError:
+                pass
+    return int(max(0.0, time.time() - newest)) if newest else None
 
 
 def _named(box_id: str) -> bool:
