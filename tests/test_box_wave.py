@@ -476,3 +476,17 @@ def test_the_steer_pilot_stage_runs_the_pilot_alone_and_needs_the_teardown(box):
     assert wave.stages('org/model')['steer_pilot'][:6] == ['python', 'behavior_steer.py', 'respond', '--model', 'model',
                                                           '--pilot-only']
     assert 'steer_pilot' in wave.FIT_VERSIONS
+
+
+def test_the_steer_pilot_stage_is_watched_for_twice_its_planned_hours(box, monkeypatch):
+    """Llama's pilot is planned past the default 4 h watch: the driver must not give up on it while it runs."""
+    seen = []
+    monkeypatch.setattr(wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None:
+                        seen.append((step, timeout_s)))
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    hours = wave.steer_pilot_hours('unsloth/Llama-3.3-70B-Instruct')
+    assert hours > wave.STEP_TIMEOUT_S / 3600
+    box([0], loaded=True)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: dict(ENTRY, model='unsloth/Llama-3.3-70B-Instruct'))
+    assert wave.main(['runpod', 'pod1', 'steer_pilot', '--teardown']) == 0
+    assert seen == [('steer_pilot', 2 * hours * 3600)]

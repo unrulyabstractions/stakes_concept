@@ -284,6 +284,14 @@ def steer_args(model: str, shard: str | None, size: float | None, situated: bool
     return words + (['--skip', *skip] if skip else []), replies * seconds / 3600
 
 
+def steer_pilot_hours(model: str) -> float:
+    """The planned GPU hours of the steering pilot alone (its worst case) of `model`."""
+    from stakes_score.behavior.chat import steering_plan
+
+    seconds, _ = steering_plan.rate(model.rsplit('/', 1)[-1])
+    return steering_plan.pilot_replies() * seconds / 3600
+
+
 def wait(entry: dict, name: str, timeout_s: float = None) -> int:
     """Watch the job `name` until it ends; its exit code. RuntimeError when the box stops answering."""
     timeout_s = STEP_TIMEOUT_S if timeout_s is None else timeout_s
@@ -502,6 +510,11 @@ def drive(args, entry: dict) -> int:
                            f'({sum(":" in w for w in words)} parts skipped, {hours:.1f} planned GPU hours)')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words,
                           timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                continue
+            if step == 'steer_pilot':     # Llama's pilot is planned past the default watch of WAVE_STEP_HOURS
+                hours = steer_pilot_hours(entry['model'])
+                say(entry, f'steer_pilot: {hours:.1f} planned GPU hours')
+                run_stage(entry, step, stages(entry['model'], names)[step], timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
                 continue
             run_stage(entry, step, stages(entry['model'], names)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
