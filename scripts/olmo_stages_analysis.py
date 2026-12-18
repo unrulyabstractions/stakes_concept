@@ -8,7 +8,9 @@ compared with the final Instruct model captured on its own box (REFERENCE). Per 
   fit at (0.7, last)   fit.run_model into <out>/fits/<box>/<slug> (no bootstrap)
   rows                 runs.evaluate at every SITES site into <out>/results/<box>/ (ladder rho, external
                        AUROC and TPR at 1% FPR)
-  bcpc                 diagnostics' order of the class centroids on BCPC1 and on the curve's arc length
+  bcpc                 diagnostics' order of the class centroids on BCPC1 and on the curve's arc length, and
+                       whether catastrophic lies beyond very_low (the check fit.run_model enforces; relaxed
+                       here so a checkpoint that fails it still gets its probe and its row)
   residual_share       guttman.redundancy (axes refitted per fold): the residuals' share of the gap
   cosine_to_reference  cosine of the raw-space probe weight with the reference probe's
   reference_probe      the reference probe's row, applied unchanged to this checkpoint's activations
@@ -36,6 +38,10 @@ SITES = [('0.7', 'last'), ('0.7', 'end-3'), ('0.7', 'end-5'), ('0.7', 'end-8'),
 
 def fit_config():
     from stakes_score.config import load_config
+    from stakes_score.fitting import bcpc
+
+    # An early checkpoint may not put catastrophic beyond very_low on the curve; keep its fit and report the order.
+    bcpc.REQUIRE_ORDER = False
 
     return load_config(ROOT / 'config.yaml').without_bootstrap()
 
@@ -73,7 +79,8 @@ def bcpc_orders(fit_dir):
         model = bcpc.Bcpc.from_arrays(dict(saved))
     arc = model.arc_length(model.centroids)
     return dict(bcpc1=_order(model.centroids[:, 0]), arc_length=_order(arc),
-                arc_length_centroids=[float(v) for v in arc])
+                arc_length_centroids=[float(v) for v in arc],
+                catastrophic_beyond_very_low=bool(arc[bcpc.HIGH] > arc[bcpc.LOW]))
 
 
 def residual_share(fit_dir, slug):

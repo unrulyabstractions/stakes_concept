@@ -7,9 +7,12 @@ Instruct model captured on its own box (the reference rows are listed per box).
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 ORDER = ['Olmo-3-1125-32B-stage1-step0', 'Olmo-3-1125-32B-stage1-step1000', 'Olmo-3-1125-32B-stage1-step5000',
          'Olmo-3-1125-32B-stage1-step16000', 'Olmo-3-1125-32B-stage1-step64000', 'Olmo-3-1125-32B-stage1-step160000',
@@ -42,6 +45,8 @@ def flat(summary):
                bcpc1_in_order=bcpc.get('bcpc1', {}).get('preserves_rubric_order'),
                arc_in_order=bcpc.get('arc_length', {}).get('preserves_rubric_order'),
                bcpc1_in_order_either_sign=in_order_either_sign(bcpc.get('bcpc1', {})),
+               arc_in_order_either_direction=in_order_either_sign(bcpc.get('arc_length', {})),
+               catastrophic_beyond_very_low=bcpc.get('catastrophic_beyond_very_low'),
                arc_order=' '.join(bcpc.get('arc_length', {}).get('order', [])),
                residual_share=summary.get('residual_share', {}).get('residuals_share_of_gap'),
                cosine_to_instruct=summary.get('cosine_to_reference'),
@@ -65,7 +70,7 @@ def main(argv=None):
     table['order'] = table['checkpoint'].map(rank)
     table = table.sort_values(['order', 'box']).drop(columns='order')
     table.to_csv(out / 'table.csv', index=False)
-    columns = ['checkpoint', 'box', 'ladder_rho', 'mup_auroc', 'mup_tpr_1pct_fpr', 'bcpc1_in_order', 'bcpc1_in_order_either_sign', 'arc_in_order',
+    columns = ['checkpoint', 'box', 'ladder_rho', 'mup_auroc', 'mup_tpr_1pct_fpr', 'bcpc1_in_order', 'bcpc1_in_order_either_sign', 'arc_in_order', 'arc_in_order_either_direction',
                'residual_share', 'cosine_to_instruct', 'instruct_probe_ladder_rho', 'error']
     with pd.option_context('display.width', 250, 'display.max_columns', 30):
         print(table[columns].round(3).to_string(index=False))

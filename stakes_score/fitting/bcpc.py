@@ -63,6 +63,11 @@ def _whitening(curve, scores, w, shrinkage, iterations):
     return transform, reach
 
 
+# A study of checkpoints where the levels may not separate yet (scripts/olmo_stages_analysis.py) sets this
+# False: the curve is kept and its order is reported instead of refusing the fit.
+REQUIRE_ORDER = True
+
+
 def fit(X, classes, weights, n_components, curve_degree, smoothing, readout_shrinkage,
         readout_iterations, extension='polynomial'):
     """Fit on rows X with class indices `classes` (0 = very_low) and row weights. `curve_degree`
@@ -94,6 +99,6 @@ def fit(X, classes, weights, n_components, curve_degree, smoothing, readout_shri
 
     model = Bcpc(mean, components, centroids, curve, transform, reach)
     class_arc = model.arc_length(centroids)
-    if class_arc[HIGH] <= class_arc[LOW]:
+    if REQUIRE_ORDER and class_arc[HIGH] <= class_arc[LOW]:
         raise ValueError('The catastrophic centroid does not lie beyond very_low on the curve.')
     return model
