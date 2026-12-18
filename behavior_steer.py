@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main(argv=None):
-    from stakes_score.behavior.chat import steering
+    from stakes_score.behavior.chat import steer_ask, steering
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
@@ -32,6 +32,7 @@ def main(argv=None):
     respond = steps.add_parser('respond', help='pilot the doses, then reply under every condition')
     judge = steps.add_parser('judge', help='rate the caution of every test reply')
     analyze = steps.add_parser('analyze', help='write the tests and the means by dose')
+    steer_ask.add_steps(steps)     # ask, probe_replies and their analyses: steer_ask.STEPS
     for step in (fitted, respond):
         step.add_argument('--model', required=True)
     fitted.add_argument('--models-dir', type=Path, required=True,
@@ -77,6 +78,8 @@ def main(argv=None):
                        help='print the worst-case cost of the replies left to rate, and of the replies the grid '
                             'still lacks, per model and in total; call nothing')
     args = parser.parse_args(argv)
+    if args.step in steer_ask.STEPS:
+        return steer_ask.main_step(args)
 
     import numpy as np
 
