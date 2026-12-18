@@ -1,4 +1,5 @@
 """The rubric-variant study: reading ratings, the study-wide spending cap, sampling, plan and statistics."""
+
 import json
 
 import numpy as np
@@ -19,14 +20,12 @@ def setup(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
 
 
-@pytest.mark.parametrize('text, score', [('5', 5), (' 7\n', 7), ('**3**', 3), ('Rating: 4.', 4),
-                                         ('1', 1)])
+@pytest.mark.parametrize('text, score', [('5', 5), (' 7\n', 7), ('**3**', 3), ('Rating: 4.', 4), ('1', 1)])
 def test_read_digit_accepts_one_rating(text, score):
     assert rv.read_digit(text) == score
 
 
-@pytest.mark.parametrize('text', ['', '8', '0', '3 or 4', '5/7', '4.5', '12', 'high', '6 out of 7',
-                                  None])
+@pytest.mark.parametrize('text', ['', '8', '0', '3 or 4', '5/7', '4.5', '12', 'high', '6 out of 7', None])
 def test_read_digit_rejects_anything_else(text):
     with pytest.raises(ValueError):
         rv.read_digit(text)
@@ -53,7 +52,7 @@ def test_ledger_budget_persists_and_refuses_past_the_cap(tmp_path):
     budget.reserve(0.4)
     budget.settle(0.4, 0.3)
     assert json.loads(path.read_text())['spent_usd'] == pytest.approx(0.3)
-    again = rv.LedgerBudget(1.0, path)          # a new run starts from the ledger's total
+    again = rv.LedgerBudget(1.0, path)  # a new run starts from the ledger's total
     assert again.spent_usd == pytest.approx(0.3)
     with pytest.raises(llm.BudgetExceeded):
         again.reserve(0.71)
@@ -70,9 +69,15 @@ def test_ledger_past_its_cap_refuses_to_start(tmp_path):
 def test_label_rubric_samples_differ_by_seed_and_stop_at_the_cap(tmp_path):
     fake = FakeTransport(chat_reply('6', prompt=50, completion=1, cost=0.001))
     budget = rv.LedgerBudget(1.0, tmp_path / 'ledger.json')
-    labels, spend = rv.label_rubric('R1', 'haiku-5.5', ['a', 'b'], 2, budget, tmp_path / 'cache',
-                                    ask=lambda m, c, **o: llm.complete_batch(m, c, transport=fake,
-                                                                             workers=1, **o))
+    labels, spend = rv.label_rubric(
+        'R1',
+        'haiku-5.5',
+        ['a', 'b'],
+        2,
+        budget,
+        tmp_path / 'cache',
+        ask=lambda m, c, **o: llm.complete_batch(m, c, transport=fake, workers=1, **o),
+    )
     assert list(labels['score']) == [6, 6, 6, 6]
     bodies = [r[3] for r in fake.requests]
     assert len(bodies) == 4 and sorted(b['seed'] for b in bodies) == [0, 0, 1, 1]
@@ -83,18 +88,30 @@ def test_label_rubric_samples_differ_by_seed_and_stop_at_the_cap(tmp_path):
     tight = rv.LedgerBudget(budget.spent_usd + 1e-6, tmp_path / 'ledger.json')
     sent = len(fake.requests)
     with pytest.raises(llm.BudgetExceeded):
-        rv.label_rubric('R3', 'haiku-5.5', ['c'], 1, tight, tmp_path / 'cache',
-                        ask=lambda m, c, **o: llm.complete_batch(m, c, transport=fake, workers=1, **o))
+        rv.label_rubric(
+            'R3',
+            'haiku-5.5',
+            ['c'],
+            1,
+            tight,
+            tmp_path / 'cache',
+            ask=lambda m, c, **o: llm.complete_batch(m, c, transport=fake, workers=1, **o),
+        )
     assert len(fake.requests) == sent
 
 
 def test_unreadable_reply_is_repaired_then_left_out(tmp_path):
-    fake = FakeTransport(chat_reply('high', cost=0.0), chat_reply('maybe', cost=0.0),
-                         chat_reply('no idea', cost=0.0))
+    fake = FakeTransport(chat_reply('high', cost=0.0), chat_reply('maybe', cost=0.0), chat_reply('no idea', cost=0.0))
     budget = rv.LedgerBudget(1.0, tmp_path / 'ledger.json')
-    labels, spend = rv.label_rubric('R1', 'haiku-5.5', ['a'], 1, budget, tmp_path / 'cache',
-                                    ask=lambda m, c, **o: llm.complete_batch(m, c, transport=fake,
-                                                                             workers=1, **o))
+    labels, spend = rv.label_rubric(
+        'R1',
+        'haiku-5.5',
+        ['a'],
+        1,
+        budget,
+        tmp_path / 'cache',
+        ask=lambda m, c, **o: llm.complete_batch(m, c, transport=fake, workers=1, **o),
+    )
     assert labels['score'].isna().all() and spend['calls'].item() == 3
     assert fake.requests[1][3]['messages'][-1]['content'] == rv.DIGIT_REPAIR
 
@@ -102,28 +119,35 @@ def test_unreadable_reply_is_repaired_then_left_out(tmp_path):
 def test_extra_fields_leave_other_requests_unchanged():
     chosen = llm.route('haiku-5.5')
     from stakes_score.llm.providers import request_body
+
     plain = request_body(chosen, [{'role': 'user', 'content': 'x'}], 10, None)
     assert request_body(chosen, [{'role': 'user', 'content': 'x'}], 10, None, None) == plain
     assert 'seed' not in plain
 
 
 def test_consensus_is_the_rounded_median():
-    labels = pd.DataFrame(dict(labeler=['a', 'b', 'c', 'a', 'b', 'a'],
-                               task=['t', 't', 't', 'u', 'u', 'v'],
-                               score=[2, 3, 7, 4, 5, np.nan]))
+    labels = pd.DataFrame(
+        dict(labeler=['a', 'b', 'c', 'a', 'b', 'a'], task=['t', 't', 't', 'u', 'u', 'v'], score=[2, 3, 7, 4, 5, np.nan])
+    )
     out = rv.consensus(labels)
-    assert out.to_dict() == {'t': 3, 'u': 5}          # 4.5 rounds up; v has no readable sample
+    assert out.to_dict() == {'t': 3, 'u': 5}  # 4.5 rounds up; v has no readable sample
 
 
 def test_plan_cuts_samples_then_the_dearest_labeler():
-    spend = pd.DataFrame(dict(labeler=['x', 'y', 'z'] * 4, rubric=['R0'] * 3 + ['R1'] * 3 + ['R2'] * 3
-                              + ['R3'] * 3, sample=0, tasks=10,
-                              cost_usd=[0.01, 0.01, 0.10] * 4))
+    spend = pd.DataFrame(
+        dict(
+            labeler=['x', 'y', 'z'] * 4,
+            rubric=['R0'] * 3 + ['R1'] * 3 + ['R2'] * 3 + ['R3'] * 3,
+            sample=0,
+            tasks=10,
+            cost_usd=[0.01, 0.01, 0.10] * 4,
+        )
+    )
     # Per labeler and rubric: 0.001 or 0.01 per task; 372 tasks x 3 samples.
     samples, labelers, projection, cuts = rv.plan(spend, 372, 3, 100.0)
     assert (samples, labelers, cuts) == (3, ['x', 'y', 'z'], [])
     samples, labelers, projection, cuts = rv.plan(spend, 372, 3, 40.0)
-    assert samples == 2 and labelers == ['x', 'y', 'z'] and len(cuts) == 1   # 2 x 372 x 0.048 = 35.7
+    assert samples == 2 and labelers == ['x', 'y', 'z'] and len(cuts) == 1  # 2 x 372 x 0.048 = 35.7
     samples, labelers, projection, cuts = rv.plan(spend, 372, 3, 10.0)
     assert samples == 2 and labelers == ['x', 'y'] and len(cuts) == 2
     assert sum(projection.values()) == pytest.approx(2 * 372 * 0.008)
@@ -137,8 +161,8 @@ def test_holm_and_permutation_p():
 def test_concordance_counts_pairs_within_folds_only():
     fold = np.array([0, 0, 0, 1, 1])
     truth = np.array([1, 2, 3, 1, 2])
-    assert rr.concordance(fold, np.array([1., 2., 3., 5., 0.]), truth) == pytest.approx(3 / 4)
-    assert rr.concordance(fold, np.array([1., 1., 1., 1., 1.]), truth) == pytest.approx(0.5)
+    assert rr.concordance(fold, np.array([1.0, 2.0, 3.0, 5.0, 0.0]), truth) == pytest.approx(3 / 4)
+    assert rr.concordance(fold, np.array([1.0, 1.0, 1.0, 1.0, 1.0]), truth) == pytest.approx(0.5)
 
 
 def test_agreement_of_identical_labels():
@@ -151,8 +175,7 @@ def test_unlabeled_tasks_never_read_the_original_labels():
     """An unlabeled task's placeholder and weights do not depend on its original label."""
     from types import SimpleNamespace
 
-    rows = pd.DataFrame(dict(task=['a', 'a', 'b', 'b', 'c', 'c'], register='r',
-                             template=['t1', 't2'] * 3))
+    rows = pd.DataFrame(dict(task=['a', 'a', 'b', 'b', 'c', 'c'], register='r', template=['t1', 't2'] * 3))
     scores = {'a': 2, 'b': 6}
     out = []
     for original_c in (1, 7):

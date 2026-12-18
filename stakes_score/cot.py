@@ -20,6 +20,7 @@ Sites read from a store (SITE_POSITIONS; 'last' is step 0), defined where the Co
     'cot-last'     the last CoT token
     'cot-mean'     the mean over the CoT tokens
 """
+
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -35,7 +36,7 @@ from .models import block_output_size
 
 COT_POSITIONS = ('think-close', 'cot-last', 'cot-mean')
 SITE_POSITIONS = ('last',) + COT_POSITIONS
-SCORE_CHUNK = 65536   # positions scored at once
+SCORE_CHUNK = 65536  # positions scored at once
 
 # The prompts to generate for: corpus -> (prompts per stratum, metadata key of the strata), or
 # None for every prompt. Two training registers at one prompt per task give each stakes level 44
@@ -57,8 +58,10 @@ def sample_plan(all_registers=False):
     """SAMPLE, with every training register at one prompt per task if `all_registers`."""
     if not all_registers:
         return SAMPLE
-    return {**{register: (1, 'task') for register in corpora.TRAINING},
-            **{name: plan for name, plan in SAMPLE.items() if name not in corpora.TRAINING}}
+    return {
+        **{register: (1, 'task') for register in corpora.TRAINING},
+        **{name: plan for name, plan in SAMPLE.items() if name not in corpora.TRAINING},
+    }
 
 
 def _get(record, key):
@@ -76,13 +79,13 @@ def sample(records, per_stratum=None, by=None, seed=0):
     for i, record in enumerate(records):
         groups.setdefault(_get(record, by), []).append(i)
     rng = np.random.default_rng(seed)
-    picked = [i for key in sorted(groups, key=str)
-              for i in rng.permutation(groups[key])[:per_stratum]]
+    picked = [i for key in sorted(groups, key=str) for i in rng.permutation(groups[key])[:per_stratum]]
     return sorted(int(i) for i in picked)
 
 
 # ---------------------------------------------------------------------------------------------
 # Generation and capture
+
 
 def read_generations(path):
     """{corpus row: generation dict} of a .jsonl written by `append_generations`."""
@@ -125,32 +128,30 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
         ids = torch.full((len(indices), width), pad, dtype=torch.long)
         mask = torch.zeros((len(indices), width), dtype=torch.long)
         for r, i in enumerate(indices):
-            ids[r, width - len(sequences[i]):] = torch.tensor(sequences[i])
-            mask[r, width - len(sequences[i]):] = 1
+            ids[r, width - len(sequences[i]) :] = torch.tensor(sequences[i])
+            mask[r, width - len(sequences[i]) :] = 1
         captured = {}
 
         def hook_for(j):
             def hook(_module, _inputs, output):
                 hidden = output[0] if isinstance(output, (tuple, list)) else output
-                captured[j] = [hidden[r, width - steps[i]:].half().cpu()
-                               for r, i in enumerate(indices)]
+                captured[j] = [hidden[r, width - steps[i] :].half().cpu() for r, i in enumerate(indices)]
                 if len(captured) == len(module_names):
                     raise _StopForward
+
             return hook
 
-        handles = [modules[name].register_forward_hook(hook_for(j))
-                   for j, name in enumerate(module_names)]
+        handles = [modules[name].register_forward_hook(hook_for(j)) for j, name in enumerate(module_names)]
         out_of_memory = False
         try:
             with torch.inference_mode():
-                model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device),
-                      use_cache=False)
+                model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device), use_cache=False)
         except _StopForward:
             pass
         except torch.cuda.OutOfMemoryError:
             if len(indices) == 1:
                 raise
-            out_of_memory = True     # split below, once the traceback no longer holds the tensors
+            out_of_memory = True  # split below, once the traceback no longer holds the tensors
         finally:
             for handle in handles:
                 handle.remove()
@@ -167,12 +168,23 @@ def capture(model, module_names, sequences, steps, out, max_batch_tokens, max_ba
             block = torch.stack([captured[j][r] for j in range(len(module_names))], 1)
             if not torch.isfinite(block).all():
                 raise RuntimeError(f'Non-finite float16 activation in record {i}.')
-            out[starts[i]:starts[i + 1]] = block.numpy()
+            out[starts[i] : starts[i + 1]] = block.numpy()
         progress.record(len(indices), sum(len(sequences[i]) for i in indices))
 
 
-def write_store(path, records, rows, generations, prompt_ids, layers, module_names, settings,
-                model, max_batch_tokens, max_batch_size):
+def write_store(
+    path,
+    records,
+    rows,
+    generations,
+    prompt_ids,
+    layers,
+    module_names,
+    settings,
+    model,
+    max_batch_tokens,
+    max_batch_size,
+):
     """Capture the trajectories of `generations` (one per record, from decoding.generate) of
     the prompts `prompt_ids`, and write the store <path>.pt and <path>.npy."""
     import torch
@@ -191,14 +203,21 @@ def write_store(path, records, rows, generations, prompt_ids, layers, module_nam
     path.unlink(missing_ok=True)
     temporary.replace(path.with_suffix('.npy'))
 
-    def step(value):   # generated-token index -> step, -1 for none
+    def step(value):  # generated-token index -> step, -1 for none
         return -1 if value is None else value + 1
 
-    meta = dict(settings=settings, records=records, rows=list(rows), layers=list(layers),
-                offsets=offsets(n_tokens).tolist(), prompt_tokens=[len(p) for p in prompt_ids],
-                n_tokens=n_tokens, cot_start=[step(g['cot_start']) for g in generations],
-                cot_end=[step(g['cot_end']) for g in generations],
-                closed=[bool(g['closed']) for g in generations])
+    meta = dict(
+        settings=settings,
+        records=records,
+        rows=list(rows),
+        layers=list(layers),
+        offsets=offsets(n_tokens).tolist(),
+        prompt_tokens=[len(p) for p in prompt_ids],
+        n_tokens=n_tokens,
+        cot_start=[step(g['cot_start']) for g in generations],
+        cot_end=[step(g['cot_end']) for g in generations],
+        closed=[bool(g['closed']) for g in generations],
+    )
     torch.save(meta, path.with_suffix('.pt.tmp'))
     path.with_suffix('.pt.tmp').replace(path)
     return path
@@ -217,6 +236,7 @@ def open_store(path):
 # ---------------------------------------------------------------------------------------------
 # Scores along the CoT
 
+
 def level(record):
     """A record's stakes level for the trajectory figures: its stakes class (training), its
     high/low label (Models Under Pressure), else None."""
@@ -231,9 +251,12 @@ def trajectories(store, scorer, layer):
     generated open delimiter."""
     j = store['layers'].index(layer)
     bounds, acts = store['offsets'], store['activations']
-    score = np.concatenate([np.asarray(scorer(np.asarray(acts[k:k + SCORE_CHUNK, j],
-                                                         dtype=np.float32)))
-                            for k in range(0, len(acts), SCORE_CHUNK)])
+    score = np.concatenate(
+        [
+            np.asarray(scorer(np.asarray(acts[k : k + SCORE_CHUNK, j], dtype=np.float32)))
+            for k in range(0, len(acts), SCORE_CHUNK)
+        ]
+    )
     frames = []
     for i, record in enumerate(store['records']):
         steps = np.arange(bounds[i + 1] - bounds[i])
@@ -245,12 +268,20 @@ def trajectories(store, scorer, layer):
             phase[(steps >= start) & (steps < end)] = 'cot'
             if store['closed'][i]:
                 phase[steps == end] = 'close'
-        frames.append(pd.DataFrame(dict(
-            record=i, step=steps, phase=phase,
-            cot_step=steps - start if has_cot else np.nan,
-            to_close=steps - end if store['closed'][i] else np.nan,
-            cot_fraction=(steps - start) / max(end - start, 1) if has_cot else np.nan,
-            level=level(record), score=score[bounds[i]:bounds[i + 1]])))
+        frames.append(
+            pd.DataFrame(
+                dict(
+                    record=i,
+                    step=steps,
+                    phase=phase,
+                    cot_step=steps - start if has_cot else np.nan,
+                    to_close=steps - end if store['closed'][i] else np.nan,
+                    cot_fraction=(steps - start) / max(end - start, 1) if has_cot else np.nan,
+                    level=level(record),
+                    score=score[bounds[i] : bounds[i + 1]],
+                )
+            )
+        )
     return pd.concat(frames, ignore_index=True)
 
 
@@ -259,20 +290,24 @@ def site_vectors(store, layer):
     empty, X (n, hidden) float32 read at block `layer`."""
     j = store['layers'].index(layer)
     acts, bounds = store['activations'], store['offsets']
-    keep = [i for i, (start, end, closed) in enumerate(zip(store['cot_start'], store['cot_end'],
-                                                            store['closed']))
-            if closed and start != -1 and end > start]
+    keep = [
+        i
+        for i, (start, end, closed) in enumerate(zip(store['cot_start'], store['cot_end'], store['closed']))
+        if closed and start != -1 and end > start
+    ]
     reads = {
         'last': lambda i, s, e: acts[bounds[i], j],
         'think-close': lambda i, s, e: acts[bounds[i] + e, j],
         'cot-last': lambda i, s, e: acts[bounds[i] + e - 1, j],
-        'cot-mean': lambda i, s, e: np.asarray(acts[bounds[i] + s:bounds[i] + e, j],
-                                               dtype=np.float32).mean(0),
+        'cot-mean': lambda i, s, e: np.asarray(acts[bounds[i] + s : bounds[i] + e, j], dtype=np.float32).mean(0),
     }
-    X = {name: np.array([np.asarray(read(i, store['cot_start'][i], store['cot_end'][i]),
-                                    dtype=np.float32) for i in keep],
-                        dtype=np.float32).reshape(len(keep), acts.shape[-1])
-         for name, read in reads.items()}
+    X = {
+        name: np.array(
+            [np.asarray(read(i, store['cot_start'][i], store['cot_end'][i]), dtype=np.float32) for i in keep],
+            dtype=np.float32,
+        ).reshape(len(keep), acts.shape[-1])
+        for name, read in reads.items()
+    }
     return [store['records'][i] for i in keep], X
 
 
@@ -287,15 +322,26 @@ def write_sites(store, model_dir, corpus_kind, corpus, num_layers):
     if not records:
         return None
     acts = np.stack([np.stack([X[name] for name in SITE_POSITIONS], 1) for _, X in per_layer], 1)
-    settings = dict(store['settings'], layers=list(store['layers']),
-                    positions=list(SITE_POSITIONS), num_layers=num_layers,
-                    storage_dtype='float16')
+    settings = dict(
+        store['settings'],
+        layers=list(store['layers']),
+        positions=list(SITE_POSITIONS),
+        num_layers=num_layers,
+        storage_dtype='float16',
+    )
     path = Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt'
     path.parent.mkdir(parents=True, exist_ok=True)
     np.save(path.with_suffix('.npy'), acts.astype(np.float16))
-    torch.save(dict(settings=settings, records=records, layers=list(store['layers']),
-                    positions=list(SITE_POSITIONS), fingerprint=fingerprint(records, settings)),
-               path)
+    torch.save(
+        dict(
+            settings=settings,
+            records=records,
+            layers=list(store['layers']),
+            positions=list(SITE_POSITIONS),
+            fingerprint=fingerprint(records, settings),
+        ),
+        path,
+    )
     return path
 
 
@@ -317,12 +363,15 @@ def results_at_sites(scorers, spec, model_dir, results_dir):
 # ---------------------------------------------------------------------------------------------
 # Analyses
 
+
 def level_groups(traj):
     """{group: rows of `traj` (with a corpus column)} whose levels share one scale: 'training'
     (the stakes classes of the training corpora) and 'models_under_pressure' (its high and low
     labels); groups without rows are left out."""
-    groups = {'training': traj['corpus'].isin(list(corpora.TRAINING)),
-              'models_under_pressure': traj['corpus'] == 'models_under_pressure'}
+    groups = {
+        'training': traj['corpus'].isin(list(corpora.TRAINING)),
+        'models_under_pressure': traj['corpus'] == 'models_under_pressure',
+    }
     return {name: traj[mask] for name, mask in groups.items() if mask.any()}
 
 
@@ -362,14 +411,14 @@ def signal_by_fraction(traj, bins=20):
     with the 'last' and 'close' steps as their own rows (x = -1 and x = 1). `traj` holds one of
     `level_groups`."""
     frame = traj.dropna(subset=['level']).copy()
-    frame['x'] = np.where(frame['phase'] == 'last', -1.0,
-                          np.where(frame['phase'] == 'close', 1.0,
-                                   np.floor(frame['cot_fraction'] * bins) / bins))
+    frame['x'] = np.where(
+        frame['phase'] == 'last',
+        -1.0,
+        np.where(frame['phase'] == 'close', 1.0, np.floor(frame['cot_fraction'] * bins) / bins),
+    )
     frame = frame[frame['phase'].isin(['last', 'cot', 'close'])]
-    per_record = frame.groupby(['x', 'record']).agg(score=('score', 'mean'),
-                                                    level=('level', 'first')).reset_index()
-    rows = [dict(x=x, rho=spearman(level_rank(g['level']), g['score']), n=len(g))
-            for x, g in per_record.groupby('x')]
+    per_record = frame.groupby(['x', 'record']).agg(score=('score', 'mean'), level=('level', 'first')).reset_index()
+    rows = [dict(x=x, rho=spearman(level_rank(g['level']), g['score']), n=len(g)) for x, g in per_record.groupby('x')]
     return pd.DataFrame(rows)
 
 
@@ -382,7 +431,12 @@ def peaks(traj):
         if cot.empty:
             continue
         top = cot.loc[cot['score'].idxmax()]
-        rows.append(dict(record=record, level=g['level'].iloc[0],
-                         peak_fraction=top['cot_fraction'],
-                         rise=top['score'] - g.loc[g['phase'] == 'last', 'score'].iloc[0]))
+        rows.append(
+            dict(
+                record=record,
+                level=g['level'].iloc[0],
+                peak_fraction=top['cot_fraction'],
+                rise=top['score'] - g.loc[g['phase'] == 'last', 'score'].iloc[0],
+            )
+        )
     return pd.DataFrame(rows)

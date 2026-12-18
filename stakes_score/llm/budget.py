@@ -1,4 +1,5 @@
 """A hard dollar cap on paid model calls, checked before each call."""
+
 import threading
 
 
@@ -21,7 +22,8 @@ class Budget:
             if self.spent_usd + self.reserved_usd + usd > self.cap_usd:
                 raise BudgetExceeded(
                     f'a call of up to ${usd:.4f} would pass the ${self.cap_usd:.2f} cap '
-                    f'(spent ${self.spent_usd:.4f}, in flight ${self.reserved_usd:.4f})')
+                    f'(spent ${self.spent_usd:.4f}, in flight ${self.reserved_usd:.4f})'
+                )
             self.reserved_usd += usd
 
     def settle(self, reserved_usd, actual_usd):

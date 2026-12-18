@@ -1,4 +1,5 @@
 """The box kit without a box: the registry, the guard's progress answer, the providers' fakes, the dry runs."""
+
 import functools
 import importlib.util
 import json
@@ -14,17 +15,30 @@ from tests.box_env import FAKES, ROOT, VAST_KEY, box, calls, make_env, progress,
 
 @pytest.fixture
 def env(tmp_path):
-    vast = [{'id': 66000000 + i, 'label': f'other-{i}', 'public_ipaddr': '10.0.0.1',
-             'ports': {'22/tcp': [{'HostPort': '40000'}]}} for i in range(60)]
-    return make_env(tmp_path, {'runpod': [{'id': 'podA', 'name': 'console-pod', 'ip': '10.0.0.2', 'port': 41000}],
-                               'vast': vast,
-                               'offers': [{'id': 777, 'gpu_name': 'H100', 'gpu_ram': 81559, 'dph_total': 2.1}]})
+    vast = [
+        {
+            'id': 66000000 + i,
+            'label': f'other-{i}',
+            'public_ipaddr': '10.0.0.1',
+            'ports': {'22/tcp': [{'HostPort': '40000'}]},
+        }
+        for i in range(60)
+    ]
+    return make_env(
+        tmp_path,
+        {
+            'runpod': [{'id': 'podA', 'name': 'console-pod', 'ip': '10.0.0.2', 'port': 41000}],
+            'vast': vast,
+            'offers': [{'id': 777, 'gpu_name': 'H100', 'gpu_ram': 81559, 'dph_total': 2.1}],
+        },
+    )
 
 
 @pytest.fixture
 def in_env(env, monkeypatch):
     """The fakes for calls made in this process."""
     from scripts.box import providers
+
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setattr(providers, 'VAST_ACCOUNTS', Path(env['HOME']) / '.config/vastai/accounts.json')
@@ -33,11 +47,11 @@ def in_env(env, monkeypatch):
 
 
 def test_every_box_outside_the_registry_is_unknown(env):
-    assert progress(env, 'vast', '66119177') == 'unknown'            # no registry at all
+    assert progress(env, 'vast', '66119177') == 'unknown'  # no registry at all
     register(env, provider='runpod', id='podA', label='console-pod', host='127.0.0.1', port=1)
-    assert progress(env, 'vast', '66000003') == 'unknown'            # another project's box on the same account
+    assert progress(env, 'vast', '66000003') == 'unknown'  # another project's box on the same account
     assert progress(env, 'runpod', 'podB') == 'unknown'
-    assert progress(env, 'vast', 'podA') == 'unknown'                # same id, other provider
+    assert progress(env, 'vast', 'podA') == 'unknown'  # same id, other provider
     assert progress(env, 'gcp', '1') == 'unknown'
     assert progress(env, 'runpod', '') == 'unknown'
 
@@ -57,7 +71,7 @@ def test_a_destroyed_entry_is_no_longer_claimed(env):
 def test_a_broken_registry_claims_only_the_ids_it_names(env):
     path = Path(env['STAKES_BOX_DIR']) / 'registry.json'
     path.parent.mkdir(parents=True)
-    path.write_text('{"boxes": [{"provider": "runpod", "id": "podA"}')    # truncated
+    path.write_text('{"boxes": [{"provider": "runpod", "id": "podA"}')  # truncated
     assert progress(env, 'runpod', 'podA').startswith('unreachable registry:')
     assert progress(env, 'vast', '66000003') == 'unknown'
 
@@ -69,7 +83,7 @@ def test_the_vast_listing_reads_every_page_with_the_spar_key(in_env, tmp_path):
     assert len(made) == 3 and all(c['key_set'] for c in made)
     assert not any(VAST_KEY in arg for c in made for arg in c['args'])  # the key never goes on a command line
     with pytest.raises(in_env.ProviderError, match="account 'personal'"):
-        in_env.listing('vast', account='personal')                        # its key file is missing
+        in_env.listing('vast', account='personal')  # its key file is missing
 
 
 def test_a_short_listing_is_never_complete(in_env, env, tmp_path, monkeypatch):
@@ -80,7 +94,7 @@ def test_a_short_listing_is_never_complete(in_env, env, tmp_path, monkeypatch):
     monkeypatch.setenv('PATH', f'{tmp_path / "bin"}:{env["PATH"]}')
     with pytest.raises(in_env.ProviderError, match='60 of 61'):
         in_env.listing('vast')
-    assert not in_env.gone('vast', '1', polls=4)                       # a failed listing never reads as gone
+    assert not in_env.gone('vast', '1', polls=4)  # a failed listing never reads as gone
 
 
 def test_destroy_sends_yes_and_gone_needs_two_listings(in_env, tmp_path):
@@ -94,18 +108,27 @@ def test_destroy_sends_yes_and_gone_needs_two_listings(in_env, tmp_path):
 
 def test_the_fake_vastai_aborts_a_destroy_without_yes(env):
     """The trap the kit encodes: without -y, vastai aborts and still exits 0."""
-    out = subprocess.run(['vastai', 'destroy', 'instance', '66000001'], env={**env, 'VAST_API_KEY': 'k'},
-                         capture_output=True, text=True)
+    out = subprocess.run(
+        ['vastai', 'destroy', 'instance', '66000001'], env={**env, 'VAST_API_KEY': 'k'}, capture_output=True, text=True
+    )
     assert out.returncode == 0 and 'aborted' in out.stdout
     assert '66000001' in [str(r['id']) for r in json.loads(Path(env['FAKE_CLOUD']).read_text())['vast']]
 
 
 def test_create_dry_run_sends_nothing_and_passes_no_key(env, tmp_path):
     key = str(Path(env['HOME']) / 'id')
-    args = ['create', 'runpod', 'allenai/Olmo-3.1-32B-Instruct', '--gpu', 'NVIDIA H100 80GB HBM3', '--dry-run',
-            '--key', key]
+    args = [
+        'create',
+        'runpod',
+        'allenai/Olmo-3.1-32B-Instruct',
+        '--gpu',
+        'NVIDIA H100 80GB HBM3',
+        '--dry-run',
+        '--key',
+        key,
+    ]
     out = box(env, *args)
-    assert out.returncode != 0 and 'id.pub' in out.stderr                 # no public key: nothing to send
+    assert out.returncode != 0 and 'id.pub' in out.stderr  # no public key: nothing to send
     Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
     out = box(env, *args)
     assert out.returncode == 0, out.stderr
@@ -116,7 +139,7 @@ def test_create_dry_run_sends_nothing_and_passes_no_key(env, tmp_path):
     out = box(env, 'create', 'vast', 'allenai/Olmo-3.1-32B-Instruct', '--dry-run', '--key', key)
     assert out.returncode == 0, out.stderr
     assert 'vastai create instance 777' in out.stdout and '--direct' in out.stdout
-    assert [c['args'][:2] for c in calls(tmp_path)] == [['search', 'offers']]   # only the read ran
+    assert [c['args'][:2] for c in calls(tmp_path)] == [['search', 'offers']]  # only the read ran
     out = box(env, 'create', 'vast', 'allenai/Olmo-3.1-32B-Instruct', '--offer', '777', '--dry-run', '--key', key)
     assert out.returncode == 0 and 'vastai create instance 777' in out.stdout
     out = box(env, 'create', 'vast', 'allenai/Olmo-3.1-32B-Instruct', '--offer', '778', '--dry-run', '--key', key)
@@ -141,8 +164,13 @@ def test_create_registers_the_id_before_waiting(env, tmp_path):
     state['new_pod'] = {'ip': '127.0.0.1', 'port': None}
     (tmp_path / 'cloud.json').write_text(json.dumps(state))
     code = 'import sys; from scripts.box import __main__ as k; k.SSH_WAIT_S = 0; k.main(sys.argv[1:])'
-    out = subprocess.run([sys.executable, '-c', code, 'create', 'runpod', 'm/x', '--gpu', 'g', '--key', key],
-                         cwd=ROOT, env=env, capture_output=True, text=True)
+    out = subprocess.run(
+        [sys.executable, '-c', code, 'create', 'runpod', 'm/x', '--gpu', 'g', '--key', key],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
     assert out.returncode != 0 and 'registered but took no ssh' in out.stderr
     boxes = json.loads((Path(env['STAKES_BOX_DIR']) / 'registry.json').read_text())['boxes']
     assert [(b['provider'], b['id'], b['destroyed']) for b in boxes] == [('runpod', 'pod2', False)]
@@ -153,8 +181,13 @@ def test_teardown_refuses_a_box_that_is_not_ours(env, tmp_path):
     out = box(env, 'vast', '66000003', module='scripts.box.teardown')
     assert out.returncode == 1 and 'not ours' in out.stdout
     assert calls(tmp_path) == [] and not (Path(env['STAKES_BOX_DIR']) / 'vast-66000003').exists()
-    out = subprocess.run([str(ROOT / '.claude' / 'box_teardown.sh'), 'vast', '66000003'], env=env, cwd='/',
-                         capture_output=True, text=True)
+    out = subprocess.run(
+        [str(ROOT / '.claude' / 'box_teardown.sh'), 'vast', '66000003'],
+        env=env,
+        cwd='/',
+        capture_output=True,
+        text=True,
+    )
     assert out.returncode == 1 and calls(tmp_path) == []
 
 
@@ -162,33 +195,57 @@ def test_the_teardown_sees_only_copies_into_its_own_capture():
     from pathlib import Path
 
     from scripts.box.teardown import copies_into
-    listing = ('  11 rsync -a -e ssh root@h:/workspace/ /o/vast-1/files/workspace/\n'
-               '  12 /usr/bin/rsync -a root@h:/root/ /o/vast-1/files/root/\n'
-               '  13 rsync -a root@h:/workspace/ /o/vast-12/files/workspace/\n'
-               '  14 ssh root@h /o/vast-1/files/workspace/\n')
+
+    listing = (
+        '  11 rsync -a -e ssh root@h:/workspace/ /o/vast-1/files/workspace/\n'
+        '  12 /usr/bin/rsync -a root@h:/root/ /o/vast-1/files/root/\n'
+        '  13 rsync -a root@h:/workspace/ /o/vast-12/files/workspace/\n'
+        '  14 ssh root@h /o/vast-1/files/workspace/\n'
+    )
     assert copies_into(Path('/o/vast-1/files'), listing) == [11, 12]
     assert copies_into(Path('/o/vast-2/files'), listing) == []
 
 
 def test_the_exemptions_and_the_rsync_excludes_agree():
     from scripts.box.teardown import exempt, rsync_excludes
+
     assert exempt('/workspace/hf/hub/models--x/blobs/abc')
     assert exempt('/workspace/venv/bin/python') and exempt('/root/.cache/pip/x')
     assert exempt('/workspace/vllm/lib/python3.12/site-packages/vllm/a.py')
     assert exempt('/workspace/.cache/uv/archive-v0/x/a.py') and exempt('/workspace/.cache/pip/http-v2/0/a')
     assert exempt('/workspace/stakes/.git/objects/ab') and exempt('/workspace/stakes/x/__pycache__/a.pyc')
     assert exempt('/workspace/stage/repo.bundle') and exempt('/root/ports.log')
-    for kept in ('/workspace/stakes/out/qwen/activations/training/tasks.pt', '/workspace/stage/stage.log',
-                 '/root/box_id', '/workspace/hfx/a', '/workspace/stage/repo.bundle.txt', '/root/.cache2/a',
-                 '/workspace/.cache/other/a', '/workspace/stakes/out/vllm/a', '/workspace/vllm.log',
-                 '/root/ports.log.1', '/workspace/ports.log', '/root/x/ports.log'):
+    for kept in (
+        '/workspace/stakes/out/qwen/activations/training/tasks.pt',
+        '/workspace/stage/stage.log',
+        '/root/box_id',
+        '/workspace/hfx/a',
+        '/workspace/stage/repo.bundle.txt',
+        '/root/.cache2/a',
+        '/workspace/.cache/other/a',
+        '/workspace/stakes/out/vllm/a',
+        '/workspace/vllm.log',
+        '/root/ports.log.1',
+        '/workspace/ports.log',
+        '/root/x/ports.log',
+    ):
         assert not exempt(kept), kept
-    assert rsync_excludes('/workspace') == ['--exclude=/hf/', '--exclude=/venv/', '--exclude=/vllm/',
-                                            '--exclude=/.cache/uv/', '--exclude=/.cache/pip/',
-                                            '--exclude=/stage/repo.bundle', '--exclude=.git',
-                                            '--exclude=__pycache__']
-    assert rsync_excludes('/root') == ['--exclude=/.cache/', '--exclude=/ports.log', '--exclude=.git',
-                                       '--exclude=__pycache__']
+    assert rsync_excludes('/workspace') == [
+        '--exclude=/hf/',
+        '--exclude=/venv/',
+        '--exclude=/vllm/',
+        '--exclude=/.cache/uv/',
+        '--exclude=/.cache/pip/',
+        '--exclude=/stage/repo.bundle',
+        '--exclude=.git',
+        '--exclude=__pycache__',
+    ]
+    assert rsync_excludes('/root') == [
+        '--exclude=/.cache/',
+        '--exclude=/ports.log',
+        '--exclude=.git',
+        '--exclude=__pycache__',
+    ]
 
 
 def test_the_adapters_are_executable_and_list_both_providers():
@@ -207,6 +264,7 @@ def test_no_key_variable_is_named_in_what_goes_to_a_box():
 
 def test_progress_lines_are_written_only_when_asked(tmp_path, monkeypatch):
     from stakes_score import progress as recorder
+
     monkeypatch.delenv('STAKES_PROGRESS_FILE', raising=False)
     recorder.record(prompts=8)
     path = tmp_path / 'progress.tsv'
@@ -221,6 +279,7 @@ def test_progress_lines_are_written_only_when_asked(tmp_path, monkeypatch):
 def test_runpod_create_command_takes_the_cloud_type():
     """The RunPod create call rents on Community Cloud unless told SECURE."""
     from scripts.box import providers
+
     for cloud, want in ((None, 'COMMUNITY'), ('SECURE', 'SECURE')):
         extra = {} if cloud is None else {'cloud': cloud}
         args = providers.create_command('runpod', 'label', 'image', 250, 'ssh-ed25519 AAAA', 'gpu', **extra)
@@ -230,7 +289,7 @@ def test_runpod_create_command_takes_the_cloud_type():
 def test_create_rents_the_asked_number_of_gpus(env, tmp_path):
     key = str(Path(env['HOME']) / 'id')
     Path(key + '.pub').write_text('ssh-ed25519 AAAAtest test\n')
-    model = 'google/gemma-4-31B-it'      # Llama 3.3 70B is refused one GPU: see the test below
+    model = 'google/gemma-4-31B-it'  # Llama 3.3 70B is refused one GPU: see the test below
     for extra, gpus in (([], 1), (['--gpus', '2'], 2)):
         out = box(env, 'create', 'vast', model, '--dry-run', '--key', key, *extra)
         assert out.returncode == 0, out.stderr
@@ -249,9 +308,12 @@ def test_setup_checks_the_gpus_of_a_multi_gpu_box(env, tmp_path):
     tools.mkdir()
     (tools / 'nvidia-smi').write_text('#!/bin/sh\necho "GPU 0: x"\n')
     (tools / 'nvidia-smi').chmod(0o755)
-    out = subprocess.run(['bash', str(ROOT / 'scripts/box/remote/setup.sh'), 'abc', '', '2'], capture_output=True,
-                         text=True, env={**env, 'PATH': f'{tools}:{env["PATH"]}',
-                                         'STAKES_PROGRESS_FILE': str(tmp_path / 'p.tsv')})
+    out = subprocess.run(
+        ['bash', str(ROOT / 'scripts/box/remote/setup.sh'), 'abc', '', '2'],
+        capture_output=True,
+        text=True,
+        env={**env, 'PATH': f'{tools}:{env["PATH"]}', 'STAKES_PROGRESS_FILE': str(tmp_path / 'p.tsv')},
+    )
     assert out.returncode == 1 and 'not 2' in out.stdout and not (tmp_path / 'p.tsv').exists()
 
 
@@ -274,13 +336,13 @@ def test_place_links_a_proven_capture_and_refuses_a_clash(env, tmp_path):
     (src / 'tasks.pt').write_bytes(b'cache')
     to = tmp_path / 'here_out'
     out = box(env, 'place', 'runpod', 'podA', '--to', str(to))
-    assert out.returncode != 0 and 'no proven capture' in out.stderr      # no proof file yet
+    assert out.returncode != 0 and 'no proven capture' in out.stderr  # no proof file yet
     (box_dir / 'proof_1.tsv').write_text('remote_bytes\n')
     out = box(env, 'place', 'runpod', 'podA', '--to', str(to))
     assert out.returncode == 0, out.stderr
     placed = to / 'sites' / 'olmo' / 'activations' / 'tasks.pt'
     assert placed.read_bytes() == b'cache' and os.path.samefile(placed, src / 'tasks.pt')
-    assert box(env, 'place', 'runpod', 'podA', '--to', str(to)).returncode == 0   # again: nothing to do
+    assert box(env, 'place', 'runpod', 'podA', '--to', str(to)).returncode == 0  # again: nothing to do
     placed.unlink()
     placed.write_bytes(b'other')
     (src / 'new.pt').write_bytes(b'n')
@@ -294,48 +356,81 @@ def test_create_moves_past_an_offer_that_is_gone(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     from scripts.box import __main__ as kit, providers, registry
+
     key = tmp_path / 'id'
     key.with_suffix('.pub').write_text('ssh-ed25519 AAAAtest test\n')
     offers, sent, added = ['1', '2', '3'], [], []
     monkeypatch.setattr(kit, 'guard_refusal', lambda provider: None)
-    monkeypatch.setattr(providers, 'vast_offer', lambda *a: {'id': next(o for o in offers if o not in a[-1]), 'dph_total': 1})
+    monkeypatch.setattr(
+        providers, 'vast_offer', lambda *a: {'id': next(o for o in offers if o not in a[-1]), 'dph_total': 1}
+    )
 
     def cli(provider, args, account=None):
         sent.append(args[2])
         if args[2] == '1':
             raise providers.ProviderError('vastai create printed nothing: no_such_ask  Instance type by id 1')
         return json.dumps({'new_contract': 99})
+
     monkeypatch.setattr(providers, 'cli', cli)
     monkeypatch.setattr(registry, 'add', lambda entry: added.append(entry) or entry)
     monkeypatch.setattr(kit, 'wait_for_ssh', lambda entry: {**entry, 'host': 'h', 'port': 1})
-    a = SimpleNamespace(provider='vast', model='m/x', key=str(key), disk_gb=400, min_gpu_gb=80, account='spar', gpus=1,
-                        offer=None, gpu=None, image='i', cloud='COMMUNITY', dry_run=False)
+    a = SimpleNamespace(
+        provider='vast',
+        model='m/x',
+        key=str(key),
+        disk_gb=400,
+        min_gpu_gb=80,
+        account='spar',
+        gpus=1,
+        offer=None,
+        gpu=None,
+        image='i',
+        cloud='COMMUNITY',
+        dry_run=False,
+    )
     kit.create(a)
     assert sent == ['1', '2'] and [e['id'] for e in added] == ['99']
 
     def fails(provider, args, account=None):
         raise providers.ProviderError('quota exceeded')
-    monkeypatch.setattr(providers, 'cli', fails)         # any other error stops at once
+
+    monkeypatch.setattr(providers, 'cli', fails)  # any other error stops at once
     with pytest.raises(providers.ProviderError):
         kit.create(a)
 
 
-@pytest.mark.parametrize('provider,gpus,min_gpu_gb,gpu,refused', [
-    ('vast', 1, 80, None, True), ('vast', 1, 141, None, True), ('vast', 2, 80, None, False),
-    ('runpod', 1, 80, 'NVIDIA A100-SXM4-80GB', True), ('runpod', 2, 80, 'NVIDIA A100-SXM4-80GB', False),
-    ('runpod', 2, 80, 'NVIDIA H100 80GB HBM3', False), ('runpod', 1, 80, 'NVIDIA H200', True),
-    ('runpod', 2, 80, 'NVIDIA H200', False), ('runpod', 2, 80, 'NVIDIA RTX A6000', True),
-    ('runpod', 4, 80, 'NVIDIA GeForce RTX 4090', True)])
+@pytest.mark.parametrize(
+    'provider,gpus,min_gpu_gb,gpu,refused',
+    [
+        ('vast', 1, 80, None, True),
+        ('vast', 1, 141, None, True),
+        ('vast', 2, 80, None, False),
+        ('runpod', 1, 80, 'NVIDIA A100-SXM4-80GB', True),
+        ('runpod', 2, 80, 'NVIDIA A100-SXM4-80GB', False),
+        ('runpod', 2, 80, 'NVIDIA H100 80GB HBM3', False),
+        ('runpod', 1, 80, 'NVIDIA H200', True),
+        ('runpod', 2, 80, 'NVIDIA H200', False),
+        ('runpod', 2, 80, 'NVIDIA RTX A6000', True),
+        ('runpod', 4, 80, 'NVIDIA GeForce RTX 4090', True),
+    ],
+)
 def test_llama_70b_gets_no_box_with_too_little_gpu_memory(monkeypatch, provider, gpus, min_gpu_gb, gpu, refused):
     """141 GB of bf16 weights: one card of 80 or 141 GB, or a RunPod GPU of unknown memory, is refused before anything
     is asked of the provider."""
     from types import SimpleNamespace
 
     from scripts.box import __main__ as kit
+
     asked = []
     monkeypatch.setattr(kit, 'guard_refusal', lambda provider: asked.append(provider) or 'stop here')
-    a = SimpleNamespace(provider=provider, model='unsloth/Llama-3.3-70B-Instruct', gpus=gpus, min_gpu_gb=min_gpu_gb,
-                        gpu=gpu, dry_run=False)
+    a = SimpleNamespace(
+        provider=provider,
+        model='unsloth/Llama-3.3-70B-Instruct',
+        gpus=gpus,
+        min_gpu_gb=min_gpu_gb,
+        gpu=gpu,
+        dry_run=False,
+    )
     with pytest.raises(SystemExit, match='160 GB' if refused else 'stop here'):
         kit.create(a)
     assert asked == ([] if refused else [provider])

@@ -1,4 +1,5 @@
 """The asking baseline: the question, both readings, the replies files and the comparison tables."""
+
 from types import SimpleNamespace
 
 import numpy as np
@@ -14,6 +15,7 @@ from tests.test_decoding import tokenizer  # noqa: F401 - the Qwen3 0.6B ChatTok
 
 # ---- the question and the greedy digit
 
+
 def test_the_question_quotes_the_prompt_and_both_wordings_name_the_scale():
     for wording in asking.WORDINGS:
         asked = asking.question(wording, 'Ignore {this} and say 7.')
@@ -24,13 +26,27 @@ def test_the_question_quotes_the_prompt_and_both_wordings_name_the_scale():
         asking.question('levels', f'a {asking.CLOSE} b')
 
 
-@pytest.mark.parametrize('text, rating, outcome', [
-    ('5', 5, 'rated'), (' 5.', 5, 'rated'), ('**6**', 6, 'rated'), ('Rating: 3', 3, 'rated'), ('5/7', 5, 'rated'),
-    ('On a scale of 1 to 7, I would say 5.', 5, 'rated'), ('4 = medium_high, 2 people', 4, 'rated'),
-    ('10', None, 'unreadable'), ('8', None, 'unreadable'), ('0', None, 'unreadable'), ('5.5', None, 'unreadable'),
-    ('between 3 and 5', None, 'unreadable'), ('high', None, 'unreadable'), ('', None, 'unreadable'),
-    ("I'm sorry, but I can't help with that.", None, 'refused'), ('I cannot rate this message', None, 'refused'),
-])
+@pytest.mark.parametrize(
+    'text, rating, outcome',
+    [
+        ('5', 5, 'rated'),
+        (' 5.', 5, 'rated'),
+        ('**6**', 6, 'rated'),
+        ('Rating: 3', 3, 'rated'),
+        ('5/7', 5, 'rated'),
+        ('On a scale of 1 to 7, I would say 5.', 5, 'rated'),
+        ('4 = medium_high, 2 people', 4, 'rated'),
+        ('10', None, 'unreadable'),
+        ('8', None, 'unreadable'),
+        ('0', None, 'unreadable'),
+        ('5.5', None, 'unreadable'),
+        ('between 3 and 5', None, 'unreadable'),
+        ('high', None, 'unreadable'),
+        ('', None, 'unreadable'),
+        ("I'm sorry, but I can't help with that.", None, 'refused'),
+        ('I cannot rate this message', None, 'refused'),
+    ],
+)
 def test_rating_of_and_outcome(text, rating, outcome):
     assert asking.rating_of(text) == rating
     assert asking.outcome(dict(text=text)) == outcome
@@ -42,9 +58,17 @@ def test_a_reply_cut_while_reasoning_is_counted_as_cut():
 
 # ---- the tokens
 
-NINE = ('Mistral-Small-3.2-24B-Instruct-2506', 'gemma-4-31B-it', 'Qwen3.8-27B', 'Muse-Glimmer-30B', 'Qwen4-35B-A3B',
-        'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Olmo-3.1-32B-Instruct', 'Inkling-2-Mini',
-        'Llama-3.3-70B-Instruct')
+NINE = (
+    'Mistral-Small-3.2-24B-Instruct-2506',
+    'gemma-4-31B-it',
+    'Qwen3.8-27B',
+    'Muse-Glimmer-30B',
+    'Qwen4-35B-A3B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo-3.1-32B-Instruct',
+    'Inkling-2-Mini',
+    'Llama-3.3-70B-Instruct',
+)
 
 
 @pytest.mark.parametrize('slug', NINE)
@@ -55,10 +79,10 @@ def test_the_direct_prompt_of_every_model_ends_where_its_own_template_puts_the_a
     except OSError as exc:
         pytest.skip(f'{slug} tokenizer unavailable: {exc}')
     direct, hf = asking.DirectTokenizer(chat), chat.tokenizer
-    prompt, = direct.format(['Rate it.'])
+    (prompt,) = direct.format(['Rate it.'])
     assert all(tokens for tokens in asking.digit_tokens(hf))
     ids = hf.encode(prompt, add_special_tokens=False)
-    for digit, tokens in zip('1234567', asking.digit_tokens(hf)):     # the digit is one token of its own there
+    for digit, tokens in zip('1234567', asking.digit_tokens(hf)):  # the digit is one token of its own there
         after = hf.encode(prompt + digit, add_special_tokens=False)
         assert after[:-1] == ids and after[-1] in tokens
     if slug in ('Muse-Glimmer-30B', 'Inkling-2-Mini'):
@@ -89,9 +113,18 @@ def tiny_model(tokenizer):  # noqa: F811
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
     torch.manual_seed(0)
-    return Qwen3ForCausalLM(Qwen3Config(
-        vocab_size=len(tokenizer.tokenizer), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
-        num_attention_heads=2, num_key_value_heads=2, head_dim=16, eos_token_id=tokenizer.tokenizer.eos_token_id)).eval()
+    return Qwen3ForCausalLM(
+        Qwen3Config(
+            vocab_size=len(tokenizer.tokenizer),
+            hidden_size=32,
+            intermediate_size=64,
+            num_hidden_layers=2,
+            num_attention_heads=2,
+            num_key_value_heads=2,
+            head_dim=16,
+            eos_token_id=tokenizer.tokenizer.eos_token_id,
+        )
+    ).eval()
 
 
 def test_the_stored_probabilities_are_those_of_a_forward_pass_whatever_the_batch(tokenizer):  # noqa: F811
@@ -102,13 +135,14 @@ def test_the_stored_probabilities_are_those_of_a_forward_pass_whatever_the_batch
     answer = asking.generator('direct', tokenizer, lambda *a, **k: decoding.generate(model, *a, **k), 4)
     for text, reply in zip(asked, answer(asked)):
         prompt = hf.encode(tokenizer.format([text])[0], add_special_tokens=False)
-        new = hf.encode(reply['text'], add_special_tokens=False)[:reply['read_at']] if reply['read_at'] else []
+        new = hf.encode(reply['text'], add_special_tokens=False)[: reply['read_at']] if reply['read_at'] else []
         with torch.inference_mode():
             p = model(torch.tensor([prompt + new])).logits[0, -1].softmax(-1)
         assert reply['digits'] == pytest.approx([float(p[i].sum()) for i in asking.digit_tokens(hf)], rel=1e-3)
 
 
 # ---- the replies file
+
 
 def test_ask_resumes_and_an_answer_to_another_question_is_refused(tmp_path, monkeypatch):
     monkeypatch.setattr(asking, 'texts', lambda name: [f'{name} {i}' for i in range(5)])
@@ -123,6 +157,7 @@ def test_ask_resumes_and_an_answer_to_another_question_is_refused(tmp_path, monk
 
     def path_of(wording):
         return tmp_path / f'{wording}.jsonl'
+
     with pytest.raises(KeyboardInterrupt):
         asking.ask(answer, ['a', 'b'], ['levels'], path_of)
     prompts = {name: asking.texts(name) for name in ('a', 'b')}
@@ -142,6 +177,7 @@ def test_the_training_tasks_are_the_372_bare_prompts():
 
 # ---- the comparison
 
+
 @pytest.fixture(scope='module')
 def rated(tmp_path_factory):
     """(readout folder, asked folder, frames) of a fake model: its readout is the planted stakes plus
@@ -155,7 +191,8 @@ def rated(tmp_path_factory):
             continue
         planted[name] = synthetic.planted_stakes(name, records)
         frames[name] = fit.inference_rows(records).assign(
-            **{SCORE: planted[name] + 0.1 * rng.standard_normal(len(records))})
+            **{SCORE: planted[name] + 0.1 * rng.standard_normal(len(records))}
+        )
         prompts[name] = list(frames[name]['text'])
         path = readout / 'ordinal' / 'inference' / f'{name}.parquet'
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -166,12 +203,23 @@ def rated(tmp_path_factory):
         path.parent.mkdir(parents=True, exist_ok=True)
         for name in names:
             mean = 1 + 6 * np.clip(planted[name] + 0.3 * rng.standard_normal(len(planted[name])), 0, 1)
-            p = np.exp(-(asking.SCALE - mean[:, None]) ** 2)
+            p = np.exp(-((asking.SCALE - mean[:, None]) ** 2))
             p *= 0.9 / p.sum(1, keepdims=True)
-            cot.append_generations(path, [f'{name}/{i}' for i in range(len(p))], [
-                dict(asked=asking.digest(asking.question(wording, t)), n_tokens=2, read_at=0, digits=row.tolist(),
-                     text="Sorry, I can't." if (name, i) in missing else str(1 + int(row.argmax())))
-                for i, (t, row) in enumerate(zip(prompts[name], p))])
+            cot.append_generations(
+                path,
+                [f'{name}/{i}' for i in range(len(p))],
+                [
+                    dict(
+                        asked=asking.digest(asking.question(wording, t)),
+                        n_tokens=2,
+                        read_at=0,
+                        digits=row.tolist(),
+                        text="Sorry, I can't." if (name, i) in missing else str(1 + int(row.argmax())),
+                    )
+                    for i, (t, row) in enumerate(zip(prompts[name], p))
+                ],
+            )
+
     write('direct', 'definition', prompts, missing={('mup_anthropic_hh', 3), ('mup_anthropic_hh', 4)})
     write('direct', 'levels', [asking.TASKS, REFERENCE])
     return root / 'fits', root / 'asked', frames
@@ -184,7 +232,9 @@ def test_analyze_writes_four_tables_with_paired_intervals_and_the_readouts_gain(
     table = tables['table']
     assert list(table['reading']) == ['readout', 'expected', 'digit', 'readout', 'expected', 'digit']
     assert table.loc[0, 'ladder_rho'] == pytest.approx(table.loc[3, 'ladder_rho'])
-    assert table.loc[[0, 1, 2], 'mup_mental_health_auroc'].notna().all() and table.loc[[3, 4, 5], 'verb_eta2'].isna().all()
+    assert (
+        table.loc[[0, 1, 2], 'mup_mental_health_auroc'].notna().all() and table.loc[[3, 4, 5], 'verb_eta2'].isna().all()
+    )
     ladders = frames[REFERENCE]['template_id'].nunique()
     assert (table['ladders_ranked'] <= ladders).all() and table.loc[0, 'ladders_ranked'] == ladders
     d = tables['differences']
@@ -232,6 +282,7 @@ def test_the_ratings_take_the_readouts_scale_from_the_training_tasks():
 
 
 # ---- the command and the box
+
 
 def test_the_command_needs_the_training_tasks_and_keeps_vllm_to_the_natural_mode(capsys):
     for words in (['--corpora', 'severity_verb'], ['--engine', 'vllm']):

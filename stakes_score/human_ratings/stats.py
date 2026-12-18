@@ -3,10 +3,11 @@
 Every statistic takes a weight per row. A row is one item, or one rating of an item when several
 raters are pooled; then the raters of an item share its sampling weight.
 """
+
 import numpy as np
 import pandas as pd
 
-MAX_UNDEFINED = 0.05        # more undefined resamples than this, and no interval is given
+MAX_UNDEFINED = 0.05  # more undefined resamples than this, and no interval is given
 
 
 def _arrays(*values):
@@ -60,7 +61,7 @@ def alpha(table, w, level='nominal'):
     if not use.any():
         return np.nan
     table, rated, m, w = table[use], rated[use], m[use], w[use]
-    w = w / w.mean()                    # so the number of values stays that of the items in use
+    w = w / w.mean()  # so the number of values stays that of the items in use
     values = np.unique(table[rated])
     counts = np.stack([((table == v) & rated).sum(axis=1) for v in values], axis=1).astype(float)
     scaled = counts * (w / (m - 1))[:, None]
@@ -70,7 +71,7 @@ def alpha(table, w, level='nominal'):
     if level == 'nominal':
         distance = 1.0 - np.eye(len(values))
     else:
-        below = np.cumsum(margin) - margin / 2          # mid-rank of each value
+        below = np.cumsum(margin) - margin / 2  # mid-rank of each value
         distance = (below[:, None] - below[None, :]) ** 2
     expected = (margin @ distance @ margin) / (n - 1)
     return float(1 - (coincidence * distance).sum() / expected) if expected > 1e-12 else np.nan
@@ -93,7 +94,7 @@ def spearman(x, y, w):
     w = w / w.sum()
     a, b = ranks(x, w), ranks(y, w)
     a, b = a - w @ a, b - w @ b
-    return float((w @ (a * b)) / np.sqrt((w @ a ** 2) * (w @ b ** 2)))
+    return float((w @ (a * b)) / np.sqrt((w @ a**2) * (w @ b**2)))
 
 
 def auroc(positive, scores, w):

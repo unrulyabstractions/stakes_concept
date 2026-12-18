@@ -6,6 +6,7 @@ tasks per stakes level that each short generated set holds, under the original l
 Like confound_balance.py it reuses the label-free stages of permutation_control.py and refits the
 ordinal probe; the PCA and the deflation keep all the tasks. Writes <out-dir>/fits.csv (one row per model, task set and draw); a rerun resumes.
 """
+
 import argparse
 import json
 import multiprocessing
@@ -18,7 +19,7 @@ import pandas as pd
 import confound_balance as cb
 
 MAIN = cb.ROOT.parents[1] if cb.ROOT.parent.name == 'worktree' else cb.ROOT
-FULL, FULL_TOP = 370, 20      # a complete set holds at least this many tasks, and catastrophic ones
+FULL, FULL_TOP = 370, 20  # a complete set holds at least this many tasks, and catastrophic ones
 
 
 def short_sets(folder):
@@ -35,8 +36,15 @@ def short_sets(folder):
 def draw(levels, counts, rng):
     """Task names drawn without replacement: counts[level] of each level ({task: level})."""
     names = pd.Series(levels)
-    return frozenset(np.concatenate([rng.choice(np.sort(names.index[names == level]), min(n, (names == level).sum()),
-                                                replace=False) for level, n in counts.items() if n]))
+    return frozenset(
+        np.concatenate(
+            [
+                rng.choice(np.sort(names.index[names == level]), min(n, (names == level).sum()), replace=False)
+                for level, n in counts.items()
+                if n
+            ]
+        )
+    )
 
 
 def fit_cut(job):
@@ -50,14 +58,25 @@ def fit_cut(job):
         keep = rows['task'].isin(names).to_numpy()
         rows, D = rows.loc[keep].reset_index(drop=True), D[keep]
     _, fits, lam = select_lambda(fit, rows, D, classes(rows))
-    return dict(model=cb._P['model'], kind=kind, seed=seed, tasks=rows['task'].nunique(), lam=float(lam),
-                converged=bool(fits[lam].converged), **cb.scores(fits[lam].score))
+    return dict(
+        model=cb._P['model'],
+        kind=kind,
+        seed=seed,
+        tasks=rows['task'].nunique(),
+        lam=float(lam),
+        converged=bool(fits[lam].converged),
+        **cb.scores(fits[lam].score),
+    )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--prep-dir', type=Path, default=MAIN / 'out/ablations/permutation',
-                        help='folder of the prepared fits shared with permutation_control.py')
+    parser.add_argument(
+        '--prep-dir',
+        type=Path,
+        default=MAIN / 'out/ablations/permutation',
+        help='folder of the prepared fits shared with permutation_control.py',
+    )
     parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/ablations/writer_size', help='output folder')
     parser.add_argument('--draws', type=int, default=10, help='random writer subsets per size')
     parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
@@ -67,9 +86,11 @@ def main():
     preps = {p.parent.name: p for p in sorted(args.prep_dir.glob('*/prep.pkl'))}
     excluded = set(pickle.loads(next(iter(preps.values())).read_bytes())['fit'].ordinal_exclude_tasks)
     levels = {t: tasks[t]['stakes'] for t in tasks if t not in excluded}
-    jobs = [('full', 0, None)] + [(name, seed, draw(levels, counts, np.random.default_rng([i, seed])))
-                                  for i, (name, counts) in enumerate(short_sets(MAIN / 'data/task_sets').items())
-                                  for seed in range(args.draws)]
+    jobs = [('full', 0, None)] + [
+        (name, seed, draw(levels, counts, np.random.default_rng([i, seed])))
+        for i, (name, counts) in enumerate(short_sets(MAIN / 'data/task_sets').items())
+        for seed in range(args.draws)
+    ]
     args.out_dir.mkdir(parents=True, exist_ok=True)
     path = args.out_dir / 'fits.csv'
     for model, prep in preps.items():

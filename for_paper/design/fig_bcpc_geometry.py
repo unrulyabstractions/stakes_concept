@@ -19,6 +19,7 @@ summarise the same nine lines. Component names are mnemonics for 1, 2 and 3 sign
 
 Run:  PYTHONPATH=$PWD python -m for_paper.design.fig_bcpc_geometry [out_stem] [--print]
 """
+
 from __future__ import annotations
 
 import os
@@ -36,7 +37,9 @@ from for_paper.design import theme as T
 from for_paper.paper_figs.data import core_model_dirs, load_training_geometry
 from for_paper.style import CACHE_DIR, NINE_MODELS_LIST
 
-OUT = os.path.join(os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")), "bcpc_geometry")
+OUT = os.path.join(
+    os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")), "bcpc_geometry"
+)
 SHORT = {full: short for short, full in T.MODEL_FULL.items()}
 COMP_NAMES = ("linear", "arch", "zigzag")
 SIGN = np.array([1.0, -1.0, 1.0])  # BCPC2 flipped so the arch is drawn as an arch
@@ -50,7 +53,7 @@ def load(cache_dir: pathlib.Path = CACHE_DIR) -> dict:
     out = {}
     for full, mdir in core_model_dirs(cache_dir, NINE_MODELS_LIST):
         C = load_training_geometry(mdir)[1].centroids
-        out[SHORT[full]] = (C, (C ** 2).sum(axis=0) / (C ** 2).sum())
+        out[SHORT[full]] = (C, (C**2).sum(axis=0) / (C**2).sum())
     return {m: out[m] for m in T.MODELS if m in out}
 
 
@@ -65,15 +68,22 @@ def values(data: dict) -> dict:
     for m, (C, sh) in data.items():
         C3 = C[:, :3]
         s = rms(C[:, 0])
-        v[m] = dict(arch_x=C[:, 0], arch_y=C[:, 1], arch_scale=s, a_x=C[:, 0] / s,
-                    a_y=SIGN[1] * C[:, 1] / s, prof=SIGN * C3 / rms(C3), shares=sh[:3],
-                    total=sh[:3].sum())
+        v[m] = dict(
+            arch_x=C[:, 0],
+            arch_y=C[:, 1],
+            arch_scale=s,
+            a_x=C[:, 0] / s,
+            a_y=SIGN[1] * C[:, 1] / s,
+            prof=SIGN * C3 / rms(C3),
+            shares=sh[:3],
+            total=sh[:3].sum(),
+        )
     return v
 
 
 def _mix(c0, c1, t):
-    a = np.array([int(c0[k:k + 2], 16) for k in (1, 3, 5)], float)
-    b = np.array([int(c1[k:k + 2], 16) for k in (1, 3, 5)], float)
+    a = np.array([int(c0[k : k + 2], 16) for k in (1, 3, 5)], float)
+    b = np.array([int(c1[k : k + 2], 16) for k in (1, 3, 5)], float)
     return "#" + "".join("%02X" % round(x) for x in a + (b - a) * t)
 
 
@@ -85,8 +95,9 @@ def ramp_line(ax, xy, lw, zorder, sub=10):
             t0, t1 = j / sub, (j + 1) / sub
             segs.append([xy[i] + (xy[i + 1] - xy[i]) * t0, xy[i] + (xy[i + 1] - xy[i]) * t1])
             cols.append(_mix(T.LEVELS[i], T.LEVELS[i + 1], (t0 + t1) / 2))
-    lc = LineCollection(segs, colors=cols, linewidths=lw, zorder=zorder, capstyle="round",
-                        joinstyle="round", gid="median_line")
+    lc = LineCollection(
+        segs, colors=cols, linewidths=lw, zorder=zorder, capstyle="round", joinstyle="round", gid="median_line"
+    )
     ax.add_collection(lc)
     return lc
 
@@ -101,26 +112,37 @@ def build(data: dict, stem: str = OUT):
     def box(x, y, w, h):  # inches from the bottom-left corner
         return fig.add_axes((x / W, y / H, w / W, h / H))
 
-    BOT, TOP = 0.40, 2.00          # plot band shared by a, b and c
-    TITLE_Y = 2.15                 # baseline of every title (first line)
-    LINE = 0.125                   # title line pitch
-    XLAB_Y = 0.06                  # baseline of every x-axis title
-    TICK_PAD = 2.5 + 2.5           # level_axis pads its ticks by the ramp strip; match it
+    BOT, TOP = 0.40, 2.00  # plot band shared by a, b and c
+    TITLE_Y = 2.15  # baseline of every title (first line)
+    LINE = 0.125  # title line pitch
+    XLAB_Y = 0.06  # baseline of every x-axis title
+    TICK_PAD = 2.5 + 2.5  # level_axis pads its ticks by the ramp strip; match it
 
     titles = []
 
     def title(x_in, letter, *lines):
-        titles.append(fig.text(x_in / W, TITLE_Y / H, letter, size=T.FS_LETTER, weight="bold",
-                               color=T.INK, va="baseline", ha="left"))
+        titles.append(
+            fig.text(
+                x_in / W, TITLE_Y / H, letter, size=T.FS_LETTER, weight="bold", color=T.INK, va="baseline", ha="left"
+            )
+        )
         for i, s in enumerate(lines):
-            titles.append(fig.text((x_in + 0.115) / W, (TITLE_Y - i * LINE) / H, s,
-                                   size=T.FS_TITLE, weight="bold", color=T.INK, va="baseline",
-                                   ha="left"))
+            titles.append(
+                fig.text(
+                    (x_in + 0.115) / W,
+                    (TITLE_Y - i * LINE) / H,
+                    s,
+                    size=T.FS_TITLE,
+                    weight="bold",
+                    color=T.INK,
+                    va="baseline",
+                    ha="left",
+                )
+            )
 
     def xlabel(ax, s):
         p = ax.get_position()
-        fig.text((p.x0 + p.x1) / 2, XLAB_Y / H, s, ha="center", va="baseline", size=T.FS_LABEL,
-                 color=T.INK_2)
+        fig.text((p.x0 + p.x1) / 2, XLAB_Y / H, s, ha="center", va="baseline", size=T.FS_LABEL, color=T.INK_2)
 
     def ticks(ax):
         ax.tick_params(labelcolor=TICK_INK)
@@ -128,11 +150,11 @@ def build(data: dict, stem: str = OUT):
     # ---------------------------------------------------------------- a: the arch
     XA, WA = 0.32, 2.60
     pts = np.stack([np.c_[v[m]["a_x"], v[m]["a_y"]] for m in models])  # 9 x 7 x 2
-    med = np.median(pts, axis=0)                                         # 7 x 2
+    med = np.median(pts, axis=0)  # 7 x 2
     XL = (pts[..., 0].min() - 0.11, pts[..., 0].max() + 0.11)
     # equal aspect, and the box fills the whole band: y range follows from the x range
     yr = (TOP - BOT) / WA * (XL[1] - XL[0])
-    ytop = pts[..., 1].max() + 0.20                 # room for MH above the peak
+    ytop = pts[..., 1].max() + 0.20  # room for MH above the peak
     YL = (ytop - yr, ytop)
     assert YL[0] < pts[..., 1].min() - 0.16, "no room for VL under the fan"
     ax_a = box(XA, BOT, WA, TOP - BOT)
@@ -141,15 +163,31 @@ def build(data: dict, stem: str = OUT):
     ax_a.spines["bottom"].set_visible(False)
     ax_a.axhline(0, color=T.GRID, lw=0.6, zorder=0)
     for m in models:
-        ax_a.plot(v[m]["a_x"], v[m]["a_y"], color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2,
-                  gid=f"model:{m}", solid_capstyle="round")
+        ax_a.plot(
+            v[m]["a_x"],
+            v[m]["a_y"],
+            color=T.CONTEXT,
+            lw=T.LW_CONTEXT,
+            zorder=2,
+            gid=f"model:{m}",
+            solid_capstyle="round",
+        )
     # each model's two end points, so the fringe at VL and C reads as data
     ends = pts[:, [0, 6], :].reshape(-1, 2)
-    ax_a.scatter(ends[:, 0], ends[:, 1], s=2.6 ** 2, c=T.CONTEXT_DARK, edgecolors=T.SURFACE,
-                 linewidths=0.4, zorder=3, gid="model_ends")
+    ax_a.scatter(
+        ends[:, 0],
+        ends[:, 1],
+        s=2.6**2,
+        c=T.CONTEXT_DARK,
+        edgecolors=T.SURFACE,
+        linewidths=0.4,
+        zorder=3,
+        gid="model_ends",
+    )
     ramp_line(ax_a, med, lw=2.2, zorder=4)
-    ax_a.scatter(med[:, 0], med[:, 1], s=6.4 ** 2, c=list(T.LEVELS), edgecolors=T.SURFACE,
-                 linewidths=1.1, zorder=5, gid="median")
+    ax_a.scatter(
+        med[:, 0], med[:, 1], s=6.4**2, c=list(T.LEVELS), edgecolors=T.SURFACE, linewidths=1.1, zorder=5, gid="median"
+    )
     ax_a.set_xlim(*XL)
     ax_a.set_ylim(*YL)
     ax_a.set_aspect("equal", adjustable="box")
@@ -163,7 +201,7 @@ def build(data: dict, stem: str = OUT):
     fig.canvas.draw()
     pa = ax_a.get_position()
     du_per_pt = (XL[1] - XL[0]) / (pa.width * W * 72)  # data units per point (equal aspect)
-    centre = med.mean(axis=0) - np.array([0, 0.6])     # below the arch: "outside" is away from it
+    centre = med.mean(axis=0) - np.array([0, 0.6])  # below the arch: "outside" is away from it
     for k in range(7):
         if k in (0, 6):  # the two ends go under their fans of model end points
             # Very low centred on its dot; Catastrophic ends at the fan's right edge
@@ -180,22 +218,47 @@ def build(data: dict, stem: str = OUT):
             xy = med[k] + n * (3.2 + 1.1 + 3.0) * du_per_pt  # dot radius, ring, gap
             ha = "left" if n[0] > 0.45 else "right" if n[0] < -0.45 else "center"
             va = "bottom" if n[1] > 0.45 else "top" if n[1] < -0.45 else "center"
-        ax_a.annotate(T.LEVEL_NAMES[k], xy, ha=ha, va=va, size=T.FS_LABEL, color=T.INK,
-                      weight="bold", gid=f"level:{k}", zorder=6, path_effects=HALO)
+        ax_a.annotate(
+            T.LEVEL_NAMES[k],
+            xy,
+            ha=ha,
+            va=va,
+            size=T.FS_LABEL,
+            color=T.INK,
+            weight="bold",
+            gid=f"level:{k}",
+            zorder=6,
+            path_effects=HALO,
+        )
     # key in the empty space under the arch
     kx, ky, kw = -0.30, -0.42, 0.24
-    ramp_line(ax_a, np.array([[kx, ky], [kx + kw / 2, ky], [kx + kw, ky]]), lw=2.2, zorder=4,
-              sub=6).set_gid("key")
-    ax_a.annotate("Median of nine models", (kx + kw, ky), xytext=(4, 0),
-                  textcoords="offset points", ha="left", va="center", size=T.FS_NOTE, color=T.INK)
+    ramp_line(ax_a, np.array([[kx, ky], [kx + kw / 2, ky], [kx + kw, ky]]), lw=2.2, zorder=4, sub=6).set_gid("key")
+    ax_a.annotate(
+        "Median of nine models",
+        (kx + kw, ky),
+        xytext=(4, 0),
+        textcoords="offset points",
+        ha="left",
+        va="center",
+        size=T.FS_NOTE,
+        color=T.INK,
+    )
     ax_a.plot([kx, kx + kw], [ky - 0.16, ky - 0.16], color=T.CONTEXT, lw=T.LW_CONTEXT, gid="key")
-    ax_a.annotate("Each model", (kx + kw, ky - 0.16), xytext=(4, 0), textcoords="offset points",
-                  ha="left", va="center", size=T.FS_NOTE, color=T.INK_2)
+    ax_a.annotate(
+        "Each model",
+        (kx + kw, ky - 0.16),
+        xytext=(4, 0),
+        textcoords="offset points",
+        ha="left",
+        va="center",
+        size=T.FS_NOTE,
+        color=T.INK_2,
+    )
     title(0.02, "a", "All nine models trace the same arch")
 
     # ---------------------------------------------------------------- b: components by level
-    SH = -0.10                 # b and c shift left to give c's header room
-    XB0 = 3.12 + SH            # left edge of b's gutter (row names)
+    SH = -0.10  # b and c shift left to give c's header room
+    XB0 = 3.12 + SH  # left edge of b's gutter (row names)
     xb, wb = 3.78 + SH, 1.16
     gap = 0.09
     hb = (TOP - BOT - 2 * gap) / 3
@@ -206,25 +269,56 @@ def build(data: dict, stem: str = OUT):
         ticks(ax)
         ax.axhline(0, color=T.BASELINE, lw=0.5, zorder=1)
         for m in models:
-            ax.plot(xs, v[m]["prof"][:, k], color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2,
-                    gid=f"model:{m}", solid_capstyle="round")
+            ax.plot(
+                xs,
+                v[m]["prof"][:, k],
+                color=T.CONTEXT,
+                lw=T.LW_CONTEXT,
+                zorder=2,
+                gid=f"model:{m}",
+                solid_capstyle="round",
+            )
         mk = np.median([v[m]["prof"][:, k] for m in models], axis=0)
         ramp_line(ax, np.c_[xs, mk], lw=1.6, zorder=4)
-        ax.scatter(xs, mk, s=4.6 ** 2, c=list(T.LEVELS), edgecolors=T.SURFACE, linewidths=0.7,
-                   zorder=5, gid="median")
+        ax.scatter(xs, mk, s=4.6**2, c=list(T.LEVELS), edgecolors=T.SURFACE, linewidths=0.7, zorder=5, gid="median")
         ax.set_ylim(-2.0, 2.05)
         ax.set_yticks([-1, 0, 1], ["−1", "0", "1"])
         ax.set_xlim(-0.4, 6.4)
         # row name in the left gutter: c's swatch for this component, the name, the shape
         yc = BOT + (2 - k) * (hb + gap) + hb / 2
         fx = lambda x_in: x_in / W
-        fig.add_artist(mlines.Line2D(
-            [fx(XB0 + 0.03)], [(yc + 0.055) / H], marker="s", ms=5.0, mew=0,
-            color=COMP_COLORS[k], transform=fig.transFigure))
-        fig.text(fx(XB0 + 0.085), (yc + 0.055) / H, f"Axis {k + 1}", ha="left", va="center",
-                 size=T.FS_LABEL, weight="bold", color=T.INK, gid="rowname")
-        fig.text(fx(XB0 + 0.085), (yc - 0.065) / H, COMP_NAMES[k], ha="left", va="center",
-                 size=T.FS_LABEL, color=T.INK_2, gid="rowshape")
+        fig.add_artist(
+            mlines.Line2D(
+                [fx(XB0 + 0.03)],
+                [(yc + 0.055) / H],
+                marker="s",
+                ms=5.0,
+                mew=0,
+                color=COMP_COLORS[k],
+                transform=fig.transFigure,
+            )
+        )
+        fig.text(
+            fx(XB0 + 0.085),
+            (yc + 0.055) / H,
+            f"Axis {k + 1}",
+            ha="left",
+            va="center",
+            size=T.FS_LABEL,
+            weight="bold",
+            color=T.INK,
+            gid="rowname",
+        )
+        fig.text(
+            fx(XB0 + 0.085),
+            (yc - 0.065) / H,
+            COMP_NAMES[k],
+            ha="left",
+            va="center",
+            size=T.FS_LABEL,
+            color=T.INK_2,
+            gid="rowshape",
+        )
         if k < 2:
             ax.set_xticks(xs, [""] * 7)
             ax.spines["bottom"].set_visible(False)
@@ -233,21 +327,30 @@ def build(data: dict, stem: str = OUT):
             # full names at the two ends; the ramp strip carries the levels between
             ax.set_xticks(xs, [""] * 7)
             for x, s, ha in ((-0.47, T.LEVEL_NAMES[0], "left"), (6.47, T.LEVEL_NAMES[6], "right")):
-                ax.annotate(s, (x, 0), xycoords=("data", "axes fraction"),
-                            xytext=(0, -TICK_PAD), textcoords="offset points", ha=ha, va="top",
-                            size=T.FS_TICK, color=TICK_INK, annotation_clip=False)
+                ax.annotate(
+                    s,
+                    (x, 0),
+                    xycoords=("data", "axes fraction"),
+                    xytext=(0, -TICK_PAD),
+                    textcoords="offset points",
+                    ha=ha,
+                    va="top",
+                    size=T.FS_TICK,
+                    color=TICK_INK,
+                    annotation_clip=False,
+                )
     title(XB0, "b", "Three shapes in every model")
 
     # ---------------------------------------------------------------- c: variance shares
     xc, wc = 5.56 + SH, 0.62
-    TOPC = TOP - 2 * LINE             # c's title takes three lines
+    TOPC = TOP - 2 * LINE  # c's title takes three lines
     ax_c = box(xc, BOT, wc, TOPC - BOT)
     T.axes_style(ax_c, grid="none")
     ticks(ax_c)
     n = len(models)
     ys = np.arange(n)[::-1]
     bar_h = 0.62
-    lo, hi = -0.5, n - 0.5          # the bar rows; grid and the 100% line stop here
+    lo, hi = -0.5, n - 0.5  # the bar rows; grid and the 100% line stop here
     ax_c.plot([0.5, 0.5], [lo, hi], color=T.GRID, lw=T.LW_GRID, zorder=0)
     ax_c.plot([1, 1], [lo, hi], color=T.BASELINE, lw=0.6, zorder=3)
     # axis 2 and axis 3 columns just past the 100% line (right-aligned numbers)
@@ -257,15 +360,28 @@ def build(data: dict, stem: str = OUT):
         left = 0.0
         for k in range(3):
             w = v[m]["shares"][k]
-            ax_c.barh(y, w, left=left, height=bar_h, color=COMP_COLORS[k], zorder=2,
-                      edgecolor=T.SURFACE, linewidth=0.7)
+            ax_c.barh(y, w, left=left, height=bar_h, color=COMP_COLORS[k], zorder=2, edgecolor=T.SURFACE, linewidth=0.7)
             left += w
-        ax_c.annotate(f"{v[m]['shares'][0] * 100:.0f}", (0, y), xytext=(2.5, 0),
-                      textcoords="offset points", ha="left", va="center", size=T.FS_NOTE,
-                      color=T.SURFACE)
+        ax_c.annotate(
+            f"{v[m]['shares'][0] * 100:.0f}",
+            (0, y),
+            xytext=(2.5, 0),
+            textcoords="offset points",
+            ha="left",
+            va="center",
+            size=T.FS_NOTE,
+            color=T.SURFACE,
+        )
         for k, dx in ((1, COLS[0]), (2, COLS[1])):
-            ax_c.annotate(f"{v[m]['shares'][k] * 100:.0f}", (to_x(dx), y), ha="right",
-                          va="center", size=T.FS_NOTE, color=T.INK_2, annotation_clip=False)
+            ax_c.annotate(
+                f"{v[m]['shares'][k] * 100:.0f}",
+                (to_x(dx), y),
+                ha="right",
+                va="center",
+                size=T.FS_NOTE,
+                color=T.INK_2,
+                annotation_clip=False,
+            )
     ax_c.set_yticks(ys, models)
     ax_c.tick_params(axis="y", labelcolor=T.INK, labelsize=T.FS_LABEL)
     ax_c.tick_params(axis="x", pad=TICK_PAD)
@@ -275,22 +391,49 @@ def build(data: dict, stem: str = OUT):
     # one header row: a swatch and the component's number above each place its share is printed
     top = ys[0] + bar_h / 2 + 0.55  # clear of the 50% and 100% lines
     ax_c.plot([0.0], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[0], clip_on=False)
-    head = [ax_c.annotate("Axis 1", (0.0, top), xytext=(5.0, 0), textcoords="offset points",
-                          ha="left", va="center", size=T.FS_NOTE, color=T.INK)]
+    head = [
+        ax_c.annotate(
+            "Axis 1",
+            (0.0, top),
+            xytext=(5.0, 0),
+            textcoords="offset points",
+            ha="left",
+            va="center",
+            size=T.FS_NOTE,
+            color=T.INK,
+        )
+    ]
     for k, dx in ((1, COLS[0]), (2, COLS[1])):
-        head.append(ax_c.annotate(f"Axis {k + 1}", (to_x(dx), top), ha="right", va="center",
-                                  size=T.FS_NOTE, color=T.INK, annotation_clip=False))
+        head.append(
+            ax_c.annotate(
+                f"Axis {k + 1}",
+                (to_x(dx), top),
+                ha="right",
+                va="center",
+                size=T.FS_NOTE,
+                color=T.INK,
+                annotation_clip=False,
+            )
+        )
     fig.canvas.draw()
     for k, dx in ((1, COLS[0]), (2, COLS[1])):
         w_pt = head[k].get_window_extent(fig.canvas.get_renderer()).width * 72 / fig.dpi
-        sw = ax_c.plot([to_x(dx)], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[k],
-                       clip_on=False, transform=ax_c.transData
-                       + mtrans.ScaledTranslation(-(w_pt + 4.5) / 72, 0, fig.dpi_scale_trans))
+        sw = ax_c.plot(
+            [to_x(dx)],
+            [top],
+            marker="s",
+            ms=5.0,
+            mew=0,
+            color=COMP_COLORS[k],
+            clip_on=False,
+            transform=ax_c.transData + mtrans.ScaledTranslation(-(w_pt + 4.5) / 72, 0, fig.dpi_scale_trans),
+        )
         head.append(sw[0])
     ax_c.spines["bottom"].set_visible(True)
     tot = [v[m]["total"] for m in models]
-    title(4.98 + SH, "c", "Class-mean axes 1–3 hold",
-          f"{min(tot) * 100:.0f}–{max(tot):.0%} of between-level", "variance")
+    title(
+        4.98 + SH, "c", "Class-mean axes 1–3 hold", f"{min(tot) * 100:.0f}–{max(tot):.0%} of between-level", "variance"
+    )
 
     xlabel(ax_a, "Class-mean axis 1 (linear)")
     xlabel(ax_b[2], "Stakes level")
@@ -303,6 +446,7 @@ def build(data: dict, stem: str = OUT):
 
     def ext(a):
         return a.get_window_extent(r)
+
     rows = [t for t in titles if abs(t.get_position()[1] - TITLE_Y / H) < 1e-9]
     spans = sorted((ext(rows[i]).x0, ext(rows[i + 1]).x1) for i in range(0, len(rows), 2))
     for (_, e0), (s1, _) in zip(spans, spans[1:]):
@@ -320,8 +464,7 @@ def build(data: dict, stem: str = OUT):
     tick_x0 = min(ax.get_tightbbox(r).x0 for ax in ax_b)
     assert max(ext(t).x1 for t in gutter_names) < tick_x0 - 2 * ppi, "row names hit b's ticks"
     # level labels in a: none overlaps another label or any median dot
-    lab = {int(t.get_gid().split(":")[1]): ext(t) for t in ax_a.texts
-           if str(t.get_gid()).startswith("level:")}
+    lab = {int(t.get_gid().split(":")[1]): ext(t) for t in ax_a.texts if str(t.get_gid()).startswith("level:")}
     dots = ax_a.transData.transform(med)
     ends_px = ax_a.transData.transform(ends)
     rad = (3.2 + 1.1) * ppi
@@ -332,20 +475,26 @@ def build(data: dict, stem: str = OUT):
             near = bb.x0 - rad < dx < bb.x1 + rad and bb.y0 - rad < dy < bb.y1 + rad
             assert not near, f"label {T.LEVEL_SHORT[k]} touches dot {T.LEVEL_SHORT[j]}"
         for dx, dy in ends_px:
-            assert not (bb.x0 - 1.5 * ppi < dx < bb.x1 + 1.5 * ppi
-                        and bb.y0 - 1.5 * ppi < dy < bb.y1 + 1.5 * ppi), \
+            assert not (bb.x0 - 1.5 * ppi < dx < bb.x1 + 1.5 * ppi and bb.y0 - 1.5 * ppi < dy < bb.y1 + 1.5 * ppi), (
                 f"label {T.LEVEL_SHORT[k]} sits on a model's end dot"
+            )
         ab = ax_a.get_window_extent(r)
-        assert ab.x0 <= bb.x0 and bb.x1 <= ab.x1 and ab.y0 <= bb.y0 and bb.y1 <= ab.y1, \
+        assert ab.x0 <= bb.x0 and bb.x1 <= ab.x1 and ab.y0 <= bb.y0 and bb.y1 <= ab.y1, (
             f"label {T.LEVEL_SHORT[k]} leaves panel a"
+        )
     # every model point inside a's limits with at least a dot's room to the frame
     assert (pts[..., 0].min() - XL[0]) > 4 * du_per_pt and (XL[1] - pts[..., 0].max()) > 4 * du_per_pt
     right = max(fig.get_tightbbox(r).x1 * fig.dpi, max(ext(t).x1 for t in titles))
     assert right <= (W - 0.04) * fig.dpi, "content runs to the right edge"
     if "--gaps" in sys.argv:
         print("panel gaps (pt):", [round(g, 1) for g in gaps])
-        print("a limits:", np.round(XL, 3), np.round(YL, 3), "a box (in):",
-              np.round(np.array(ax_a.get_position().bounds) * [W, H, W, H], 3))
+        print(
+            "a limits:",
+            np.round(XL, 3),
+            np.round(YL, 3),
+            "a box (in):",
+            np.round(np.array(ax_a.get_position().bounds) * [W, H, W, H], 3),
+        )
         print("title spans (in):", [(round(a / fig.dpi, 2), round(b / fig.dpi, 2)) for a, b in spans])
     return T.save(fig, stem, expect_width=T.FULL)
 
@@ -355,8 +504,15 @@ def main(argv):
     stem = next((a for a in argv if not a.startswith("--")), OUT)
     if "--print" in argv:
         import json
-        print(json.dumps({m: {k: np.round(np.asarray(x, float), 6).tolist() for k, x in d.items()}
-                          for m, d in values(data).items()}))
+
+        print(
+            json.dumps(
+                {
+                    m: {k: np.round(np.asarray(x, float), 6).tolist() for k, x in d.items()}
+                    for m, d in values(data).items()
+                }
+            )
+        )
         return
     print(build(data, stem))
 

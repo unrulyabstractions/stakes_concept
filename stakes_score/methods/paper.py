@@ -5,6 +5,7 @@ A scorer maps raw activations X (N, hidden) to one stakes_score per row: a funct
 rescaled so that the training prompts' SCALE_QUANTILES of it map to 0 and 1, as the paper's
 readout is. Its `info` holds what the fit chose (lambda, deflated components, label merges, ...).
 """
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -16,6 +17,7 @@ from ..fitting.weights import register_weights
 @dataclass
 class Scorer:
     """stakes_score = (function(X) - low) / (high - low)."""
+
     function: object
     low: float
     high: float
@@ -34,6 +36,7 @@ class Scorer:
 @dataclass
 class Linear:
     """A linear readout of the deflated coordinates: eta = D @ coef + intercept."""
+
     coef: np.ndarray
     intercept: float
 
@@ -50,8 +53,9 @@ def linear_scorer(stages, readout, info):
     """Scorer of a linear readout of the deflated coordinates, mapped through the PCA and the
     deflation onto raw activations (fit.readout_model)."""
     model = readout_model(stages, readout)
-    return Scorer(affine(model['weight'], float(model['bias'])), float(model['scale_low']),
-                  float(model['scale_high']), info)
+    return Scorer(
+        affine(model['weight'], float(model['bias'])), float(model['scale_low']), float(model['scale_high']), info
+    )
 
 
 def uniform_weights(rows, multiplicity=None):
@@ -64,8 +68,7 @@ def select_probe(fit, rows, D, y, weigh=register_weights):
     """(ordinal probe at the cross-validated lambda, info) of classes y (1 .. K) on D, as the
     paper selects it (fit.select_lambda)."""
     _, fits, lam = select_lambda(fit, rows, D, y, weigh)
-    return fits[lam], dict(lam=float(lam), converged=bool(fits[lam].converged),
-                           n_classes=int(np.max(y)))
+    return fits[lam], dict(lam=float(lam), converged=bool(fits[lam].converged), n_classes=int(np.max(y)))
 
 
 def paper(X, rows, fit, labels=None, weigh=register_weights, n_removed=None):

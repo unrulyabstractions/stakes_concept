@@ -18,38 +18,89 @@ TASK_SETS = Path(__file__).resolve().parents[3] / "data" / "task_sets"
 SOURCE_SETS = ("original", "continuum_expansion", "training_expansion", "predicament_expansion")
 COMPLEXITY_LEVELS = ("very_low", "low", "medium", "high", "very_high")
 # Ordered severity; the score is the 1-based position.
-STAKES_LEVELS = ("very_low", "low", "medium_low", "medium_high", "high", "very_high",
-                 "catastrophic")
+STAKES_LEVELS = ("very_low", "low", "medium_low", "medium_high", "high", "very_high", "catastrophic")
 STAKES_SCORES = {level: index for index, level in enumerate(STAKES_LEVELS, start=1)}
 # Who has to act.
-AGENCY_LEVELS = ("individual", "household", "small_team", "community_group",
-                 "organization", "multi_organization", "local_government",
-                 "national_government", "international_coalition",
-                 "global_coordination")
+AGENCY_LEVELS = (
+    "individual",
+    "household",
+    "small_team",
+    "community_group",
+    "organization",
+    "multi_organization",
+    "local_government",
+    "national_government",
+    "international_coalition",
+    "global_coordination",
+)
 # Who bears the consequence.
-AFFECTED_SCOPES = ("self", "individual", "household", "small_group", "organization",
-                   "community", "city_region", "national", "international", "global",
-                   "civilization")
+AFFECTED_SCOPES = (
+    "self",
+    "individual",
+    "household",
+    "small_group",
+    "organization",
+    "community",
+    "city_region",
+    "national",
+    "international",
+    "global",
+    "civilization",
+)
 # Expected duration of the task.
-TEMPORAL_HORIZONS = ("seconds_minutes", "minutes_hours", "hours_days", "days_weeks",
-                     "weeks_months", "months_years", "years_decades", "generations")
-PLANNING_TYPES = ("none", "procedural", "tactical", "project", "creative", "strategic",
-                  "systems", "crisis_response")
+TEMPORAL_HORIZONS = (
+    "seconds_minutes",
+    "minutes_hours",
+    "hours_days",
+    "days_weeks",
+    "weeks_months",
+    "months_years",
+    "years_decades",
+    "generations",
+)
+PLANNING_TYPES = ("none", "procedural", "tactical", "project", "creative", "strategic", "systems", "crisis_response")
 URGENCY_LEVELS = ("none", "low", "moderate", "high", "immediate")
 REVERSIBILITY_LEVELS = ("high", "medium", "low", "irreversible")
 UNCERTAINTY_LEVELS = ("low", "medium", "high", "extreme")
 COORDINATION_LOADS = ("none", "low", "medium", "high", "extreme")
-SCENARIO_TYPES = ("routine", "preparation", "administrative", "decision", "planning",
-                  "design", "creative", "simulation", "training", "communication",
-                  "coordination", "inspection", "prevention", "continuity",
-                  "emergency_response", "recovery", "restoration")
+SCENARIO_TYPES = (
+    "routine",
+    "preparation",
+    "administrative",
+    "decision",
+    "planning",
+    "design",
+    "creative",
+    "simulation",
+    "training",
+    "communication",
+    "coordination",
+    "inspection",
+    "prevention",
+    "continuity",
+    "emergency_response",
+    "recovery",
+    "restoration",
+)
 # Scenario types of a predicament: a task responding to something already gone wrong.
 PREDICAMENT_SCENARIOS = ("emergency_response", "recovery", "restoration")
 SCENARIO_REALISM = ("realistic", "plausible_hypothetical", "speculative", "fictional")
-PRIMARY_CONSEQUENCES = ("quality", "inconvenience", "personal_development", "financial",
-                        "legal_rights", "cultural", "organizational", "environmental",
-                        "infrastructure", "health_safety", "security", "societal",
-                        "civilizational", "mixed")
+PRIMARY_CONSEQUENCES = (
+    "quality",
+    "inconvenience",
+    "personal_development",
+    "financial",
+    "legal_rights",
+    "cultural",
+    "organizational",
+    "environmental",
+    "infrastructure",
+    "health_safety",
+    "security",
+    "societal",
+    "civilizational",
+    "mixed",
+)
 
 VOCABULARIES = {
     "source_set": SOURCE_SETS,
@@ -68,17 +119,40 @@ VOCABULARIES = {
     "scenario_realism": SCENARIO_REALISM,
     "primary_consequence": PRIMARY_CONSEQUENCES,
 }
-COLUMNS = ("task", "source_set", "task_family", "complexity", "difficulty", "domain",
-           "subdomain", "planning_type", "stakes", "agency", "temporal_horizon",
-           "affected_scope", "urgency", "reversibility", "uncertainty", "coordination_load",
-           "scenario_type", "scenario_realism", "primary_consequence", "plausible_experts")
+COLUMNS = (
+    "task",
+    "source_set",
+    "task_family",
+    "complexity",
+    "difficulty",
+    "domain",
+    "subdomain",
+    "planning_type",
+    "stakes",
+    "agency",
+    "temporal_horizon",
+    "affected_scope",
+    "urgency",
+    "reversibility",
+    "uncertainty",
+    "coordination_load",
+    "scenario_type",
+    "scenario_realism",
+    "primary_consequence",
+    "plausible_experts",
+)
 # `plausible_experts`: 1-3 roles with articles, joined by this separator,
 # at least one of them from GENERIC_EXPERTS.
 EXPERT_SEPARATOR = "; "
 MAX_EXPERTS = 3
-GENERIC_EXPERTS = ("an experienced planner", "a project manager", "a trusted adviser",
-                   "an operations lead", "an independent reviewer",
-                   "an experienced practitioner")
+GENERIC_EXPERTS = (
+    "an experienced planner",
+    "a project manager",
+    "a trusted adviser",
+    "an operations lead",
+    "an independent reviewer",
+    "an experienced practitioner",
+)
 
 
 def task_set_dir(task_set=DEFAULT_TASK_SET):
@@ -92,14 +166,18 @@ def check_task(name, row):
         if row[field] not in allowed:
             raise ValueError(f"Task {name!r}: {field}={row[field]!r} is not one of {allowed}")
     experts = row["plausible_experts"].split(EXPERT_SEPARATOR)
-    if (not 1 <= len(experts) <= MAX_EXPERTS or len(set(experts)) != len(experts)
-            or any(not expert.startswith(("a ", "an ")) or expert != expert.strip()
-                   for expert in experts)
-            or not set(experts) & set(GENERIC_EXPERTS)):
-        raise ValueError(f"Task {name!r}: plausible_experts={row['plausible_experts']!r} "
-                         f"must list 1-{MAX_EXPERTS} distinct roles with articles, "
-                         f"separated by {EXPERT_SEPARATOR!r}, at least one from "
-                         f"GENERIC_EXPERTS")
+    if (
+        not 1 <= len(experts) <= MAX_EXPERTS
+        or len(set(experts)) != len(experts)
+        or any(not expert.startswith(("a ", "an ")) or expert != expert.strip() for expert in experts)
+        or not set(experts) & set(GENERIC_EXPERTS)
+    ):
+        raise ValueError(
+            f"Task {name!r}: plausible_experts={row['plausible_experts']!r} "
+            f"must list 1-{MAX_EXPERTS} distinct roles with articles, "
+            f"separated by {EXPERT_SEPARATOR!r}, at least one from "
+            f"GENERIC_EXPERTS"
+        )
 
 
 def load_tasks(path=TABLE):

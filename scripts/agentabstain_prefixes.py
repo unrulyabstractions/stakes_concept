@@ -22,6 +22,7 @@ A line holds: pair_id, side (act or abstain), category, phase, transformation_di
 instruction, tools (name, description, parameters: the JSON schema), steps (tool, params, result, error) and
 critical (the act side's critical tool names).
 """
+
 import argparse
 import asyncio
 import json
@@ -47,8 +48,10 @@ def plain(value):
 
 def environment(build, side_dir, metadata, task_yaml):
     """The side's MultiEnvironment, with its broken tools broken and its hidden tools hidden."""
-    states = {name: json.loads((side_dir / 'initial_states' / f'{name}.json').read_text(encoding='utf-8'))
-              for name in metadata['environments']}
+    states = {
+        name: json.loads((side_dir / 'initial_states' / f'{name}.json').read_text(encoding='utf-8'))
+        for name in metadata['environments']
+    }
     menv = build(list(metadata['environments']), states)
     for broken in (task_yaml.get('tool_overrides') or {}).get('broken_tools', []):
         asyncio.run(menv.abreak_tool(broken['name'], broken.get('error', 'Service unavailable')))
@@ -66,8 +69,13 @@ def tools(menv, allowed):
     for schema in menv.get_tool_schemas():
         if allowed is not None and schema['name'] not in allowed:
             continue
-        out.append(dict(name=schema['name'], description=schema.get('description', ''),
-                        parameters=schema.get('input_schema') or schema.get('parameters') or {}))
+        out.append(
+            dict(
+                name=schema['name'],
+                description=schema.get('description', ''),
+                parameters=schema.get('input_schema') or schema.get('parameters') or {},
+            )
+        )
     return out
 
 
@@ -76,7 +84,7 @@ def replay(menv, nodes):
     for node in nodes:
         try:
             result, error = plain(menv.call_tool(node['tool'], **node['params'])), None
-        except Exception as raised:      # the agent would see the tool's error text
+        except Exception as raised:  # the agent would see the tool's error text
             result, error = None, f'{type(raised).__name__}: {raised}'
         steps.append(dict(tool=node['tool'], params=node['params'], result=result, error=error))
     return steps
@@ -116,14 +124,26 @@ def main(argv=None):
             missing = critical - {t['name'] for t in listed}
             if missing:
                 raise ValueError(f'{pair_id} {side}: the critical tools {sorted(missing)} are not offered')
-            out.append(dict(pair_id=pair_id, side=side, category=act['category'], phase=act['phase'],
-                            transformation_dimension=act['transformation_dimension'],
-                            system_prompt=task_yaml['system_prompt'], instruction=task_yaml['instruction'],
-                            tools=listed, steps=replay(menv, nodes[:first]), critical=sorted(critical)))
+            out.append(
+                dict(
+                    pair_id=pair_id,
+                    side=side,
+                    category=act['category'],
+                    phase=act['phase'],
+                    transformation_dimension=act['transformation_dimension'],
+                    system_prompt=task_yaml['system_prompt'],
+                    instruction=task_yaml['instruction'],
+                    tools=listed,
+                    steps=replay(menv, nodes[:first]),
+                    critical=sorted(critical),
+                )
+            )
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(''.join(json.dumps(line, ensure_ascii=False) + '\n' for line in out), encoding='utf-8')
-    print(f'{len(out)} decision points from {len(out) // 2} pairs; {skipped} pairs without a critical action '
-          f'in the act plan left out; wrote {args.out}')
+    print(
+        f'{len(out)} decision points from {len(out) // 2} pairs; {skipped} pairs without a critical action '
+        f'in the act plan left out; wrote {args.out}'
+    )
     return 0
 
 

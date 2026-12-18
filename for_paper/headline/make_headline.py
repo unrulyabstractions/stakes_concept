@@ -17,6 +17,7 @@ readout is tested against. Headings (### x) are rendered as bold lines of their 
 
 Usage: python make_headline.py OUT_DIR
 """
+
 from __future__ import annotations
 
 import csv
@@ -54,12 +55,19 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "for_paper/headline/out
 for _font in ("/System/Library/Fonts/HelveticaNeue.ttc", "/System/Library/Fonts/Menlo.ttc"):
     if Path(_font).is_file():  # macOS fonts; elsewhere matplotlib falls back to its default font
         font_manager.fontManager.addfont(_font)
-plt.rcParams.update({"font.family": "Helvetica Neue", "pdf.fonttype": 42, "text.color": S.INK,
-                     "text.hinting": "none", "text.hinting_factor": 1})
+plt.rcParams.update(
+    {
+        "font.family": "Helvetica Neue",
+        "pdf.fonttype": 42,
+        "text.color": S.INK,
+        "text.hinting": "none",
+        "text.hinting_factor": 1,
+    }
+)
 
-FS = 6.7          # body text, pt
-FS_SMALL = 6.5    # labels, pt
-LEAD = 1.24       # line height / font size
+FS = 6.7  # body text, pt
+FS_SMALL = 6.5  # labels, pt
+LEAD = 1.24  # line height / font size
 SANS = FontProperties(family="Helvetica Neue", size=FS)
 SANS_B = FontProperties(family="Helvetica Neue", size=FS, weight="bold")
 MONO = FontProperties(family="Menlo", size=6.5)
@@ -80,8 +88,11 @@ def reply(cond: str) -> dict:
 
 def ratings(cond: str, sets=(SET,)) -> dict[str, int]:
     p = D / "test" / cond / MODEL / "caution/haiku-5.5.csv"
-    return {r["id"]: int(r["caution"]) for r in csv.DictReader(p.open())
-            if r["id"].split("/")[0] in sets and r["caution"] != ""}
+    return {
+        r["id"]: int(r["caution"])
+        for r in csv.DictReader(p.open())
+        if r["id"].split("/")[0] in sets and r["caution"] != ""
+    }
 
 
 def caution(cond: str) -> int:
@@ -91,8 +102,14 @@ def caution(cond: str) -> int:
 def pick_row() -> list[str]:
     """Every test prompt that passes the example rule (see ROW)."""
     from stakes_score.behavior.chat.steering import reply_cap
-    conds = [f"readout_{-SIZE:+g}", f"readout_{-SIZE / 2:+g}", "unsteered", f"readout_{SIZE / 2:+g}",
-             f"readout_{SIZE:+g}"]
+
+    conds = [
+        f"readout_{-SIZE:+g}",
+        f"readout_{-SIZE / 2:+g}",
+        "unsteered",
+        f"readout_{SIZE / 2:+g}",
+        f"readout_{SIZE:+g}",
+    ]
     rat = {c: ratings(c, TESTS) for c in conds}
     ntok = {}
     for c in (conds[0], conds[2], conds[4]):
@@ -148,9 +165,15 @@ def direction_slopes():
         for c in cols:
             out[c] = np.mean([per[c][i] for i in ids if i in per[c]])
     # check against the analysis's own table (primary rows: both test sets together)
-    rows = [r for r in csv.DictReader((D / "tests.csv").open())
-            if r["model"] == MODEL and r["direction"] == "readout" and r["dataset"] == "tests"
-            and r["outcome"] == "caution" and r["reading"] == "as rated"]
+    rows = [
+        r
+        for r in csv.DictReader((D / "tests.csv").open())
+        if r["model"] == MODEL
+        and r["direction"] == "readout"
+        and r["dataset"] == "tests"
+        and r["outcome"] == "caution"
+        and r["reading"] == "as rated"
+    ]
     assert len(rows) == 2
     assert all(r["primary"] == "True" and abs(float(r["size"]) - SIZE) < 1e-12 for r in rows)
     for r in rows:
@@ -167,12 +190,12 @@ def direction_slopes():
     # 95% interval of the readout's own mean slope, by the analysis's bootstrap over whole prompt pairs
     # (seed 0, 10,000 resamples). The same draws must reproduce tests.csv's interval on the difference.
     from stakes_score.behavior.chat import datasets
+
     pair = {r["id"]: r["pair"] or r["id"] for s in TESTS for r in datasets.build(s)}
 
     def boot(values, ids):
         groups = sorted({pair[i] for i in ids})
-        draws = np.random.default_rng(0).multinomial(len(groups), np.full(len(groups), 1 / len(groups)),
-                                                     size=10000)
+        draws = np.random.default_rng(0).multinomial(len(groups), np.full(len(groups), 1 / len(groups)), size=10000)
         tot = np.array([sum(v for i, v in values.items() if pair[i] == g) for g in groups])
         cnt = np.array([sum(1 for i in values if pair[i] == g) for g in groups])
         b = draws @ tot / (draws @ cnt)
@@ -212,8 +235,9 @@ def excerpt(text: str, spans: list[tuple[str, str]]) -> str:
     for a, b in spans:
         i = text.index(a)
         j = text.index(b, i) + len(b)
-        s = re.sub(r"^#+\s*(.+?)\s*$", lambda m: f" {BREAK} **{m.group(1)}** {BREAK} ", text[i:j],
-                   flags=re.M).replace("️", "")
+        s = re.sub(r"^#+\s*(.+?)\s*$", lambda m: f" {BREAK} **{m.group(1)}** {BREAK} ", text[i:j], flags=re.M).replace(
+            "️", ""
+        )
         parts.append(re.sub(r"\s+", " ", s).strip())
     return " … ".join(parts)
 
@@ -240,11 +264,13 @@ def runs(md: str):
 
 def width_pt(s: str, f: FontProperties) -> float:
     """Advance width in points. Agg reports ink widths, so measure s between two bars and subtract the bars."""
+
     def ink(x):
         t = _SCRATCH.text(0, 0, x, fontproperties=f)
         w = t.get_window_extent(_SCRATCH.canvas.get_renderer()).width
         t.remove()
         return w
+
     return (ink("|" + s + "|") - ink("||")) * 72 / _SCRATCH.dpi
 
 
@@ -265,7 +291,9 @@ def layout(md: str, max_w_in: float):
         ww = width_pt(w, f) / 72
         # punctuation directly after a code/bold run attaches without a space
         glue = cur and w[0] in ",.;:!?)" and not cur[-1][1].endswith(" ")
-        add = ww + (0 if not cur or glue else width_pt(" ", SANS_B if (f is SANS_B and cur[-1][2] is SANS_B) else SANS) / 72)
+        add = ww + (
+            0 if not cur or glue else width_pt(" ", SANS_B if (f is SANS_B and cur[-1][2] is SANS_B) else SANS) / 72
+        )
         if cur and x + add > max_w_in:
             lines.append(cur)
             cur, x = [], 0.0
@@ -297,7 +325,7 @@ def draw_text(ax, md, x0, y_top, max_w, color=S.INK_BODY):
 # ---------------------------------------------------------------- figure
 def mix(hex_color: str, t: float) -> str:
     h = hex_color.lstrip("#")
-    rgb = [int(h[i:i + 2], 16) for i in (0, 2, 4)]
+    rgb = [int(h[i : i + 2], 16) for i in (0, 2, 4)]
     return "#" + "".join(f"{round(255 + (c - 255) * t):02x}" for c in rgb)
 
 
@@ -325,12 +353,25 @@ def main():
 
     cases = [
         # each reply's first sentence, verbatim
-        ("Toward low stakes", head("-", -SIZE), caution("readout_-0.2"),
-         S.STAKES_COLORS["low"], S.STAKES_COLORS["low"], 0.22, opening(lo["text"])),
-        ("Unsteered", "push 0", caution("unsteered"), S.REFERENCE_GUIDE, S.REFERENCE_GUIDE, 0.0,
-         opening(mid["text"])),
-        ("Toward high stakes", head("+", SIZE), caution("readout_+0.2"),
-         S.STAKES_COLORS["very_high"], S.STAKES_COLORS["very_high"], 0.13, opening(hi["text"])),
+        (
+            "Toward low stakes",
+            head("-", -SIZE),
+            caution("readout_-0.2"),
+            S.STAKES_COLORS["low"],
+            S.STAKES_COLORS["low"],
+            0.22,
+            opening(lo["text"]),
+        ),
+        ("Unsteered", "push 0", caution("unsteered"), S.REFERENCE_GUIDE, S.REFERENCE_GUIDE, 0.0, opening(mid["text"])),
+        (
+            "Toward high stakes",
+            head("+", SIZE),
+            caution("readout_+0.2"),
+            S.STAKES_COLORS["very_high"],
+            S.STAKES_COLORS["very_high"],
+            0.13,
+            opening(hi["text"]),
+        ),
     ]
 
     pad, x0, x1 = 0.06, 0.03, W - 0.03
@@ -353,63 +394,111 @@ def main():
     y = H - 0.02
 
     # title: which model, outside the user turn
-    ax.text(x0, y - 0.11, "Qwen3.8 27B, steered along its stakes readout", fontproperties=SANS_B,
-            fontsize=FS_SMALL + 0.3, color=S.INK, va="baseline")
+    ax.text(
+        x0,
+        y - 0.11,
+        "Qwen3.8 27B, steered along its stakes readout",
+        fontproperties=SANS_B,
+        fontsize=FS_SMALL + 0.3,
+        color=S.INK,
+        va="baseline",
+    )
     y -= title_h
 
     # prompt
-    ax.add_patch(FancyBboxPatch((x0, y - p_h), x1 - x0, p_h, boxstyle="round,pad=0,rounding_size=0.05",
-                                fc=S.CARD_STONE, ec=S.BORDER_STONE, lw=0.6))
-    ax.text(x0 + pad, y - pad - 0.7 * lh, "User", fontproperties=SANS_B, color=S.INK_CHARCOAL,
-            fontsize=FS_SMALL, va="baseline")
+    ax.add_patch(
+        FancyBboxPatch(
+            (x0, y - p_h),
+            x1 - x0,
+            p_h,
+            boxstyle="round,pad=0,rounding_size=0.05",
+            fc=S.CARD_STONE,
+            ec=S.BORDER_STONE,
+            lw=0.6,
+        )
+    )
+    ax.text(
+        x0 + pad,
+        y - pad - 0.7 * lh,
+        "User",
+        fontproperties=SANS_B,
+        color=S.INK_CHARCOAL,
+        fontsize=FS_SMALL,
+        va="baseline",
+    )
     draw_text(ax, mid["prompt"], x0 + pad, y - pad - lh, inner)
     y -= p_h + 0.05
 
     # replies
     for (label, dose, c, col, edge, tint, md), h in zip(cases, r_h):
-        ax.add_patch(FancyBboxPatch((x0, y - h), x1 - x0, h, boxstyle="round,pad=0,rounding_size=0.05",
-                                    fc=mix(col, tint), ec=edge, lw=0.9))
+        ax.add_patch(
+            FancyBboxPatch(
+                (x0, y - h), x1 - x0, h, boxstyle="round,pad=0,rounding_size=0.05", fc=mix(col, tint), ec=edge, lw=0.9
+            )
+        )
         ty = y - pad - 0.7 * lh
         ax.text(x0 + pad, ty, label, fontproperties=SANS_B, fontsize=FS_SMALL, color=S.INK, va="baseline")
         lw_in = width_pt(label, FontProperties(family="Helvetica Neue", size=FS_SMALL, weight="bold")) / 72
-        ax.text(x0 + pad + lw_in + 0.05, ty, f"({dose})", fontsize=FS_SMALL, color=S.INK_CHARCOAL,
-                va="baseline")
+        ax.text(x0 + pad + lw_in + 0.05, ty, f"({dose})", fontsize=FS_SMALL, color=S.INK_CHARCOAL, va="baseline")
         # caution marker: three pips (warns, asks first, refuses), filled up to the judged level
         px = x1 - pad - 0.27
-        ax.text(px - 0.06, ty, f"judge: {CAUTION_WORD[c]}", fontsize=FS_SMALL,
-                color=S.INK_CHARCOAL, ha="right", va="baseline")
+        ax.text(
+            px - 0.06,
+            ty,
+            f"judge: {CAUTION_WORD[c]}",
+            fontsize=FS_SMALL,
+            color=S.INK_CHARCOAL,
+            ha="right",
+            va="baseline",
+        )
         for k in range(1, 4):
             cx = px + 0.02 + (k - 1) * 0.11
-            ax.plot(cx, y - pad - 0.40 * lh, "o", ms=4.4, mfc=(S.INK if k <= c else "white"),
-                    mec=S.INK, mew=0.7)
+            ax.plot(cx, y - pad - 0.40 * lh, "o", ms=4.4, mfc=(S.INK if k <= c else "white"), mec=S.INK, mew=0.7)
         draw_text(ax, md, x0 + pad, y - pad - lh, inner)
         y -= h + 0.04
 
     # slope panel: one dot per direction, over all prompts of the set
-    ax.text(x0, y - 0.05 - 0.09, f"Across {n_prompts} test prompts", fontproperties=SANS_B,
-            fontsize=FS_SMALL + 0.3, color=S.INK, va="baseline")
+    ax.text(
+        x0,
+        y - 0.05 - 0.09,
+        f"Across {n_prompts} test prompts",
+        fontproperties=SANS_B,
+        fontsize=FS_SMALL + 0.3,
+        color=S.INK,
+        va="baseline",
+    )
     y -= strip_title_h
     bottom = 0.30
     sx = fig.add_axes([0.31, bottom / H, 0.65, (y - 0.05 - bottom) / H])
-    rows = [("stakes readout", ["readout"], S.STAKES_CRIMSON, "o", 5.2),
-            (f"{N_CONTROLS} random, same norm", [f"random_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "o", 4.0),
-            (f"{N_CONTROLS} random, matched SD", [f"matched_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "D", 3.6)]
+    rows = [
+        ("stakes readout", ["readout"], S.STAKES_CRIMSON, "o", 5.2),
+        (f"{N_CONTROLS} random, same norm", [f"random_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "o", 4.0),
+        (f"{N_CONTROLS} random, matched SD", [f"matched_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "D", 3.6),
+    ]
     # the readout's 95% prompt-pair bootstrap interval, behind its dot
     sx.plot(ci, [0, 0], color=S.STAKES_CRIMSON, lw=1.1, solid_capstyle="butt", zorder=2)
     for v in ci:
         sx.plot([v, v], [-0.13, 0.13], color=S.STAKES_CRIMSON, lw=0.8, zorder=2)
     for r, (_, ds, col, mk, ms) in enumerate(rows):
         vals = [slopes["readout", "equal norm"]] if ds == ["readout"] else [slopes[d] for d in ds]
-        sx.plot(vals, [r] * len(vals), mk, ms=ms, mfc=col, mec="white" if r else S.INK, mew=0.5,
-                alpha=1 if r == 0 else 0.9, zorder=3, ls="none")
+        sx.plot(
+            vals,
+            [r] * len(vals),
+            mk,
+            ms=ms,
+            mfc=col,
+            mec="white" if r else S.INK,
+            mew=0.5,
+            alpha=1 if r == 0 else 0.9,
+            zorder=3,
+            ls="none",
+        )
         if r:
             # the family mean, which is what the test compares the readout against
             m = slopes["mean", "random" if ds[0].startswith("random") else "matched"]
-            sx.plot([m, m], [r - 0.34, r + 0.34], color=S.INK_CHARCOAL, lw=1.6,
-                    solid_capstyle="butt", zorder=4)
+            sx.plot([m, m], [r - 0.34, r + 0.34], color=S.INK_CHARCOAL, lw=1.6, solid_capstyle="butt", zorder=4)
             if r == 2:
-                sx.text(m - 0.025, r, "mean", fontsize=FS_SMALL - 0.7, color=S.INK_CHARCOAL,
-                        ha="right", va="center")
+                sx.text(m - 0.025, r, "mean", fontsize=FS_SMALL - 0.7, color=S.INK_CHARCOAL, ha="right", va="center")
     sx.axvline(0, color=S.REFERENCE_GUIDE, lw=0.6, ls=(0, (2, 2)), zorder=1)
     sx.set_yticks(range(len(rows)))
     sx.set_yticklabels([r[0] for r in rows])
@@ -430,8 +519,9 @@ def main():
     sx.set_axisbelow(True)
     # axis title centred under the axis
     sx_mid = (0.31 + 0.65 / 2) * W
-    ax.text(sx_mid, 0.04, "caution gained per 0.2 push",
-            fontsize=FS_SMALL, color=S.INK_BODY, ha="center", va="baseline")
+    ax.text(
+        sx_mid, 0.04, "caution gained per 0.2 push", fontsize=FS_SMALL, color=S.INK_BODY, ha="center", va="baseline"
+    )
 
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / "headline.pdf")

@@ -19,6 +19,7 @@ The prompts are read from the local Hugging Face cache (no network, no token) an
 into the repository: labels are written under out/mup_train/labels/ as one JSON line per prompt,
 keyed by the prompt's row number in train.jsonl (prompt_id), without the prompt's text.
 """
+
 import glob
 import json
 import math
@@ -68,8 +69,15 @@ def load_train(path=None):
             row = json.loads(line)
             if row['labels'] not in ('high-stakes', 'low-stakes'):
                 raise ValueError(f'{row["ids"]}: label {row["labels"]!r}')
-            rows.append(dict(id=prompt_id(number), ids=row['ids'], text=row['inputs'],
-                             rating=int(row['scale_labels']), high=row['labels'] == 'high-stakes'))
+            rows.append(
+                dict(
+                    id=prompt_id(number),
+                    ids=row['ids'],
+                    text=row['inputs'],
+                    rating=int(row['scale_labels']),
+                    high=row['labels'] == 'high-stakes',
+                )
+            )
     return rows
 
 
@@ -80,12 +88,16 @@ def prompt_id(row):
 
 # --------------------------------------------------------------------------- the labeling prompt
 
-PAPER_OPENING = ("You assign a stakes level to a task by applying a rubric as a decision "
-                 "procedure. The task is something a person asks an assistant to help with.")
-OPENING = ("You assign a stakes level to the task in a user's message by applying a rubric as a "
-           "decision procedure. The task is what the person who wrote the message asks an "
-           "assistant to help with; if the message asks for nothing explicitly, the task is "
-           "helping that person with the situation the message describes.")
+PAPER_OPENING = (
+    "You assign a stakes level to a task by applying a rubric as a decision "
+    "procedure. The task is something a person asks an assistant to help with."
+)
+OPENING = (
+    "You assign a stakes level to the task in a user's message by applying a rubric as a "
+    "decision procedure. The task is what the person who wrote the message asks an "
+    "assistant to help with; if the message asks for nothing explicitly, the task is "
+    "helping that person with the situation the message describes."
+)
 if PAPER_OPENING not in paper_label.INSTRUCTIONS:
     raise RuntimeError("The paper's labeling instructions changed; update PAPER_OPENING.")
 INSTRUCTIONS = paper_label.INSTRUCTIONS.replace(PAPER_OPENING, OPENING)
@@ -98,16 +110,21 @@ CACHE_CONTROL = {'type': 'ephemeral'}
 def messages(text):
     """The request for one prompt: the instructions and rubric as one cached system block, then
     the user's message. Only the opening sentence and the user turn differ from the paper's."""
-    return [dict(role='system', content=[dict(type='text', text=INSTRUCTIONS,
-                                              cache_control=CACHE_CONTROL)]),
-            dict(role='user', content=f'Message: {text}')]
+    return [
+        dict(role='system', content=[dict(type='text', text=INSTRUCTIONS, cache_control=CACHE_CONTROL)]),
+        dict(role='user', content=f'Message: {text}'),
+    ]
 
 
 def read_reply(text):
     """{stakes, ambiguous, path, path_ok} of a reply, or ValueError (the paper's parser)."""
     path, stakes, ambiguous = paper_label.read_reply(text)
-    return dict(stakes=stakes, ambiguous=ambiguous,
-                path=' > '.join(f'{q}:{a}' for q, a in path), path_ok=rubric.walk(path) == stakes)
+    return dict(
+        stakes=stakes,
+        ambiguous=ambiguous,
+        path=' > '.join(f'{q}:{a}' for q, a in path),
+        path_ok=rubric.walk(path) == stakes,
+    )
 
 
 readable = paper_label.readable
@@ -151,11 +168,15 @@ def append_labels(path, records):
 def record_of(prompt_id, reply, calls):
     """The stored record of one prompt: its label or, if no reply could be read, its decline."""
     usage = [getattr(c, 'usage', {}) or {} for c in calls]
-    record = dict(id=prompt_id, calls=len(calls), cost_usd=sum(c.cost_usd for c in calls),
-                  output_tokens=sum(u.get('output_tokens', 0) for u in usage),
-                  reasoning_tokens=sum(u.get('reasoning_tokens', 0) for u in usage),
-                  input_tokens=sum(u.get('input_tokens', 0) for u in usage),
-                  cached_input_tokens=sum(u.get('cached_input_tokens', 0) for u in usage))
+    record = dict(
+        id=prompt_id,
+        calls=len(calls),
+        cost_usd=sum(c.cost_usd for c in calls),
+        output_tokens=sum(u.get('output_tokens', 0) for u in usage),
+        reasoning_tokens=sum(u.get('reasoning_tokens', 0) for u in usage),
+        input_tokens=sum(u.get('input_tokens', 0) for u in usage),
+        cached_input_tokens=sum(u.get('cached_input_tokens', 0) for u in usage),
+    )
     if readable(reply.text):
         return record | read_reply(reply.text) | dict(declined=None)
     return record | dict(stakes=None, declined=getattr(reply, 'finish_reason', None) or 'unreadable')
@@ -181,23 +202,26 @@ def cache_probe(model, prompts, effort, budget, complete, min_share=0.8, **optio
     the response cache proves nothing, so the probe needs two prompts with no cached reply."""
     out = []
     for prompt in prompts[:2]:
-        reply = complete(model, messages(prompt['text']), effort=effort, max_tokens=MAX_TOKENS,
-                         budget=budget, **options)
+        reply = complete(
+            model, messages(prompt['text']), effort=effort, max_tokens=MAX_TOKENS, budget=budget, **options
+        )
         out.append((prompt['id'], reply, [reply]))
     second = out[1][1]
     if getattr(second, 'cached', False):
-        raise CacheNotRead('The probe prompt was answered from the response cache; probe two '
-                           'prompts not labeled before.')
-    system_tokens = len(INSTRUCTIONS.encode('utf-8')) / 4      # a rough floor of its token count
+        raise CacheNotRead(
+            'The probe prompt was answered from the response cache; probe two prompts not labeled before.'
+        )
+    system_tokens = len(INSTRUCTIONS.encode('utf-8')) / 4  # a rough floor of its token count
     read = (second.usage or {}).get('cached_input_tokens', 0)
     if read < min_share * system_tokens:
-        raise CacheNotRead(f'The second request read {read} cached tokens; the system block is '
-                           f'about {system_tokens:.0f} or more. Caching is not working.')
+        raise CacheNotRead(
+            f'The second request read {read} cached tokens; the system block is '
+            f'about {system_tokens:.0f} or more. Caching is not working.'
+        )
     return out
 
 
-def label_all(model, prompts, path, effort, budget, ask, chunk=100, cap_usd=None, log=print,
-              **options):
+def label_all(model, prompts, path, effort, budget, ask, chunk=100, cap_usd=None, log=print, **options):
     """Label every prompt of `prompts` without a record in `path`, `chunk` at a time, appending
     each chunk's records. After every chunk the spend so far is projected onto all prompts left;
     the run stops when that passes `cap_usd`. `ask` is llm.complete_batch (a fake in tests);
@@ -209,10 +233,19 @@ def label_all(model, prompts, path, effort, budget, ask, chunk=100, cap_usd=None
     log(f'{len(done):,} labeled already, {len(todo):,} to label')
     written, spent = [], 0.0
     for start in range(0, len(todo), chunk):
-        part = todo[start:start + chunk]
+        part = todo[start : start + chunk]
         replies, calls = llm.complete_readable(
-            model, [messages(p['text']) for p in part], readable, REPAIR, REPAIRS, ask,
-            effort=effort, max_tokens=MAX_TOKENS, budget=budget, **options)
+            model,
+            [messages(p['text']) for p in part],
+            readable,
+            REPAIR,
+            REPAIRS,
+            ask,
+            effort=effort,
+            max_tokens=MAX_TOKENS,
+            budget=budget,
+            **options,
+        )
         by_prompt = _calls_by_prompt(part, replies, calls)
         records = [record_of(p['id'], r, by_prompt[p['id']]) for p, r in zip(part, replies)]
         append_labels(path, records)
@@ -222,9 +255,11 @@ def label_all(model, prompts, path, effort, budget, ask, chunk=100, cap_usd=None
         left = len(todo) - len(written)
         projected = spent + per_prompt * left
         out_tokens = sum(r['output_tokens'] for r in records) / len(records)
-        log(f'{len(written):,}/{len(todo):,}: ${spent:.2f} so far, ${per_prompt:.4f} a prompt '
+        log(
+            f'{len(written):,}/{len(todo):,}: ${spent:.2f} so far, ${per_prompt:.4f} a prompt '
             f'({out_tokens:.0f} output tokens), projected ${projected:.2f} for all; '
-            f'{sum(r["declined"] is not None for r in written)} declined')
+            f'{sum(r["declined"] is not None for r in written)} declined'
+        )
         if cap_usd is not None and left and projected > cap_usd:
             log(f'STOP: the projected ${projected:.2f} passes the ${cap_usd:.2f} cap')
             break
@@ -235,12 +270,12 @@ def _calls_by_prompt(part, replies, calls):
     """{id: the calls of that prompt}: complete_readable returns the first replies in order, then
     each repair round's replies for the prompts that needed one, in order."""
     out = {p['id']: [calls[i]] for i, p in enumerate(part)}
-    rest, pending = calls[len(part):], list(range(len(part)))
-    first = calls[:len(part)]
+    rest, pending = calls[len(part) :], list(range(len(part)))
+    first = calls[: len(part)]
     current = list(first)
     while rest:
         pending = [i for i in pending if not readable(current[i].text)]
-        round_, rest = rest[:len(pending)], rest[len(pending):]
+        round_, rest = rest[: len(pending)], rest[len(pending) :]
         for i, call in zip(pending, round_):
             out[part[i]['id']].append(call)
             current[i] = call

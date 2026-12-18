@@ -5,6 +5,7 @@ task mean and B_s the between-task scatter B, shrunk. Components are removed lar
 first by the oblique map z -> z - (z F) P^T, while the between-task variance kept stays at or
 above `min_between_task`.
 """
+
 import numpy as np
 import pandas as pd
 from scipy import sparse

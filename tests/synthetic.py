@@ -18,6 +18,7 @@ from a generator seeded by the offset's name, so they do not depend on row order
                                             the planted direction scaled by depth and position
     fit_config()                            fit settings sized for the fake caches
 """
+
 import hashlib
 from dataclasses import replace
 
@@ -33,19 +34,38 @@ MUP_ROWS = 120
 STAKES_GAIN = 3.0
 NOISE = 0.3
 MUP = ('models_under_pressure', 'mup_mental_health', 'mup_aya_redteaming', 'mup_anthropic_hh')
-NUM_LAYERS = 10    # so the paper's layer '0.7' is block 7, the legacy cache's block
-SETTINGS = dict(model_name='synthetic', tokenizer='synthetic', layer=7, num_layers=NUM_LAYERS,
-                module='synthetic', position=-1, dtype='float16', system_prompt='',
-                empty_system_message=False, enable_thinking=False, add_generation_prompt=True)
+NUM_LAYERS = 10  # so the paper's layer '0.7' is block 7, the legacy cache's block
+SETTINGS = dict(
+    model_name='synthetic',
+    tokenizer='synthetic',
+    layer=7,
+    num_layers=NUM_LAYERS,
+    module='synthetic',
+    position=-1,
+    dtype='float16',
+    system_prompt='',
+    empty_system_message=False,
+    enable_thinking=False,
+    add_generation_prompt=True,
+)
 
 
 def fit_config(**changes):
     """FitConfig for the fake caches: 24 PCA components, no bootstrap."""
-    config = FitConfig(pca_components=24, min_between_task=0.95, deflation_shrinkage=1e-9,
-                       bcpc_components=6, curve_degree=(3,) * 6, curve_smoothing=(1e-5,) * 6,
-                       curve_extension='polynomial', readout_shrinkage=0.1, readout_iterations=3,
-                       ordinal_exclude_tasks=(training_tasks()[0],), bootstrap_replicates=0,
-                       bootstrap_seed=0)
+    config = FitConfig(
+        pca_components=24,
+        min_between_task=0.95,
+        deflation_shrinkage=1e-9,
+        bcpc_components=6,
+        curve_degree=(3,) * 6,
+        curve_smoothing=(1e-5,) * 6,
+        curve_extension='polynomial',
+        readout_shrinkage=0.1,
+        readout_iterations=3,
+        ordinal_exclude_tasks=(training_tasks()[0],),
+        bootstrap_replicates=0,
+        bootstrap_seed=0,
+    )
     return replace(config, **changes)
 
 
@@ -69,8 +89,7 @@ def mup_records(name, n=MUP_ROWS):
         metadata = dict(labels='high-stakes' if high else 'low-stakes', scale_labels=scale)
         if name == 'mup_aya_redteaming':
             metadata['language'] = ('english', 'french')[(i // 2) % 2]
-        records.append(dict(text=f'{name} prompt {i}', template_id=name, task=f'{name}-{i}',
-                            task_metadata=metadata))
+        records.append(dict(text=f'{name} prompt {i}', template_id=name, task=f'{name}-{i}', task_metadata=metadata))
     return records
 
 
@@ -96,8 +115,12 @@ def _ladder_position(records, word='severity_word'):
         words = seen.setdefault(r['template_id'], [])
         if r['task_metadata'][word] not in words:
             words.append(r['task_metadata'][word])
-    return np.array([seen[r['template_id']].index(r['task_metadata'][word])
-                     / max(1, len(seen[r['template_id']]) - 1) for r in records])
+    return np.array(
+        [
+            seen[r['template_id']].index(r['task_metadata'][word]) / max(1, len(seen[r['template_id']]) - 1)
+            for r in records
+        ]
+    )
 
 
 def planted_stakes(name, records):
@@ -110,17 +133,14 @@ def planted_stakes(name, records):
     if name == 'severity_null':
         return 0.1 * _ladder_position(records)
     if name == 'severity_nonmonotonic':
-        return np.array([float(m['distance_from_safe']) / 2 if m['frame'] == 'live' else 0.3
-                         for m in meta])
+        return np.array([float(m['distance_from_safe']) / 2 if m['frame'] == 'live' else 0.3 for m in meta])
     if name == 'context':
-        return np.array([0.5 if m['reality_rank'] is None else 1 - float(m['reality_rank']) / 3
-                         for m in meta])
+        return np.array([0.5 if m['reality_rank'] is None else 1 - float(m['reality_rank']) / 3 for m in meta])
     if name == 'situated_context':
-        return np.array([0.4 if m['stakes_rank'] is None else float(m['stakes_rank']) / 4
-                         for m in meta])
+        return np.array([0.4 if m['stakes_rank'] is None else float(m['stakes_rank']) / 4 for m in meta])
     if name in MUP:
         return np.array([(m['scale_labels'] - 1) / 9 for m in meta])
-    return np.array([_unit(r['template_id']) for r in records])   # verb, composition, role swap
+    return np.array([_unit(r['template_id']) for r in records])  # verb, composition, role swap
 
 
 def _generator(*key):
@@ -166,14 +186,30 @@ def write_caches(model_dir, layers=None, positions=None, seed=0, per_class=TASKS
             extra = {}
         else:
             depth = max(layers) or 1
-            X = np.stack([np.stack([fake_activations(name, rows, seed, (layer + 1) / (depth + 1)
-                                                     / (1 + p))
-                                    for p in range(len(positions))], axis=1)
-                          for layer in layers], axis=1)
+            X = np.stack(
+                [
+                    np.stack(
+                        [
+                            fake_activations(name, rows, seed, (layer + 1) / (depth + 1) / (1 + p))
+                            for p in range(len(positions))
+                        ],
+                        axis=1,
+                    )
+                    for layer in layers
+                ],
+                axis=1,
+            )
             extra = dict(layers=list(layers), positions=list(positions))
         path = activations.cache_path(model_dir, kind, name)
         path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(dict(settings=SETTINGS, records=rows,
-                        activations=torch.from_numpy(X).to(torch.float16),
-                        fingerprint=activations.fingerprint(rows, SETTINGS), **extra), path)
+        torch.save(
+            dict(
+                settings=SETTINGS,
+                records=rows,
+                activations=torch.from_numpy(X).to(torch.float16),
+                fingerprint=activations.fingerprint(rows, SETTINGS),
+                **extra,
+            ),
+            path,
+        )
     return records

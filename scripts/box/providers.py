@@ -12,6 +12,7 @@ Provider traps this module encodes:
 - RunPod: the ssh proxy (ssh.runpod.io) carries no rsync or scp, so every endpoint here is the pod's public IP and
   its direct TCP port for 22 (`runpodctl ssh info`), and pods are created with --ports 22/tcp.
 """
+
 from __future__ import annotations
 
 import json
@@ -36,8 +37,9 @@ def vast_env(account: str) -> dict:
         accounts = json.loads(VAST_ACCOUNTS.read_text())
         key = Path(os.path.expanduser(accounts[account])).read_text().strip()
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise ProviderError(f'no key file for the vast.ai account {account!r} in {VAST_ACCOUNTS} '
-                            f'({type(exc).__name__})') from None
+        raise ProviderError(
+            f'no key file for the vast.ai account {account!r} in {VAST_ACCOUNTS} ({type(exc).__name__})'
+        ) from None
     if not key:
         raise ProviderError(f'the key file of the vast.ai account {account!r} is empty')
     return {**os.environ, 'VAST_API_KEY': key}
@@ -48,13 +50,14 @@ def cli(provider: str, args: list[str], account: str | None = None) -> str:
     tool = 'runpodctl' if provider == 'runpod' else 'vastai'
     env = vast_env(account or VAST_ACCOUNT) if provider == 'vast' else None
     try:
-        out = subprocess.run([tool, *args], capture_output=True, text=True, timeout=TIMEOUT_S, env=env,
-                             stdin=subprocess.DEVNULL)
+        out = subprocess.run(
+            [tool, *args], capture_output=True, text=True, timeout=TIMEOUT_S, env=env, stdin=subprocess.DEVNULL
+        )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise ProviderError(f'{tool} {" ".join(args[:3])}: {type(exc).__name__}') from None
     if out.returncode != 0:
         raise ProviderError(f'{tool} {" ".join(args[:3])} exited {out.returncode}: {out.stderr.strip()[-300:]}')
-    if args[:1] == ['create'] and not out.stdout.strip():   # vastai exits 0 with its refusal on stderr
+    if args[:1] == ['create'] and not out.stdout.strip():  # vastai exits 0 with its refusal on stderr
         raise ProviderError(f'{tool} create printed nothing: {out.stderr.strip()[-300:]}')
     return out.stdout
 
@@ -75,8 +78,10 @@ def listing(provider: str, account: str | None = None) -> dict[str, dict]:
         return {str(p['id']): {'label': p.get('name') or '', **p} for p in pods}
     rows, token, total = [], None, None
     for _ in range(VAST_PAGES):
-        page = _json(cli('vast', ['show', 'instances-v1', '--raw'] + (['--next-token', token] if token else []),
-                         account), 'vastai show instances-v1')
+        page = _json(
+            cli('vast', ['show', 'instances-v1', '--raw'] + (['--next-token', token] if token else []), account),
+            'vastai show instances-v1',
+        )
         if not isinstance(page, dict) or page.get('success') is False or not isinstance(page.get('instances'), list):
             raise ProviderError('a vastai listing page is not an instances-v1 payload')
         rows += page['instances']
@@ -106,28 +111,81 @@ def endpoint(provider: str, box_id: str, account: str | None = None) -> tuple[st
         return None
 
 
-def create_command(provider: str, label: str, image: str, disk_gb: int, public_key: str, gpu: str | None = None,
-                   offer: str | None = None, cloud: str = 'COMMUNITY', gpus: int = 1) -> list[str]:
+def create_command(
+    provider: str,
+    label: str,
+    image: str,
+    disk_gb: int,
+    public_key: str,
+    gpu: str | None = None,
+    offer: str | None = None,
+    cloud: str = 'COMMUNITY',
+    gpus: int = 1,
+) -> list[str]:
     """The argument list that rents one box. It passes no environment variable but HF_HOME and the public key.
     `cloud` is RunPod's cloud type, COMMUNITY or SECURE. `gpus` is RunPod's GPU count: a vast.ai offer has its own."""
     if provider == 'runpod':
         env = json.dumps({'PUBLIC_KEY': public_key, 'HF_HOME': '/workspace/hf'})
-        return ['pod', 'create', '--name', label, '--image', image, '--gpu-id', gpu, '--gpu-count', str(gpus),
-                '--cloud-type', cloud, '--container-disk-in-gb', '40', '--volume-in-gb', str(disk_gb),
-                '--volume-mount-path', '/workspace', '--ports', '22/tcp', '--min-cuda-version', '12.8', '--env', env]
-    onstart = (f"mkdir -p /root/.ssh /workspace && echo '{public_key}' >> /root/.ssh/authorized_keys && "
-               'chmod 600 /root/.ssh/authorized_keys')
-    return ['create', 'instance', str(offer), '--image', image, '--disk', str(disk_gb), '--ssh', '--direct',
-            '--label', label, '--env', '-e HF_HOME=/workspace/hf', '--onstart-cmd', onstart, '--cancel-unavail',
-            '--raw']
+        return [
+            'pod',
+            'create',
+            '--name',
+            label,
+            '--image',
+            image,
+            '--gpu-id',
+            gpu,
+            '--gpu-count',
+            str(gpus),
+            '--cloud-type',
+            cloud,
+            '--container-disk-in-gb',
+            '40',
+            '--volume-in-gb',
+            str(disk_gb),
+            '--volume-mount-path',
+            '/workspace',
+            '--ports',
+            '22/tcp',
+            '--min-cuda-version',
+            '12.8',
+            '--env',
+            env,
+        ]
+    onstart = (
+        f"mkdir -p /root/.ssh /workspace && echo '{public_key}' >> /root/.ssh/authorized_keys && "
+        'chmod 600 /root/.ssh/authorized_keys'
+    )
+    return [
+        'create',
+        'instance',
+        str(offer),
+        '--image',
+        image,
+        '--disk',
+        str(disk_gb),
+        '--ssh',
+        '--direct',
+        '--label',
+        label,
+        '--env',
+        '-e HF_HOME=/workspace/hf',
+        '--onstart-cmd',
+        onstart,
+        '--cancel-unavail',
+        '--raw',
+    ]
 
 
-def vast_offer(disk_gb: int, min_gpu_gb: int, account: str | None = None, gpus: int = 1,
-               offer: str | None = None, skip=()) -> dict:
+def vast_offer(
+    disk_gb: int, min_gpu_gb: int, account: str | None = None, gpus: int = 1, offer: str | None = None, skip=()
+) -> dict:
     """The cheapest verified offer of `gpus` GPUs with at least min_gpu_gb of memory each, a direct port and the disk,
     other than the ids in `skip`; or, of those offers, the one whose id is `offer`."""
-    query = (f'num_gpus={gpus} gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
-             'verified=true rentable=true inet_down>=500 inet_down_cost<=0.02 cuda_vers>=12.8 cpu_arch=amd64')   # an arm64 host cannot run the image; a model's download costs at most $0.02 a GB
+    query = (
+        f'num_gpus={gpus} gpu_ram>={min_gpu_gb} disk_space>={disk_gb} direct_port_count>=1 reliability>0.98 '
+        'verified=true rentable=true inet_down>=500 inet_down_cost<=0.02 cuda_vers>=12.8 cpu_arch=amd64'
+    )  # an arm64 host cannot run the image; a model's download costs at most $0.02 a GB
     offers = _json(cli('vast', ['search', 'offers', query, '-o', 'dph_total', '--raw'], account), 'vastai search')
     if not isinstance(offers, list) or not offers:
         raise ProviderError(f'no vast.ai offer matches {query}')

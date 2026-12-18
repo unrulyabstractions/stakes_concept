@@ -12,6 +12,7 @@ local Hugging Face cache only. No model weights, no network.
 Run:  HF_HUB_OFFLINE=1 PYTHONPATH=$PWD .venv/bin/python for_paper/design/efficiency_tokens.py
 Writes for_paper/cache/efficiency/tokens.csv and text_features.csv.
 """
+
 from __future__ import annotations
 
 import os
@@ -30,9 +31,17 @@ from stakes_score import asking, corpora, models  # noqa: E402
 import text_baselines as tb  # noqa: E402
 
 OUT = ROOT / 'for_paper' / 'cache' / 'efficiency'
-SLUGS = ['gemma-4-31B-it', 'Inkling-2-Mini', 'Llama-3.3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506',
-         'Muse-Glimmer-30B', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Olmo-3.1-32B-Instruct',
-         'Qwen3.8-27B', 'Qwen4-35B-A3B']
+SLUGS = [
+    'gemma-4-31B-it',
+    'Inkling-2-Mini',
+    'Llama-3.3-70B-Instruct',
+    'Mistral-Small-3.2-24B-Instruct-2506',
+    'Muse-Glimmer-30B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo-3.1-32B-Instruct',
+    'Qwen3.8-27B',
+    'Qwen4-35B-A3B',
+]
 
 
 def main():
@@ -52,8 +61,16 @@ def main():
         for name, t in texts.items():
             bare = np.array(tok.lengths(t))
             asked = np.array(direct.lengths([asking.question('definition', x) for x in t]))
-            rows.append(dict(model=spec.slug, test_set=name, prompts=len(t), block_width=width,
-                             prompt_tokens=bare.mean(), asked_tokens=asked.mean()))
+            rows.append(
+                dict(
+                    model=spec.slug,
+                    test_set=name,
+                    prompts=len(t),
+                    block_width=width,
+                    prompt_tokens=bare.mean(),
+                    asked_tokens=asked.mean(),
+                )
+            )
             print(rows[-1], flush=True)
     pd.DataFrame(rows).to_csv(OUT / 'tokens.csv', index=False)
 
@@ -61,13 +78,19 @@ def main():
     from transformers import AutoTokenizer
 
     e5 = AutoTokenizer.from_pretrained(tb.EMBEDDER, revision=tb.REVISION, token=False)
-    vec = {kind: TfidfVectorizer(analyzer=a, ngram_range=g).fit(train['text'].tolist())
-           for kind, a, g in (('tfidf_word', 'word', (1, 2)), ('tfidf_char', 'char', (3, 5)))}
+    vec = {
+        kind: TfidfVectorizer(analyzer=a, ngram_range=g).fit(train['text'].tolist())
+        for kind, a, g in (('tfidf_word', 'word', (1, 2)), ('tfidf_char', 'char', (3, 5)))
+    }
     feats = []
     for name, t in texts.items():
-        row = dict(test_set=name, prompts=len(t), words=np.mean([len(x.split()) for x in t]),
-                   characters=np.mean([len(x) for x in t]),
-                   e5_tokens=np.mean([min(len(i), 512) for i in e5(['query: ' + x for x in t])['input_ids']]))
+        row = dict(
+            test_set=name,
+            prompts=len(t),
+            words=np.mean([len(x.split()) for x in t]),
+            characters=np.mean([len(x) for x in t]),
+            e5_tokens=np.mean([min(len(i), 512) for i in e5(['query: ' + x for x in t])['input_ids']]),
+        )
         for kind, v in vec.items():
             row[f'{kind}_nnz'] = v.transform(t).getnnz(axis=1).mean()
             row[f'{kind}_vocabulary'] = len(v.vocabulary_)

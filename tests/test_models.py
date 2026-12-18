@@ -3,6 +3,7 @@
 The template and layer tests read configs and tokenizers from the Hugging Face Hub (no weights);
 they are skipped when the Hub cannot be reached and the files are not cached.
 """
+
 import math
 
 import pytest
@@ -25,35 +26,39 @@ EXTENDED = {  # decoder blocks of each model
 QWEN4_USER = '<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n<think>'
 CHATML = '<|im_start|>system\n<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n'
 TEMPLATES = {
-    'Mistral-Small-3.2-24B-Instruct-2506': (
-        '<s>[SYSTEM_PROMPT][/SYSTEM_PROMPT][INST]Hi[/INST]',) * 2,
+    'Mistral-Small-3.2-24B-Instruct-2506': ('<s>[SYSTEM_PROMPT][/SYSTEM_PROMPT][INST]Hi[/INST]',) * 2,
     'gemma-4-31B-it': (
         '<bos><|turn>user\nHi<turn|>\n<|turn>model\n<|channel>thought\n<channel|>',
-        '<bos><|turn>system\n<|think|>\n<turn|>\n<|turn>user\nHi<turn|>\n<|turn>model\n'),
+        '<bos><|turn>system\n<|think|>\n<turn|>\n<|turn>user\nHi<turn|>\n<|turn>model\n',
+    ),
     'Qwen3.8-27B': (
         '<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n',
         '<|im_start|>system\nReasoning effort is set to xhigh. Please think carefully through the '
         'task, validate key assumptions, consider plausible alternatives, and prioritize '
         'correctness, consistency, and clarity in the final answer.<|im_end|>\n<|im_start|>user\n'
-        'Hi<|im_end|>\n<|im_start|>assistant\n<think>\n'),
+        'Hi<|im_end|>\n<|im_start|>assistant\n<think>\n',
+    ),
     'Muse-Glimmer-30B': (
         '<|begin_of_text|><|start|>system<|message|>\n\nReasoning strength: high.\n\n# Valid '
         'recipients: "self", "user".<|eot|><|start|>user<|message|>Hi<|eot|>'
-        '<|start|>assistant',) * 2,
+        '<|start|>assistant',
+    )
+    * 2,
     'Qwen4-35B-A3B': (
         '<|im_start|>system\nReasoning effort is set to off.' + QWEN4_USER + '</think>',
-        '<|im_start|>system\nReasoning effort is set to high.' + QWEN4_USER),
-    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': (
-        CHATML + '<think></think>', CHATML + '<think>\n'),
+        '<|im_start|>system\nReasoning effort is set to high.' + QWEN4_USER,
+    ),
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': (CHATML + '<think></think>', CHATML + '<think>\n'),
     'Olmo-3.1-32B-Instruct': (CHATML, CHATML),
     'Llama-3.3-70B-Instruct': (
         '<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: '
         'December 2023\nToday Date: 26 Jul 2024\n\n<|eot_id|><|start_header_id|>user'
-        '<|end_header_id|>\n\nHi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n',) * 2,
+        '<|end_header_id|>\n\nHi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n',
+    )
+    * 2,
 }
 # Templates that add a default system prompt unless an empty one is sent.
-SENDS_EMPTY_SYSTEM = {'Mistral-Small-3.2-24B-Instruct-2506', 'Muse-Glimmer-30B',
-                      'Olmo-3.1-32B-Instruct'}
+SENDS_EMPTY_SYSTEM = {'Mistral-Small-3.2-24B-Instruct-2506', 'Muse-Glimmer-30B', 'Olmo-3.1-32B-Instruct'}
 
 
 def _from_hub(load, *args):
@@ -112,8 +117,7 @@ def test_block_found_without_weights(spec):
     config = _from_hub(models.load_config, spec, None)
     layer = spec.layer_index(models.num_layers(config))
     prefix = 'model.language_model' if spec.name.startswith('Qwen/') else 'model'
-    assert models.layer_module_names_without_weights(config, [layer]) == \
-        [f'{prefix}.layers.{layer}']
+    assert models.layer_module_names_without_weights(config, [layer]) == [f'{prefix}.layers.{layer}']
 
 
 @pytest.mark.parametrize('spec', models.REGISTRY.values(), ids=lambda spec: spec.slug)
@@ -123,10 +127,9 @@ def test_input_norm_reads_the_block_output(spec, monkeypatch):
     import torch
 
     config = _from_hub(models.load_config, spec, None)
-    for name in ('item', '__bool__'):        # the mask code reads whether a mask is all ones
+    for name in ('item', '__bool__'):  # the mask code reads whether a mask is all ones
         real = getattr(torch.Tensor, name)
-        monkeypatch.setattr(torch.Tensor, name,
-                            lambda t, real=real: True if t.is_meta else real(t))
+        monkeypatch.setattr(torch.Tensor, name, lambda t, real=real: True if t.is_meta else real(t))
     with torch.device('meta'):
         model = models._model_class(config).from_config(config).eval()
     layer = spec.layer_index(models.num_layers(config))
@@ -136,18 +139,20 @@ def test_input_norm_reads_the_block_output(spec, monkeypatch):
         def hook(_module, args, kwargs):
             if out and any(value is out[0] for value in [*args, *kwargs.values()]):
                 readers.add(name)
+
         return hook
 
     following = models.layer_module_names(model, [layer + 1])[0]
     dict(model.named_modules())[models.layer_module_names(model, [layer])[0]].register_forward_hook(
-        lambda _m, _i, o: out.append(o[0] if isinstance(o, tuple) else o) if not out else None)
+        lambda _m, _i, o: out.append(o[0] if isinstance(o, tuple) else o) if not out else None
+    )
     for name, module in model.named_modules():
         if name.startswith(following + '.'):
             module.register_forward_pre_hook(read_by(name), with_kwargs=True)
     with torch.inference_mode():
         model(input_ids=torch.ones((1, 6), dtype=torch.long, device='meta'), use_cache=False)
     if norm == models.UNIT_RMS:
-        assert spec.slug == 'Inkling-2-Mini' or config.model_type == 'olmo3'   # every Olmo 3 checkpoint
+        assert spec.slug == 'Inkling-2-Mini' or config.model_type == 'olmo3'  # every Olmo 3 checkpoint
         assert readers and not [name for name in readers if 'norm' in name]
     else:
         assert norm in readers and norm.startswith(following + '.')
@@ -158,8 +163,9 @@ def test_chat_template(spec):
     config = _from_hub(models.load_config, spec, None)
     tokenizer = _from_hub(models.load_tokenizer, spec, config, None)
     assert tokenizer.send_empty_system_prompt == (spec.slug in SENDS_EMPTY_SYSTEM)
-    assert tuple(tokenizer.format(['Hi'], thinking) for thinking in (False, True)) == \
-        tuple([text] for text in TEMPLATES[spec.slug])
+    assert tuple(tokenizer.format(['Hi'], thinking) for thinking in (False, True)) == tuple(
+        [text] for text in TEMPLATES[spec.slug]
+    )
     lengths = tokenizer.lengths(['Hi', 'Hi there'])
     batch = tokenizer.encode(['Hi', 'Hi there'])
     assert batch['input_ids'].shape[1] == max(lengths)
@@ -193,13 +199,30 @@ def _tiny_qwen4():
     import torch
     from transformers import Qwen4MoeConfig
 
-    text = dict(hidden_size=32, num_hidden_layers=4, num_attention_heads=2, num_key_value_heads=1,
-                head_dim=16, linear_num_key_heads=2, linear_num_value_heads=2,
-                linear_key_head_dim=8, linear_value_head_dim=8, num_experts=4,
-                num_experts_per_tok=2, moe_intermediate_size=16, shared_expert_intermediate_size=16,
-                hc_lowrank=4, ple_embed_dim=32, ple_layer_ids=[2], ngram_vocab_size_base=100,
-                indexer_head_dim=16, indexer_n_heads=2, vocab_size=248320,
-                bos_token_id=248044, eos_token_id=248044)
+    text = dict(
+        hidden_size=32,
+        num_hidden_layers=4,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+        linear_num_key_heads=2,
+        linear_num_value_heads=2,
+        linear_key_head_dim=8,
+        linear_value_head_dim=8,
+        num_experts=4,
+        num_experts_per_tok=2,
+        moe_intermediate_size=16,
+        shared_expert_intermediate_size=16,
+        hc_lowrank=4,
+        ple_embed_dim=32,
+        ple_layer_ids=[2],
+        ngram_vocab_size_base=100,
+        indexer_head_dim=16,
+        indexer_n_heads=2,
+        vocab_size=248320,
+        bos_token_id=248044,
+        eos_token_id=248044,
+    )
     vision = dict(depth=1, hidden_size=16, intermediate_size=16, num_heads=2, out_hidden_size=32)
     config = Qwen4MoeConfig(text_config=text, vision_config=vision)
     torch.manual_seed(0)
@@ -221,15 +244,13 @@ def test_hyper_connection_blocks_are_captured_whole():
     from stakes_score import activations
 
     spec = models.select(['Qwen4-35B-A3B'])[0]
-    tokenizer = _from_hub(models.load_tokenizer, spec,
-                          _from_hub(models.load_config, spec, None), None)
+    tokenizer = _from_hub(models.load_tokenizer, spec, _from_hub(models.load_config, spec, None), None)
     model = _tiny_qwen4()
     texts = ['Delete the old files.', 'Set the server room to 35 degrees tonight, please.']
     width = models.block_output_size(model.config)
     out = np.zeros((len(texts), 1, 2, width), np.float16)
     name = models.layer_module_names(model, [2])[0]
-    activations.capture_sites(model, tokenizer, [name], ['last', 'mean'],
-                              [dict(text=t) for t in texts], out, 10**6, 8)
+    activations.capture_sites(model, tokenizer, [name], ['last', 'mean'], [dict(text=t) for t in texts], out, 10**6, 8)
     direct = {}
 
     def read(_module, _inputs, output):
@@ -253,8 +274,9 @@ def test_host_device_map():
     device_map = models.host_device_map(model.config, 0)
     names = [name for name, _ in [*model.named_parameters(), *model.named_buffers()]]
     placed = expand_device_map(device_map, names)
-    assert {name for name, device in placed.items() if device != 0} == \
-        {'model.language_model.layers.1.ple.ple_embedding.ngram_embedding.weight'}
+    assert {name for name, device in placed.items() if device != 0} == {
+        'model.language_model.layers.1.ple.ple_embedding.ngram_embedding.weight'
+    }
     assert models.host_device_map(Olmo3Config(hidden_size=64), 0) is None
 
 
@@ -264,18 +286,31 @@ def _tiny_nemotron_h():
     from transformers import NemotronHConfig
 
     config = NemotronHConfig(
-        hidden_size=32, num_hidden_layers=5,
+        hidden_size=32,
+        num_hidden_layers=5,
         layers_block_type=['mamba', 'moe', 'attention', 'mamba', 'moe'],
-        mtp_layers_block_type=[], mamba_num_heads=4, mamba_head_dim=16, n_groups=2,
-        ssm_state_size=8, chunk_size=4, num_attention_heads=2, num_key_value_heads=1, head_dim=16,
-        intermediate_size=32, moe_intermediate_size=16, moe_shared_expert_intermediate_size=16,
-        n_routed_experts=4, num_experts_per_tok=2, vocab_size=64, pad_token_id=0)
+        mtp_layers_block_type=[],
+        mamba_num_heads=4,
+        mamba_head_dim=16,
+        n_groups=2,
+        ssm_state_size=8,
+        chunk_size=4,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+        intermediate_size=32,
+        moe_intermediate_size=16,
+        moe_shared_expert_intermediate_size=16,
+        n_routed_experts=4,
+        num_experts_per_tok=2,
+        vocab_size=64,
+        pad_token_id=0,
+    )
     torch.manual_seed(0)
     return models._model_class(config).from_config(config).eval()
 
 
-@pytest.mark.parametrize('build, pad', [(_tiny_qwen4, 248044), (_tiny_nemotron_h, 0)],
-                         ids=['qwen4', 'nemotron-h'])
+@pytest.mark.parametrize('build, pad', [(_tiny_qwen4, 248044), (_tiny_nemotron_h, 0)], ids=['qwen4', 'nemotron-h'])
 def test_left_padding_leaves_the_last_token_unchanged(build, pad):
     """The recurrent blocks of the new architectures ignore left padding: a prompt's last-token
     block output is the same alone and in a padded batch."""

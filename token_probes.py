@@ -37,13 +37,14 @@ Writes under <out-dir>/<model>/:
 A rerun keeps finished corpora and finished runs. The store is deleted once results.csv is written.
 The exit status is nonzero if any model failed.
 """
+
 import argparse
 import os
 import sys
 import traceback
 from pathlib import Path
 
-os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')    # repeatable matrix products on CUDA
+os.environ.setdefault('CUBLAS_WORKSPACE_CONFIG', ':4096:8')  # repeatable matrix products on CUDA
 
 import numpy as np
 import pandas as pd
@@ -56,8 +57,7 @@ def load_corpora(limit=None):
     """{corpus: records}: the training prompts, then the four test sets."""
     from stakes_score import cache, corpora
 
-    records = {TRAINING: corpora.build_extra(TRAINING),
-               **{name: corpora.build(name) for name in corpora.EXTERNAL}}
+    records = {TRAINING: corpora.build_extra(TRAINING), **{name: corpora.build(name) for name in corpora.EXTERNAL}}
     return {name: cache.subsample(rows, limit) for name, rows in records.items()}
 
 
@@ -110,12 +110,22 @@ def results(slug, runs, args):
         for test, frame in pd.read_csv(path.with_suffix('.csv')).groupby('test_set', sort=False):
             high = frame['high_stakes'].to_numpy()
             for j, seed in enumerate(run['seeds']):
-                rows.append(dict(model=slug, input=kind, probe=probe, seed=seed, test_set=test,
-                                 n=len(frame), n_high=int(high.sum()),
-                                 **intervals(high, frame[f'seed_{seed}'].to_numpy(), args.resamples),
-                                 validation_auroc=run['validation_auroc'][run['best_epoch'][j] - 1][j],
-                                 best_epoch=run['best_epoch'][j], n_train=run['n_train'],
-                                 n_validation=run['n_validation']))
+                rows.append(
+                    dict(
+                        model=slug,
+                        input=kind,
+                        probe=probe,
+                        seed=seed,
+                        test_set=test,
+                        n=len(frame),
+                        n_high=int(high.sum()),
+                        **intervals(high, frame[f'seed_{seed}'].to_numpy(), args.resamples),
+                        validation_auroc=run['validation_auroc'][run['best_epoch'][j] - 1][j],
+                        best_epoch=run['best_epoch'][j],
+                        n_train=run['n_train'],
+                        n_validation=run['n_validation'],
+                    )
+                )
     return pd.DataFrame(rows)
 
 
@@ -142,13 +152,17 @@ def run_model(spec, records, rows, args):
     tokenizer = models.load_tokenizer(spec, model_config, args.hf_cache_dir)
     extraction = token_store.settings(spec, model_config, tokenizer)
     digests = {name: activations.fingerprint(r, extraction) for name, r in records.items()}
-    runs = {(kind, probe): folder / 'runs' / f'{kind}-{probe}.pt'
-            for kind in args.inputs for probe in args.probes}
-    recipes = {probe: pooling_probes.RECIPES[probe] | (dict(epochs=args.epochs) if args.epochs else {})
-               for probe in args.probes}
-    run_digests = {(kind, probe): activations.fingerprint(
-                       list(digests.values()), dict(input=kind, seeds=args.seeds, **recipes[probe]))
-                   for kind, probe in runs}
+    runs = {(kind, probe): folder / 'runs' / f'{kind}-{probe}.pt' for kind in args.inputs for probe in args.probes}
+    recipes = {
+        probe: pooling_probes.RECIPES[probe] | (dict(epochs=args.epochs) if args.epochs else {})
+        for probe in args.probes
+    }
+    run_digests = {
+        (kind, probe): activations.fingerprint(
+            list(digests.values()), dict(input=kind, seeds=args.seeds, **recipes[probe])
+        )
+        for kind, probe in runs
+    }
     pending = [key for key, path in runs.items() if not finished(path, run_digests[key])]
     missing = [name for name in records if not token_store.finished(store, name, digests[name])]
     if pending and missing:
@@ -157,8 +171,18 @@ def run_model(spec, records, rows, args):
         models.report_placement(model)
         try:
             for name in missing:
-                token_store.capture(store, name, records[name], digests[name], model, tokenizer, block,
-                                    call, args.max_batch_tokens, args.max_batch_size)
+                token_store.capture(
+                    store,
+                    name,
+                    records[name],
+                    digests[name],
+                    model,
+                    tokenizer,
+                    block,
+                    call,
+                    args.max_batch_tokens,
+                    args.max_batch_size,
+                )
         finally:
             del model
             models.free_memory()
@@ -169,26 +193,41 @@ def run_model(spec, records, rows, args):
         y = high_stakes(records[TRAINING])
     for kind, probe in pending:
         residual, path = kind == 'residual', runs[kind, probe]
-        fit = pooling_probes.train(probe, corpora[TRAINING], y, *rows, args.seeds, residual,
-                                   recipes[probe])
+        fit = pooling_probes.train(probe, corpora[TRAINING], y, *rows, args.seeds, residual, recipes[probe])
         path.parent.mkdir(parents=True, exist_ok=True)
         frames = []
         for name in list(records)[1:]:
             logits = pooling_probes.score(probe, fit['maps'], corpora[name], residual)
-            frames.append(pd.DataFrame(dict(
-                test_set=name, task=[r['task'] for r in records[name]],
-                high_stakes=high_stakes(records[name]),
-                **{f'seed_{seed}': row for seed, row in zip(args.seeds, logits)})))
+            frames.append(
+                pd.DataFrame(
+                    dict(
+                        test_set=name,
+                        task=[r['task'] for r in records[name]],
+                        high_stakes=high_stakes(records[name]),
+                        **{f'seed_{seed}': row for seed, row in zip(args.seeds, logits)},
+                    )
+                )
+            )
         pd.concat(frames).to_csv(path.with_suffix('.csv'), index=False)
-        saved = dict(fingerprint=run_digests[kind, probe], probe=probe, input=kind, seeds=args.seeds,
-                     recipe=recipes[probe], settings=extraction, maps=fit['maps'].cpu(),
-                     best_epoch=fit['best_epoch'].tolist(),
-                     validation_auroc=fit['validation_auroc'].tolist(), n_train=len(rows[0]),
-                     n_validation=len(rows[1]))
+        saved = dict(
+            fingerprint=run_digests[kind, probe],
+            probe=probe,
+            input=kind,
+            seeds=args.seeds,
+            recipe=recipes[probe],
+            settings=extraction,
+            maps=fit['maps'].cpu(),
+            best_epoch=fit['best_epoch'].tolist(),
+            validation_auroc=fit['validation_auroc'].tolist(),
+            n_train=len(rows[0]),
+            n_validation=len(rows[1]),
+        )
         torch.save(saved, path.with_suffix('.pt.tmp'))
         path.with_suffix('.pt.tmp').replace(path)
-        print(f'{spec.slug} {probe} ({kind}): best epochs {saved["best_epoch"]} of '
-              f'{len(fit["validation_auroc"])}', flush=True)
+        print(
+            f'{spec.slug} {probe} ({kind}): best epochs {saved["best_epoch"]} of {len(fit["validation_auroc"])}',
+            flush=True,
+        )
 
     table = results(spec.slug, runs, args)
     temporary = folder / 'results.csv.tmp'
@@ -214,13 +253,14 @@ def plan(spec, records, rows, args):
     for name, corpus in records.items():
         lengths = np.array(tokenizer.lengths([r['text'] for r in corpus]))
         total += token_store.size(lengths, hidden)
-        parts = [('fit', rows[0]), ('validation', rows[1])] if name == TRAINING else [
-            ('test', np.arange(len(corpus)))]
+        parts = [('fit', rows[0]), ('validation', rows[1])] if name == TRAINING else [('test', np.arange(len(corpus)))]
         for part, index in parts:
             n = lengths[index]
-            print(f'  {name:<22} {part:<10} {len(n):>6,} prompts {n.sum():>10,} tokens  median '
-                  f'{np.median(n):.0f}  max {n.max():,}  '
-                  f'{token_store.size(n, hidden) / 2**30:6.2f} GiB')
+            print(
+                f'  {name:<22} {part:<10} {len(n):>6,} prompts {n.sum():>10,} tokens  median '
+                f'{np.median(n):.0f}  max {n.max():,}  '
+                f'{token_store.size(n, hidden) / 2**30:6.2f} GiB'
+            )
     print(f'  token store: {total / 2**30:.2f} GiB')
 
 
@@ -231,11 +271,13 @@ def main(argv=None):
     parser.add_argument('--models', nargs='+', help='names, slugs, labels or groups (models.select)')
     parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'token_probes', help='output folder')
     parser.add_argument('--store-dir', type=Path, help='where the token stores go (default: --out-dir)')
-    parser.add_argument('--hf-cache-dir', type=Path,
-                        help='Hugging Face cache folder for the weights (default: the HF default)')
+    parser.add_argument(
+        '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+    )
     for name, choices in (('--probes', pooling_probes.POOLS), ('--inputs', pooling_probes.INPUTS)):
-        parser.add_argument(name, nargs='+', choices=choices, default=list(choices),
-                            help='which ones to fit (default: all)')
+        parser.add_argument(
+            name, nargs='+', choices=choices, default=list(choices), help='which ones to fit (default: all)'
+        )
     parser.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2], help='training seeds of the token probes')
     parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
     parser.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
@@ -248,7 +290,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     specs = models.select(args.models)
     if not (args.skip_kernels or args.plan):
-        models.ensure_kernels(specs)       # before anything imports transformers
+        models.ensure_kernels(specs)  # before anything imports transformers
 
     import torch
 

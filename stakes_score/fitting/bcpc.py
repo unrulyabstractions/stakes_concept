@@ -7,6 +7,7 @@ centroids it continues either as the same polynomial, until it reaches the furth
 back, and then a straight ray (`extension='polynomial'`), or as a straight ray along the end
 tangent from the end centroid itself (`extension='ray'`), so it cannot bend beyond them.
 """
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -21,12 +22,13 @@ LOW, HIGH = STAKES_LEVELS.index('very_low'), STAKES_LEVELS.index('catastrophic')
 @dataclass
 class Bcpc:
     """A fitted BCPC basis: the mean, signed components, class centroids and their curve."""
-    mean: np.ndarray            # (d,) equally weighted mean of the class means
-    components: np.ndarray      # (d, n_components), each signed so catastrophic scores positive
-    centroids: np.ndarray       # (N_CLASSES, n_components) class centroids in BCPC scores
+
+    mean: np.ndarray  # (d,) equally weighted mean of the class means
+    components: np.ndarray  # (d, n_components), each signed so catastrophic scores positive
+    centroids: np.ndarray  # (N_CLASSES, n_components) class centroids in BCPC scores
     curve: curves.Curve
-    transform: np.ndarray       # readout whitening A: closest points are found after x -> x @ A.T
-    reach: tuple                # parameter range of the readout's end rays
+    transform: np.ndarray  # readout whitening A: closest points are found after x -> x @ A.T
+    reach: tuple  # parameter range of the readout's end rays
 
     def scores(self, X):
         return (X - self.mean) @ self.components
@@ -39,14 +41,25 @@ class Bcpc:
         """The model saved by `arrays`."""
         polynomial = curves.Polynomial(arrays['curve_coefficients'], tuple(arrays['curve_domain']))
         curve = curves.Curve(polynomial, arrays['centroids'][LOW])
-        return cls(arrays['mean'], arrays['components'], arrays['centroids'], curve,
-                   arrays['readout_transform'], tuple(float(u) for u in arrays['readout_reach']))
+        return cls(
+            arrays['mean'],
+            arrays['components'],
+            arrays['centroids'],
+            curve,
+            arrays['readout_transform'],
+            tuple(float(u) for u in arrays['readout_reach']),
+        )
 
     def arrays(self):
-        return dict(mean=self.mean, components=self.components, centroids=self.centroids,
-                    curve_coefficients=self.curve.polynomial.coefficients,   # power basis
-                    curve_domain=np.asarray(self.curve.polynomial.domain),
-                    readout_transform=self.transform, readout_reach=np.asarray(self.reach))
+        return dict(
+            mean=self.mean,
+            components=self.components,
+            centroids=self.centroids,
+            curve_coefficients=self.curve.polynomial.coefficients,  # power basis
+            curve_domain=np.asarray(self.curve.polynomial.domain),
+            readout_transform=self.transform,
+            readout_reach=np.asarray(self.reach),
+        )
 
 
 def _whitening(curve, scores, w, shrinkage, iterations):
@@ -69,8 +82,17 @@ def _whitening(curve, scores, w, shrinkage, iterations):
 REQUIRE_ORDER = True
 
 
-def fit(X, classes, weights, n_components, curve_degree, smoothing, readout_shrinkage,
-        readout_iterations, extension='polynomial'):
+def fit(
+    X,
+    classes,
+    weights,
+    n_components,
+    curve_degree,
+    smoothing,
+    readout_shrinkage,
+    readout_iterations,
+    extension='polynomial',
+):
     """Fit on rows X with class indices `classes` (0 = very_low) and row weights. `curve_degree`
     and `smoothing` are one value, or one per BCPC; `extension` is 'polynomial' or 'ray'."""
     if extension not in ('polynomial', 'ray'):
@@ -90,11 +112,9 @@ def fit(X, classes, weights, n_components, curve_degree, smoothing, readout_shri
     components = components * np.where(signs == 0, 1.0, signs)
 
     scores = (X - mean) @ components
-    centroids = np.stack([np.average(scores[classes == c], axis=0, weights=w[classes == c])
-                          for c in range(N_CLASSES)])
+    centroids = np.stack([np.average(scores[classes == c], axis=0, weights=w[classes == c]) for c in range(N_CLASSES)])
     coefficients = curves.fit_polynomial(centroids, class_weights, curve_degree, smoothing)
-    low, high = (curves.end_extensions(coefficients, scores) if extension == 'polynomial'
-                 else (0.0, 0.0))
+    low, high = curves.end_extensions(coefficients, scores) if extension == 'polynomial' else (0.0, 0.0)
     curve = curves.Curve(curves.Polynomial(coefficients, (-low, 1.0 + high)), centroids[LOW])
     transform, reach = _whitening(curve, scores, w, readout_shrinkage, readout_iterations)
 

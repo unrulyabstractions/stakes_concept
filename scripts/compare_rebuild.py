@@ -28,8 +28,16 @@ from figure_manifest import MANIFEST, REPO, load_manifest, select_entries  # noq
 
 NUM = re.compile(r'-?\d+(?:\.\d+)?')
 # Styling a table may add these without touching a cell: colour hex values and shading percentages.
-STYLE = [re.compile(p) for p in (r'\{HTML\}\{[0-9A-Fa-f]{6}\}', r'\\heat(?:neg)?\{\d+\}', r'\\rowcolor(?:\[[^\]]*\])?\{[^}]*\}',
-                                 r'\\cellcolor(?:\[[^\]]*\])?\{[^}]*\}', r'!\d+')]
+STYLE = [
+    re.compile(p)
+    for p in (
+        r'\{HTML\}\{[0-9A-Fa-f]{6}\}',
+        r'\\heat(?:neg)?\{\d+\}',
+        r'\\rowcolor(?:\[[^\]]*\])?\{[^}]*\}',
+        r'\\cellcolor(?:\[[^\]]*\])?\{[^}]*\}',
+        r'!\d+',
+    )
+]
 COMMENT = re.compile(r'(?<!\\)%.*$', re.M)
 # Lines that only define macros or colours for the table hold no cell.
 DEFINITION = ('\\def', '\\definecolor', '\\providecolor', '\\colorlet', '\\newcommand', '\\renewcommand')
@@ -51,6 +59,7 @@ def render(pdf: Path, folder: str) -> list[Path]:
 def compare_pdf(new: Path, old: Path) -> tuple[str, str]:
     import numpy as np
     from PIL import Image
+
     with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
         pa, pb = render(new, a), render(old, b)
         if len(pa) != len(pb):
@@ -88,12 +97,22 @@ def compare(new: Path, old: Path) -> tuple[str, str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, required=True, help='the --out folder of rebuild_figures.py')
-    ap.add_argument('--paper-dir', type=Path, default=REPO.parent / 'papers' / 'stakes',
-                    help='the paper checkout (default: ../papers/stakes beside this repo)')
-    ap.add_argument('--figure', action='append', default=[], metavar='LABEL',
-                    help='a LaTeX label, e.g. fig:robustness (repeatable)')
-    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH',
-                    help='a paper file path, e.g. figures/main_plots/robustness.pdf (repeatable)')
+    ap.add_argument(
+        '--paper-dir',
+        type=Path,
+        default=REPO.parent / 'papers' / 'stakes',
+        help='the paper checkout (default: ../papers/stakes beside this repo)',
+    )
+    ap.add_argument(
+        '--figure', action='append', default=[], metavar='LABEL', help='a LaTeX label, e.g. fig:robustness (repeatable)'
+    )
+    ap.add_argument(
+        '--paper-file',
+        action='append',
+        default=[],
+        metavar='PATH',
+        help='a paper file path, e.g. figures/main_plots/robustness.pdf (repeatable)',
+    )
     ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
     a = ap.parse_args(argv)
     entries = select_entries(load_manifest(a.manifest), a.figure, a.paper_file)
@@ -103,8 +122,13 @@ def main(argv=None) -> int:
         new = a.out / 'paper' / e['paper_file']
         if not new.is_file():
             status = 'NOT BUILT'
-            detail = ('needs restricted data' if e.get('needs_restricted_data') else
-                      e['status'] if e['status'] != 'script' else 'see the rebuild log')
+            detail = (
+                'needs restricted data'
+                if e.get('needs_restricted_data')
+                else e['status']
+                if e['status'] != 'script'
+                else 'see the rebuild log'
+            )
         else:
             status, detail = compare(new, a.paper_dir / e['paper_file'])
             if status == 'NUMBERS SAME' and e.get('paper_edited'):

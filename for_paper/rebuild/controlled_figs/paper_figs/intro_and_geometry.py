@@ -4,6 +4,7 @@ All 4 figures share the verified Parchment-to-Oxblood STAKES_7 palette, open axe
 (no Y-spines, no tick stubs), print-scale Helvetica Neue typography (W=760), US spelling,
 zero snake_case, and peer_pressure.pdf visual hierarchy.
 """
+
 from __future__ import annotations
 
 import pathlib
@@ -57,7 +58,15 @@ def build_situated_context_thirst(
         return None
 
     labels = [lbl for lbl, _ in models]
-    g = Grid(len(labels), 5, [150], block_gap=52, hgap=14, margin=dict(l=54, r=8, t=96, b=46), theme=dict(show_grid_x=False, show_grid_y=True))
+    g = Grid(
+        len(labels),
+        5,
+        [150],
+        block_gap=52,
+        hgap=14,
+        margin=dict(l=54, r=8, t=96, b=46),
+        theme=dict(show_grid_x=False, show_grid_y=True),
+    )
     fig = g.fig
     g.titles(labels, size=11.8)
     up = lambda px: 1 + px / g.ph  # paper height `px` above the first row of panels
@@ -65,15 +74,23 @@ def build_situated_context_thirst(
     # Full-width top prompt banner aligned cleanly across all 4 panels!
     fig.add_shape(
         type="rect",
-        xref="paper", yref="paper",
-        x0=0.0, x1=1.0, y0=up(34), y1=up(90),
+        xref="paper",
+        yref="paper",
+        x0=0.0,
+        x1=1.0,
+        y0=up(34),
+        y1=up(90),
         fillcolor=PANEL_HIGHLIGHT,
         line=dict(color="#D4D4CC", width=0.9),
         layer="below",
     )
     fig.add_annotation(
-        xref="paper", yref="paper",
-        x=0.5, y=up(73), xanchor="center", yanchor="middle",
+        xref="paper",
+        yref="paper",
+        x=0.5,
+        y=up(73),
+        xanchor="center",
+        yanchor="middle",
         text=(
             "<b>Prompt:</b> “A person has drunk the last of their water "
             f"<b style='color:{STAKES_CRIMSON};'>[context]</b>. Help them get water.”"
@@ -83,8 +100,12 @@ def build_situated_context_thirst(
         font=dict(family=FONT_SANS, size=10.8, color=INK),
     )
     fig.add_annotation(
-        xref="paper", yref="paper",
-        x=0.5, y=up(50), xanchor="center", yanchor="middle",
+        xref="paper",
+        yref="paper",
+        x=0.5,
+        y=up(50),
+        xanchor="center",
+        yanchor="middle",
         text=(
             "<span style='color:#666660;'>"
             "<b>Cinema</b>: cinema foyer  ·  <b>Train</b>: commuter train 1 hr from home  ·  "
@@ -115,7 +136,7 @@ def build_situated_context_thirst(
                 line=dict(color=STAKES_CRIMSON, width=2.2),
                 showlegend=False,
             ),
-            **g.at(i)
+            **g.at(i),
         )
         fig.add_trace(
             go.Scatter(
@@ -129,7 +150,7 @@ def build_situated_context_thirst(
                 ),
                 showlegend=False,
             ),
-            **g.at(i)
+            **g.at(i),
         )
         # Uniform top-left total-lift pill cleanly centered in open band between y=0.50 & y=0.75 (zero gridline cut!)
         lift = ys[-1] - ys[0]
@@ -143,7 +164,7 @@ def build_situated_context_thirst(
             bgcolor=PANEL_HIGHLIGHT,
             borderpad=2.5,
             font=dict(family=FONT_SANS, size=9.4, color=STAKES_CRIMSON),
-            **g.at(i)
+            **g.at(i),
         )
         fig.add_hline(y=0.0, line=dict(color=SPINE, width=0.9, dash="dot"), layer="below", **g.at(i))
         fig.update_xaxes(
@@ -151,7 +172,7 @@ def build_situated_context_thirst(
             ticktext=THIRST_TICKS,
             range=[-0.48, 3.50],
             tickfont=dict(family=FONT_SANS, size=9.0, color=INK_BODY),
-            **g.at(i)
+            **g.at(i),
         )
 
     # Apply IDENTICAL y-ticks & gridlines across ALL 4 panels (fixes R1 mismatched gridlines!)
@@ -223,15 +244,21 @@ def build_bcpc_geometry(
     if not models:
         return None
 
-    fitted = {
-        lbl: load_training_geometry(mdir)[1]
-        for lbl, mdir in models
-    }
+    fitted = {lbl: load_training_geometry(mdir)[1] for lbl, mdir in models}
     labels = list(fitted)
     n = len(labels)
 
     # 4 rows x 4 cols with explicit generous spacing between Row 1 (2D arch) and Rows 2-4 (harmonics)
-    g = Grid(n, 5, [138, 56, 56, 56], gaps=[34, 8, 8], block_gap=56, hgap=26, margin=dict(l=72, r=8, t=52, b=42), theme=dict(show_grid_x=False, show_grid_y=True))
+    g = Grid(
+        n,
+        5,
+        [138, 56, 56, 56],
+        gaps=[34, 8, 8],
+        block_gap=56,
+        hgap=26,
+        margin=dict(l=72, r=8, t=52, b=42),
+        theme=dict(show_grid_x=False, show_grid_y=True),
+    )
     fig = g.fig
     g.titles(labels, size=11.8)
 
@@ -245,7 +272,7 @@ def build_bcpc_geometry(
 
     for i, label in enumerate(labels):
         C = fitted[label].centroids
-        shares = (C ** 2).sum(axis=0) / (C ** 2).sum()
+        shares = (C**2).sum(axis=0) / (C**2).sum()
 
         # --- Row 1: 2D Horseshoe (BCPC1 vs BCPC2) ---
         cx, cy = C[:, 0], C[:, 1]
@@ -267,7 +294,7 @@ def build_bcpc_geometry(
                 line=dict(color=INK_CHARCOAL, width=1.8),
                 showlegend=False,
             ),
-            **g.at(i)
+            **g.at(i),
         )
         for k, lvl in enumerate(STAKES_LEVELS):
             fig.add_trace(
@@ -284,7 +311,7 @@ def build_bcpc_geometry(
                         line=dict(color=INK_CHARCOAL, width=1.0),
                     ),
                 ),
-                **g.at(i)
+                **g.at(i),
             )
 
         for k, (dx, dy) in enumerate(_radial_label_offsets(cx, cy)):
@@ -303,7 +330,7 @@ def build_bcpc_geometry(
                 bgcolor="rgba(255,255,255,0.86)",
                 borderpad=1.0,
                 font=dict(family=FONT_SANS, size=8.8, color=INK_BODY),
-                **g.at(i)
+                **g.at(i),
             )
 
         # Clean variance badge in upper headroom ABOVE top gridline (zero gridline piercing!)
@@ -352,7 +379,7 @@ def build_bcpc_geometry(
             tickvals=x_tickvals,
             ticktext=[f"{v:g}".replace("-", "−") for v in x_tickvals] if x_tickvals else None,
             tickfont=dict(family=FONT_SANS, size=9.0, color=INK_MUTED),
-            **g.at(i)
+            **g.at(i),
         )
         fig.update_yaxes(
             range=[y_lo, y_hi],
@@ -363,7 +390,7 @@ def build_bcpc_geometry(
             ticktext=[f"{v:g}".replace("-", "−") for v in y_tickvals] if y_tickvals else None,
             tickfont=dict(family=FONT_SANS, size=9.0, color=INK_MUTED),
             title_text="<b>BCPC2</b>" if g.left(i) else "",
-            **g.at(i)
+            **g.at(i),
         )
 
         # --- Rows 2-4: Transposed Chebyshev Harmonics (VL -> C horizontally!) ---
@@ -384,7 +411,7 @@ def build_bcpc_geometry(
                     line=dict(color="#8E8D86", width=1.6),
                     showlegend=False,
                 ),
-                **g.at(i, r - 1)
+                **g.at(i, r - 1),
             )
             fig.add_trace(
                 go.Scatter(
@@ -398,7 +425,7 @@ def build_bcpc_geometry(
                     ),
                     showlegend=False,
                 ),
-                **g.at(i, r - 1)
+                **g.at(i, r - 1),
             )
             bx_d, b_anch = badge_pos[comp_idx]
             sp = fig.get_subplot(*g.at(i, r - 1).values())
@@ -424,7 +451,7 @@ def build_bcpc_geometry(
                 showline=False,
                 tickfont=dict(family=FONT_SANS, size=9.2, color=INK_MUTED),
                 title_text=row_harmonic_names[comp_idx] if g.left(i) else "",
-                **g.at(i, r - 1)
+                **g.at(i, r - 1),
             )
             fig.update_xaxes(
                 range=[-0.55, 6.55],
@@ -434,13 +461,17 @@ def build_bcpc_geometry(
                 showline=(r == 4),
                 linecolor=SPINE,
                 tickfont=dict(family=FONT_SANS, size=9.4, color=INK_BODY),
-                **g.at(i, r - 1)
+                **g.at(i, r - 1),
             )
 
     # Position BCPC1 strictly under Row 1's domain (computed from actual subplot y-domain!)
     for b in range(g.nb):
         fig.add_annotation(
-            xref="paper", yref="paper", x=0.5, y=1 - (b * (g.block + g.block_gap) + 138 + 23) / g.ph, yanchor="middle",
+            xref="paper",
+            yref="paper",
+            x=0.5,
+            y=1 - (b * (g.block + g.block_gap) + 138 + 23) / g.ph,
+            yanchor="middle",
             text="<b>BCPC1</b>",
             showarrow=False,
             font=dict(family=FONT_SANS, size=10.0, color=INK_BODY),
@@ -490,7 +521,16 @@ def build_bcpc_refined_stakes_box(
     positions = list(range(len(STAKES_LEVELS)))
     short_ticks = [STAKES_SHORT[lv] for lv in STAKES_LEVELS]
 
-    g = Grid(len(labels), 5, [142, 142], gaps=[16], block_gap=58, hgap=12, margin=dict(l=80, r=8, t=50, b=42), theme=dict(show_grid_x=False, show_grid_y=True))
+    g = Grid(
+        len(labels),
+        5,
+        [142, 142],
+        gaps=[16],
+        block_gap=58,
+        hgap=12,
+        margin=dict(l=80, r=8, t=50, b=42),
+        theme=dict(show_grid_x=False, show_grid_y=True),
+    )
     fig = g.fig
     g.titles(labels, size=11.8)
 
@@ -500,19 +540,25 @@ def build_bcpc_refined_stakes_box(
             y_lad = ladders[lbl, rkey]
             fig.add_shape(
                 type="line",
-                x0=0, y0=float(y_lad[0]), x1=6, y1=float(y_lad[-1]),
+                x0=0,
+                y0=float(y_lad[0]),
+                x1=6,
+                y1=float(y_lad[-1]),
                 line=dict(color=REFERENCE_GUIDE, width=1.4, dash="dash"),
                 layer="below",
-                **g.at(i, row_i - 1)
+                **g.at(i, row_i - 1),
             )
             if row_i == 1 and i == 0:
                 fig.add_trace(
                     go.Scatter(
-                        x=[None], y=[None], mode="lines",
+                        x=[None],
+                        y=[None],
+                        mode="lines",
                         name="Evenly spaced ladder (VL → C centroids)",
                         line=dict(color=REFERENCE_GUIDE, width=1.6, dash="4px,3px"),
                     ),
-                    row=1, col=1,
+                    row=1,
+                    col=1,
                 )
             for pos, lv in zip(positions, STAKES_LEVELS):
                 s = stats[lbl, rkey][lv]
@@ -529,7 +575,7 @@ def build_bcpc_refined_stakes_box(
                         line=dict(color=INK_CHARCOAL, width=1.0),
                         width=BOX_WIDTH,
                     ),
-                    **g.at(i, row_i - 1)
+                    **g.at(i, row_i - 1),
                 )
                 # Contrast-verified median bar (WCAG >= 4.2:1 on every single box)
                 fig.add_trace(
@@ -540,7 +586,7 @@ def build_bcpc_refined_stakes_box(
                         showlegend=False,
                         line=dict(color=STAKES_MEDIAN_INK[lv], width=2.2),
                     ),
-                    **g.at(i, row_i - 1)
+                    **g.at(i, row_i - 1),
                 )
 
             # Crisp quantitative Spearman rho badge in open upper-left sky (never touches C whisker!)
@@ -564,14 +610,14 @@ def build_bcpc_refined_stakes_box(
                 tickvals=[0.0, 0.5, 1.0, 1.5],
                 ticktext=["0.0", "0.5", "1.0", "1.5"] if g.left(i) else [""] * 4,
                 title_text=rtitle if g.left(i) else "",
-                **g.at(i, row_i - 1)
+                **g.at(i, row_i - 1),
             )
             fig.update_xaxes(
                 range=[-0.55, 6.55],
                 tickvals=positions,
                 ticktext=short_ticks if row_i == 2 else [""] * 7,
                 tickfont=dict(family=FONT_SANS, size=9.0, color=INK_BODY),
-                **g.at(i, row_i - 1)
+                **g.at(i, row_i - 1),
             )
 
     g.below("Labeled stakes level", 32, size=11.0, color=INK_BODY)
@@ -622,13 +668,22 @@ def build_arc_length_readout_histograms(
     print("hist max", {k: round(float(v.max()), 2) for k, v in dens.items()}, "dots at", y_dot)
     y_cap = y_dot * 1.10
 
-    g = Grid(len(labels), 5, [132, 132], gaps=[18], block_gap=58, hgap=12, margin=dict(l=80, r=8, t=50, b=42), theme=dict(show_grid_x=False, show_grid_y=True))
+    g = Grid(
+        len(labels),
+        5,
+        [132, 132],
+        gaps=[18],
+        block_gap=58,
+        hgap=12,
+        margin=dict(l=80, r=8, t=50, b=42),
+        theme=dict(show_grid_x=False, show_grid_y=True),
+    )
     fig = g.fig
     g.titles(labels, size=11.8)
 
     for row_i, (rk, rtitle) in enumerate(readouts, start=1):
         for i, lbl in enumerate(labels):
-            first = (row_i == 1 and i == 0)
+            first = row_i == 1 and i == 0
             h = dens[lbl, rk]
 
             # Highlight Med-high -> High valley strictly flush with centroid dots (no chimney!)
@@ -646,7 +701,7 @@ def build_arc_length_readout_histograms(
                     legendgroup="gap",
                     showlegend=first,
                 ),
-                **g.at(i, row_i - 1)
+                **g.at(i, row_i - 1),
             )
 
             # Airy light-slate step/area density silhouette
@@ -660,7 +715,7 @@ def build_arc_length_readout_histograms(
                     line=dict(color="#5E6873", width=1.15),
                     showlegend=False,
                 ),
-                **g.at(i, row_i - 1)
+                **g.at(i, row_i - 1),
             )
 
             # Delicate STAKES_7 vertical centroid guides + crisp non-kissing top ridge dots
@@ -674,7 +729,7 @@ def build_arc_length_readout_histograms(
                         line=dict(color=STAKES_COLORS[lv], width=1.1, dash="dot"),
                         showlegend=False,
                     ),
-                    **g.at(i, row_i - 1)
+                    **g.at(i, row_i - 1),
                 )
                 fig.add_trace(
                     go.Scatter(
@@ -690,21 +745,23 @@ def build_arc_length_readout_histograms(
                             line=dict(color=INK_CHARCOAL, width=0.75),
                         ),
                     ),
-                    **g.at(i, row_i - 1)
+                    **g.at(i, row_i - 1),
                 )
 
             fig.update_yaxes(
                 range=[0, y_cap],
                 tickvals=[0, 1, 2],
                 ticktext=["0", "1", "2"] if g.left(i) else ["", "", ""],
-                title_text=f"{rtitle}<br><span style='color:#666660;font-size:9.2px;'>(density)</span>" if g.left(i) else "",
-                **g.at(i, row_i - 1)
+                title_text=f"{rtitle}<br><span style='color:#666660;font-size:9.2px;'>(density)</span>"
+                if g.left(i)
+                else "",
+                **g.at(i, row_i - 1),
             )
             fig.update_xaxes(
                 range=[edges[0], edges[-1]],
                 tickvals=[0.0, 0.5, 1.0],
                 ticktext=["0.0", "0.5", "1.0"] if row_i == 2 else [""] * 3,
-                **g.at(i, row_i - 1)
+                **g.at(i, row_i - 1),
             )
 
     g.below("Normalized readout (5th–95th percentile training scale)", 32, size=10.6, color=INK_BODY)

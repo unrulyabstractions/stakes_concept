@@ -31,6 +31,7 @@ active count and has no asked point.
 Run:  PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with numpy --with pandas \
           --with scipy python for_paper/design/fig_efficiency.py [out_stem]
 """
+
 from __future__ import annotations
 
 import glob
@@ -53,22 +54,31 @@ SHORT = {slug: short for short, slug in RUN.items()}
 EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
 
 # Parameters active per token, in billions. Dense: tables/models/models.tex. MoE: the name's A3B.
-ACTIVE = {'Gemma': 31, 'Llama': 71, 'Mistral': 24, 'Muse': 30, 'Olmo': 32, 'Qwen3.8': 28,
-          'Nemotron': 3, 'Qwen4': 3}
-THEIR_COST = {'last_token': ('d', 2), 'softmax': ('dT', 2), 'rolling_max': ('dT', 2),
-              'attention': ('dT', 4)}
-NAMES = {'stakes': 'Stakes probe', 'last_token': 'Last token', 'softmax': 'Softmax',
-         'rolling_max': 'Rolling max', 'attention': 'Attention', 'asked': 'Asked rating',
-         'word_count': 'Word count', 'tfidf_word': 'TF-IDF words', 'tfidf_char': 'TF-IDF chars',
-         'e5': 'E5'}
+ACTIVE = {'Gemma': 31, 'Llama': 71, 'Mistral': 24, 'Muse': 30, 'Olmo': 32, 'Qwen3.8': 28, 'Nemotron': 3, 'Qwen4': 3}
+THEIR_COST = {'last_token': ('d', 2), 'softmax': ('dT', 2), 'rolling_max': ('dT', 2), 'attention': ('dT', 4)}
+NAMES = {
+    'stakes': 'Stakes probe',
+    'last_token': 'Last token',
+    'softmax': 'Softmax',
+    'rolling_max': 'Rolling max',
+    'attention': 'Attention',
+    'asked': 'Asked rating',
+    'word_count': 'Word count',
+    'tfidf_word': 'TF-IDF words',
+    'tfidf_char': 'TF-IDF chars',
+    'e5': 'E5',
+}
 
 
 def e5_params() -> float:
     """Non-embedding parameters of multilingual-e5-base, from its config: per layer the four
     attention maps and the two feed-forward maps (biases dropped)."""
-    path = glob.glob(os.path.expanduser(
-        '~/.cache/huggingface/hub/models--intfloat--multilingual-e5-base/snapshots/'
-        'd128750597153bb5987e10b1c3493a34e5a4502a/config.json'))[0]
+    path = glob.glob(
+        os.path.expanduser(
+            '~/.cache/huggingface/hub/models--intfloat--multilingual-e5-base/snapshots/'
+            'd128750597153bb5987e10b1c3493a34e5a4502a/config.json'
+        )
+    )[0]
     c = json.loads(Path(path).read_text())
     h, f, layers = c['hidden_size'], c['intermediate_size'], c['num_hidden_layers']
     return layers * (4 * h * h + 2 * h * f)
@@ -79,8 +89,9 @@ def table() -> pd.DataFrame:
     tok = pd.read_csv(CACHE / 'tokens.csv')
     assert set(tok.test_set) == set(EXTERNAL) and len(tok) == 36
     tok['short'] = tok.model.map(SHORT)
-    per = tok.groupby('short').agg(d=('block_width', 'first'), T=('prompt_tokens', 'mean'),
-                                   T_asked=('asked_tokens', 'mean'))
+    per = tok.groupby('short').agg(
+        d=('block_width', 'first'), T=('prompt_tokens', 'mean'), T_asked=('asked_tokens', 'mean')
+    )
     rows = []
     metrics = pd.read_csv(ROOT / 'out' / 'text_baselines' / 'metrics.csv')
     for r in metrics[metrics.kind == 'model'].itertuples():
@@ -93,8 +104,7 @@ def table() -> pd.DataFrame:
             continue
         m = per.loc[SHORT[slug]]
         unit, k = THEIR_COST[probe]
-        rows.append(dict(method=probe, model=SHORT[slug], auroc=auroc,
-                         flops=k * m.d * (m['T'] if unit == 'dT' else 1)))
+        rows.append(dict(method=probe, model=SHORT[slug], auroc=auroc, flops=k * m.d * (m['T'] if unit == 'dT' else 1)))
     ask = pd.read_csv(ROOT / 'out' / 'ask_model' / 'table.csv')
     ask = ask[(ask.wording == 'definition') & (ask.reading == 'expected') & (ask['mode'] == 'direct')]
     assert len(ask) == 9
@@ -103,27 +113,35 @@ def table() -> pd.DataFrame:
         if short not in ACTIVE:
             continue
         auroc = np.mean([getattr(r, f'{s}_auroc') for s in EXTERNAL])
-        rows.append(dict(method='asked', model=short, auroc=auroc,
-                         flops=2 * ACTIVE[short] * 1e9 * per.loc[short, 'T_asked']))
+        rows.append(
+            dict(method='asked', model=short, auroc=auroc, flops=2 * ACTIVE[short] * 1e9 * per.loc[short, 'T_asked'])
+        )
     feats = pd.read_csv(CACHE / 'text_features.csv').set_index('test_set').loc[list(EXTERNAL)].mean()
     text = metrics[metrics.kind == 'text'].set_index('scorer').mean_auroc
-    rows += [dict(method='word_count', model='-', auroc=text['word_count'], flops=feats.words),
-             dict(method='tfidf_word', model='-', auroc=text['tfidf_word'],
-                  flops=2 * feats.tfidf_word_nnz * 256),
-             dict(method='tfidf_char', model='-', auroc=text['tfidf_char'],
-                  flops=2 * feats.tfidf_char_nnz * 256),
-             dict(method='e5', model='-', auroc=text['e5'], flops=2 * e5_params() * feats.e5_tokens)]
+    rows += [
+        dict(method='word_count', model='-', auroc=text['word_count'], flops=feats.words),
+        dict(method='tfidf_word', model='-', auroc=text['tfidf_word'], flops=2 * feats.tfidf_word_nnz * 256),
+        dict(method='tfidf_char', model='-', auroc=text['tfidf_char'], flops=2 * feats.tfidf_char_nnz * 256),
+        dict(method='e5', model='-', auroc=text['e5'], flops=2 * e5_params() * feats.e5_tokens),
+    ]
     out = pd.DataFrame(rows)
     assert (out.method == 'stakes').sum() == 9 and (out.method == 'asked').sum() == 8
     return out
 
 
 # Label placement for the focal points: (dx pt, dy pt, ha, va).
-PLACE = {'stakes': (-5, -2, 'right', 'center'), 'last_token': (-4, 3, 'right', 'bottom'),
-         'softmax': (-2, 5, 'right', 'bottom'), 'rolling_max': (0, -6, 'center', 'top'),
-         'attention': (5, 1, 'left', 'center'), 'asked': (0, -6, 'center', 'top'),
-         'word_count': (5, 0, 'left', 'center'), 'tfidf_word': (5, 0, 'left', 'center'),
-         'tfidf_char': (5, 0, 'left', 'center'), 'e5': (0, -6, 'center', 'top')}
+PLACE = {
+    'stakes': (-5, -2, 'right', 'center'),
+    'last_token': (-4, 3, 'right', 'bottom'),
+    'softmax': (-2, 5, 'right', 'bottom'),
+    'rolling_max': (0, -6, 'center', 'top'),
+    'attention': (5, 1, 'left', 'center'),
+    'asked': (0, -6, 'center', 'top'),
+    'word_count': (5, 0, 'left', 'center'),
+    'tfidf_word': (5, 0, 'left', 'center'),
+    'tfidf_char': (5, 0, 'left', 'center'),
+    'e5': (0, -6, 'center', 'top'),
+}
 
 
 def draw(data: pd.DataFrame, stem: str):
@@ -134,29 +152,61 @@ def draw(data: pd.DataFrame, stem: str):
     ax.set_xscale('log')
     T.ref_line(ax, 0.5, 'Chance', axis='y', where='end')
     context = data[(data.model != FOCUS) & (data.model != '-')]
-    ax.scatter(context.flops, context.auroc, s=T.MS_SMALL ** 2, color=T.CONTEXT, linewidths=T.RING,
-               edgecolors=T.SURFACE, zorder=2)
+    ax.scatter(
+        context.flops,
+        context.auroc,
+        s=T.MS_SMALL**2,
+        color=T.CONTEXT,
+        linewidths=T.RING,
+        edgecolors=T.SURFACE,
+        zorder=2,
+    )
     focal = pd.concat([data[data.model == FOCUS], data[data.model == '-']])
     for r in focal.itertuples():
         color = T.ACCENT if r.method == 'stakes' else T.CONTEXT_DARK
-        ax.scatter([r.flops], [r.auroc], s=T.MS ** 2, color=color, linewidths=T.RING,
-                   edgecolors=T.SURFACE, zorder=5 if r.method == 'stakes' else 4)
+        ax.scatter(
+            [r.flops],
+            [r.auroc],
+            s=T.MS**2,
+            color=color,
+            linewidths=T.RING,
+            edgecolors=T.SURFACE,
+            zorder=5 if r.method == 'stakes' else 4,
+        )
         dx, dy, ha, va = PLACE[r.method]
-        ax.annotate(NAMES[r.method], (r.flops, r.auroc), xytext=(dx, dy), textcoords='offset points',
-                    ha=ha, va=va, size=T.FS_LABEL, color=T.INK,
-                    weight='bold' if r.method == 'stakes' else 'normal')
+        ax.annotate(
+            NAMES[r.method],
+            (r.flops, r.auroc),
+            xytext=(dx, dy),
+            textcoords='offset points',
+            ha=ha,
+            va=va,
+            size=T.FS_LABEL,
+            color=T.INK,
+            weight='bold' if r.method == 'stakes' else 'normal',
+        )
     probe = focal[focal.method == 'stakes'].iloc[0]
     asked = focal[focal.method == 'asked'].iloc[0]
     ratio = asked.flops / probe.flops
     y = 1.0
-    ax.annotate('', xy=(probe.flops, y), xytext=(asked.flops, y),
-                arrowprops=dict(arrowstyle='-|>', lw=0.8, color=T.INK_2, shrinkA=0, shrinkB=0,
-                                mutation_scale=6))
+    ax.annotate(
+        '',
+        xy=(probe.flops, y),
+        xytext=(asked.flops, y),
+        arrowprops=dict(arrowstyle='-|>', lw=0.8, color=T.INK_2, shrinkA=0, shrinkB=0, mutation_scale=6),
+    )
     exp = int(np.floor(np.log10(ratio)))
-    mant = ratio / 10 ** exp
-    ax.annotate(rf'${mant:.1f}\times10^{{{exp}}}$ times fewer FLOPs',
-                (np.sqrt(probe.flops * asked.flops), y), xytext=(0, 2.5), textcoords='offset points',
-                ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
+    mant = ratio / 10**exp
+    ax.annotate(
+        rf'${mant:.1f}\times10^{{{exp}}}$ times fewer FLOPs',
+        (np.sqrt(probe.flops * asked.flops), y),
+        xytext=(0, 2.5),
+        textcoords='offset points',
+        ha='center',
+        va='bottom',
+        size=T.FS_LABEL,
+        color=T.INK_2,
+    )
     ax.set_xlim(8, 2e14)
     ax.set_ylim(0.44, 1.045)
     ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
@@ -169,8 +219,11 @@ def draw(data: pd.DataFrame, stem: str):
 
 
 def main():
-    stem = sys.argv[1] if len(sys.argv) > 1 else str(
-        Path(os.environ.get('DESIGN_FIGS', '/tmp/stakes_design/figs')) / 'efficiency')
+    stem = (
+        sys.argv[1]
+        if len(sys.argv) > 1
+        else str(Path(os.environ.get('DESIGN_FIGS', '/tmp/stakes_design/figs')) / 'efficiency')
+    )
     data = table()
     (pdf, png), ratio = draw(data, stem)
     data.to_csv(CACHE / 'values.csv', index=False)

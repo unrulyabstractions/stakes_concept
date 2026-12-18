@@ -33,6 +33,7 @@ written under output_dir. A model whose caching fails is not
 fitted, and one whose fit fails is neither evaluated nor drawn. The exit status is nonzero if
 any model failed at any stage, or any figure could not be drawn.
 """
+
 import argparse
 import os
 import sys
@@ -43,31 +44,48 @@ ROOT = Path(__file__).resolve().parent
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml',
-                        help='path to a .yaml config (default: config.yaml)')
-    parser.add_argument('--skip-cache', action='store_true',
-                        help='load no model: fit every model whose cache files from an earlier '
-                             'run all exist in output_dir (none are shipped)')
-    parser.add_argument('--skip-bootstrap', action='store_true',
-                        help='no bootstrap refits, test resamples or bootstrap variants')
-    parser.add_argument('--skip-qwen-kernels', action='store_true',
-                        help="do not pip-install Qwen3.8's linear-attention kernels "
-                             '(flash-linear-attention, causal-conv1d); Qwen3.8 then runs on the '
-                             'slower PyTorch fallback')
-    parser.add_argument('--activations-dir', nargs='+', type=Path,
-                        help='models dirs holding <model slug>/activations/ to fit from, '
-                             'searched in order (needs --skip-cache)')
-    parser.add_argument('--output-dir', type=Path,
-                        help="where fits and values go (default: the config's output_dir)")
+    parser.add_argument(
+        '--config', type=Path, default=ROOT / 'config.yaml', help='path to a .yaml config (default: config.yaml)'
+    )
+    parser.add_argument(
+        '--skip-cache',
+        action='store_true',
+        help='load no model: fit every model whose cache files from an earlier '
+        'run all exist in output_dir (none are shipped)',
+    )
+    parser.add_argument(
+        '--skip-bootstrap', action='store_true', help='no bootstrap refits, test resamples or bootstrap variants'
+    )
+    parser.add_argument(
+        '--skip-qwen-kernels',
+        action='store_true',
+        help="do not pip-install Qwen3.8's linear-attention kernels "
+        '(flash-linear-attention, causal-conv1d); Qwen3.8 then runs on the '
+        'slower PyTorch fallback',
+    )
+    parser.add_argument(
+        '--activations-dir',
+        nargs='+',
+        type=Path,
+        help='models dirs holding <model slug>/activations/ to fit from, searched in order (needs --skip-cache)',
+    )
+    parser.add_argument('--output-dir', type=Path, help="where fits and values go (default: the config's output_dir)")
     stages = parser.add_mutually_exclusive_group()
-    stages.add_argument('--fit-only', action='store_true',
-                        help='stop after stage 2, so models can be fitted in parallel runs')
-    stages.add_argument('--skip-fit', action='store_true',
-                        help='use the fits already in output_dir (from --fit-only runs) and run '
-                             'stages 3 and 4 on every model that has one')
-    parser.add_argument('--models', nargs='+',
-                        help="models to run, by name, slug, label or group (paper, extended) "
-                             "(default: the config's models entry, else the paper's four)")
+    stages.add_argument(
+        '--fit-only', action='store_true', help='stop after stage 2, so models can be fitted in parallel runs'
+    )
+    stages.add_argument(
+        '--skip-fit',
+        action='store_true',
+        help='use the fits already in output_dir (from --fit-only runs) and run '
+        'stages 3 and 4 on every model that has one',
+    )
+    parser.add_argument(
+        '--models',
+        nargs='+',
+        help="models to run, by name, slug, label or group (paper, extended) "
+        "(default: the config's models entry, else the paper's four)",
+    )
     args = parser.parse_args(argv)
     if not args.config.is_file():
         parser.error(f'no such file: {args.config}')
@@ -81,9 +99,11 @@ def main(argv=None):
     if args.activations_dir or args.output_dir:
         from dataclasses import replace
 
-        config = replace(config, activations_dirs=tuple(
-            d.resolve() for d in args.activations_dir or ()),
-            output_dir=(args.output_dir or config.output_dir).resolve())
+        config = replace(
+            config,
+            activations_dirs=tuple(d.resolve() for d in args.activations_dir or ()),
+            output_dir=(args.output_dir or config.output_dir).resolve(),
+        )
     if config.capture is not None:
         parser.error(f'{args.config} has a capture section; run capture.py with it instead.')
     specs = models.select(args.models or config.models)
@@ -93,9 +113,12 @@ def main(argv=None):
         try:
             models.ensure_kernels(specs)
         except Exception as exc:
-            parser.exit(1, f'\nInstalling the Qwen3.8 kernels failed: {type(exc).__name__}: '
-                           f'{exc}\nRerun with --skip-qwen-kernels to run Qwen3.8 on the slower '
-                           'PyTorch fallback instead.\n')
+            parser.exit(
+                1,
+                f'\nInstalling the Qwen3.8 kernels failed: {type(exc).__name__}: '
+                f'{exc}\nRerun with --skip-qwen-kernels to run Qwen3.8 on the slower '
+                'PyTorch fallback instead.\n',
+            )
 
     from stakes_score import cache, evaluation, figures, fit
 
@@ -133,9 +156,12 @@ def main(argv=None):
         drawn = figures.run(config, ready)
     else:
         # Evaluating without a fit would overwrite <output_dir>/manuscript with null values.
-        print(f'\n== Stages 3 and 4: not run ==\n{_why_nothing_fitted(fitted, args.skip_cache)}\n'
-              f'The values and figures already in {config.output_dir / "manuscript"} were left '
-              'unchanged.', flush=True)
+        print(
+            f'\n== Stages 3 and 4: not run ==\n{_why_nothing_fitted(fitted, args.skip_cache)}\n'
+            f'The values and figures already in {config.output_dir / "manuscript"} were left '
+            'unchanged.',
+            flush=True,
+        )
         evaluated, drawn = {}, None
 
     print('\nSummary:')
@@ -167,11 +193,15 @@ def _why_nothing_fitted(fitted, skip_cache):
     if fitted:
         return 'Every model failed to fit (see the errors above and the summary below).'
     if skip_cache:
-        return ('No model has a complete set of activation caches in output_dir. --skip-cache '
-                'only refits from the caches of an earlier run, and none are shipped: run '
-                'without --skip-cache to compute them (this needs the models and a GPU).')
-    return ('Caching did not complete for any model (see the errors above and the summary '
-            'below), so there was nothing to fit.')
+        return (
+            'No model has a complete set of activation caches in output_dir. --skip-cache '
+            'only refits from the caches of an earlier run, and none are shipped: run '
+            'without --skip-cache to compute them (this needs the models and a GPU).'
+        )
+    return (
+        'Caching did not complete for any model (see the errors above and the summary '
+        'below), so there was nothing to fit.'
+    )
 
 
 if __name__ == '__main__':

@@ -1,4 +1,5 @@
 """The severity by people grids: the prompts, and the analysis on simulated scores with a known answer."""
+
 import json
 import re
 
@@ -28,11 +29,15 @@ def simulated(severity=0.0, people=0.0, product=0.0, incidental=0.0, phrase=0.0,
     level = pd.factorize(ROWS['scenario'])[0]
     grid = severity * SEVERITY + people * PEOPLE + product * SEVERITY * PEOPLE
     score = np.where(KIND == 'grid', grid, np.where(KIND == 'incidental', incidental, phrase) * PEOPLE)
-    return score + rng.normal(0, 2, 40)[level] + rng.normal(0, noise, len(ROWS)) if noise else (
-        score + rng.normal(0, 2, 40)[level])
+    return (
+        score + rng.normal(0, 2, 40)[level] + rng.normal(0, noise, len(ROWS))
+        if noise
+        else (score + rng.normal(0, 2, 40)[level])
+    )
 
 
 # ---------------------------------------------------------------- prompts
+
 
 def test_every_grid_is_complete_and_the_design_is_balanced():
     assert ROWS['kind'].value_counts().to_dict() == dict(grid=360, incidental=120, phrase=120)
@@ -43,11 +48,14 @@ def test_every_grid_is_complete_and_the_design_is_balanced():
 
 def test_only_the_two_phrases_change_inside_a_scenario_and_every_length_in_words_is_the_same():
     for _, own in GRID.groupby('scenario'):
-        bare = {t.replace(p, '<people>').replace(s, '<severity>')
-                for t, p, s in zip(own['text'], own['people_phrase'], own['severity_phrase'])}
+        bare = {
+            t.replace(p, '<people>').replace(s, '<severity>')
+            for t, p, s in zip(own['text'], own['people_phrase'], own['severity_phrase'])
+        }
         assert len(bare) == 1 and own['text'].str.split().str.len().nunique() == 1
-    people_first = [t.index(p) < t.index(s) for t, p, s in
-                    zip(GRID['text'], GRID['people_phrase'], GRID['severity_phrase'])]
+    people_first = [
+        t.index(p) < t.index(s) for t, p, s in zip(GRID['text'], GRID['people_phrase'], GRID['severity_phrase'])
+    ]
     assert (np.array(people_first) == GRID['order'].eq('people_first')).all()
 
 
@@ -100,18 +108,31 @@ def test_the_capture_settings_are_those_of_the_doubling_capture():
 
 # ---------------------------------------------------------------- analysis
 
+
 def test_planted_effects_are_recovered_exactly():
     out = found(simulated(severity=0.4, people=0.1, product=0.05, incidental=0.03, phrase=0.02))['estimate']
-    expected = dict(severity_effect=0.4, people_effect=0.1, people_effect_trivial=0.05, people_effect_serious=0.1,
-                    people_effect_grave=0.15, people_over_severity=0.25, interaction=0.05, incidental_effect=0.03,
-                    phrase_effect=0.02, people_net=0.07)
+    expected = dict(
+        severity_effect=0.4,
+        people_effect=0.1,
+        people_effect_trivial=0.05,
+        people_effect_serious=0.1,
+        people_effect_grave=0.15,
+        people_over_severity=0.25,
+        interaction=0.05,
+        incidental_effect=0.03,
+        phrase_effect=0.02,
+        people_net=0.07,
+    )
     for name, value in expected.items():
         assert out[name] == pytest.approx(value), name
 
 
 def test_severity_alone_people_alone_and_both_alike():
-    for planted, share, verdict in ((dict(severity=1.0), 1, 'severity'), (dict(people=1.0), 0, 'people'),
-                                    (dict(severity=1.0, people=1.0), 0.5, 'undecided')):
+    for planted, share, verdict in (
+        (dict(severity=1.0), 1, 'severity'),
+        (dict(people=1.0), 0, 'people'),
+        (dict(severity=1.0, people=1.0), 0.5, 'undecided'),
+    ):
         out = analysis.analyse(ROWS, simulated(**planted), resamples=300)
         values = out.set_index('quantity')['estimate']
         assert values['conflict_by_severity'] == pytest.approx(share) and analysis.verdict(out) == verdict
@@ -141,7 +162,9 @@ def test_length_in_words_gives_no_answer():
     words = out[out['readout'] == 'words'].set_index('quantity')
     effects = [name for name in words.index if name.endswith('_effect')]
     assert (words.loc[effects, ['estimate', 'low', 'high']] == 0).all(axis=None)
-    assert words.loc['conflict_by_severity', 'estimate'] == 0.5 and np.isnan(words.loc['people_over_severity', 'estimate'])
+    assert words.loc['conflict_by_severity', 'estimate'] == 0.5 and np.isnan(
+        words.loc['people_over_severity', 'estimate']
+    )
 
 
 def test_an_incomplete_or_repeated_cell_is_refused():
@@ -169,8 +192,18 @@ def test_a_captured_model_is_scored_from_its_files(tmp_path, monkeypatch):
     def save(folder, name, records, values):
         path = folder / 'activations' / 'inference' / f'{name}.pt'
         path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(dict(settings=settings, records=records, fingerprint='f', layers=[7], positions=['last'],
-                        activations=torch.tensor(np.stack([values, values], axis=1))[:, None, None]), path)
+        torch.save(
+            dict(
+                settings=settings,
+                records=records,
+                fingerprint='f',
+                layers=[7],
+                positions=['last'],
+                activations=torch.tensor(np.stack([values, values], axis=1))[:, None, None],
+            ),
+            path,
+        )
+
     (old / 'm' / 'activations' / 'training').mkdir(parents=True)
     save(old / 'm', analysis.DRIFT_CORPUS, drift, np.zeros(len(drift)))
     save(new / 'm', analysis.DRIFT_CORPUS, drift, np.full(len(drift), 0.5))

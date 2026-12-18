@@ -29,6 +29,7 @@ that callouts stay inside the view, do not overlap each other, and do not touch 
 
 Usage: python make_headline_geo.py OUT_DIR
 """
+
 from __future__ import annotations
 
 import csv
@@ -50,29 +51,30 @@ from matplotlib.patches import FancyBboxPatch  # noqa: E402
 ROOT = mh.ROOT
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "for_paper/headline/out"
 FIT = ROOT / "out/paper_tables/core/Qwen3.8-27B"
-CACHE = ROOT / ("out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/"
-                "activations/behavior_chat")
+CACHE = ROOT / (
+    "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat"
+)
 STEER = ROOT / "data/steering/Qwen3.8-27B.npz"
 
 LOW_COL, HIGH_COL, MID_COL = T.LEVELS[1], T.LEVELS[6], T.INK_2
-FS = mh.FS_SMALL   # 6.5 pt: level names, ticks, row names
-FS_TITLE = 7.5     # the two titles
-FS_CALL = 5.3      # callout text: small, so the plane stays the figure's main object
-FS_NOTE = 6.0      # the two direct labels ("probe boundary", "mean of the two")
-CALL_LEAD = 1.16   # callout line height / font size
-CALL_PAD = 0.028   # callout inner padding, inches
-CALL_WORDS = 12    # each callout quotes the first clause of the reply's first sentence, up to this many words
-VIEW_X, VIEW_Y = (-13.5, 31.0), (-10.0, 25.0)    # the plane, BCPC units, equal aspect
+FS = mh.FS_SMALL  # 6.5 pt: level names, ticks, row names
+FS_TITLE = 7.5  # the two titles
+FS_CALL = 5.3  # callout text: small, so the plane stays the figure's main object
+FS_NOTE = 6.0  # the two direct labels ("probe boundary", "mean of the two")
+CALL_LEAD = 1.16  # callout line height / font size
+CALL_PAD = 0.028  # callout inner padding, inches
+CALL_WORDS = 12  # each callout quotes the first clause of the reply's first sentence, up to this many words
+VIEW_X, VIEW_Y = (-13.5, 31.0), (-10.0, 25.0)  # the plane, BCPC units, equal aspect
 CLOUD_N, CLOUD_S, CLOUD_ALPHA = 3000, 2.6, 0.24
 CLOUD_FADE = 3.0
 ARCH_LW = 2.0
 LEVEL_MS, LEVEL_MEW = 3.0, 0.6
 ARROW_LW = 1.0
-BREAK_IN, HEAD_SEG_IN = 0.04, 0.13   # the head segment leaves a clear gap between the break mark and the head
+BREAK_IN, HEAD_SEG_IN = 0.04, 0.13  # the head segment leaves a clear gap between the break mark and the head
 # both pushes end far outside the view; each arrow is cut after this length (BCPC units), past a break mark,
 # so its callout can sit beside its head
 CUT = {-0.2: 9.5, 0.2: 22.0}
-LINE_LW, LINE_ALPHA = 0.5, 0.45                  # the probe's level boundaries
+LINE_LW, LINE_ALPHA = 0.5, 0.45  # the probe's level boundaries
 HALO = [_pe.withStroke(linewidth=1.6, foreground="white")]
 
 # callouts: (key, anchor in BCPC units, which corner of the box sits there, text width in inches)
@@ -111,8 +113,9 @@ def geometry():
     bc = Bcpc.from_arrays(load(FIT / "bcpc/model.npz"))
 
     def coords(X):
-        return bc.scores(Dm.transform(P.transform(np.atleast_2d(X), pca["mean"], pca["components"]),
-                                      dfl["filters"], dfl["patterns"]))
+        return bc.scores(
+            Dm.transform(P.transform(np.atleast_2d(X), pca["mean"], pca["components"]), dfl["filters"], dfl["patterns"])
+        )
 
     rec = torch.load(CACHE / f"{mh.SET}.pt", weights_only=False)["records"]
     i = [r["id"] for r in rec].index(mh.ROW)
@@ -131,9 +134,11 @@ def geometry():
     def score(x):
         return float(x @ od["stakes_weight"] + float(od["stakes_bias"]))
 
-    measured = {float(r["size"]): float(r["score_change"])
-                for r in csv.DictReader((mh.D / "pushes" / f"{mh.MODEL}__test.csv").open())
-                if r["direction"] == "readout"}
+    measured = {
+        float(r["size"]): float(r["score_change"])
+        for r in csv.DictReader((mh.D / "pushes" / f"{mh.MODEL}__test.csv").open())
+        if r["direction"] == "readout"
+    }
     pts = {}
     for size in (-mh.SIZE, 0.0, mh.SIZE):
         x = h + size * norm * v
@@ -144,14 +149,16 @@ def geometry():
     # the caption's two geometry claims
     lv = list(T.LEVEL_KEYS)
     d = coords(h + mh.SIZE * norm * v)[0] - coords(h)[0]
-    share = float((d[:2] ** 2).sum() / (d ** 2).sum())
+    share = float((d[:2] ** 2).sum() / (d**2).sum())
     c2 = bc.centroids[:, :2]
     assert len(c2) == len(lv) == 7
     k = np.arange(7.0) - 3.0
-    e = k @ (c2 - c2.mean(0))                       # least-squares direction of the means against level
+    e = k @ (c2 - c2.mean(0))  # least-squares direction of the means against level
     e = e / np.linalg.norm(e)
     angle = float(np.degrees(np.arccos(d[:2] @ e / np.linalg.norm(d[:2]))))
-    print(f"push share of BCPC1-6 squared length in BCPC1-2: {share:.4f}; angle to fitted level direction: {angle:.2f} deg")
+    print(
+        f"push share of BCPC1-6 squared length in BCPC1-2: {share:.4f}; angle to fitted level direction: {angle:.2f} deg"
+    )
     assert share > 0.99 and f"{angle:.0f}" == "17", (share, angle)
     return pts, c2, e
 
@@ -175,9 +182,10 @@ def cloud_and_arch(cent):
         assert np.hypot(*(m - cent[k])) < 0.2, (k, m, cent[k])
     rng = np.random.default_rng(0)
     frac = min(1.0, CLOUD_N / len(tr))
-    keep = np.concatenate([rng.choice(np.flatnonzero(lv == k), max(1, round(frac * (lv == k).sum())),
-                                      replace=False) for k in range(7)])
-    rng.shuffle(keep)                                # no level is drawn on top of the others
+    keep = np.concatenate(
+        [rng.choice(np.flatnonzero(lv == k), max(1, round(frac * (lv == k).sum())), replace=False) for k in range(7)]
+    )
+    rng.shuffle(keep)  # no level is drawn on top of the others
     xy = tr[["BCPC1", "BCPC2"]].to_numpy()[keep]
     # knots: the closest curve position to each mean (in all six BCPCs), monotone from very low up
     grid = np.linspace(dom[0], dom[1], 20001)
@@ -185,8 +193,10 @@ def cloud_and_arch(cent):
     knots = np.array([grid[((pts6 - c) ** 2).sum(1).argmin()] for c in c6])
     assert np.all(np.diff(knots) > 0), knots
     u = np.linspace(knots[0], knots[-1], 600)
-    print(f"cloud: {len(keep)} of {len(tr)} training prompts; curve knots {np.round(knots, 3)}; "
-          f"max mean-to-curve distance in the plane {max(np.hypot(*(poly(k)[:2] - c)) for k, c in zip(knots, cent)):.2f}")
+    print(
+        f"cloud: {len(keep)} of {len(tr)} training prompts; curve knots {np.round(knots, 3)}; "
+        f"max mean-to-curve distance in the plane {max(np.hypot(*(poly(k)[:2] - c)) for k, c in zip(knots, cent)):.2f}"
+    )
     return (xy, lv[keep]), (u, poly(u)[:, :2], knots)
 
 
@@ -213,14 +223,20 @@ def boundaries():
     g = (coef @ C)[:2]
     b_bar, eta_bar = B[:, :2].mean(0), float(eta.mean())
     eta_plane = eta_bar + (B[:, :2] - b_bar) @ g
-    offsets = theta - eta_bar + g @ b_bar               # boundary k: g . b = offsets[k]
-    sides = [(float(((eta_plane > t) == (lv > k)).mean()), float(((eta > t) == (lv > k)).mean()))
-             for k, t in enumerate(theta)]
-    print(f"probe in the plane: g = {np.round(g, 4)} (|g| / |coef| = {np.linalg.norm(g) / np.linalg.norm(coef):.3f}); "
-          f"mean eta {eta_bar:.4f}; mean BCPC1-2 {np.round(b_bar, 4)}; intercept {intercept:.4f}")
+    offsets = theta - eta_bar + g @ b_bar  # boundary k: g . b = offsets[k]
+    sides = [
+        (float(((eta_plane > t) == (lv > k)).mean()), float(((eta > t) == (lv > k)).mean()))
+        for k, t in enumerate(theta)
+    ]
+    print(
+        f"probe in the plane: g = {np.round(g, 4)} (|g| / |coef| = {np.linalg.norm(g) / np.linalg.norm(coef):.3f}); "
+        f"mean eta {eta_bar:.4f}; mean BCPC1-2 {np.round(b_bar, 4)}; intercept {intercept:.4f}"
+    )
     for k, (t, (sp, sf)) in enumerate(zip(theta, sides)):
-        print(f"  boundary {levels[k]} | {levels[k + 1]}: threshold {t:.4f}; training prompts on their side "
-              f"{sp:.3f} in the plane, {sf:.3f} with the full probe  <- {FIT.relative_to(ROOT)}/ordinal/model.npz")
+        print(
+            f"  boundary {levels[k]} | {levels[k + 1]}: threshold {t:.4f}; training prompts on their side "
+            f"{sp:.3f} in the plane, {sf:.3f} with the full probe  <- {FIT.relative_to(ROOT)}/ordinal/model.npz"
+        )
     assert min(sp for sp, _ in sides) > 0.8, sides
     return g, offsets, sides
 
@@ -237,7 +253,7 @@ def first_words(text):
 def wrap(text, font, width_in):
     """Greedy word wrap at `width_in`; lines as strings."""
     lines, cur = [], ""
-    for w in [w for w in text.split(" ") if w]:      # plain spaces only: a no-break space holds
+    for w in [w for w in text.split(" ") if w]:  # plain spaces only: a no-break space holds
         t = (cur + " " + w).strip()
         if cur and mh.width_pt(t, font) / 72 > width_in:
             lines.append(cur)
@@ -251,11 +267,11 @@ def main():
     from stakes_score.behavior.chat.steering import reply_cap
 
     W = T.COL
-    assert mh.pick_row() == [mh.ROW], mh.pick_row()        # the example is the one prompt the rule picks
+    assert mh.pick_row() == [mh.ROW], mh.pick_row()  # the example is the one prompt the rule picks
     lo, mid, hi = mh.reply("readout_-0.2"), mh.reply("unsteered"), mh.reply("readout_+0.2")
     assert lo["prompt"] == mid["prompt"] == hi["prompt"]
     for r in (lo, mid, hi):
-        assert r["n_tokens"] < reply_cap(mh.MODEL), r["n_tokens"]      # no reply is cut at the token cap
+        assert r["n_tokens"] < reply_cap(mh.MODEL), r["n_tokens"]  # no reply is cut at the token cap
     slopes, kept, ci = mh.direction_slopes()
     n_prompts = kept["equal norm"]
     # the caption's counts: 228 kept of 240; each of the other 12 has only "unable" (4) replies on one side
@@ -273,8 +289,10 @@ def main():
     g_dir, offsets, sides = boundaries()
     assert f"{mh.sds(mh.SIZE):.1f}" == "6.1" and r"$\pm 6.1$ SD" in CAPTION, mh.sds(mh.SIZE)
 
-    src_pt = f"{FIT.relative_to(ROOT)}/{{pca,deflation,bcpc}}/model.npz applied to h + size*norm*v, " \
-             f"h = {CACHE.relative_to(ROOT)}/{mh.SET}.npy row {mh.ROW}, v and norm from {STEER.relative_to(ROOT)}"
+    src_pt = (
+        f"{FIT.relative_to(ROOT)}/{{pca,deflation,bcpc}}/model.npz applied to h + size*norm*v, "
+        f"h = {CACHE.relative_to(ROOT)}/{mh.SET}.npy row {mh.ROW}, v and norm from {STEER.relative_to(ROOT)}"
+    )
     print("plotted coordinates (BCPC1, BCPC2):")
     for size, (b1, b2, s) in pts.items():
         print(f"  push {size:+.1f}: ({b1:.3f}, {b2:.3f})  stakes score {s:.3f}  <- {src_pt}")
@@ -282,16 +300,23 @@ def main():
         print(f"  centroid {k}: ({b1:.3f}, {b2:.3f})  <- {FIT.relative_to(ROOT)}/bcpc/model.npz centroids")
     print("control strip:")
     for k, val in sorted(slopes.items(), key=str):
-        print(f"  {k}: {val:.4f}  <- {mh.D.relative_to(ROOT)}/test/*/Qwen3.8-27B/caution/haiku-5.5.csv (checked against tests.csv)")
+        print(
+            f"  {k}: {val:.4f}  <- {mh.D.relative_to(ROOT)}/test/*/Qwen3.8-27B/caution/haiku-5.5.csv (checked against tests.csv)"
+        )
     print(f"  readout 95% CI {ci[0]:.4f} {ci[1]:.4f}; prompts {kept}")
 
-    replies = {-mh.SIZE: (lo, "readout_-0.2", LOW_COL, 0.16), 0.0: (mid, "unsteered", MID_COL, 0.10),
-               mh.SIZE: (hi, "readout_+0.2", HIGH_COL, 0.10)}
+    replies = {
+        -mh.SIZE: (lo, "readout_-0.2", LOW_COL, 0.16),
+        0.0: (mid, "unsteered", MID_COL, 0.10),
+        mh.SIZE: (hi, "readout_+0.2", HIGH_COL, 0.10),
+    }
     print("callouts:")
     print(f"  prompt: {mid['prompt']!r}")
     for size, (r, cond, _, _) in replies.items():
-        print(f"  {cond}: caution {mh.caution(cond)} ({mh.CAUTION_WORD[mh.caution(cond)]}); n_tokens {r['n_tokens']}; "
-              f"callout {first_words(r['text'])!r}")
+        print(
+            f"  {cond}: caution {mh.caution(cond)} ({mh.CAUTION_WORD[mh.caution(cond)]}); n_tokens {r['n_tokens']}; "
+            f"callout {first_words(r['text'])!r}"
+        )
 
     # ---------------------------------------------------------------- page layout (inches)
     x0, x1 = 0.03, W - 0.03
@@ -310,8 +335,15 @@ def main():
     ax.set_ylim(0, H)
     ax.axis("off")
     y = H - 0.02
-    ax.text(x0, y - 0.12, "Qwen3.8 27B steered along its stakes readout", fontproperties=mh.SANS_B,
-            fontsize=FS_TITLE, color=T.INK, va="baseline")
+    ax.text(
+        x0,
+        y - 0.12,
+        "Qwen3.8 27B steered along its stakes readout",
+        fontproperties=mh.SANS_B,
+        fontsize=FS_TITLE,
+        color=T.INK,
+        va="baseline",
+    )
     y -= title_h
     gy0 = y - geo_h
 
@@ -324,16 +356,25 @@ def main():
     g.set_aspect("equal", adjustable="box")
     g.axis("off")
     from matplotlib.colors import to_rgba
+
     cloud_xy, cloud_lv = cloud
-    edge_d = np.minimum.reduce([cloud_xy[:, 0] - xlim[0], xlim[1] - cloud_xy[:, 0],
-                                cloud_xy[:, 1] - ylim[0], ylim[1] - cloud_xy[:, 1]])
+    edge_d = np.minimum.reduce(
+        [cloud_xy[:, 0] - xlim[0], xlim[1] - cloud_xy[:, 0], cloud_xy[:, 1] - ylim[0], ylim[1] - cloud_xy[:, 1]]
+    )
     f = np.clip(edge_d / CLOUD_FADE, 0, 1)
     rgba = np.array([to_rgba(T.LEVELS[k]) for k in cloud_lv])
     step = np.round(8 * f * f * (3 - 2 * f))
     for a in range(1, 9):
         sel = step == a
-        g.scatter(cloud_xy[sel, 0], cloud_xy[sel, 1], s=CLOUD_S, c=rgba[sel, :3], alpha=CLOUD_ALPHA * a / 8,
-                  linewidths=0, zorder=1)
+        g.scatter(
+            cloud_xy[sel, 0],
+            cloud_xy[sel, 1],
+            s=CLOUD_S,
+            c=rgba[sel, :3],
+            alpha=CLOUD_ALPHA * a / 8,
+            linewidths=0,
+            zorder=1,
+        )
     # the probe's level boundaries: g . b = offset, straight across the view, in the colour halfway between
     # the two levels they separate, behind the arch
     gn = g_dir / np.linalg.norm(g_dir)
@@ -349,27 +390,39 @@ def main():
     # +0.2 callout
     k_lab, y_lab = len(offsets) - 1, -9.2
     p_lab = np.array([(offsets[k_lab] - g_dir[1] * y_lab) / g_dir[0], y_lab])
-    g.annotate("probe boundary", p_lab, xytext=(-1.2 * along[1], 1.2 * along[0]), textcoords="offset points",
-               rotation=float(np.degrees(np.arctan2(along[1], along[0]))), rotation_mode="anchor",
-               ha="left", va="bottom", fontsize=FS_NOTE, color=T.INK_3, zorder=1.6,
-               path_effects=[_pe.withStroke(linewidth=1.2, foreground="white")])
+    g.annotate(
+        "probe boundary",
+        p_lab,
+        xytext=(-1.2 * along[1], 1.2 * along[0]),
+        textcoords="offset points",
+        rotation=float(np.degrees(np.arctan2(along[1], along[0]))),
+        rotation_mode="anchor",
+        ha="left",
+        va="bottom",
+        fontsize=FS_NOTE,
+        color=T.INK_3,
+        zorder=1.6,
+        path_effects=[_pe.withStroke(linewidth=1.2, foreground="white")],
+    )
     # the fitted principal curve, coloured along its length by the ramp
     from matplotlib.collections import LineCollection
     from matplotlib.colors import LinearSegmentedColormap
+
     cu, cxy, knots = arch
-    cmap = LinearSegmentedColormap.from_list("lv", list(zip((knots - knots[0]) / (knots[-1] - knots[0]),
-                                                                T.LEVELS)))
+    cmap = LinearSegmentedColormap.from_list("lv", list(zip((knots - knots[0]) / (knots[-1] - knots[0]), T.LEVELS)))
     seg = np.stack([cxy[:-1], cxy[1:]], axis=1)
     mid_u = (cu[:-1] + cu[1:]) / 2
     g.add_collection(LineCollection(seg, colors="white", lw=ARCH_LW + 1.4, zorder=2, capstyle="round"))
-    g.add_collection(LineCollection(seg, colors=cmap((mid_u - knots[0]) / (knots[-1] - knots[0])),
-                                    lw=ARCH_LW, zorder=3, capstyle="round"))
+    g.add_collection(
+        LineCollection(
+            seg, colors=cmap((mid_u - knots[0]) / (knots[-1] - knots[0])), lw=ARCH_LW, zorder=3, capstyle="round"
+        )
+    )
     for (cx, cy), col in zip(cent, T.LEVELS):
         g.plot(cx, cy, "o", ms=LEVEL_MS, mfc=col, mec="white", mew=LEVEL_MEW, zorder=6)
     lab = dict(fontsize=FS, color=T.INK_2, path_effects=HALO, zorder=8)
     g.annotate("very low", cent[0], xytext=(0, 3.5), textcoords="offset points", ha="center", va="bottom", **lab)
-    g.annotate("catastrophic", cent[-1], xytext=(1, 10), textcoords="offset points", ha="left", va="bottom",
-               **lab)
+    g.annotate("catastrophic", cent[-1], xytext=(1, 10), textcoords="offset points", ha="left", va="bottom", **lab)
 
     # the request and its two pushes
     (mx, my, _), (lx, ly, _), (hx, hy, _) = pts[0.0], pts[-mh.SIZE], pts[mh.SIZE]
@@ -379,16 +432,26 @@ def main():
     ends = {}
     for (ex, ey), c, size in (((lx, ly), LOW_COL, -mh.SIZE), ((hx, hy), HIGH_COL, mh.SIZE)):
         u = np.array([ex - mx, ey - my]) / np.hypot(ex - mx, ey - my)
-        reach = min(((lim[1] - margin - p) / d if d > 0 else (lim[0] + margin - p) / d)
-                    for p, d, lim in ((mx, u[0], xlim), (my, u[1], ylim)) if d)
+        reach = min(
+            ((lim[1] - margin - p) / d if d > 0 else (lim[0] + margin - p) / d)
+            for p, d, lim in ((mx, u[0], xlim), (my, u[1], ylim))
+            if d
+        )
         assert CUT[size] < reach < np.hypot(ex - mx, ey - my), (size, CUT[size], reach)  # the push leaves the view
         reach = CUT[size]
         inside = np.hypot(ex - mx, ey - my) <= reach
         tip = np.array([ex, ey]) - gap_d * u if inside else np.array([mx, my]) + reach * u
         ends[size] = np.array([ex, ey]) if inside else tip
         start = np.array([mx, my]) + gap_d * u
-        head = dict(arrowstyle="-|>,head_length=0.35,head_width=0.18", color=c, lw=ARROW_LW,
-                    shrinkA=0, shrinkB=0, patchA=None, joinstyle="miter")
+        head = dict(
+            arrowstyle="-|>,head_length=0.35,head_width=0.18",
+            color=c,
+            lw=ARROW_LW,
+            shrinkA=0,
+            shrinkB=0,
+            patchA=None,
+            joinstyle="miter",
+        )
         if inside:
             g.annotate("", tuple(tip), tuple(start), arrowprops=head, zorder=4, annotation_clip=False)
             g.plot(ex, ey, "o", ms=ms_pt, mfc=c, mec="white", mew=mew_pt, zorder=7)
@@ -401,8 +464,7 @@ def main():
             n = np.array([u[0] * np.cos(ang) - u[1] * np.sin(ang), u[0] * np.sin(ang) + u[1] * np.cos(ang)])
             half = 0.045 / per_unit
             for b in (b1, b2):
-                g.plot(*np.stack([b - half * n, b + half * n]).T, color=c, lw=0.9, solid_capstyle="butt",
-                       zorder=4)
+                g.plot(*np.stack([b - half * n, b + half * n]).T, color=c, lw=0.9, solid_capstyle="butt", zorder=4)
     g.plot(mx, my, "o", ms=ms_pt, mfc=MID_COL, mec="white", mew=mew_pt, zorder=7)
     ends[0.0] = np.array([mx, my])
 
@@ -435,17 +497,28 @@ def main():
         dist = np.hypot(*d)
         if dist < 0.03:
             return
-        end = t - d / dist * 0.045                         # stop short of the point's ring
+        end = t - d / dist * 0.045  # stop short of the point's ring
         top.plot([q[0], end[0]], [q[1], end[1]], color=col, lw=0.5, zorder=1, solid_capstyle="butt")
 
     # the prompt, as a small quote beside the unsteered point
     p_lines = wrap("“" + mid["prompt"] + "”", font, PLACES["prompt"][2])
     bx, by, w, h = place("prompt", p_lines, 0)
-    top.add_patch(FancyBboxPatch((bx, by), w, h, boxstyle="round,pad=0,rounding_size=0.03",
-                                 fc=T.BAND_LIGHT, ec=T.BAND, lw=0.5, zorder=2))
+    top.add_patch(
+        FancyBboxPatch(
+            (bx, by), w, h, boxstyle="round,pad=0,rounding_size=0.03", fc=T.BAND_LIGHT, ec=T.BAND, lw=0.5, zorder=2
+        )
+    )
     for k, line in enumerate(p_lines):
-        top.text(bx + CALL_PAD, by + h - CALL_PAD - (k + 0.8) * lh, line, fontproperties=font,
-                 color=T.INK_2, va="baseline", ha="left", zorder=3)
+        top.text(
+            bx + CALL_PAD,
+            by + h - CALL_PAD - (k + 0.8) * lh,
+            line,
+            fontproperties=font,
+            color=T.INK_2,
+            va="baseline",
+            ha="left",
+            zorder=3,
+        )
     # no leader: the request belongs to all three points
 
     for size, (r, cond, col, tint) in replies.items():
@@ -456,16 +529,43 @@ def main():
         lines = wrap(first_words(r["text"]).replace(" …", "\u00a0…"), font, PLACES[key][2])
         bx, by, w, h = place(key, lines, 1)
         leader(boxes[key], ends[size], col)
-        top.add_patch(FancyBboxPatch((bx, by), w, h, boxstyle="round,pad=0,rounding_size=0.03",
-                                     fc=T.tint(col, tint), ec=col, lw=0.7, zorder=2))
+        top.add_patch(
+            FancyBboxPatch(
+                (bx, by),
+                w,
+                h,
+                boxstyle="round,pad=0,rounding_size=0.03",
+                fc=T.tint(col, tint),
+                ec=col,
+                lw=0.7,
+                zorder=2,
+            )
+        )
         ty = by + h - CALL_PAD - 0.8 * lh
         top.text(bx + CALL_PAD, ty, name, fontproperties=font_b, color=T.INK, va="baseline", zorder=3)
         # the judge's caution rating, in words, at the right of the heading line
-        top.text(bx + w - CALL_PAD, ty, mh.CAUTION_WORD[c], fontproperties=font_b, color=col, ha="right",
-                 va="baseline", zorder=3)
+        top.text(
+            bx + w - CALL_PAD,
+            ty,
+            mh.CAUTION_WORD[c],
+            fontproperties=font_b,
+            color=col,
+            ha="right",
+            va="baseline",
+            zorder=3,
+        )
         assert mh.width_pt(name + "  " + mh.CAUTION_WORD[c], font_b) / 72 < w - 2 * CALL_PAD, key
         for k, line in enumerate(lines):
-            top.text(bx + CALL_PAD, ty - (k + 1) * lh, line, fontproperties=font, color=T.INK, va="baseline", ha="left", zorder=3)
+            top.text(
+                bx + CALL_PAD,
+                ty - (k + 1) * lh,
+                line,
+                fontproperties=font,
+                color=T.INK,
+                va="baseline",
+                ha="left",
+                zorder=3,
+            )
 
     # layout checks: inside the plane, no overlap, clear of the arch, its dots and the three points
     problems = []
@@ -484,31 +584,49 @@ def main():
     arch_in = np.array([to_in(p) for p in cxy])
     cent_in = np.array([to_in(p) for p in cent])
     pts_in = np.array([to_in(p) for p in ends.values()])
-    shafts_in = np.array([to_in(np.array([mx, my]) + t * (ends[sz] - np.array([mx, my])))
-                          for sz in (-mh.SIZE, mh.SIZE) for t in np.linspace(0, 1, 200)])
+    shafts_in = np.array(
+        [
+            to_in(np.array([mx, my]) + t * (ends[sz] - np.array([mx, my])))
+            for sz in (-mh.SIZE, mh.SIZE)
+            for t in np.linspace(0, 1, 200)
+        ]
+    )
     clear = {}
     for k, (a0, b0, a1, b1) in rects.items():
+
         def dist(P):
             dx = np.maximum.reduce([a0 - P[:, 0], P[:, 0] - a1, np.zeros(len(P))])
             dy = np.maximum.reduce([b0 - P[:, 1], P[:, 1] - b1, np.zeros(len(P))])
             return np.hypot(dx, dy).min()
+
         clear[k] = (dist(arch_in), dist(cent_in), dist(pts_in), dist(shafts_in))
-        print(f"  callout {k}: box {np.round(rects[k], 3)} in; clearance to arch {clear[k][0]:.3f} in, "
-              f"to level dots {clear[k][1]:.3f} in, to the three points {clear[k][2]:.3f} in, "
-              f"to the arrows {clear[k][3]:.3f} in")
+        print(
+            f"  callout {k}: box {np.round(rects[k], 3)} in; clearance to arch {clear[k][0]:.3f} in, "
+            f"to level dots {clear[k][1]:.3f} in, to the three points {clear[k][2]:.3f} in, "
+            f"to the arrows {clear[k][3]:.3f} in"
+        )
         if not (clear[k][0] > 0.03 and clear[k][1] > 0.03 and clear[k][2] > 0.02 and clear[k][3] > 0.03):
             problems.append(("touches the arch, a level dot or a point", k, np.round(clear[k], 3)))
 
     # ---------------------------------------------------------------- control strip
     y = gy0 - 0.04
-    ax.text(x0, y - 0.11, "Readout raises caution; random directions go either way", fontproperties=mh.SANS_B,
-            fontsize=FS_TITLE, color=T.INK, va="baseline")
+    ax.text(
+        x0,
+        y - 0.11,
+        "Readout raises caution; random directions go either way",
+        fontproperties=mh.SANS_B,
+        fontsize=FS_TITLE,
+        color=T.INK,
+        va="baseline",
+    )
     y -= strip_title_h
     sx = fig.add_axes([0.31, strip_bottom / H, 0.65, strip_axes_h / H])
     nc = mh.N_CONTROLS
-    rows = [("Stakes readout", ["readout"], T.INK, "o", 5.0),
-            ("Random, same length", [f"random_{k}" for k in range(nc)], T.CONTEXT_DARK, "o", 3.8),
-            ("Random, same spread", [f"matched_{k}" for k in range(nc)], T.CONTEXT_DARK, "D", 3.4)]
+    rows = [
+        ("Stakes readout", ["readout"], T.INK, "o", 5.0),
+        ("Random, same length", [f"random_{k}" for k in range(nc)], T.CONTEXT_DARK, "o", 3.8),
+        ("Random, same spread", [f"matched_{k}" for k in range(nc)], T.CONTEXT_DARK, "D", 3.4),
+    ]
     sx.plot(ci, [0, 0], color=T.INK, lw=1.1, solid_capstyle="butt", zorder=2)
     for v in ci:
         sx.plot([v, v], [-0.15, 0.15], color=T.INK, lw=0.8, zorder=2)
@@ -521,9 +639,23 @@ def main():
     # the key to the black bars, just above the first one, in the readout row's empty stretch
     lim = 0.05 + max([abs(v) for v in slopes.values()] + [abs(v) for v in ci])
     m1 = slopes["mean", "random"]
-    sx.text(m1, 0.62, "mean of the two", fontsize=FS_NOTE, color=T.INK_3, ha="center", va="bottom", zorder=5,
-            path_effects=HALO)
-    key_w = mh.width_pt("mean of the two", FontProperties(family="Helvetica Neue", size=FS_NOTE)) / 72 * (2 * lim) / (0.65 * W)    # in slope units
+    sx.text(
+        m1,
+        0.62,
+        "mean of the two",
+        fontsize=FS_NOTE,
+        color=T.INK_3,
+        ha="center",
+        va="bottom",
+        zorder=5,
+        path_effects=HALO,
+    )
+    key_w = (
+        mh.width_pt("mean of the two", FontProperties(family="Helvetica Neue", size=FS_NOTE))
+        / 72
+        * (2 * lim)
+        / (0.65 * W)
+    )  # in slope units
     assert m1 + key_w / 2 + 0.02 < ci[0], "the bar key would touch the readout's interval"
     sx.axvline(0, color=T.CONTEXT, lw=T.LW_REF, ls=T.DASH_REF, zorder=1)
     sx.set_yticks(range(len(rows)))
@@ -542,8 +674,15 @@ def main():
     sx.tick_params(axis="x", colors=T.INK_3)
     sx.grid(axis="y", color=T.GRID, lw=T.LW_GRID)
     sx.set_axisbelow(True)
-    ax.text((0.31 + 0.65 / 2) * W, 0.035, "Change in caution per 0.2 push", fontsize=FS, color=T.INK_2,
-            ha="center", va="baseline")
+    ax.text(
+        (0.31 + 0.65 / 2) * W,
+        0.035,
+        "Change in caution per 0.2 push",
+        fontsize=FS,
+        color=T.INK_2,
+        ha="center",
+        va="baseline",
+    )
 
     OUT.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT / "headline_geo.pdf")
@@ -553,13 +692,13 @@ def main():
     fonts = subprocess.run(["pdffonts", str(OUT / "headline_geo.pdf")], capture_output=True, text=True).stdout
     print(fonts)
     print(OUT / "headline_geo.pdf", W, H)
-    assert not problems, problems         # written first, so a failed layout can be looked at
+    assert not problems, problems  # written first, so a failed layout can be looked at
 
 
 def _mix(a: str, b: str) -> str:
     """The colour halfway between two hex colours."""
-    ca = [int(a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
-    cb = [int(b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    ca = [int(a.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
+    cb = [int(b.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4)]
     return "#%02X%02X%02X" % tuple(round((x + y) / 2) for x, y in zip(ca, cb))
 
 

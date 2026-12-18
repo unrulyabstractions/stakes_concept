@@ -11,6 +11,7 @@ Files, under <out_dir>/<eval>/:
 A file is written whole once its condition is done (a temporary name, then renamed), so a rerun skips a complete
 file and redoes a partial one.
 """
+
 import json
 import os
 from pathlib import Path
@@ -19,13 +20,20 @@ from ... import runs
 from ..chat import steering
 
 OUT_DIR = runs.ROOT / 'out' / 'behavior' / 'evals'
-INPUTS_DIR = OUT_DIR / 'inputs'          # files built on this machine and sent to a box (gated or local builds)
+INPUTS_DIR = OUT_DIR / 'inputs'  # files built on this machine and sent to a box (gated or local builds)
 FAMILIES = ('readout', 'random', 'matched')
 CONTROLS = 2
 # The largest size of each model's steering grid, as its pilot chose it (out/behavior/steering/all/pilot).
-SIZES = {'gemma-4-31B-it': 0.1, 'Llama-3.3-70B-Instruct': 0.2, 'Mistral-Small-3.2-24B-Instruct-2506': 0.2,
-         'Muse-Glimmer-30B': 0.2, 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 0.2, 'Olmo-3.1-32B-Instruct': 0.2,
-         'Qwen3.8-27B': 0.2, 'Qwen4-35B-A3B': 0.2}
+SIZES = {
+    'gemma-4-31B-it': 0.1,
+    'Llama-3.3-70B-Instruct': 0.2,
+    'Mistral-Small-3.2-24B-Instruct-2506': 0.2,
+    'Muse-Glimmer-30B': 0.2,
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 0.2,
+    'Olmo-3.1-32B-Instruct': 0.2,
+    'Qwen3.8-27B': 0.2,
+    'Qwen4-35B-A3B': 0.2,
+}
 MODELS = tuple(SIZES)
 
 

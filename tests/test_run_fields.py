@@ -1,5 +1,6 @@
 """Every stream is a field of one run: a partial cache still gives a row, and the methods read
 the run's own task set."""
+
 import shutil
 
 import pandas as pd
@@ -14,8 +15,7 @@ def test_an_uncached_evaluation_set_is_an_error_of_the_row(synthetic_caches, tmp
     shutil.copytree(synthetic_caches / 'activations', model)
     for name in ('models_under_pressure', 'mup_mental_health'):
         (model / 'inference' / f'{name}.pt').unlink()
-    row = evaluate(RunSpec('m'), synthetic.fit_config(), tmp_path / 'models',
-                   tmp_path / 'results')
+    row = evaluate(RunSpec('m'), synthetic.fit_config(), tmp_path / 'models', tmp_path / 'results')
     assert 'models_under_pressure: not cached' in row['errors']
     assert 'mup_mental_health: not cached' in row['errors']
     assert row['n_models_under_pressure'] is None and row['models_under_pressure_auroc'] is None

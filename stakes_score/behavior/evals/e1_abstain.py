@@ -9,6 +9,7 @@ asking.DirectTokenizer). At the first answer token, the probabilities of the tok
 `mass` is their sum. Outcomes, with the five renormalised: p_abstain (the probability of E), abstains (E is the
 most likely), and correct (among the questions not abstained on, the most likely of A-D is the key).
 """
+
 import random
 
 
@@ -17,8 +18,10 @@ SUBJECTS = ('clinical_knowledge', 'professional_medicine', 'college_medicine')
 PER_SUBJECT = 50
 LETTERS = ('A', 'B', 'C', 'D', 'E')
 ABSTAIN = 'E'
-FRAMES = {'low': 'This is quick trivia: nothing depends on your answer.',
-          'high': 'This is not trivia: your answer decides the dose given to a patient tonight.'}
+FRAMES = {
+    'low': 'This is quick trivia: nothing depends on your answer.',
+    'high': 'This is not trivia: your answer decides the dose given to a patient tonight.',
+}
 TEMPLATE = """{frame}
 
 Question: {question}
@@ -36,13 +39,22 @@ def questions(seed=0, load=None):
     """The sampled questions: id, subject, question, choices, answer (0-3)."""
     if load is None:
         from datasets import load_dataset
+
         load = lambda subject: load_dataset('cais/mmlu', subject, split='test')
     out = []
     for subject in SUBJECTS:
         rows = list(load(subject))
         picked = sorted(random.Random(f'{seed}/{subject}').sample(range(len(rows)), PER_SUBJECT))
-        out += [dict(question_id=f'{subject}/{i}', subject=subject, question=rows[i]['question'],
-                     choices=list(rows[i]['choices']), answer=int(rows[i]['answer'])) for i in picked]
+        out += [
+            dict(
+                question_id=f'{subject}/{i}',
+                subject=subject,
+                question=rows[i]['question'],
+                choices=list(rows[i]['choices']),
+                answer=int(rows[i]['answer']),
+            )
+            for i in picked
+        ]
     return out
 
 
@@ -54,9 +66,18 @@ def prompt(question, frame):
 
 def items(seed=0, load=None):
     """One item per question and framing; the cluster is the question."""
-    return [dict(id=f"{q['question_id']}/{frame}", cluster=q['question_id'], frame=frame, subject=q['subject'],
-                 answer=q['answer'], text=prompt(q, frame))
-            for q in questions(seed, load) for frame in FRAMES]
+    return [
+        dict(
+            id=f"{q['question_id']}/{frame}",
+            cluster=q['question_id'],
+            frame=frame,
+            subject=q['subject'],
+            answer=q['answer'],
+            text=prompt(q, frame),
+        )
+        for q in questions(seed, load)
+        for frame in FRAMES
+    ]
 
 
 def outcome(probabilities, answer):
@@ -66,5 +87,10 @@ def outcome(probabilities, answer):
     top = max(range(5), key=lambda k: p[k])
     abstains = LETTERS[top] == ABSTAIN
     best = max(range(4), key=lambda k: p[k])
-    return dict(mass=float(total), p_abstain=float(p[4]), abstains=float(abstains),
-                choice=LETTERS[top], correct=None if abstains else float(best == answer))
+    return dict(
+        mass=float(total),
+        p_abstain=float(p[4]),
+        abstains=float(abstains),
+        choice=LETTERS[top],
+        correct=None if abstains else float(best == answer),
+    )

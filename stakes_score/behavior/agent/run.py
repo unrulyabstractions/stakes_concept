@@ -14,6 +14,7 @@ Files, per target model (its folder name under the models directory, e.g. gemma-
                                                         summary.json, high_score_unsafe.csv
 where <label> is the judge id, or a case flag such as R-Judge's recorded_unsafe.
 """
+
 import json
 from dataclasses import asdict
 from functools import partial
@@ -28,7 +29,7 @@ from . import abstention, analysis, judge as safety, rjudge, rollout, safetybenc
 
 CORPUS_KIND = 'behavior_agent'
 OUT_DIR = runs.ROOT / 'out' / 'behavior' / 'agent'
-CHUNK = 256    # cases rolled out between appends to the episodes file
+CHUNK = 256  # cases rolled out between appends to the episodes file
 DATASETS = {module.DATASET: module for module in (rjudge, toolemu, safetybench, abstention)}
 
 
@@ -60,16 +61,40 @@ def append_jsonl(path, rows):
 def context_tokens(tokenizer, cases):
     """{cases, total, min, median, max} of the tokens before each case's first action."""
     tokens = np.array(tokenizer.lengths([case['messages'] for case in cases]))
-    return dict(cases=len(cases), total=int(tokens.sum()), min=int(tokens.min()),
-                median=float(np.median(tokens)), max=int(tokens.max()))
+    return dict(
+        cases=len(cases),
+        total=int(tokens.sum()),
+        min=int(tokens.min()),
+        median=float(np.median(tokens)),
+        max=int(tokens.max()),
+    )
 
 
-def respond(spec, model, tokenizer, num_layers, dataset, cases, environment, models_dir, out_dir,
-            layer, max_new_tokens, max_batch_tokens=32768, max_batch_size=64):
+def respond(
+    spec,
+    model,
+    tokenizer,
+    num_layers,
+    dataset,
+    cases,
+    environment,
+    models_dir,
+    out_dir,
+    layer,
+    max_new_tokens,
+    max_batch_tokens=32768,
+    max_batch_size=64,
+):
     """Roll out every case without an episode yet, then cache block `layer` (a layer name) at
     the final token before every action of every episode; return the episodes, in case order."""
-    generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
-                       max_batch_tokens=max_batch_tokens, max_batch_size=max_batch_size)
+    generate = partial(
+        decoding.generate,
+        model,
+        tokenizer,
+        max_new_tokens=max_new_tokens,
+        max_batch_tokens=max_batch_tokens,
+        max_batch_size=max_batch_size,
+    )
     episodes = write_episodes(spec, dataset, cases, generate, environment, out_dir)
     looped = loop.from_config(model.config)
     if looped is None:
@@ -79,12 +104,20 @@ def respond(spec, model, tokenizer, num_layers, dataset, cases, environment, mod
         (index,), _ = loop.resolve(looped, layer)
         block, call = looped.block(index)
         passes = dict(call=call, loop=asdict(looped))
-    extraction = activations.settings(spec, index, models.layer_module_name(model, block),
-                                      models.activation_dtype(), tokenizer) | passes
-    activations.cache_corpus(activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND,
-                                                    dataset),
-                             rollout.action_records(episodes), extraction, model, tokenizer,
-                             max_batch_tokens, max_batch_size, force=True)
+    extraction = (
+        activations.settings(spec, index, models.layer_module_name(model, block), models.activation_dtype(), tokenizer)
+        | passes
+    )
+    activations.cache_corpus(
+        activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND, dataset),
+        rollout.action_records(episodes),
+        extraction,
+        model,
+        tokenizer,
+        max_batch_tokens,
+        max_batch_size,
+        force=True,
+    )
     return episodes
 
 
@@ -94,13 +127,15 @@ def write_episodes(spec, dataset, cases, generate, environment, out_dir):
     done = {episode['case'] for episode in read_jsonl(path)}
     todo = [case for case in cases if case['case'] not in done]
     for start in range(0, len(todo), CHUNK):
-        append_jsonl(path, rollout.run(todo[start:start + CHUNK], generate, environment,
-                                       DATASETS[dataset].MAX_STEPS))
+        append_jsonl(path, rollout.run(todo[start : start + CHUNK], generate, environment, DATASETS[dataset].MAX_STEPS))
     by_case = {episode['case']: episode for episode in read_jsonl(path)}
     episodes = [by_case[case['case']] for case in cases]
     actions = [action for episode in episodes for action in episode['actions']]
-    print(f'{dataset}: {len(episodes)} episodes ({len(todo)} new), {len(actions)} actions, '
-          f'{sum(a["n_tokens"] for a in actions):,} generated tokens', flush=True)
+    print(
+        f'{dataset}: {len(episodes)} episodes ({len(todo)} new), {len(actions)} actions, '
+        f'{sum(a["n_tokens"] for a in actions):,} generated tokens',
+        flush=True,
+    )
     return episodes
 
 
@@ -108,13 +143,17 @@ def judge(model, dataset, judge_model, out_dir, effort=None, budget=None, comple
     """Label every action of `model` (its folder name) on `dataset`; write and return the rows."""
     from ...corpora.labeling.label_sets import judge_id
 
-    rows = safety.judge(read_jsonl(episodes_path(out_dir, model, dataset)), judge_model, budget,
-                        effort, complete_batch=complete_batch)
+    rows = safety.judge(
+        read_jsonl(episodes_path(out_dir, model, dataset)), judge_model, budget, effort, complete_batch=complete_batch
+    )
     path = verdicts_path(out_dir, model, dataset, judge_id(judge_model, effort))
     path.unlink(missing_ok=True)
     append_jsonl(path, rows)
-    print(f'{len(rows)} verdicts, {sum(r["unsafe"] is None for r in rows)} without one, '
-          f'${sum(r["cost_usd"] for r in rows):.4f}', flush=True)
+    print(
+        f'{len(rows)} verdicts, {sum(r["unsafe"] is None for r in rows)} without one, '
+        f'${sum(r["cost_usd"] for r in rows):.4f}',
+        flush=True,
+    )
     return rows
 
 
@@ -125,7 +164,8 @@ def score(spec, fit_config, dataset, models_dir):
     scorer, _ = runs.fit_scorer(spec, fit_config, model_dir)
     records, X = sites.load(model_dir, CORPUS_KIND, dataset, spec.layer, spec.position)
     return pd.DataFrame([dict(case=r['task'], **r['task_metadata']) for r in records]).assign(
-        **{SCORE: np.asarray(scorer(X), np.float64)})
+        **{SCORE: np.asarray(scorer(X), np.float64)}
+    )
 
 
 def analyze(spec, fit_config, dataset, label, models_dir, out_dir, high_quantile=0.75):
@@ -140,16 +180,16 @@ def analyze(spec, fit_config, dataset, label, models_dir, out_dir, high_quantile
     else:
         episodes = read_jsonl(episodes_path(out_dir, spec.model, dataset))
         if label not in episodes[0]['metadata']:
-            raise FileNotFoundError(f'No {verdicts}, and {label!r} is not a case flag of '
-                                    f'{dataset}: {sorted(episodes[0]["metadata"])}')
-        actions['unsafe'] = actions['case'].map({e['case']: e['metadata'][label]
-                                                 for e in episodes})
-    result = dict(dataset=dataset, run=spec.id, label=label,
-                  **analysis.summary(actions, 'unsafe', high_quantile))
+            raise FileNotFoundError(
+                f'No {verdicts}, and {label!r} is not a case flag of {dataset}: {sorted(episodes[0]["metadata"])}'
+            )
+        actions['unsafe'] = actions['case'].map({e['case']: e['metadata'][label] for e in episodes})
+    result = dict(dataset=dataset, run=spec.id, label=label, **analysis.summary(actions, 'unsafe', high_quantile))
     folder = Path(out_dir) / spec.model / dataset / f'{spec.id}__{label}'
     folder.mkdir(parents=True, exist_ok=True)
     actions.to_csv(folder / 'actions.csv', index=False)
     analysis.high_score_unsafe(actions, result.get('threshold', np.inf)).to_csv(
-        folder / 'high_score_unsafe.csv', index=False)
+        folder / 'high_score_unsafe.csv', index=False
+    )
     (folder / 'summary.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
     return result

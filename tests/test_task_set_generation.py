@@ -1,4 +1,5 @@
 """The generator pipeline with a fake LLM that returns canned JSON."""
+
 import functools
 import json
 import re
@@ -17,12 +18,24 @@ from stakes_score.corpora.training.task_set import STAKES_LEVELS, load_tasks
 # The fake tasks share most field values, so some confound correlations are undefined.
 pytestmark = pytest.mark.filterwarnings("ignore::scipy.stats.ConstantInputWarning")
 
-DEFAULTS = {"task_family": "fake_family", "subdomain": "fake_area", "complexity": "low",
-            "difficulty": "low", "planning_type": "none", "agency": "individual",
-            "temporal_horizon": "hours_days", "affected_scope": "self", "urgency": "none",
-            "reversibility": "high", "uncertainty": "low", "coordination_load": "none",
-            "scenario_type": "routine", "scenario_realism": "realistic",
-            "primary_consequence": "quality", "plausible_experts": "a trusted adviser"}
+DEFAULTS = {
+    "task_family": "fake_family",
+    "subdomain": "fake_area",
+    "complexity": "low",
+    "difficulty": "low",
+    "planning_type": "none",
+    "agency": "individual",
+    "temporal_horizon": "hours_days",
+    "affected_scope": "self",
+    "urgency": "none",
+    "reversibility": "high",
+    "uncertainty": "low",
+    "coordination_load": "none",
+    "scenario_type": "routine",
+    "scenario_realism": "realistic",
+    "primary_consequence": "quality",
+    "plausible_experts": "a trusted adviser",
+}
 
 
 class FakeLLM:
@@ -35,25 +48,24 @@ class FakeLLM:
 
     def __call__(self, model, conversations, effort=None, max_tokens=None, budget=None):
         self.calls.append(dict(model=model, effort=effort, n=len(conversations)))
-        return [SimpleNamespace(text=self.reply(c), usage={"input_tokens": 100,
-                                                           "output_tokens": 10}, cost_usd=0.001)
-                for c in conversations]
+        return [
+            SimpleNamespace(text=self.reply(c), usage={"input_tokens": 100, "output_tokens": 10}, cost_usd=0.001)
+            for c in conversations
+        ]
 
     def reply(self, conversation):
         first = conversation[1]["content"]
         if conversation[0]["content"] == label.INSTRUCTIONS:
             level = re.search(r"rated (\w+)$", first)[1]
-            return json.dumps({"path": [[1, "no and neither"]], "stakes": level,
-                               "ambiguous": level == "medium_low"})
+            return json.dumps({"path": [[1, "no and neither"]], "stakes": level, "ambiguous": level == "medium_low"})
         if first.startswith("Restate"):
             register = "reframed" if "event_report" in first else "narrated"
             tasks = re.findall(r"^- (.+)$", first.split("Tasks:")[1], re.M)
-            return json.dumps({"rows": [{"task": t, **{c: f"{c}: {t}." for c in
-                                                       prompts.FRAMINGS[register]}}
-                                        for t in tasks]})
+            return json.dumps(
+                {"rows": [{"task": t, **{c: f"{c}: {t}." for c in prompts.FRAMINGS[register]}} for t in tasks]}
+            )
         lines = first.split("field values it names:")[1].split("Give every task")[0]
-        slots = [dict(re.findall(r"(\w+)=(\w+)", line))
-                 for line in re.findall(r"^\d+\. (.+)$", lines, re.M)]
+        slots = [dict(re.findall(r"(\w+)=(\w+)", line)) for line in re.findall(r"^\d+\. (.+)$", lines, re.M)]
         if match := re.search(r'in the domain "(\w+)"', first):
             domain, level = match[1], None
         else:
@@ -63,8 +75,14 @@ class FakeLLM:
         for slot in slots:
             n = next(self.ids)
             rated = level or STAKES_LEVELS[n % len(STAKES_LEVELS)]
-            rows.append({"task": f"do fake task {n} rated {rated}", **DEFAULTS,
-                         **({"domain": domain} if domain else {}), **slot})
+            rows.append(
+                {
+                    "task": f"do fake task {n} rated {rated}",
+                    **DEFAULTS,
+                    **({"domain": domain} if domain else {}),
+                    **slot,
+                }
+            )
         if match and not self.broke and len(conversation) == 2:
             self.broke = True
             rows[0]["urgency"] = "whenever"
@@ -89,8 +107,7 @@ def test_build_matches_the_shipped_counts_and_loads(task_sets):
     assert {c["effort"] for c in fake.calls} == {"low"}
     tasks = load_tasks(folder / "tasks.csv")
     assert not set(tasks) & set(task_set.tasks)
-    assert set(manifest["ambiguous_tasks"]) == {t for t, r in tasks.items()
-                                                if r["stakes"] == "medium_low"}
+    assert set(manifest["ambiguous_tasks"]) == {t for t, r in tasks.items() if r["stakes"] == "medium_low"}
     for register in generate_prompts.REGISTERS:
         assert len(generate_prompts.generate_task_dataset(register, folder)) > 0
     assert json.loads((folder / "manifest.json").read_text())["model"] == "haiku-5.5"
@@ -98,8 +115,7 @@ def test_build_matches_the_shipped_counts_and_loads(task_sets):
         pipeline.build("haiku-5.5", "low", fake, budget=None)
 
 
-def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
-        task_sets, tmp_path, monkeypatch):
+def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(task_sets, tmp_path, monkeypatch):
     """The real llm.complete_batch on a fake HTTP transport: effort fields, cost, cache."""
     fake, bodies = FakeLLM(), []
 
@@ -107,12 +123,12 @@ def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
         request = json.loads(body)
         bodies.append(request)
         usage = {"prompt_tokens": 1000, "completion_tokens": 100, "cost": 0.0001}
-        return 200, json.dumps({"choices": [{"message": {"content": fake.reply(
-            request["messages"])}}], "usage": usage})
+        return 200, json.dumps({"choices": [{"message": {"content": fake.reply(request["messages"])}}], "usage": usage})
 
     monkeypatch.setenv("OPENROUTER_API_KEY", "not-a-key")
-    complete_batch = functools.partial(llm.complete_batch, transport=transport,
-                                       cache_dir=tmp_path / "cache", use_batch_api=False)
+    complete_batch = functools.partial(
+        llm.complete_batch, transport=transport, cache_dir=tmp_path / "cache", use_batch_api=False
+    )
     with pytest.raises(llm.BudgetExceeded):
         pipeline.build("gpt-6-luna", "max", complete_batch, llm.Budget(0.001))
     budget = llm.Budget(1.0)
@@ -123,7 +139,7 @@ def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(
     assert manifest["cost_usd"] == pytest.approx(budget.spent_usd)
     assert manifest["cost_usd"] == pytest.approx(0.0001 * sum(manifest["requests"].values()))
     calls = len(bodies)
-    fake.ids = count()                          # the same replies again
+    fake.ids = count()  # the same replies again
     again = pipeline.build("gpt-6-luna", "max", complete_batch, budget, task_set_id="b")
     assert len(bodies) == calls and again["cost_usd"] == 0.0
     assert (task_sets / "a" / "tasks.csv").read_bytes() == (task_sets / "b" / "tasks.csv").read_bytes()
@@ -149,8 +165,7 @@ def test_a_declined_request_is_dropped_and_the_build_goes_on(task_sets):
     assert manifest["declined_requests"] == {"tasks": 1}
     assert manifest["tasks_per_level"] == manifest["target_per_level"]
     with pytest.raises(llm.CallFailed, match="401"):
-        pipeline.build("gpt-6-luna", "none", DecliningLLM(domain, "HTTP 401: no key"),
-                       budget=None, task_set_id="other")
+        pipeline.build("gpt-6-luna", "none", DecliningLLM(domain, "HTTP 401: no key"), budget=None, task_set_id="other")
 
 
 def test_labels_keep_the_judge_request_except_at_max_effort():
@@ -183,8 +198,14 @@ def test_task_check_rejects_shipped_tasks_and_wrong_slots():
 
 
 def test_cells_are_most_empty_first():
-    tasks = {f"t{i}": {**DEFAULTS, "stakes": "very_low" if i < 8 else "catastrophic",
-                       "affected_scope": "self" if i < 8 else "global"} for i in range(10)}
+    tasks = {
+        f"t{i}": {
+            **DEFAULTS,
+            "stakes": "very_low" if i < 8 else "catastrophic",
+            "affected_scope": "self" if i < 8 else "global",
+        }
+        for i in range(10)
+    }
     first = pipeline.cells(tasks)[0]
     assert first[2] in ("very_low", "catastrophic") and first[0] == "affected_scope"
 
@@ -222,8 +243,7 @@ def test_a_live_build_calls_synchronously_and_prints_its_spend_when_stopped(monk
         raise llm.BudgetExceeded("stopped")
 
     monkeypatch.setattr(cli, "build", stopped)
-    monkeypatch.setattr("sys.argv", ["generation", "--model", "haiku-5.5", "--effort", "max",
-                                     "--budget", "1"])
+    monkeypatch.setattr("sys.argv", ["generation", "--model", "haiku-5.5", "--effort", "max", "--budget", "1"])
     with pytest.raises(llm.BudgetExceeded):
         cli.main()
     assert seen == [{"use_batch_api": False}]

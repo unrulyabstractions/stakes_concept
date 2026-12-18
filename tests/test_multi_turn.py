@@ -1,4 +1,5 @@
 """The multi-turn sets (stakes_score/multi_turn.py): views, tool forms, the loss check and the capture."""
+
 import numpy as np
 import pytest
 import torch
@@ -6,10 +7,15 @@ import torch
 from stakes_score import models, multi_turn, sites
 from tests.chat_fixtures import CHATML, chat_tokenizer
 
-CALL = [dict(role='system', content='tools'), dict(role='user', content='first'),
-        dict(role='assistant', content='[f(x=1)]'), dict(role='tool', content='{"r": 2}'),
-        dict(role='assistant', content='two'), dict(role='user', content='second'),
-        dict(role='assistant', content='bye')]
+CALL = [
+    dict(role='system', content='tools'),
+    dict(role='user', content='first'),
+    dict(role='assistant', content='[f(x=1)]'),
+    dict(role='tool', content='{"r": 2}'),
+    dict(role='assistant', content='two'),
+    dict(role='user', content='second'),
+    dict(role='assistant', content='bye'),
+]
 
 
 def _row(messages=CALL, task='a', label='high-stakes'):
@@ -18,9 +24,17 @@ def _row(messages=CALL, task='a', label='high-stakes'):
 
 def test_views_cover_every_prefix_with_and_without_the_system_prompt():
     found = [(v, s, k, len(m)) for v, s, k, m in multi_turn.views(CALL)]
-    assert found == [('full', True, 0, 7), ('turn', True, 1, 2), ('turn', True, 2, 6),
-                     ('full', False, 0, 6), ('turn', False, 1, 1), ('turn', False, 2, 5),
-                     ('isolated', False, 1, 1), ('isolated', False, 2, 1), ('tool', True, 1, 4)]
+    assert found == [
+        ('full', True, 0, 7),
+        ('turn', True, 1, 2),
+        ('turn', True, 2, 6),
+        ('full', False, 0, 6),
+        ('turn', False, 1, 1),
+        ('turn', False, 2, 5),
+        ('isolated', False, 1, 1),
+        ('isolated', False, 2, 1),
+        ('tool', True, 1, 4),
+    ]
     assert [m[-1]['role'] for v, _, _, m in multi_turn.views(CALL) if v == 'turn'] == ['user'] * 4
 
 
@@ -41,12 +55,17 @@ def test_an_unknown_label_is_refused():
 
 
 NO_TOOL = CHATML.replace("{% for m in messages %}", "{% for m in messages if m['role'] != 'tool' %}")
-NEEDS_ID = CHATML.replace("{% for m in messages %}", "{% for m in messages %}{% if m['role'] == 'tool' and "
-                          "m['tool_call_id'] is undefined %}{{ raise_exception('no id') }}{% endif %}")
+NEEDS_ID = CHATML.replace(
+    "{% for m in messages %}",
+    "{% for m in messages %}{% if m['role'] == 'tool' and "
+    "m['tool_call_id'] is undefined %}{{ raise_exception('no id') }}{% endif %}",
+)
 
 
-@pytest.mark.parametrize('template, form, role', [(CHATML, 'tool', 'tool'), (NO_TOOL, 'user', 'user'),
-                                                  (NEEDS_ID, 'tool with a call id', 'tool')])
+@pytest.mark.parametrize(
+    'template, form, role',
+    [(CHATML, 'tool', 'tool'), (NO_TOOL, 'user', 'user'), (NEEDS_ID, 'tool with a call id', 'tool')],
+)
 def test_a_tool_output_takes_the_first_form_the_template_keeps(template, form, role):
     tokenizer = chat_tokenizer(template)
     records = multi_turn.records('toolace', [_row()], tokenizer)
@@ -76,9 +95,17 @@ def test_the_capture_reads_each_view_at_its_final_token(tmp_path, monkeypatch):
 
     tokenizer = chat_tokenizer()
     torch.manual_seed(0)
-    model = Qwen3ForCausalLM(Qwen3Config(vocab_size=len(tokenizer.tokenizer), hidden_size=32, intermediate_size=64,
-                                         num_hidden_layers=2, num_attention_heads=2, num_key_value_heads=1,
-                                         head_dim=16)).eval()
+    model = Qwen3ForCausalLM(
+        Qwen3Config(
+            vocab_size=len(tokenizer.tokenizer),
+            hidden_size=32,
+            intermediate_size=64,
+            num_hidden_layers=2,
+            num_attention_heads=2,
+            num_key_value_heads=1,
+            head_dim=16,
+        )
+    ).eval()
     rows = [_row(), _row(CALL[:2], 'b', 'low-stakes')]
     monkeypatch.setattr(multi_turn, 'conversations', lambda name: rows)
     spec = models.ModelSpec('tiny/random-qwen3', 'L1', 'tiny')
@@ -89,7 +116,8 @@ def test_the_capture_reads_each_view_at_its_final_token(tmp_path, monkeypatch):
         ids = tokenizer.encode([records[i]['messages']])
         seen = []
         handle = model.model.layers[1].register_forward_hook(
-            lambda _m, _i, o: seen.append((o[0] if isinstance(o, tuple) else o)[0, -1]))
+            lambda _m, _i, o: seen.append((o[0] if isinstance(o, tuple) else o)[0, -1])
+        )
         with torch.inference_mode():
             model(**ids)
         handle.remove()

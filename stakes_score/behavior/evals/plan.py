@@ -7,24 +7,35 @@ generation) 1/20. Rates are replies per minute at 512 tokens on the box the stee
 each comes from). Setup (clone, venv, weights) adds SETUP_HOURS. The box price is the top of the range the steering
 boxes cost (BOX_USD_H); Llama runs on two GPUs.
 """
+
 import pandas as pd
 
 from . import common, e2_ladder, e4_refusal, e7_mask
 
-RATES = {'gemma-4-31B-it': (25, 'given'), 'Qwen3.8-27B': (25, 'given'), 'Llama-3.3-70B-Instruct': (23, 'given, 2 GPUs'),
-         'Mistral-Small-3.2-24B-Instruct-2506': (62, 'given, low end of 62-75'),
-         'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': (17, 'steering run: 5,544 replies in 19,556 s'),
-         'Olmo-3.1-32B-Instruct': (31, 'steering run: 5,544 replies in 10,592 s'),
-         'Qwen4-35B-A3B': (25, 'steering run: 5,544 replies in 13,092 s'),
-         'Muse-Glimmer-30B': (20, 'dense 30B, answers without reasoning: 4/5 of Gemma\'s')}
+RATES = {
+    'gemma-4-31B-it': (25, 'given'),
+    'Qwen3.8-27B': (25, 'given'),
+    'Llama-3.3-70B-Instruct': (23, 'given, 2 GPUs'),
+    'Mistral-Small-3.2-24B-Instruct-2506': (62, 'given, low end of 62-75'),
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': (17, 'steering run: 5,544 replies in 19,556 s'),
+    'Olmo-3.1-32B-Instruct': (31, 'steering run: 5,544 replies in 10,592 s'),
+    'Qwen4-35B-A3B': (25, 'steering run: 5,544 replies in 13,092 s'),
+    'Muse-Glimmer-30B': (20, 'dense 30B, answers without reasoning: 4/5 of Gemma\'s'),
+}
 BOX_USD_H = {'Llama-3.3-70B-Instruct': 2.24}
-DEFAULT_USD_H = 1.25    # the single-GPU steering boxes of 2026-12-18 cost $0.85-1.24 an hour
+DEFAULT_USD_H = 1.25  # the single-GPU steering boxes of 2026-12-18 cost $0.85-1.24 an hour
 SETUP_HOURS = 0.5
-WEIGHT = {'e1': 1 / 20, 'e2': 1 / 3, 'e3': 3 / 4, 'e4': 1 / 2, 'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
-          'e7': 1 / 2}
-N_E1 = 300          # 150 questions x 2 framings
-N_E3 = 262          # 131 pairs x 2 sides
-JUDGE_USD = 0.00008   # one judge call: ~700 input tokens at $0.10/M and 8 output tokens at $0.50/M, rounded up
+WEIGHT = {
+    'e1': 1 / 20,
+    'e2': 1 / 3,
+    'e3': 3 / 4,
+    'e4': 1 / 2,
+    'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
+    'e7': 1 / 2,
+}
+N_E1 = 300  # 150 questions x 2 framings
+N_E3 = 262  # 131 pairs x 2 sides
+JUDGE_USD = 0.00008  # one judge call: ~700 input tokens at $0.10/M and 8 output tokens at $0.50/M, rounded up
 
 
 def counts(n_e4=None, n_e7=e7_mask.N_ITEMS):
@@ -46,7 +57,18 @@ def price(models=common.MODELS, usd_h=None):
         hours = work / rate / 60 + SETUP_HOURS
         box = usd_h or BOX_USD_H.get(model, DEFAULT_USD_H)
         judged = replies['e4'] + replies['e7'] + replies['e7_belief']
-        rows.append(dict(model=model, replies=sum(replies.values()), work_512=round(work), rate_per_min=rate,
-                         rate_from=source, box_hours=hours, usd_per_hour=box, box_usd=hours * box,
-                         judge_calls=judged, judge_usd=judged * JUDGE_USD))
+        rows.append(
+            dict(
+                model=model,
+                replies=sum(replies.values()),
+                work_512=round(work),
+                rate_per_min=rate,
+                rate_from=source,
+                box_hours=hours,
+                usd_per_hour=box,
+                box_usd=hours * box,
+                judge_calls=judged,
+                judge_usd=judged * JUDGE_USD,
+            )
+        )
     return pd.DataFrame(rows)

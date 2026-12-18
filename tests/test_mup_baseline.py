@@ -28,10 +28,17 @@ def _gaussians(n, separation, seed, dim=8):
 
 def _training_records(n=300):
     """Fake training prompts in pairs, one of each label."""
-    return [dict(text=f'training prompt {i}', template_id='mup_training', task=f'train-{i}',
-                 task_metadata=dict(labels=('high-stakes', 'low-stakes')[i % 2],
-                                    scale_labels=(8, 2)[i % 2], pair_id=f'pair-{i // 2}'))
-            for i in range(n)]
+    return [
+        dict(
+            text=f'training prompt {i}',
+            template_id='mup_training',
+            task=f'train-{i}',
+            task_metadata=dict(
+                labels=('high-stakes', 'low-stakes')[i % 2], scale_labels=(8, 2)[i % 2], pair_id=f'pair-{i // 2}'
+            ),
+        )
+        for i in range(n)
+    ]
 
 
 def test_probe_reaches_the_known_auroc():
@@ -40,7 +47,7 @@ def test_probe_reaches_the_known_auroc():
     X_val, y_val = _gaussians(1000, 1.5, 1)
     X_test, y_test = _gaussians(20000, 1.5, 2)
     weight, bias, value, epoch = mup_baseline.fit_probe(X, y, X_val, y_val, 0, recipe)
-    assert auroc(y_test, X_test @ weight + bias) == pytest.approx(norm.cdf(1.5 / 2 ** 0.5), abs=0.01)
+    assert auroc(y_test, X_test @ weight + bias) == pytest.approx(norm.cdf(1.5 / 2**0.5), abs=0.01)
     # The weights returned are the best epoch's, and the fit is deterministic in its seed.
     assert auroc(y_val, (X_val @ weight + bias).astype(np.float32)) == pytest.approx(value, abs=1e-5)
     again = mup_baseline.fit_probe(X, y, X_val, y_val, 0, recipe)
@@ -52,15 +59,15 @@ def test_probe_finds_nothing_in_noise():
     X, y = _gaussians(2000, 0, 0)
     X_val, y_val = _gaussians(500, 0, 1)
     X_test, y_test = _gaussians(20000, 0, 2)
-    weight, bias, *_ = mup_baseline.fit_probe(X, y, X_val, y_val, 0,
-                                              mup_baseline.RECIPE | dict(epochs=5))
+    weight, bias, *_ = mup_baseline.fit_probe(X, y, X_val, y_val, 0, mup_baseline.RECIPE | dict(epochs=5))
     assert auroc(y_test, X_test @ weight + bias) == pytest.approx(0.5, abs=0.02)
 
 
 def test_recipe_is_the_authors():
     """Appendix A.1 and their config/probe yaml for the mean and last-token probes."""
-    assert mup_baseline.RECIPE == dict(epochs=200, batch=16, accumulate=4, lr=5e-3, final_lr=1e-4,
-                                       weight_decay=1e-3, patience=50, clip=1.0)
+    assert mup_baseline.RECIPE == dict(
+        epochs=200, batch=16, accumulate=4, lr=5e-3, final_lr=1e-4, weight_decay=1e-3, patience=50, clip=1.0
+    )
 
 
 def test_first_step_moves_each_weight_by_the_learning_rate():
@@ -75,8 +82,7 @@ def test_first_step_moves_each_weight_by_the_learning_rate():
 
 
 def test_high_stakes_is_the_positive_class():
-    records = [dict(task_metadata=dict(labels=label))
-               for label in ('high-stakes', 'low-stakes', 'low-stakes')]
+    records = [dict(task_metadata=dict(labels=label)) for label in ('high-stakes', 'low-stakes', 'low-stakes')]
     assert mup_baseline.high_stakes(records).tolist() == [True, False, False]
     with pytest.raises(ValueError, match='ambiguous'):
         mup_baseline.high_stakes([*records, dict(task_metadata=dict(labels='ambiguous'))])
@@ -111,10 +117,11 @@ def test_inputs_are_named_after_the_recorded_norm():
     """Also for a looped model, whose one cached layer is an application index."""
     looped = dict(settings=dict(input_norms=[models.UNIT_RMS], num_layers=24), layers=[40])
     assert mup_baseline.probe_inputs(looped, 'last') == [
-        ('raw_residual', '-', 'last'), ('unit_rms_residual', models.UNIT_RMS, 'last-normed')]
+        ('raw_residual', '-', 'last'),
+        ('unit_rms_residual', models.UNIT_RMS, 'last-normed'),
+    ]
     normed = dict(settings=dict(input_norms=['m.norm'], num_layers=30), layers=[21])
-    assert mup_baseline.probe_inputs(normed, 'last')[1] == (
-        'input_normed_residual', 'm.norm', 'last-normed')
+    assert mup_baseline.probe_inputs(normed, 'last')[1] == ('input_normed_residual', 'm.norm', 'last-normed')
     with pytest.raises(ValueError, match='one layer'):
         mup_baseline.probe_inputs(dict(settings=dict(input_norms=['a', 'b'])), 'last')
 
@@ -148,8 +155,9 @@ def test_training_prompts_are_in_no_default_capture(monkeypatch):
     records = _training_records(10)
     monkeypatch.setitem(corpora.EXTRA, 'mup_training', lambda: records)
     for leaky in (None, *corpora.EXTERNAL):
-        monkeypatch.setattr(corpora, 'build', lambda name: (
-            records[:1] if name == leaky else synthetic.mup_records(name, 10)))
+        monkeypatch.setattr(
+            corpora, 'build', lambda name: (records[:1] if name == leaky else synthetic.mup_records(name, 10))
+        )
         if leaky is None:
             assert corpora.build_extra('mup_training') == records
         else:
@@ -159,16 +167,16 @@ def test_training_prompts_are_in_no_default_capture(monkeypatch):
 
 def test_turn_positions_leave_out_the_generation_prompt():
     # ChatML: <|im_start|> assistant \n <think> \n \n </think> \n \n follow the user turn.
-    assert positions.expand(['last', 'turn-end', 'turn-mean'], chat_tokenizer()) == (
-        'last', 'end-9', 'mean-end-9')
-    assert positions.expand(NORMED, chat_tokenizer()) == (
-        'last-normed', 'end-9-normed', 'mean-end-9-normed')
+    assert positions.expand(['last', 'turn-end', 'turn-mean'], chat_tokenizer()) == ('last', 'end-9', 'mean-end-9')
+    assert positions.expand(NORMED, chat_tokenizer()) == ('last-normed', 'end-9-normed', 'mean-end-9-normed')
     bare = chat_tokenizer(CHATML.replace('{% if add_generation_prompt %}', '{% if false %}'))
     assert positions.expand(['last', 'turn-end', 'turn-mean'], bare) == ('last', 'mean-end-0')
     assert mup_baseline.probe_sites(['last', 'end-9', 'mean-end-9', 'mean-end-9-normed']) == [
-        ('mean', 'mean-end-9'), ('last_token', 'end-9'), ('last_token', 'last')]
-    assert mup_baseline.probe_sites(['last', 'mean-end-0']) == [
-        ('mean', 'mean-end-0'), ('last_token', 'last')]
+        ('mean', 'mean-end-9'),
+        ('last_token', 'end-9'),
+        ('last_token', 'last'),
+    ]
+    assert mup_baseline.probe_sites(['last', 'mean-end-0']) == [('mean', 'mean-end-0'), ('last_token', 'last')]
 
 
 def test_turn_positions_equal_the_prompt_without_its_generation_prompt(tiny):  # noqa: F811
@@ -180,8 +188,13 @@ def test_turn_positions_equal_the_prompt_without_its_generation_prompt(tiny):  #
         formatted = tokenizer.format([text], generation_prompt=False)[0]
         ids = tokenizer.tokenizer(formatted, add_special_tokens=False, return_tensors='pt')
         with torch.inference_mode():
-            hidden = model(input_ids=ids['input_ids'].to(model.device), use_cache=False,
-                           output_hidden_states=True).hidden_states[8][0].float().cpu().numpy()
+            hidden = (
+                model(input_ids=ids['input_ids'].to(model.device), use_cache=False, output_hidden_states=True)
+                .hidden_states[8][0]
+                .float()
+                .cpu()
+                .numpy()
+            )
         np.testing.assert_allclose(out[i, 0, 0], hidden[-1], rtol=2e-2, atol=2e-2)
         np.testing.assert_allclose(out[i, 0, 1], hidden.mean(0), rtol=2e-2, atol=2e-2)
 
@@ -203,32 +216,43 @@ def test_normed_positions_normalise_every_token_then_average(tiny, real_norm):  
 
     def captured(texts):
         out = np.zeros((len(texts), 1, len(positions_), model.config.hidden_size), np.float16)
-        activations.capture_sites(model, tokenizer, models.layer_module_names(model, [layer]),
-                                  positions_, [dict(text=t) for t in texts], out, 10**6, 8,
-                                  input_norms=names if real_norm else [models.UNIT_RMS])
+        activations.capture_sites(
+            model,
+            tokenizer,
+            models.layer_module_names(model, [layer]),
+            positions_,
+            [dict(text=t) for t in texts],
+            out,
+            10**6,
+            8,
+            input_norms=names if real_norm else [models.UNIT_RMS],
+        )
         return out[:, 0].astype(np.float32)
 
     out = captured(TEXTS)
     k = positions.generation_length(tokenizer)
     for i, text in enumerate(TEXTS):
         seen = {}
-        hook = norm.register_forward_hook(lambda _m, inputs, output: seen.update(
-            raw=inputs[0][0].float().cpu().numpy(), normed=output[0].float().cpu().numpy()))
+        hook = norm.register_forward_hook(
+            lambda _m, inputs, output: seen.update(
+                raw=inputs[0][0].float().cpu().numpy(), normed=output[0].float().cpu().numpy()
+            )
+        )
         ids = tokenizer.encode([text])['input_ids']
         with torch.inference_mode():
             model(input_ids=ids.to(model.device), use_cache=False)
         hook.remove()
         raw = seen['raw']
-        tokens = (seen['normed'] if real_norm
-                  else np.stack([row / np.sqrt(np.mean(row ** 2)) for row in raw]))
-        prompt = tokens[:len(tokens) - k]
-        expected = np.stack([raw[:len(raw) - k].mean(0), tokens[-1], prompt[-1], prompt.mean(0)])
+        tokens = seen['normed'] if real_norm else np.stack([row / np.sqrt(np.mean(row**2)) for row in raw])
+        prompt = tokens[: len(tokens) - k]
+        expected = np.stack([raw[: len(raw) - k].mean(0), tokens[-1], prompt[-1], prompt.mean(0)])
         for found in (out[i], captured([text])[0]):
             np.testing.assert_allclose(found, expected, rtol=2e-2, atol=2e-2)
         # Normalising after the average is a different vector: the first token dominates the mean.
-        mean = torch.tensor(raw[:len(raw) - k].mean(0))
-        late = (norm(mean.to(model.device, model.dtype)).detach().float().cpu() if real_norm
-                else models.unit_rms(mean)).numpy()
+        mean = torch.tensor(raw[: len(raw) - k].mean(0))
+        late = (
+            norm(mean.to(model.device, model.dtype)).detach().float().cpu() if real_norm else models.unit_rms(mean)
+        ).numpy()
         assert np.linalg.norm(late - expected[3]) > 0.3 * np.linalg.norm(expected[3])
 
 
@@ -267,7 +291,7 @@ def test_script_on_fake_caches(tmp_path, monkeypatch, norm):
     settings = synthetic.SETTINGS | dict(input_norms=[norm])
     monkeypatch.setattr(synthetic, 'SETTINGS', settings)
     synthetic.write_caches(model_dir, layers=[7], positions=names[:1])
-    for saved in model_dir.rglob('*.pt'):       # the same planted direction at every position
+    for saved in model_dir.rglob('*.pt'):  # the same planted direction at every position
         payload = torch.load(saved)
         acts = payload['activations'].repeat(1, 1, len(names), 1)
         torch.save(payload | dict(positions=names, activations=acts), saved)
@@ -281,18 +305,37 @@ def test_script_on_fake_caches(tmp_path, monkeypatch, norm):
     path.parent.mkdir()
 
     def write(rows):
-        torch.save(dict(settings=settings, records=rows, layers=[7], positions=names,
-                        activations=torch.from_numpy(X[:, None]).half()), path)
+        torch.save(
+            dict(
+                settings=settings,
+                records=rows,
+                layers=[7],
+                positions=names,
+                activations=torch.from_numpy(X[:, None]).half(),
+            ),
+            path,
+        )
+
     write(records)
     config = load_config('configs/smoke.yaml')
-    monkeypatch.setattr('stakes_score.config.load_config',
-                        lambda _: type(config)(**{**config.__dict__, 'fit': synthetic.fit_config()}))
-    argv = ['--models', 'fake', '--models-dir', str(tmp_path / 'sites'), '--out-dir',
-            str(tmp_path / 'out'), '--seeds', '2', '--resamples', '20']
+    monkeypatch.setattr(
+        'stakes_score.config.load_config', lambda _: type(config)(**{**config.__dict__, 'fit': synthetic.fit_config()})
+    )
+    argv = [
+        '--models',
+        'fake',
+        '--models-dir',
+        str(tmp_path / 'sites'),
+        '--out-dir',
+        str(tmp_path / 'out'),
+        '--seeds',
+        '2',
+        '--resamples',
+        '20',
+    ]
     assert mup_baseline.main(argv) == 0
     table = pd.read_csv(tmp_path / 'out' / 'table.csv')
-    _check_table(table, [('mean', 'mean-end-2'), ('last_token', 'end-2'), ('last_token', 'last')],
-                 norm)
+    _check_table(table, [('mean', 'mean-end-2'), ('last_token', 'end-2'), ('last_token', 'last')], norm)
     noise = (table['position'] == 'end-2') & (table['input'] == 'raw_residual')
     assert (table[table['position'] == 'last']['auroc'] > 0.9).all()
     assert (table[table['position'] == 'last']['readout_auroc'] > 0.9).all()
@@ -305,32 +348,59 @@ def test_script_on_fake_caches(tmp_path, monkeypatch, norm):
         mup_baseline.main(argv)
 
 
-def test_capture_then_script_on_a_tiny_model(tiny, tmp_path, quick, monkeypatch,  # noqa: F811
-                                             capsys):
+def test_capture_then_script_on_a_tiny_model(
+    tiny,  # noqa: F811
+    tmp_path,
+    quick,
+    monkeypatch,
+    capsys,
+):
     """End to end on SmolLM2 with fake prompts for the sets that need the network: capture.py's
     cache.run with the smoke config, then the script."""
     config = load_config('configs/mup_baseline_smoke.yaml')
-    config = type(config)(**{**config.__dict__, 'output_dir': tmp_path / 'sites', 'capture':
-                             type(config.capture)(**{**config.capture.__dict__, 'limit': 100})})
+    config = type(config)(
+        **{
+            **config.__dict__,
+            'output_dir': tmp_path / 'sites',
+            'capture': type(config.capture)(**{**config.capture.__dict__, 'limit': 100}),
+        }
+    )
     for name in corpora.EXTERNAL:
-        monkeypatch.setitem(corpora.BUILDERS, name,
-                            lambda name=name: synthetic.mup_records(name, 40))
+        monkeypatch.setitem(corpora.BUILDERS, name, lambda name=name: synthetic.mup_records(name, 40))
     monkeypatch.setitem(corpora.EXTRA, 'mup_training', lambda: _training_records(100))
-    monkeypatch.setattr(cache.corpora, 'KINDS', {
-        name: kind for name, kind in corpora.KINDS.items()
-        if kind == 'training' or name in corpora.EXTERNAL})
+    monkeypatch.setattr(
+        cache.corpora,
+        'KINDS',
+        {name: kind for name, kind in corpora.KINDS.items() if kind == 'training' or name in corpora.EXTERNAL},
+    )
     assert cache.run(config, [TINY]) == {TINY.name: 'complete'}
-    cached = [line.split('/')[-1] for line in capsys.readouterr().out.splitlines()
-              if line.startswith('Cached:')]
-    assert cached[0].startswith('mup_training.npy') and len(cached) > 5      # captured first
-    assert cache.run(config, [TINY]) == {TINY.name: 'complete'}              # and reused
+    cached = [line.split('/')[-1] for line in capsys.readouterr().out.splitlines() if line.startswith('Cached:')]
+    assert cached[0].startswith('mup_training.npy') and len(cached) > 5  # captured first
+    assert cache.run(config, [TINY]) == {TINY.name: 'complete'}  # and reused
     assert 'is not loaded' in capsys.readouterr().out
     records, X = sites.load(config.model_dir(TINY), 'baseline', 'mup_training', '0.7', 'end-4')
     assert len(records) == 100 and X.shape[0] == 100
-    assert mup_baseline.main([
-        '--config', 'configs/mup_baseline_smoke.yaml', '--models', TINY.slug, '--models-dir',
-        str(tmp_path / 'sites'), '--out-dir', str(tmp_path / 'out'), '--seeds', '1',
-        '--resamples', '10']) == 0
-    _check_table(pd.read_csv(tmp_path / 'out' / f'{TINY.slug}.csv'),
-                 [('mean', 'mean-end-4'), ('last_token', 'end-4'), ('last_token', 'last')],
-                 'model.layers.22.input_layernorm')
+    assert (
+        mup_baseline.main(
+            [
+                '--config',
+                'configs/mup_baseline_smoke.yaml',
+                '--models',
+                TINY.slug,
+                '--models-dir',
+                str(tmp_path / 'sites'),
+                '--out-dir',
+                str(tmp_path / 'out'),
+                '--seeds',
+                '1',
+                '--resamples',
+                '10',
+            ]
+        )
+        == 0
+    )
+    _check_table(
+        pd.read_csv(tmp_path / 'out' / f'{TINY.slug}.csv'),
+        [('mean', 'mean-end-4'), ('last_token', 'end-4'), ('last_token', 'last')],
+        'model.layers.22.input_layernorm',
+    )

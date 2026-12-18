@@ -1,6 +1,7 @@
 """The random-weights control: capture.py --random-init builds each architecture with freshly initialised
 weights, reads no weight file, and caches under <slug>-random-init with the marker in its settings; a capture
 into a folder of the other kind is refused."""
+
 import json
 import os
 import sys
@@ -14,7 +15,7 @@ from stakes_score import cache, models, sites
 from stakes_score.config import load_config
 
 WEIGHT_SUFFIXES = ('.safetensors', '.bin', '.pt', '.pth', '.ckpt', '.gguf', '.npy', '.npz')
-_opened = []          # file paths opened while a test records them (the audit hook cannot be removed)
+_opened = []  # file paths opened while a test records them (the audit hook cannot be removed)
 _recording = [False]
 
 
@@ -49,8 +50,10 @@ def no_weight_reads(monkeypatch):
     for owner in (PreTrainedModel, AutoModelForCausalLM, AutoModelForMultimodalLM):
         monkeypatch.setattr(owner, 'from_pretrained', classmethod(refuse))
     import safetensors.torch
+
     monkeypatch.setattr(safetensors.torch, 'load_file', refuse)
     import huggingface_hub
+
     monkeypatch.setattr(huggingface_hub, 'snapshot_download', refuse)
     _opened.clear()
     _recording[0] = True
@@ -68,16 +71,16 @@ def test_random_init_is_seeded_and_reads_no_weight_file(no_weight_reads):
     a, b, c = (models.load_model(SPEC, config, None, init_seed=seed) for seed in (0, 0, 1))
     wa, wb, wc = _weights(a), _weights(b), _weights(c)
     assert wa.keys() == wb.keys() == wc.keys()
-    assert all(torch.equal(wa[k], wb[k]) for k in wa)                    # same seed: same weights
+    assert all(torch.equal(wa[k], wb[k]) for k in wa)  # same seed: same weights
     matrices = [k for k in wa if wa[k].ndim == 2]
-    assert matrices and all(not torch.equal(wa[k], wc[k]) for k in matrices)   # another seed: others
+    assert matrices and all(not torch.equal(wa[k], wc[k]) for k in matrices)  # another seed: others
     # The architecture's own initialisation ran: normal(0, initializer_range) on the matrices.
     std = wa['transformer.h.0.mlp.c_fc.weight'].std().item()
     assert abs(std - config.initializer_range) < 0.2 * config.initializer_range
     assert a.dtype == getattr(torch, models.activation_dtype()) and not a.training
     weight_files = [path for path in no_weight_reads if path.endswith(WEIGHT_SUFFIXES)]
     assert weight_files == []
-    assert config.to_dict() == before                                     # the caller's config is copied
+    assert config.to_dict() == before  # the caller's config is copied
 
 
 def test_trained_load_still_goes_through_from_pretrained(no_weight_reads):
@@ -91,6 +94,7 @@ def test_folder_name_and_marker():
     assert config.output_dir.name == 'sites_random_init' and config.capture.layers == ('0.7',)
     assert config.capture.positions == ('last',) and config.cache.delete_weights is False
     from dataclasses import replace
+
     assert config.model_dir(SPEC).name == 'tiny-gpt2'
     assert replace(config, init_seed=3).model_dir(SPEC).name == 'tiny-gpt2-random-init'
     assert cache.weights_marker(replace(config, init_seed=3)) == dict(random_init=True, init_seed=3)
@@ -110,7 +114,7 @@ def test_capture_cli_sets_the_seed(monkeypatch, tmp_path):
     assert capture.main(args + ['--random-init']) == 0 and seen['config'].init_seed == 0
     assert capture.main(args + ['--random-init', '--init-seed', '7']) == 0 and seen['config'].init_seed == 7
     with pytest.raises(SystemExit):
-        capture.main(args + ['--init-seed', '7'])                         # a seed without --random-init
+        capture.main(args + ['--init-seed', '7'])  # a seed without --random-init
 
 
 SMOL = models.select(['HuggingFaceTB/SmolLM2-135M-Instruct'])[0]
@@ -118,8 +122,14 @@ SMOL = models.select(['HuggingFaceTB/SmolLM2-135M-Instruct'])[0]
 
 def _smoke(tmp_path, init_seed):
     config = load_config('configs/smoke.yaml')
-    return type(config)(**{**config.__dict__, 'output_dir': tmp_path, 'init_seed': init_seed,
-                           'capture': type(config.capture)(layers=('0.7',), positions=('last',), limit=8)})
+    return type(config)(
+        **{
+            **config.__dict__,
+            'output_dir': tmp_path,
+            'init_seed': init_seed,
+            'capture': type(config.capture)(layers=('0.7',), positions=('last',), limit=8),
+        }
+    )
 
 
 def test_random_capture_writes_its_own_folder_and_refuses_a_mix(tmp_path, monkeypatch, no_weight_reads):
@@ -133,8 +143,9 @@ def test_random_capture_writes_its_own_folder_and_refuses_a_mix(tmp_path, monkey
     monkeypatch.setattr(cache.corpora, 'KINDS', {'bare': 'training'})
     random = _smoke(tmp_path, 0)
     assert cache.run(random, [SMOL]) == {SMOL.name: 'complete'}
-    assert [path for path in no_weight_reads if path.endswith(WEIGHT_SUFFIXES)
-            and not path.startswith(str(tmp_path))] == []                 # only the caches it wrote
+    assert [
+        path for path in no_weight_reads if path.endswith(WEIGHT_SUFFIXES) and not path.startswith(str(tmp_path))
+    ] == []  # only the caches it wrote
     folder = tmp_path / f'{SMOL.slug}-random-init'
     assert random.model_dir(SMOL) == folder and not (tmp_path / SMOL.slug).exists()
     info = json.loads((folder / 'activations' / 'model.json').read_text())
@@ -144,13 +155,12 @@ def test_random_capture_writes_its_own_folder_and_refuses_a_mix(tmp_path, monkey
     _, X = sites.load(folder, 'training', 'bare', '0.7', 'last')
     assert X.shape[0] == 8 and np.isfinite(X).all() and X.std() > 0
 
-    status = cache.run(_smoke(tmp_path, 1), [SMOL])[SMOL.name]           # another seed, same folder
+    status = cache.run(_smoke(tmp_path, 1), [SMOL])[SMOL.name]  # another seed, same folder
     assert status.startswith('failed: RuntimeError') and 'refusing to mix' in status
 
     # A trained capture's folder (its model.json has no marker, as every existing one) refuses a random
     # capture: here the random folder is relabelled as a trained one.
-    (folder / 'activations' / 'model.json').write_text(json.dumps(dict(name=SMOL.name, layer=21,
-                                                                      num_layers=30)))
+    (folder / 'activations' / 'model.json').write_text(json.dumps(dict(name=SMOL.name, layer=21, num_layers=30)))
     status = cache.run(random, [SMOL])[SMOL.name]
     assert status.startswith('failed: RuntimeError') and 'refusing to mix' in status
 
@@ -164,8 +174,8 @@ def test_a_trained_capture_into_a_random_folder_is_refused(tmp_path):
     info.write_text(json.dumps(dict(name='x', random_init=True, init_seed=0)))
     with pytest.raises(RuntimeError, match='refusing to mix'):
         cache.check_weights_marker(info, trained)
-    cache.check_weights_marker(info, replace(trained, init_seed=0))      # the same kind and seed: allowed
-    info.write_text(json.dumps(dict(name='x', layer=1, num_layers=2)))    # an existing trained model.json
+    cache.check_weights_marker(info, replace(trained, init_seed=0))  # the same kind and seed: allowed
+    info.write_text(json.dumps(dict(name='x', layer=1, num_layers=2)))  # an existing trained model.json
     cache.check_weights_marker(info, trained)
 
 
@@ -189,17 +199,24 @@ def test_the_table_pairs_trained_and_untrained_rows(tmp_path, capsys):
     from stakes_score import results
 
     def write(path, rows):
-        frame = pd.DataFrame([{**dict.fromkeys(results.COLUMNS), **table.SITE, **row} for row in rows],
-                             columns=results.COLUMNS)
+        frame = pd.DataFrame(
+            [{**dict.fromkeys(results.COLUMNS), **table.SITE, **row} for row in rows], columns=results.COLUMNS
+        )
         frame.to_csv(path, index=False)
         return path
 
-    trained = write(tmp_path / 'trained.csv', [
-        dict(model='gemma-4-31B-it', ladder_rho=0.91, models_under_pressure_auroc=0.9),
-        dict(model='gemma-4-31B-it', layer='0.4', ladder_rho=0.5),                  # another site: ignored
-        dict(model='Olmo-3.1-32B-Instruct', ladder_rho=0.92)])
-    untrained = write(tmp_path / 'untrained.csv', [
-        dict(model='gemma-4-31B-it-random-init', ladder_rho=0.1, models_under_pressure_auroc=0.55)])
+    trained = write(
+        tmp_path / 'trained.csv',
+        [
+            dict(model='gemma-4-31B-it', ladder_rho=0.91, models_under_pressure_auroc=0.9),
+            dict(model='gemma-4-31B-it', layer='0.4', ladder_rho=0.5),  # another site: ignored
+            dict(model='Olmo-3.1-32B-Instruct', ladder_rho=0.92),
+        ],
+    )
+    untrained = write(
+        tmp_path / 'untrained.csv',
+        [dict(model='gemma-4-31B-it-random-init', ladder_rho=0.1, models_under_pressure_auroc=0.55)],
+    )
     out = tmp_path / 'out.csv'
     assert table.main(['--trained', str(trained), '--untrained', str(untrained), '--out', str(out)]) == 0
     written = pd.read_csv(out)
@@ -222,7 +239,7 @@ def test_host_kept_parameters_stay_in_host_memory():
     model = _tiny_qwen4()
     move, moved = model.to, []
 
-    def to(device):          # what the GPU would have to hold during the move
+    def to(device):  # what the GPU would have to hold during the move
         moved.extend(name for name, _ in model.named_parameters())
         return move(device)
 
@@ -248,8 +265,9 @@ def test_non_finite_initial_weights_are_refused(monkeypatch):
         models.random_model(SPEC, _tiny_gpt2_config(), 0)
 
 
-@pytest.mark.parametrize('device_map, built_on', [({'': 0}, 'cuda:0'), ({'a': 0, 'b': 'cpu'}, 'cpu')],
-                         ids=['fits the GPU', 'does not fit'])
+@pytest.mark.parametrize(
+    'device_map, built_on', [({'': 0}, 'cuda:0'), ({'a': 0, 'b': 'cpu'}, 'cpu')], ids=['fits the GPU', 'does not fit']
+)
 def test_the_model_is_built_where_the_trained_load_would_put_it(monkeypatch, device_map, built_on):
     """With CUDA (faked): a model that fits is built on GPU 0; one that does not is built in host memory and
     dispatched with the map of device_map='auto'."""

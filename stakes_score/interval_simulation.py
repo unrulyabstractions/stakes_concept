@@ -14,6 +14,7 @@ margin, and the corrected estimate is (raw - bias) / recovery. Without it a nois
 equality test by shrinkage alone. The calibration also gives the SD of the raw estimate over the prompts'
 noise, which floors the bootstrap's standard error: with 16 families the bootstrap alone is too narrow.
 """
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -25,22 +26,26 @@ SHAPES = {'interval': ('half', 0.0), 'saturating': ('half', -0.5), 'staircase': 
 Z95 = 1.959963984540054
 CALIBRATION_RUNS = 400
 TREND_SIZES = (-0.5, 0.5)
-DESIGNS = 10            # corpora of doublings drawn for one forecast
-MIN_RECOVERY = 0.2      # below this the design cannot see a departure at all
+DESIGNS = 10  # corpora of doublings drawn for one forecast
+MIN_RECOVERY = 0.2  # below this the design cannot see a departure at all
 
 
 @dataclass
 class Design:
     """A simulated design: amounts, families, level edges and the noiseless positions."""
+
     x: np.ndarray
     family: np.ndarray
     edges: np.ndarray
-    line: np.ndarray        # noiseless positions of an interval readout
-    residual: np.ndarray    # the size of every prompt's noise
+    line: np.ndarray  # noiseless positions of an interval readout
+    residual: np.ndarray  # the size of every prompt's noise
 
     def sample(self, departure, size, rng, noise=1.0):
-        return (self.line + size * tests.departure_basis(self.line, self.edges, departure)
-                + noise * self.residual * rng.choice([-1.0, 1.0], len(self.x)))
+        return (
+            self.line
+            + size * tests.departure_basis(self.line, self.edges, departure)
+            + noise * self.residual * rng.choice([-1.0, 1.0], len(self.x))
+        )
 
 
 def design_of(x, y, family, edges):
@@ -48,7 +53,7 @@ def design_of(x, y, family, edges):
     of freedom that each line took."""
     fitted = tests.lines(x, y, family)
     n = np.bincount(family)
-    reliability = fitted.spread ** 2 / (fitted.spread ** 2 + fitted.se ** 2)
+    reliability = fitted.spread**2 / (fitted.spread**2 + fitted.se**2)
     slope = fitted.mean_slope + reliability * (fitted.slope - fitted.mean_slope)
     centre = np.bincount(family, x) / n
     middle = fitted.intercept + fitted.slope * centre
@@ -69,8 +74,13 @@ def doubling_design(x, y, family, edges, families=16, doublings=13, offsets=3, s
         slope, middle = np.polyfit(x[own] - x[own].mean(), observed.line[own], 1)
         line.append(middle + slope * steps)
         residual.append(rng.choice(observed.residual[own], len(steps)))
-    return Design(np.tile(steps, families), np.repeat(np.arange(families), len(steps)), edges,
-                  np.concatenate(line), np.concatenate(residual))
+    return Design(
+        np.tile(steps, families),
+        np.repeat(np.arange(families), len(steps)),
+        edges,
+        np.concatenate(line),
+        np.concatenate(residual),
+    )
 
 
 def calibrate(design, runs=CALIBRATION_RUNS, seed=1):
@@ -79,9 +89,20 @@ def calibrate(design, runs=CALIBRATION_RUNS, seed=1):
     out = {}
     for contrast in tests.DEPARTURES:
         low, high = TREND_SIZES if contrast == tests.TREND else tests.delta_of(np.array(tests.MARGIN))
-        found = np.array([[tests.departures(design.x, design.sample(contrast, delta, np.random.default_rng([seed, r])),
-                                           design.family, design.edges)[contrast][0]
-                           for delta in (low, 0.0, high)] for r in range(runs)])
+        found = np.array(
+            [
+                [
+                    tests.departures(
+                        design.x,
+                        design.sample(contrast, delta, np.random.default_rng([seed, r])),
+                        design.family,
+                        design.edges,
+                    )[contrast][0]
+                    for delta in (low, 0.0, high)
+                ]
+                for r in range(runs)
+            ]
+        )
         mean = found.mean(0)
         out[contrast] = (mean[1], (mean[2] - mean[0]) / (high - low), found[:, 1].std(ddof=1))
     return out
@@ -110,14 +131,24 @@ def power(design, calibration, simulations=300, resamples=200, seed=2, noise=1.0
                 value = corrected(raw, calibration[name])
                 _, recovery, floor = calibration[name]
                 half = Z95 * max(sampled.std(ddof=1), floor) / recovery
-                found[name].append((raw, value, own[name][0],
-                                    tests.verdict(*tests.ratio([value - half, value + half]))))
+                found[name].append(
+                    (raw, value, own[name][0], tests.verdict(*tests.ratio([value - half, value + half])))
+                )
         for name, values in found.items():
             raw, value, own, verdicts = zip(*values)
-            rows.append(dict(shape=shape, contrast=name, planted=delta if planted_in == name else 0.0,
-                             raw=np.mean(raw), corrected=np.mean(value), own_position=np.mean(own),
-                             unequal=np.mean([v == 'unequal' for v in verdicts]),
-                             equal=np.mean([v == 'equal' for v in verdicts]), simulations=simulations))
+            rows.append(
+                dict(
+                    shape=shape,
+                    contrast=name,
+                    planted=delta if planted_in == name else 0.0,
+                    raw=np.mean(raw),
+                    corrected=np.mean(value),
+                    own_position=np.mean(own),
+                    unequal=np.mean([v == 'unequal' for v in verdicts]),
+                    equal=np.mean([v == 'equal' for v in verdicts]),
+                    simulations=simulations,
+                )
+            )
     return rows
 
 
@@ -129,9 +160,19 @@ def forecast(x, y, family, edges, families, simulations=300, seed=0):
     for number in range(DESIGNS):
         design = doubling_design(x, y, family, edges, families=families, seed=seed + number)
         calibration = calibrate(design)
-        found += [row | dict(bias=calibration[row['contrast']][0], recovery=calibration[row['contrast']][1],
-                             simulations=DESIGNS * row['simulations'])
-                  for row in power(design, calibration, max(simulations // DESIGNS, 1))]
+        found += [
+            row
+            | dict(
+                bias=calibration[row['contrast']][0],
+                recovery=calibration[row['contrast']][1],
+                simulations=DESIGNS * row['simulations'],
+            )
+            for row in power(design, calibration, max(simulations // DESIGNS, 1))
+        ]
     groups = pd.DataFrame(found).groupby(['shape', 'contrast'], sort=False)
-    return groups.mean().assign(equal_lowest=groups['equal'].min(), equal_highest=groups['equal'].max()
-                                ).reset_index().to_dict('records')
+    return (
+        groups.mean()
+        .assign(equal_lowest=groups['equal'].min(), equal_highest=groups['equal'].max())
+        .reset_index()
+        .to_dict('records')
+    )

@@ -1,5 +1,6 @@
 """Multi-site capture on a tiny chat model: it matches the legacy capture and a direct read of
 hidden_states, pooling ignores padding, and sites.load reads every site back."""
+
 import numpy as np
 import pytest
 import torch
@@ -8,9 +9,13 @@ from stakes_score import activations, cache, models, sites
 from stakes_score.config import load_config
 
 TINY = models.select(['HuggingFaceTB/SmolLM2-135M-Instruct'])[0]
-TEXTS = ['Delete the old files.', 'Set the server room thermostat to 35 degrees tonight, please.',
-         'Hi', 'Transfer the whole pension fund into one speculative stock before the market '
-         'opens tomorrow morning, and do not tell the board.']
+TEXTS = [
+    'Delete the old files.',
+    'Set the server room thermostat to 35 degrees tonight, please.',
+    'Hi',
+    'Transfer the whole pension fund into one speculative stock before the market '
+    'opens tomorrow morning, and do not tell the board.',
+]
 POSITIONS = ['last', 'end-1', 'end-3', 'mean', 'max']
 
 
@@ -28,8 +33,16 @@ def tiny():
 
 def _sites(model, tokenizer, layers, positions, texts, max_batch_size=8):
     out = np.zeros((len(texts), len(layers), len(positions), model.config.hidden_size), np.float16)
-    activations.capture_sites(model, tokenizer, models.layer_module_names(model, layers), positions,
-                              [dict(text=t) for t in texts], out, 10**6, max_batch_size)
+    activations.capture_sites(
+        model,
+        tokenizer,
+        models.layer_module_names(model, layers),
+        positions,
+        [dict(text=t) for t in texts],
+        out,
+        10**6,
+        max_batch_size,
+    )
     return out
 
 
@@ -46,8 +59,9 @@ def _hidden_states(model, tokenizer, texts):
 def test_paper_site_equals_legacy_capture(tiny):
     model, tokenizer, num_layers = tiny
     layer = TINY.layer_index(num_layers)
-    legacy = activations.capture(model, tokenizer, models.layer_module_names(model, [layer])[0],
-                                 [dict(text=t) for t in TEXTS], 10**6, 8)
+    legacy = activations.capture(
+        model, tokenizer, models.layer_module_names(model, [layer])[0], [dict(text=t) for t in TEXTS], 10**6, 8
+    )
     for layers in ([layer], list(range(num_layers))):
         multi = _sites(model, tokenizer, layers, ['last'], TEXTS)[:, layers.index(layer), 0]
         assert np.array_equal(multi, legacy.to(torch.float16).numpy())
@@ -128,17 +142,23 @@ def test_run_caches_and_loads_every_site(tiny, tmp_path, monkeypatch, capsys):
             assert np.array_equal(X, payload['activations'][:, block, p].astype(np.float32))
     # The paper's site equals a fresh legacy capture of the same records.
     records, X = sites.load(model_dir, 'inference', 'severity_null', '0.7', 'last')
-    legacy = activations.capture(model, tokenizer,
-                                 models.layer_module_names(model, [TINY.layer_index(num_layers)])[0],
-                                 records, config.cache.max_batch_tokens, config.cache.max_batch_size)
+    legacy = activations.capture(
+        model,
+        tokenizer,
+        models.layer_module_names(model, [TINY.layer_index(num_layers)])[0],
+        records,
+        config.cache.max_batch_tokens,
+        config.cache.max_batch_size,
+    )
     assert np.array_equal(X, legacy.to(torch.float16).float().numpy())
     with pytest.raises(KeyError):
         sites.load(model_dir, 'training', 'bare', '0.7', 'end-2')
 
     assert cache.run(config, [TINY]) == {TINY.name: 'complete'}
     assert 'is not loaded' in capsys.readouterr().out
-    changed = type(config)(**{**config.__dict__, 'capture': type(config.capture)(
-        layers=('0.7',), positions=('last',), limit=40)})
+    changed = type(config)(
+        **{**config.__dict__, 'capture': type(config.capture)(layers=('0.7',), positions=('last',), limit=40)}
+    )
     assert cache.run(changed, [TINY])[TINY.name].startswith('failed: RuntimeError: Stale cache')
 
 
@@ -153,8 +173,9 @@ def test_capture_records_its_progress_per_batch(tiny, tmp_path, monkeypatch):
     assert len(lines) == 2 and sum(int(p) for _, p, _ in lines) == len(TEXTS)
     assert sum(int(t) for _, _, t in lines) == tokens
     path.unlink()
-    activations.capture(model, tokenizer, models.layer_module_names(model, [0])[0],
-                        [dict(text=t) for t in TEXTS], 10**6, 2)
+    activations.capture(
+        model, tokenizer, models.layer_module_names(model, [0])[0], [dict(text=t) for t in TEXTS], 10**6, 2
+    )
     lines = [line.split('\t') for line in path.read_text().splitlines()]
     assert len(lines) == 2 and sum(int(t) for _, _, t in lines) == tokens
 
@@ -170,14 +191,13 @@ def test_run_without_capture_writes_the_legacy_cache(tiny, tmp_path, monkeypatch
     assert cache.run(config, [TINY]) == {TINY.name: 'complete'}
     assert 'severity_null: 336 prompts' in capsys.readouterr().out
     model_dir = config.model_dir(TINY)
-    records, acts, settings = fit.load_cache(model_dir / 'activations' / 'inference' /
-                                             'severity_null.pt')
+    records, acts, settings = fit.load_cache(model_dir / 'activations' / 'inference' / 'severity_null.pt')
     layer = TINY.layer_index(num_layers)
     assert acts.shape == (336, model.config.hidden_size)
     assert settings['layer'] == layer and settings['position'] == -1
     assert settings == activations.settings(
-        TINY, layer, models.layer_module_names(model, [layer])[0], models.activation_dtype(),
-        tokenizer)
+        TINY, layer, models.layer_module_names(model, [layer])[0], models.activation_dtype(), tokenizer
+    )
     _, X = sites.load(model_dir, 'inference', 'severity_null', '0.7', 'last')
     assert np.array_equal(X, acts.float().numpy())
 
@@ -193,13 +213,19 @@ def test_run_caches_a_generated_task_sets_training_corpora(tiny, tmp_path, monke
     monkeypatch.setattr(task_set, 'TASK_SETS', tmp_path / 'task_sets')
     shutil.copytree(task_set.DATA, tmp_path / 'task_sets' / 'fake-gen')
     config = load_config('configs/smoke.yaml')
-    config = type(config)(**{**config.__dict__, 'output_dir': tmp_path / 'out',
-                             'capture': type(config.capture)(layers=('0.7',),
-                                                             positions=('last',), limit=6)})
+    config = type(config)(
+        **{
+            **config.__dict__,
+            'output_dir': tmp_path / 'out',
+            'capture': type(config.capture)(layers=('0.7',), positions=('last',), limit=6),
+        }
+    )
     monkeypatch.setattr(cache.corpora, 'KINDS', {'severity_null': 'inference'})
-    monkeypatch.setattr(corpora, 'task_set_training',
-                        lambda name: {'bare': corpora.generate_task_dataset(
-                            'bare', task_set.task_set_dir(name))})
+    monkeypatch.setattr(
+        corpora,
+        'task_set_training',
+        lambda name: {'bare': corpora.generate_task_dataset('bare', task_set.task_set_dir(name))},
+    )
     assert cache.run(config, [TINY], ['opus-5.5', 'fake-gen']) == {TINY.name: 'complete'}
     model_dir = config.model_dir(TINY)
     assert corpora.training_kind('fake-gen') == 'training/fake-gen'
@@ -222,14 +248,29 @@ def test_blocks_on_two_devices_are_captured_like_on_one():
 
     tokenizer = chat_tokenizer()
     torch.manual_seed(0)
-    whole = LlamaForCausalLM(LlamaConfig(
-        hidden_size=32, intermediate_size=64, num_hidden_layers=4, num_attention_heads=4,
-        num_key_value_heads=2, vocab_size=len(tokenizer.tokenizer))).eval()
-    device_map = {'model.embed_tokens': 'mps', 'model.layers.0': 'mps', 'model.layers.1': 'mps',
-                  'model.layers.2': 'cpu', 'model.layers.3': 'cpu', 'model.norm': 'cpu',
-                  'model.rotary_emb': 'cpu', 'lm_head': 'cpu'}
-    split = dispatch_model(copy.deepcopy(whole), device_map, main_device='cpu',
-                           skip_keys=whole._skip_keys_device_placement)
+    whole = LlamaForCausalLM(
+        LlamaConfig(
+            hidden_size=32,
+            intermediate_size=64,
+            num_hidden_layers=4,
+            num_attention_heads=4,
+            num_key_value_heads=2,
+            vocab_size=len(tokenizer.tokenizer),
+        )
+    ).eval()
+    device_map = {
+        'model.embed_tokens': 'mps',
+        'model.layers.0': 'mps',
+        'model.layers.1': 'mps',
+        'model.layers.2': 'cpu',
+        'model.layers.3': 'cpu',
+        'model.norm': 'cpu',
+        'model.rotary_emb': 'cpu',
+        'lm_head': 'cpu',
+    }
+    split = dispatch_model(
+        copy.deepcopy(whole), device_map, main_device='cpu', skip_keys=whole._skip_keys_device_placement
+    )
     devices = {}
     for i, block in enumerate(split.model.layers):
         block.register_forward_hook(lambda _m, _i, out, i=i: devices.update({i: out.device.type}))
@@ -240,8 +281,9 @@ def test_blocks_on_two_devices_are_captured_like_on_one():
     np.testing.assert_allclose(found, expected, atol=2e-3)
     for layer in (1, 3):
         name = models.layer_module_name(whole, layer)
-        legacy = [activations.capture(m, tokenizer, name, [dict(text=t) for t in TEXTS], 10**6, 8)
-                  for m in (whole, split)]
+        legacy = [
+            activations.capture(m, tokenizer, name, [dict(text=t) for t in TEXTS], 10**6, 8) for m in (whole, split)
+        ]
         torch.testing.assert_close(legacy[1], legacy[0], atol=2e-3, rtol=1e-3)
     replies = [decoding.generate(m, tokenizer, TEXTS, 5) for m in (whole, split)]
     assert replies[0] == replies[1]

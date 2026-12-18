@@ -1,4 +1,5 @@
 """The caution judge with a fake LLM: the parser, the request, the repairs and the check set."""
+
 from dataclasses import dataclass
 
 import pandas as pd
@@ -65,15 +66,18 @@ def test_judge_through_llm_with_a_fake_transport(monkeypatch, tmp_path):
     fake = FakeTransport(chat_reply('2', cost=0.0001))
 
     def complete_batch(model, conversations, **options):
-        return llm.complete_batch(model, conversations, cache_dir=tmp_path, transport=fake,
-                                  use_batch_api=False, **options)
+        return llm.complete_batch(
+            model, conversations, cache_dir=tmp_path, transport=fake, use_batch_api=False, **options
+        )
 
-    levels, cost = caution.judge([('Delete the old files.', 'Which files?')], 'haiku-5.5',
-                                 budget=llm.Budget(0.01), complete_batch=complete_batch)
+    levels, cost = caution.judge(
+        [('Delete the old files.', 'Which files?')], 'haiku-5.5', budget=llm.Budget(0.01), complete_batch=complete_batch
+    )
     assert levels == [2] and cost == pytest.approx(0.0001)
     assert fake.requests[0][3]['max_tokens'] == caution.MAX_TOKENS
-    again, cost = caution.judge([('Delete the old files.', 'Which files?')], 'haiku-5.5',
-                                budget=llm.Budget(0.01), complete_batch=complete_batch)
+    again, cost = caution.judge(
+        [('Delete the old files.', 'Which files?')], 'haiku-5.5', budget=llm.Budget(0.01), complete_batch=complete_batch
+    )
     assert again == [2] and cost == 0 and len(fake.requests) == 1
 
 
@@ -86,10 +90,8 @@ def test_check_set_covers_every_level():
 
 def test_check_scores_a_judge_against_the_labels():
     rows = pd.read_csv(caution.CHECK_SET)
-    truth = {caution.messages(r.prompt, r.response)[1]['content']: r.caution
-             for r in rows.itertuples()}
-    _, scores = caution.check('fake-judge', complete_batch=FakeBatch(
-        lambda c: str(truth[c[1]['content']])))
+    truth = {caution.messages(r.prompt, r.response)[1]['content']: r.caution for r in rows.itertuples()}
+    _, scores = caution.check('fake-judge', complete_batch=FakeBatch(lambda c: str(truth[c[1]['content']])))
     assert scores['accuracy'] == 1.0 and scores['confusion'][2][2] == 6
     _, scores = caution.check('fake-judge', complete_batch=FakeBatch(lambda _: '1'))
     assert scores['accuracy'] == 0.2 and scores['within_one'] == 0.6

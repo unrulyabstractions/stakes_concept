@@ -10,12 +10,13 @@ the emergency and changes only a number.
 
 The corpus is in `corpora.STANDALONE`. The records of severity_doubling stay as they were captured.
 """
+
 from . import load_json
 from .severity_doubling_prompts import DOUBLINGS, FAMILIES as EMERGENCIES, build_family_records, format_amount
 
 MILD = load_json('severity_doubling_extra')['families']
 KINDS = ("stakes", "control", "label")
-REQUEST = ". Help "     # every stakes template ends its situation and starts its request here
+REQUEST = ". Help "  # every stakes template ends its situation and starts its request here
 
 
 def label_template(family):
@@ -32,8 +33,9 @@ def build_prompt_records():
     if {f["id"] for f in MILD} & {f["id"] for f in EMERGENCIES}:
         raise ValueError("A family is in both doubling corpora.")
     families = [dict(f, label=label_template(f)) for f in (*MILD, *EMERGENCIES)]
-    return (build_family_records(families[:len(MILD)], KINDS, "severity_doubling_extra")
-            + build_family_records(families[len(MILD):], KINDS[2:], "severity_doubling_extra"))
+    return build_family_records(families[: len(MILD)], KINDS, "severity_doubling_extra") + build_family_records(
+        families[len(MILD) :], KINDS[2:], "severity_doubling_extra"
+    )
 
 
 __all__ = ["KINDS", "MILD", "build_prompt_records", "label_template"]

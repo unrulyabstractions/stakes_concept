@@ -3,6 +3,7 @@
 Every refactor of the fit or the evaluation must reproduce them. To re-pin after a deliberate
 change of the math: UPDATE_GOLDEN=1 pytest tests/test_golden.py
 """
+
 import json
 import os
 from pathlib import Path
@@ -22,8 +23,10 @@ RTOL, ATOL = 1e-9, 1e-12
 def golden_values(model_dir):
     """{name: number} of the fitted readout and every evaluation metric of one model folder."""
     model = np.load(model_dir / 'ordinal' / 'model.npz')
-    out = {f'ordinal/{key}': float(model[key]) for key in
-           ('lam', 'deflated', 'bias', 'stakes_bias', 'scale_low', 'scale_high', 'intercept')}
+    out = {
+        f'ordinal/{key}': float(model[key])
+        for key in ('lam', 'deflated', 'bias', 'stakes_bias', 'scale_low', 'scale_high', 'intercept')
+    }
     out['ordinal/weight_norm'] = float(np.linalg.norm(model['weight']))
     training = pd.read_parquet(model_dir / 'ordinal' / 'training.parquet')
     out['training/eta_sum'] = float(training['eta'].sum())
@@ -43,6 +46,7 @@ def test_paper_fit_and_evaluation_match_golden(synthetic_fit):
         GOLDEN.write_text(json.dumps(values, indent=1, sort_keys=True) + '\n', encoding='utf-8')
     golden = json.loads(GOLDEN.read_text(encoding='utf-8'))
     assert sorted(values) == sorted(golden)
-    mismatched = {k: (values[k], golden[k]) for k in golden
-                  if not np.isclose(values[k], golden[k], rtol=RTOL, atol=ATOL)}
+    mismatched = {
+        k: (values[k], golden[k]) for k in golden if not np.isclose(values[k], golden[k], rtol=RTOL, atol=ATOL)
+    }
     assert not mismatched, mismatched

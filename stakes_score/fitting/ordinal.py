@@ -10,6 +10,7 @@ their gaps.
 lowest held-out weighted negative log-likelihood, first over COARSE_GRID, then over REFINE_STEPS
 around the coarse minimum.
 """
+
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,16 +19,17 @@ from scipy.special import expit, log_expit, logit
 from sklearn.model_selection import StratifiedGroupKFold
 
 FOLDS, SEED = 5, 0
-COARSE_GRID = 10.0 ** np.arange(-6, 3.01, 1.0)      # lambda in units of tr(C) / p
-REFINE_STEPS = 10.0 ** np.arange(-1, 1.01, 0.25)    # times the coarse minimum
+COARSE_GRID = 10.0 ** np.arange(-6, 3.01, 1.0)  # lambda in units of tr(C) / p
+REFINE_STEPS = 10.0 ** np.arange(-1, 1.01, 0.25)  # times the coarse minimum
 
 
 @dataclass
 class Ordinal:
     """A fitted cumulative-logit model: weights, intercept and ordered thresholds."""
-    coef: np.ndarray            # (p,)
+
+    coef: np.ndarray  # (p,)
     intercept: float
-    thresholds: np.ndarray      # (K - 1,) theta_1 < ... < theta_{K-1}
+    thresholds: np.ndarray  # (K - 1,) theta_1 < ... < theta_{K-1}
     converged: bool = True
 
     def score(self, X):
@@ -35,7 +37,7 @@ class Ordinal:
         return self.intercept + X @ self.coef
 
     def probabilities(self, X):
-        below = expit(self.thresholds - self.score(X)[:, None])     # P(y <= k), k = 1 ... K-1
+        below = expit(self.thresholds - self.score(X)[:, None])  # P(y <= k), k = 1 ... K-1
         n = len(below)
         return np.diff(np.column_stack([np.zeros(n), below, np.ones(n)]), axis=1)
 
@@ -82,12 +84,12 @@ def path(X, y, weights, grid, n_classes):
     top, bottom = y == K, y == 1
     upper_index, lower_index = np.minimum(y - 1, K - 2), np.maximum(y - 2, 0)
 
-    theta = logit(np.cumsum(np.bincount(y - 1, weights=w, minlength=K))[:-1])   # start: no slope
+    theta = logit(np.cumsum(np.bincount(y - 1, weights=w, minlength=K))[:-1])  # start: no slope
     gaps = np.r_[theta[0], np.log(np.diff(theta))]
-    v = np.zeros(r)                                   # coef in the eigenbasis
+    v = np.zeros(r)  # coef in the eigenbasis
     out = {}
     for lam in sorted(grid, reverse=True):
-        d = np.sqrt(evals + lam * unit)               # u = d * v conditions the problem
+        d = np.sqrt(evals + lam * unit)  # u = d * v conditions the problem
         Z = XQ / d
 
         def objective(params):
@@ -99,17 +101,24 @@ def path(X, y, weights, grid, n_classes):
             gap = upper - lower
             log_p = log_expit(upper) + log_expit(-lower) + np.log1p(-np.exp(-gap))
             inverse = 1 / np.expm1(gap)
-            d_upper = expit(-upper) + inverse         # d log p / d upper
-            d_lower = -expit(lower) - inverse         # d log p / d lower
+            d_upper = expit(-upper) + inverse  # d log p / d upper
+            d_lower = -expit(lower) - inverse  # d log p / d lower
             value = -w @ log_p + 0.5 * lam * unit * np.sum((u / d) ** 2)
-            grad_u = Z.T @ (w * (d_upper + d_lower)) + lam * unit * u / d ** 2
-            grad_theta = -(np.bincount(upper_index[~top], (w * d_upper)[~top], K - 1)
-                           + np.bincount(lower_index[~bottom], (w * d_lower)[~bottom], K - 1))
+            grad_u = Z.T @ (w * (d_upper + d_lower)) + lam * unit * u / d**2
+            grad_theta = -(
+                np.bincount(upper_index[~top], (w * d_upper)[~top], K - 1)
+                + np.bincount(lower_index[~bottom], (w * d_lower)[~bottom], K - 1)
+            )
             tail = np.cumsum(grad_theta[::-1])[::-1]
             return value, np.r_[grad_u, tail[0], np.exp(gaps[1:]) * tail[1:]]
 
-        result = minimize(objective, np.r_[v * d, gaps], jac=True, method='L-BFGS-B',
-                          options=dict(maxiter=10_000, ftol=1e-12, gtol=1e-8))
+        result = minimize(
+            objective,
+            np.r_[v * d, gaps],
+            jac=True,
+            method='L-BFGS-B',
+            options=dict(maxiter=10_000, ftol=1e-12, gtol=1e-8),
+        )
         v, gaps = result.x[:r] / d, result.x[r:]
         coef = Q @ v
         out[lam] = Ordinal(coef, float(-mean @ coef), _thresholds(gaps), bool(result.success))
@@ -156,20 +165,24 @@ def select(X, y, fold, train_weights, test_weights, n_classes):
     records, fits = [], {}
 
     def run(grid, stage):
-        loss, cv_converged = cross_validate(X, y, fold, train_weights, test_weights, grid,
-                                            n_classes)
+        loss, cv_converged = cross_validate(X, y, fold, train_weights, test_weights, grid, n_classes)
         if len(loss) < 2 or not np.isfinite(loss).all():
             raise ValueError('The held-out loss is not finite, so no lambda can be chosen.')
         full = path(X, y, full_weights, grid, n_classes)
         for j, lam in enumerate(grid):
-            records.append(dict(lam=float(lam), stage=stage, cv_nll=loss[:, j].mean(),
-                                cv_se=loss[:, j].std(ddof=1) / np.sqrt(len(loss)),
-                                coef_norm=float(np.linalg.norm(full[lam].coef)),
-                                converged=bool(cv_converged[j] and full[lam].converged)))
+            records.append(
+                dict(
+                    lam=float(lam),
+                    stage=stage,
+                    cv_nll=loss[:, j].mean(),
+                    cv_se=loss[:, j].std(ddof=1) / np.sqrt(len(loss)),
+                    coef_norm=float(np.linalg.norm(full[lam].coef)),
+                    converged=bool(cv_converged[j] and full[lam].converged),
+                )
+            )
             fits[float(lam)] = full[lam]
 
     run(COARSE_GRID, 'coarse')
     coarse_best = min(records, key=lambda r: r['cv_nll'])['lam']
-    run([lam for lam in coarse_best * REFINE_STEPS
-         if not np.isclose(COARSE_GRID, lam, rtol=1e-9).any()], 'refine')
+    run([lam for lam in coarse_best * REFINE_STEPS if not np.isclose(COARSE_GRID, lam, rtol=1e-9).any()], 'refine')
     return records, fits, min(records, key=lambda r: r['cv_nll'])['lam']

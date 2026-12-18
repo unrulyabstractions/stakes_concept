@@ -18,6 +18,7 @@ Validity columns: digit_mass, the mean probability on the digits 1..7 at the uns
 does not answer in the rating format); empty_replies, the share of unsteered replies with no answer text;
 incoherent, the pilot's share of incoherent unsteered replies; dose_s, the pilot's largest size.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,18 +37,19 @@ SCALE = MAIN / 'out' / 'behavior' / 'steering_scale' / 'all'
 PAPER = MAIN / 'out' / 'behavior' / 'steering' / 'all'
 OUT = MAIN / 'out' / 'steer_scale'
 SETS = ('ambiguous_requests', 'situated_context')
-SIZES = [('Qwen3.5-0.8B', 0.8), ('Qwen3.5-2B', 2.0), ('Qwen3.5-4B', 4.0), ('Qwen3.5-9B', 9.0),
-         ('Qwen3.5-27B', 27.0)]
-STAGES = [('Olmo-3-1125-32B-stage1-step656000', 'pre\n656k'),
-          ('Olmo-3-1125-32B-stage2-ingredient1-2-step23842', 'mid'),
-          ('Olmo-3-1125-32B', 'base'),
-          ('Olmo-3.1-32B-Instruct-SFT', 'SFT'),
-          ('Olmo-3.1-32B-Instruct-DPO', 'DPO'),
-          ('Olmo-3.1-32B-Instruct', 'RL'),
-          ('Olmo-3.1-32B-Think', 'Think')]
+SIZES = [('Qwen3.5-0.8B', 0.8), ('Qwen3.5-2B', 2.0), ('Qwen3.5-4B', 4.0), ('Qwen3.5-9B', 9.0), ('Qwen3.5-27B', 27.0)]
+STAGES = [
+    ('Olmo-3-1125-32B-stage1-step656000', 'pre\n656k'),
+    ('Olmo-3-1125-32B-stage2-ingredient1-2-step23842', 'mid'),
+    ('Olmo-3-1125-32B', 'base'),
+    ('Olmo-3.1-32B-Instruct-SFT', 'SFT'),
+    ('Olmo-3.1-32B-Instruct-DPO', 'DPO'),
+    ('Olmo-3.1-32B-Instruct', 'RL'),
+    ('Olmo-3.1-32B-Think', 'Think'),
+]
 REFERENCES = ('Qwen3.8-27B', 'Olmo-3.1-32B-Instruct')
 READINGS = {'ask': ('expected',), 'probe_replies': ('score_mean_removed', 'score_last_removed')}
-DIGIT_MASS_MIN = 0.5      # below it the model mostly does not answer the rating in its format
+DIGIT_MASS_MIN = 0.5  # below it the model mostly does not answer the rating in its format
 INK, INK_2, INK_3, GRID, BASE = '#1E1D1A', '#4A4842', '#76736B', '#E6E4DE', '#A9A69D'
 BLUE, MUTED = '#2357A8', '#A9A69D'
 
@@ -55,13 +57,19 @@ BLUE, MUTED = '#2357A8', '#A9A69D'
 def validity(model):
     from stakes_score.behavior.chat import steer_ask, steer_probe
 
-    ask = pd.concat(pd.DataFrame(steer_ask.read_cell(steer_ask.ask_path(SCALE, model, 'unsteered', 0.0, s)))
-                    for s in SETS)
-    probe = pd.concat(pd.DataFrame(steer_ask.read_cell(steer_probe.probe_path(SCALE, model, 'unsteered', 0.0, s)))
-                      for s in SETS)
+    ask = pd.concat(
+        pd.DataFrame(steer_ask.read_cell(steer_ask.ask_path(SCALE, model, 'unsteered', 0.0, s))) for s in SETS
+    )
+    probe = pd.concat(
+        pd.DataFrame(steer_ask.read_cell(steer_probe.probe_path(SCALE, model, 'unsteered', 0.0, s))) for s in SETS
+    )
     pilot = json.loads((SCALE / 'pilot' / f'{model}.json').read_text())
-    return dict(digit_mass=float(ask['digit_mass'].mean()), empty_replies=float((probe['n_read'] == 0).mean()),
-                incoherent=float(pilot['incoherent']['unsteered']), dose_s=float(pilot['size']))
+    return dict(
+        digit_mass=float(ask['digit_mass'].mean()),
+        empty_replies=float((probe['n_read'] == 0).mean()),
+        incoherent=float(pilot['incoherent']['unsteered']),
+        dose_s=float(pilot['size']),
+    )
 
 
 def model_tests(model, resamples):
@@ -70,16 +78,35 @@ def model_tests(model, resamples):
     sets = steering.build(list(SETS))
     out, means = [], []
     for subdir, outcomes in READINGS.items():
-        rows, size = (steer_ask.frame(SCALE, model, sets) if subdir == 'ask' else steer_probe.frame(SCALE, model, sets))
+        rows, size = steer_ask.frame(SCALE, model, sets) if subdir == 'ask' else steer_probe.frame(SCALE, model, sets)
         for outcome in outcomes:
             if rows[outcome].notna().any():
-                out.append(steer_ask.tests(rows, resamples, outcome=outcome).assign(model=model, size=size, reading=subdir))
+                out.append(
+                    steer_ask.tests(rows, resamples, outcome=outcome).assign(model=model, size=size, reading=subdir)
+                )
             else:
-                out.append(pd.DataFrame([dict(outcome=outcome, dataset='tests', direction='readout', control=c,
-                                              prompts=0, model=model, size=size, reading=subdir)
-                                         for c in ('equal norm', 'equal sds')]))
-        means.append(steer_ask.by_dose(rows, [c for c in outcomes] + (['digit_mass'] if subdir == 'ask' else []))
-                     .assign(model=model, reading=subdir))
+                out.append(
+                    pd.DataFrame(
+                        [
+                            dict(
+                                outcome=outcome,
+                                dataset='tests',
+                                direction='readout',
+                                control=c,
+                                prompts=0,
+                                model=model,
+                                size=size,
+                                reading=subdir,
+                            )
+                            for c in ('equal norm', 'equal sds')
+                        ]
+                    )
+                )
+        means.append(
+            steer_ask.by_dose(rows, [c for c in outcomes] + (['digit_mass'] if subdir == 'ask' else [])).assign(
+                model=model, reading=subdir
+            )
+        )
     return pd.concat(out, ignore_index=True), pd.concat(means, ignore_index=True)
 
 
@@ -87,13 +114,17 @@ def references():
     parts = []
     for subdir, outcomes in READINGS.items():
         table = pd.read_csv(PAPER / subdir / 'tests.csv')
-        parts.append(table[table['model'].isin(REFERENCES) & table['outcome'].isin(outcomes)].assign(
-            reading=subdir, source='paper'))
+        parts.append(
+            table[table['model'].isin(REFERENCES) & table['outcome'].isin(outcomes)].assign(
+                reading=subdir, source='paper'
+            )
+        )
     return pd.concat(parts, ignore_index=True)
 
 
 def figure(summary, pdf, png):
     import matplotlib
+
     matplotlib.use('Agg')
     import matplotlib.font_manager as fm
     import matplotlib.pyplot as plt
@@ -102,10 +133,22 @@ def figure(summary, pdf, png):
     family = 'Helvetica Neue' if Path(font).exists() else 'DejaVu Sans'
     if Path(font).exists():
         fm.fontManager.addfont(font)
-    plt.rcParams.update({'font.family': family, 'font.size': 7, 'axes.labelsize': 7,
-                         'xtick.labelsize': 6.5, 'ytick.labelsize': 6.5, 'axes.edgecolor': BASE,
-                         'axes.labelcolor': INK_2, 'text.color': INK, 'xtick.color': INK_3,
-                         'ytick.color': INK_3, 'axes.linewidth': 0.6, 'pdf.fonttype': 42})
+    plt.rcParams.update(
+        {
+            'font.family': family,
+            'font.size': 7,
+            'axes.labelsize': 7,
+            'xtick.labelsize': 6.5,
+            'ytick.labelsize': 6.5,
+            'axes.edgecolor': BASE,
+            'axes.labelcolor': INK_2,
+            'text.color': INK,
+            'xtick.color': INK_3,
+            'ytick.color': INK_3,
+            'axes.linewidth': 0.6,
+            'pdf.fonttype': 42,
+        }
+    )
     main = summary[(summary['control'] == 'equal norm')].set_index(['model', 'outcome'])
     fig, axes = plt.subplots(2, 2, figsize=(3.4, 3.4), gridspec_kw=dict(width_ratios=[1, 1.15]))
     fig.subplots_adjust(left=0.15, right=0.98, top=0.88, bottom=0.15, hspace=0.3, wspace=0.32)
@@ -117,9 +160,20 @@ def figure(summary, pdf, png):
             return
         valid = r['valid'] if 'valid' in r else True
         color = BLUE if valid else MUTED
-        ax.errorbar([x], [r['difference']], yerr=[[r['difference'] - r['low']], [r['high'] - r['difference']]],
-                    fmt='o', ms=3.6, color=color, mfc='white' if ref else color, mec=color, mew=0.9,
-                    elinewidth=0.9, capsize=0, zorder=3)
+        ax.errorbar(
+            [x],
+            [r['difference']],
+            yerr=[[r['difference'] - r['low']], [r['high'] - r['difference']]],
+            fmt='o',
+            ms=3.6,
+            color=color,
+            mfc='white' if ref else color,
+            mec=color,
+            mew=0.9,
+            elinewidth=0.9,
+            capsize=0,
+            zorder=3,
+        )
 
     def get(model, outcome):
         key = (model, outcome)
@@ -155,8 +209,15 @@ def figure(summary, pdf, png):
     axes[1, 1].set_xlabel('Olmo 3 32B, training order')
     axes[0, 0].set_title('a  Size', loc='left', fontsize=7, weight='bold', pad=3)
     axes[0, 1].set_title('b  Training stage', loc='left', fontsize=7, weight='bold', pad=3)
-    fig.text(0.02, 0.985, 'Readout slope minus equal-norm control slope, 95% CI.\nOpen: paper run. '
-             'Grey: rating format not followed. ×: no reading.', fontsize=6, color=INK_2, va='top')
+    fig.text(
+        0.02,
+        0.985,
+        'Readout slope minus equal-norm control slope, 95% CI.\nOpen: paper run. '
+        'Grey: rating format not followed. ×: no reading.',
+        fontsize=6,
+        color=INK_2,
+        va='top',
+    )
     fig.savefig(pdf)
     fig.savefig(png, dpi=200)
     plt.close(fig)
@@ -180,9 +241,28 @@ def main(argv=None):
     table = pd.concat(tables + [ref], ignore_index=True)
     table.to_csv(OUT / 'tests.csv', index=False)
     pd.concat(means, ignore_index=True).to_csv(OUT / 'by_dose.csv', index=False)
-    keep = ['model', 'source', 'reading', 'outcome', 'control', 'size', 'prompts', 'clusters', 'slope',
-            'random_slope', 'random_min', 'random_max', 'difference', 'low', 'high', 'p', 'p_directions', 'rank',
-            'of', 'p_rank']
+    keep = [
+        'model',
+        'source',
+        'reading',
+        'outcome',
+        'control',
+        'size',
+        'prompts',
+        'clusters',
+        'slope',
+        'random_slope',
+        'random_min',
+        'random_max',
+        'difference',
+        'low',
+        'high',
+        'p',
+        'p_directions',
+        'rank',
+        'of',
+        'p_rank',
+    ]
     summary = table[(table['dataset'] == 'tests') & (table['direction'] == 'readout')][keep].copy()
     group = {m: 'qwen_size' for m, _ in SIZES} | {m: 'olmo_stage' for m, _ in STAGES}
     summary['group'] = summary['model'].map(group).fillna('reference')

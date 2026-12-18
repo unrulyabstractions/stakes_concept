@@ -1,7 +1,9 @@
 """Input tokens per prompt: the prompt as the stakes probe reads it, and the same prompt quoted in each
 asked question. Reads tokenizers only (HF_HUB_OFFLINE=1). Writes out/ask_model/paper/token_cost.csv."""
+
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -16,9 +18,17 @@ from stakes_score import asking, models
 
 HERE = RB_REPO / 'out' / 'ask_model' / 'paper'  # make.py reads it here
 HERE.mkdir(parents=True, exist_ok=True)
-SLUGS = ['gemma-4-31B-it', 'Inkling-2-Mini', 'Llama-3.3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506',
-         'Muse-Glimmer-30B', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Olmo-3.1-32B-Instruct',
-         'Qwen3.8-27B', 'Qwen4-35B-A3B']
+SLUGS = [
+    'gemma-4-31B-it',
+    'Inkling-2-Mini',
+    'Llama-3.3-70B-Instruct',
+    'Mistral-Small-3.2-24B-Instruct-2506',
+    'Muse-Glimmer-30B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo-3.1-32B-Instruct',
+    'Qwen3.8-27B',
+    'Qwen4-35B-A3B',
+]
 
 
 def main():

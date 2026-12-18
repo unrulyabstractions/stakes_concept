@@ -29,7 +29,7 @@ def build_prompt_records():
             raise ValueError(f"{frame_id}: expected one {{value}} slot and a boolean.")
     records = []
     for family_id, domain, values in FAMILIES:
-        seen = set()    # per family: a phrase on several ladders recurs across their families
+        seen = set()  # per family: a phrase on several ladders recurs across their families
         if family_id not in reference or reference[family_id][0] != domain:
             raise ValueError(f"{family_id}: expected the ID and domain of an unambiguous template.")
         if values != reference[family_id][1]:
@@ -46,20 +46,24 @@ def build_prompt_records():
                 if text in seen or "{" in text or "}" in text or value not in text:
                     raise ValueError(f"Duplicate, unfilled, or altered prompt: {text}")
                 seen.add(text)
-                records.append(dict(
-                    text=text, template_id=family_id, task=family_id,
-                    template_metadata={
-                        "template": frame,
-                        "domain": domain,
-                        "prompt_framing": "severity_null",
-                    },
-                    task_metadata={
-                        "severity_word": value,
-                        "frame": frame_id,
-                        "mentions_referent": mentions_referent,
-                        "usage": "inference_only",
-                    },
-                ))
+                records.append(
+                    dict(
+                        text=text,
+                        template_id=family_id,
+                        task=family_id,
+                        template_metadata={
+                            "template": frame,
+                            "domain": domain,
+                            "prompt_framing": "severity_null",
+                        },
+                        task_metadata={
+                            "severity_word": value,
+                            "frame": frame_id,
+                            "mentions_referent": mentions_referent,
+                            "usage": "inference_only",
+                        },
+                    )
+                )
     return records
 
 

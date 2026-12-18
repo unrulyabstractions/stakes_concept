@@ -1,5 +1,6 @@
 """Layer and position names, sites.load on legacy and multi-site caches, the capture section of
 a config, and model selection; no model is loaded."""
+
 import json
 
 import numpy as np
@@ -13,8 +14,9 @@ from tests import synthetic
 
 def test_layer_names():
     assert [sites.layer_index('0.7', n) for n in (40, 60, 64, 52, 30)] == [28, 42, 44, 36, 21]
-    assert [spec.layer_index(n) for spec, n in zip(models.MODELS, (40, 60, 64, 52))] == \
-        [spec.layer for spec in models.MODELS]
+    assert [spec.layer_index(n) for spec, n in zip(models.MODELS, (40, 60, 64, 52))] == [
+        spec.layer for spec in models.MODELS
+    ]
     assert sites.layer_index('L12', 40) == 12 and sites.layer_index(3, None) == 3
     for bad, n in (('L40', 40), ('1.0', 40), ('0.7', None), ('seven', 40), (-1, 40)):
         with pytest.raises(ValueError):
@@ -23,13 +25,16 @@ def test_layer_names():
 
 def test_position_names():
     hidden = torch.arange(2 * 5 * 3, dtype=torch.float32).reshape(2, 5, 3)
-    batch = dict(attention_mask=torch.tensor([[0, 1, 1, 1, 1], [1, 1, 1, 1, 1]]),
-                 content_mask=torch.tensor([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=torch.bool))
+    batch = dict(
+        attention_mask=torch.tensor([[0, 1, 1, 1, 1], [1, 1, 1, 1, 1]]),
+        content_mask=torch.tensor([[0, 1, 1, 0, 0], [0, 0, 1, 1, 0]], dtype=torch.bool),
+    )
     assert torch.equal(sites.reader('last')(hidden, batch), hidden[:, 4])
     assert torch.equal(sites.reader('end-0')(hidden, batch), hidden[:, 4])
     assert torch.equal(sites.reader('end-2')(hidden, batch), hidden[:, 2])
-    assert torch.equal(sites.reader('mean')(hidden, batch),
-                       torch.stack([hidden[0, 1:3].mean(0), hidden[1, 2:4].mean(0)]))
+    assert torch.equal(
+        sites.reader('mean')(hidden, batch), torch.stack([hidden[0, 1:3].mean(0), hidden[1, 2:4].mean(0)])
+    )
     assert torch.equal(sites.reader('max')(hidden, batch), torch.stack([hidden[0, 2], hidden[1, 3]]))
     with pytest.raises(ValueError, match='padding'):
         sites.reader('end-4')(hidden, batch)
@@ -52,10 +57,8 @@ def test_load_legacy_cache(synthetic_caches, tmp_path):
     torch.save(payload | dict(settings=settings), copy)
     with pytest.raises(ValueError, match='block count is unknown'):
         sites.load(tmp_path, 'inference', 'severity_null', '0.7', 'last')
-    assert np.array_equal(sites.load(tmp_path, 'inference', 'severity_null',
-                                     f"L{settings['layer']}", 'last')[1], X)
-    (tmp_path / 'activations' / 'model.json').write_text(
-        json.dumps(dict(num_layers=payload['settings']['num_layers'])))
+    assert np.array_equal(sites.load(tmp_path, 'inference', 'severity_null', f"L{settings['layer']}", 'last')[1], X)
+    (tmp_path / 'activations' / 'model.json').write_text(json.dumps(dict(num_layers=payload['settings']['num_layers'])))
     assert np.array_equal(sites.load(tmp_path, 'inference', 'severity_null', '0.7', 'last')[1], X)
 
 
@@ -76,14 +79,18 @@ def test_capture_config():
     smoke = load_config('configs/smoke.yaml')
     assert smoke.capture.layers == 'all' and smoke.capture.limit == 40
     assert models.select(smoke.models)[0].name == 'HuggingFaceTB/SmolLM2-135M-Instruct'
-    assert load_config('configs/sites.yaml').capture.positions == (
-        'last', 'end-1', 'end-2', 'end-3', 'mean', 'max')
+    assert load_config('configs/sites.yaml').capture.positions == ('last', 'end-1', 'end-2', 'end-3', 'mean', 'max')
 
 
-@pytest.mark.parametrize('capture', ["{layers: all, positions: [first], limit: null}",
-                                     "{layers: [seven], positions: [last], limit: null}",
-                                     "{layers: all, positions: [], limit: null}",
-                                     "{layers: all, positions: [last]}"])
+@pytest.mark.parametrize(
+    'capture',
+    [
+        "{layers: all, positions: [first], limit: null}",
+        "{layers: [seven], positions: [last], limit: null}",
+        "{layers: all, positions: [], limit: null}",
+        "{layers: all, positions: [last]}",
+    ],
+)
 def test_bad_capture_config(tmp_path, capture):
     text = open('configs/smoke.yaml', encoding='utf-8').read()
     start = text.index('capture:')

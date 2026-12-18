@@ -1,4 +1,5 @@
 """Lay out one panel (or one column of panels) per model in rows of `nc` models, sized in pixels."""
+
 from __future__ import annotations
 import math
 from plotly.subplots import make_subplots
@@ -48,16 +49,36 @@ class Grid:
     def titles(self, labels, size=12.2, shift=6):
         for i, lbl in enumerate(labels):
             x, y = self.ax(i)
-            self.fig.add_annotation(xref=f'{x} domain', yref=f'{y} domain', x=0.5, y=1, yshift=shift, xanchor='center',
-                                    yanchor='bottom', text=lbl if lbl.startswith('<b>') else f'<b>{lbl}</b>', showarrow=False,
-                                    font=dict(family=FONT_SANS, size=size, color=INK))
+            self.fig.add_annotation(
+                xref=f'{x} domain',
+                yref=f'{y} domain',
+                x=0.5,
+                y=1,
+                yshift=shift,
+                xanchor='center',
+                yanchor='bottom',
+                text=lbl if lbl.startswith('<b>') else f'<b>{lbl}</b>',
+                showarrow=False,
+                font=dict(family=FONT_SANS, size=size, color=INK),
+            )
 
     def below(self, text, px, **font):
         """Centered line of text whose middle is `px` below the last row of panels."""
-        self.fig.add_annotation(xref='paper', yref='paper', x=0.5, y=0, yshift=-px, yanchor='middle', text=text,
-                                showarrow=False, font=dict(family=FONT_SANS, **font))
+        self.fig.add_annotation(
+            xref='paper',
+            yref='paper',
+            x=0.5,
+            y=0,
+            yshift=-px,
+            yanchor='middle',
+            text=text,
+            showarrow=False,
+            font=dict(family=FONT_SANS, **font),
+        )
 
     def legend(self, px, **kw):
         """Legend whose bottom is `px` above the first row of panels."""
         font = dict(family=FONT_SANS, **kw.pop('font'))
-        self.fig.update_layout(legend=dict(orientation='h', x=0.5, xanchor='center', y=1 + px / self.ph, yanchor='bottom', font=font, **kw))
+        self.fig.update_layout(
+            legend=dict(orientation='h', x=0.5, xanchor='center', y=1 + px / self.ph, yanchor='bottom', font=font, **kw)
+        )

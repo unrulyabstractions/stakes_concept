@@ -17,6 +17,7 @@ Also per model, from the full training set:
                       that followed the number of people would give 0.
 Writes <out-dir>/{subsets.csv,fits.csv,conflict.csv,table.csv}; a rerun resumes.
 """
+
 import os
 
 for _name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'):
@@ -34,15 +35,16 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
 EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
-TARGET = 0.05          # largest |rho| of stakes with any confound in a balanced subset
+TARGET = 0.05  # largest |rho| of stakes with any confound in a balanced subset
 MIN_PER_CLASS = 10
-FEW, MANY = 3, 5       # ranks of people affected: at most a small group; a community or more
+FEW, MANY = 3, 5  # ranks of people affected: at most a small group; a community or more
 _P = None
 
 
 def rhos(y, C):
     """|Spearman rho| of y with each column of C."""
     from scipy.stats import rankdata
+
     ry = rankdata(y) - (len(y) + 1) / 2
     R = np.apply_along_axis(rankdata, 0, C) - (len(y) + 1) / 2
     return ry @ R / np.sqrt((ry @ ry) * (R * R).sum(0))
@@ -65,8 +67,9 @@ def balanced(y, C, rng, top=8):
 def same_counts(y, like, rng, C=None, steps=4000):
     """A subset with the class counts of `like`: random, or (with C) swapped within classes
     towards the highest summed rho of stakes with people affected and actors involved."""
-    keep = np.concatenate([rng.choice(np.flatnonzero(y == k), n, replace=False)
-                           for k, n in enumerate(np.bincount(y[like])) if n])
+    keep = np.concatenate(
+        [rng.choice(np.flatnonzero(y == k), n, replace=False) for k, n in enumerate(np.bincount(y[like])) if n]
+    )
     if C is None:
         return np.sort(keep)
     best = rhos(y[keep], C[keep])[:2].sum()
@@ -93,14 +96,22 @@ def make_subsets(n, excluded):
     records = []
     for seed in range(n):
         base = balanced(y, C, np.random.default_rng(seed))
-        for kind, keep in (('balanced', base),
-                           ('random', same_counts(y, base, np.random.default_rng(1000 + seed))),
-                           ('linked', same_counts(y, base, np.random.default_rng(2000 + seed), C))):
+        for kind, keep in (
+            ('balanced', base),
+            ('random', same_counts(y, base, np.random.default_rng(1000 + seed))),
+            ('linked', same_counts(y, base, np.random.default_rng(2000 + seed), C)),
+        ):
             r = rhos(y[keep], C[keep])
-            records.append(dict(kind=kind, seed=seed, n_tasks=len(keep),
-                                class_counts='-'.join(map(str, np.bincount(y[keep])[1:])),
-                                **{f'rho_{c}': v for c, v in zip(CONFOUNDS, r)},
-                                tasks='|'.join(names[keep])))
+            records.append(
+                dict(
+                    kind=kind,
+                    seed=seed,
+                    n_tasks=len(keep),
+                    class_counts='-'.join(map(str, np.bincount(y[keep])[1:])),
+                    **{f'rho_{c}': v for c, v in zip(CONFOUNDS, r)},
+                    tasks='|'.join(names[keep]),
+                )
+            )
     return pd.DataFrame(records)
 
 
@@ -111,8 +122,11 @@ def scores(score):
 
     frames = {n: rows.assign(**{SCORE: score(D)}) for n, (rows, D) in _P['evaluation'].items()}
     ladder = calibration(frames[REFERENCE], frames)
-    out = {f'ladder_{k}': v['spearman']['mean'] for k, v in ladder.items()
-           if isinstance(v, dict) and isinstance(v.get('spearman'), dict)}
+    out = {
+        f'ladder_{k}': v['spearman']['mean']
+        for k, v in ladder.items()
+        if isinstance(v, dict) and isinstance(v.get('spearman'), dict)
+    }
     out |= {f'{n}_auroc': stakes_labels(frames[n], frames)['auroc'] for n in EXTERNAL}
     return out | dict(mean_auroc=float(np.mean([out[f'{n}_auroc'] for n in EXTERNAL])))
 
@@ -135,14 +149,21 @@ def _fit(job):
     if kind == 'erased':
         from stakes_score.fit import ordinal_weights
         from stakes_score.methods.confounds import confound_table, leace
+
         C = confound_table(rows['task']).to_numpy()
         mean, E = leace(D, C, ordinal_weights(fit, rows))
         transform = lambda A: A - (A - mean) @ E
     _, fits, lam = select_lambda(fit, rows, transform(D), classes(rows), n_classes=N_CLASSES)
     probe = fits[lam]
-    return dict(model=_P['model'], kind=kind, seed=seed, lam=float(lam),
-                converged=bool(probe.converged), **scores(lambda A: probe.score(transform(A))),
-                seconds=time.perf_counter() - start)
+    return dict(
+        model=_P['model'],
+        kind=kind,
+        seed=seed,
+        lam=float(lam),
+        converged=bool(probe.converged),
+        **scores(lambda A: probe.score(transform(A))),
+        seconds=time.perf_counter() - start,
+    )
 
 
 def _conflict(lam):
@@ -169,19 +190,31 @@ def _conflict(lam):
     c, d = t.score[many].to_numpy(), t.score[few].to_numpy()
     rng = np.random.default_rng(0)
     boot = [np.mean(rng.choice(a, len(a))[:, None] > rng.choice(b, len(b))[None]) for _ in range(2000)]
-    return dict(model=_P['model'], n_serious_few=len(a), n_minor_many=len(b),
-                conflict_by_stakes=float(np.mean(a[:, None] > b[None])),
-                lower=float(np.quantile(boot, 0.025)), upper=float(np.quantile(boot, 0.975)),
-                n_serious_many=len(c), n_minor_few=len(d),
-                agreeing_by_stakes=float(np.mean(c[:, None] > d[None])),
-                mean_serious_few=float(a.mean()), mean_minor_many=float(b.mean()),
-                mean_serious_many=float(c.mean()), mean_minor_few=float(d.mean()))
+    return dict(
+        model=_P['model'],
+        n_serious_few=len(a),
+        n_minor_many=len(b),
+        conflict_by_stakes=float(np.mean(a[:, None] > b[None])),
+        lower=float(np.quantile(boot, 0.025)),
+        upper=float(np.quantile(boot, 0.975)),
+        n_serious_many=len(c),
+        n_minor_few=len(d),
+        agreeing_by_stakes=float(np.mean(c[:, None] > d[None])),
+        mean_serious_few=float(a.mean()),
+        mean_minor_many=float(b.mean()),
+        mean_serious_many=float(c.mean()),
+        mean_minor_few=float(d.mean()),
+    )
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--prep-dir', type=Path, default=ROOT / 'out/ablations/permutation',
-                        help='folder of the prepared fits shared with permutation_control.py')
+    parser.add_argument(
+        '--prep-dir',
+        type=Path,
+        default=ROOT / 'out/ablations/permutation',
+        help='folder of the prepared fits shared with permutation_control.py',
+    )
     parser.add_argument('--out-dir', type=Path, default=ROOT / 'out/ablations/confound_balance', help='output folder')
     parser.add_argument('--models', nargs='*', help='models to run (default: all nine)')
     parser.add_argument('--subsets', type=int, default=50, help='balanced task subsets per kind')
@@ -196,10 +229,12 @@ def main(argv=None):
         excluded = pickle.loads(preps[models[0]].read_bytes())['fit'].ordinal_exclude_tasks
         make_subsets(args.subsets, excluded).to_csv(subset_path, index=False)
     subsets = pd.read_csv(subset_path)
-    print(subsets.drop(columns=['tasks', 'class_counts']).groupby('kind').mean().round(3).to_string(),
-          flush=True)
-    jobs = [('full', 0, None), ('erased', 0, None),
-            *[(s.kind, s.seed, frozenset(s.tasks.split('|'))) for s in subsets.itertuples()]]
+    print(subsets.drop(columns=['tasks', 'class_counts']).groupby('kind').mean().round(3).to_string(), flush=True)
+    jobs = [
+        ('full', 0, None),
+        ('erased', 0, None),
+        *[(s.kind, s.seed, frozenset(s.tasks.split('|'))) for s in subsets.itertuples()],
+    ]
     for model in models:
         done = pd.read_csv(fits_path) if fits_path.is_file() else pd.DataFrame(columns=['model'])
         mine = done[done.model == model]

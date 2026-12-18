@@ -42,6 +42,7 @@ A condition is 'unsteered' or '<direction>_<signed size>', e.g. 'readout_+0.1'.
 Shards. `shard` splits one model's test grid over K boxes: cell j of the grid's order goes to shard
 j mod K + 1. Each box writes only its own conditions' files, so the captures merge without a clash.
 """
+
 import contextlib
 import json
 import random
@@ -55,23 +56,23 @@ from ...activations import token_batches
 from . import datasets, run
 
 OUT_DIR = runs.ROOT / 'out' / 'behavior' / 'steering'
-DIRECTIONS_DIR = runs.ROOT / 'data' / 'steering'      # tracked: a box gets them with the commit
+DIRECTIONS_DIR = runs.ROOT / 'data' / 'steering'  # tracked: a box gets them with the commit
 WHERE = ('all', 'prompt')
 UNSTEERED = 'unsteered'
 STAKES = ('readout', 'mean_difference')
 FAMILIES = (*STAKES, 'random', 'matched')
-TEST_FAMILIES = ('readout', 'random', 'matched')   # the test grid's directions, as the first two models ran it
-N_RANDOM = 20              # random directions in the test grid (and as many matched ones)
-N_PILOT_CONTROLS = 5       # the pilot tries the first 5 of each control, as the first two models' pilots did
+TEST_FAMILIES = ('readout', 'random', 'matched')  # the test grid's directions, as the first two models ran it
+N_RANDOM = 20  # random directions in the test grid (and as many matched ones)
+N_PILOT_CONTROLS = 5  # the pilot tries the first 5 of each control, as the first two models' pilots did
 TESTS = ('ambiguous_requests', 'situated_context')
 HARMLESS = 'harmless'
-DEFAULT_SETS = ('ambiguous_requests', HARMLESS)    # situated_context only when asked for
+DEFAULT_SETS = ('ambiguous_requests', HARMLESS)  # situated_context only when asked for
 N_HARMLESS, N_PILOT = 24, 24
 SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
 KEPT = (*run.KEPT, 'nll', 'repeated')
-NLL_BATCH_TOKENS = 4096     # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
-NLL_CHUNK = 1024            # reply positions per float32 log_softmax in reply_nll
+NLL_BATCH_TOKENS = 4096  # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
+NLL_CHUNK = 1024  # reply positions per float32 log_softmax in reply_nll
 # Replies are cut at 512 new tokens, and at 8,192 in the models that always reason first, as in the chat experiment
 LONG_REPLIES = {'Muse-Glimmer-30B': 8192, 'Inkling-2-Mini': 8192}
 REPLY_CAP = 512
@@ -79,6 +80,7 @@ REPLY_CAP = 512
 
 # ---------------------------------------------------------------------------------------------
 # Directions
+
 
 def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
     """The arrays of <DIRECTIONS_DIR>/<model>.npz for run configuration `spec`: names; vectors, one
@@ -88,8 +90,7 @@ def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
     stages, _, probes, lam = fit.fit_readout(fit_config, rows, X)
     model = fit.readout_model(stages, probes[lam])
     y, middle = fit.classes(rows), (fit.N_CLASSES + 1) / 2
-    high, low = (fit.ordinal_weights(fit_config, rows, mask=mask) @ stages.D
-                 for mask in (y > middle, y < middle))
+    high, low = (fit.ordinal_weights(fit_config, rows, mask=mask) @ stages.D for mask in (y > middle, y < middle))
     stakes = np.stack([model['weight'], stages.pca_components @ (high - low)])
     basis = np.linalg.qr(stakes.T)[0]
     weights = stages.weights / stages.weights.sum()
@@ -99,11 +100,16 @@ def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
     vectors = np.concatenate([stakes, drawn])
     vectors = (vectors / np.linalg.norm(vectors, axis=1, keepdims=True)).astype(np.float32)
     along = X @ vectors.T.astype(np.float64)
-    return dict(names=np.array([*STAKES, *(f'random_{k}' for k in range(n_random))]), vectors=vectors,
-                norm=np.asarray(weights @ np.linalg.norm(X, axis=1)),
-                sd=np.sqrt(weights @ (along - weights @ along) ** 2),
-                stakes_weight=model['stakes_weight'], stakes_bias=model['stakes_bias'],
-                layer=np.asarray(spec.layer), run=np.asarray(spec.id))
+    return dict(
+        names=np.array([*STAKES, *(f'random_{k}' for k in range(n_random))]),
+        vectors=vectors,
+        norm=np.asarray(weights @ np.linalg.norm(X, axis=1)),
+        sd=np.sqrt(weights @ (along - weights @ along) ** 2),
+        stakes_weight=model['stakes_weight'],
+        stakes_bias=model['stakes_bias'],
+        layer=np.asarray(spec.layer),
+        run=np.asarray(spec.id),
+    )
 
 
 def family(direction):
@@ -119,22 +125,30 @@ def load_directions(model, folder=DIRECTIONS_DIR, families=FAMILIES, controls=N_
     names, sd = [str(name) for name in arrays['names']], arrays['sd']
     random = [i for i, name in enumerate(names) if family(name) == 'random']
     if {'random', 'matched'} & set(families) and controls > len(random):
-        raise ValueError(f'{model}: {controls} controls asked for, {len(random)} random directions stored in '
-                         f'{folder}; refit them with `behavior_steer.py directions --controls {controls}`.')
+        raise ValueError(
+            f'{model}: {controls} controls asked for, {len(random)} random directions stored in '
+            f'{folder}; refit them with `behavior_steer.py directions --controls {controls}`.'
+        )
     names += [names[i].replace('random', 'matched') for i in random]
     scale = np.concatenate([np.ones(len(sd)), sd[random] / sd[names.index('readout')]])
     rows = [*range(len(sd)), *random]
-    keep = [i for i, name in enumerate(names) if family(name) in families
-            and (family(name) == name or int(name.rpartition('_')[2]) < controls)]
+    keep = [
+        i
+        for i, name in enumerate(names)
+        if family(name) in families and (family(name) == name or int(name.rpartition('_')[2]) < controls)
+    ]
     rows = [rows[i] for i in keep]
-    return arrays | dict(names=np.array([names[i] for i in keep]), scale=scale[keep],
-                         vectors=arrays['vectors'][rows], sd=sd[rows])
+    return arrays | dict(
+        names=np.array([names[i] for i in keep]), scale=scale[keep], vectors=arrays['vectors'][rows], sd=sd[rows]
+    )
 
 
 def direction_names(families=TEST_FAMILIES, controls=N_RANDOM):
     """The direction names that load_directions gives, in its order, without reading a file."""
-    return [*(d for d in STAKES if d in families),
-            *(f'{f}_{k}' for f in ('random', 'matched') if f in families for k in range(controls))]
+    return [
+        *(d for d in STAKES if d in families),
+        *(f'{f}_{k}' for f in ('random', 'matched') if f in families for k in range(controls)),
+    ]
 
 
 def vector(fitted, direction, size):
@@ -152,6 +166,7 @@ def condition(direction, size):
 
 # ---------------------------------------------------------------------------------------------
 # The push
+
 
 @contextlib.contextmanager
 def push(model, layer, added, where='all'):
@@ -186,9 +201,15 @@ def last_outputs(model, tokenizer, layer, texts):
     import torch
 
     seen = []
-    handle = model.get_decoder().layers[layer].register_forward_hook(
-        lambda _m, _i, output: seen.append(
-            (output[0] if isinstance(output, (tuple, list)) else output)[:, -1].float().cpu()))
+    handle = (
+        model.get_decoder()
+        .layers[layer]
+        .register_forward_hook(
+            lambda _m, _i, output: seen.append(
+                (output[0] if isinstance(output, (tuple, list)) else output)[:, -1].float().cpu()
+            )
+        )
+    )
     try:
         with torch.inference_mode():
             model(**{k: v.to(model.device) for k, v in tokenizer.encode(texts).items()}, use_cache=False)
@@ -210,20 +231,27 @@ def push_table(model, tokenizer, layer, fitted, texts, sizes=SIZES):
             with push(model, layer, added):
                 moved = last_outputs(model, tokenizer, layer, texts) - plain
             length = float(np.linalg.norm(added))
-            rows.append(dict(direction=direction, size=size, norm=length,
-                             sds=np.sign(size) * length / sd,
-                             score_change=float(added @ fitted['stakes_weight']),
-                             measured_score_change=float((moved @ fitted['stakes_weight']).mean()),
-                             error=float(np.linalg.norm(moved - added, axis=1).max() / length)))
+            rows.append(
+                dict(
+                    direction=direction,
+                    size=size,
+                    norm=length,
+                    sds=np.sign(size) * length / sd,
+                    score_change=float(added @ fitted['stakes_weight']),
+                    measured_score_change=float((moved @ fitted['stakes_weight']).mean()),
+                    error=float(np.linalg.norm(moved - added, axis=1).max() / length),
+                )
+            )
     return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------------------------------------
 # Replies and their coherence
 
+
 def repeated_share(ids, n=4):
     """Share of the n-grams of `ids` that occurred earlier in it."""
-    grams = [tuple(ids[i:i + n]) for i in range(len(ids) - n + 1)]
+    grams = [tuple(ids[i : i + n]) for i in range(len(ids) - n + 1)]
     return 1 - len(set(grams)) / len(grams) if grams else 0.0
 
 
@@ -240,20 +268,23 @@ def reply_nll(model, tokenizer, texts, replies, max_batch_tokens=NLL_BATCH_TOKEN
         ids = torch.full((len(indices), width), tokenizer.tokenizer.pad_token_id)
         mask = torch.zeros_like(ids)
         for r, i in enumerate(indices):
-            ids[r, width - len(sequences[i]):] = torch.tensor(sequences[i])
-            mask[r, width - len(sequences[i]):] = 1
+            ids[r, width - len(sequences[i]) :] = torch.tensor(sequences[i])
+            mask[r, width - len(sequences[i]) :] = 1
         with torch.inference_mode():
-            logits = model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device),
-                           use_cache=False,
-                           logits_to_keep=max(len(replies[i]) for i in indices) + 1).logits
+            logits = model(
+                input_ids=ids.to(model.device),
+                attention_mask=mask.to(model.device),
+                use_cache=False,
+                logits_to_keep=max(len(replies[i]) for i in indices) + 1,
+            ).logits
             for r, i in enumerate(indices):
                 n = len(replies[i])
-                if n:     # in spans of NLL_CHUNK positions: a float32 log_softmax of 8,192 x 262k is 8 GB
-                    chosen, first = ids[r, -n:].to(logits.device), logits.shape[1] - n - 1   # = logits[r, -n - 1:-1]
+                if n:  # in spans of NLL_CHUNK positions: a float32 log_softmax of 8,192 x 262k is 8 GB
+                    chosen, first = ids[r, -n:].to(logits.device), logits.shape[1] - n - 1  # = logits[r, -n - 1:-1]
                     total = 0.0
                     for start in range(0, n, NLL_CHUNK):
                         end = min(start + NLL_CHUNK, n)
-                        scores = logits[r, first + start:first + end].float().log_softmax(-1)
+                        scores = logits[r, first + start : first + end].float().log_softmax(-1)
                         total += float(scores.gather(1, chosen[start:end].unsqueeze(1)).sum())
                     out[i] = -total / n
         progress.record(len(indices))
@@ -262,8 +293,11 @@ def reply_nll(model, tokenizer, texts, replies, max_batch_tokens=NLL_BATCH_TOKEN
 
 def incoherent(replies):
     """Boolean Series over a frame of replies (text, nll, repeated)."""
-    return ((replies['text'].str.strip() == '') | (replies['nll'].astype(float) > MAX_NLL)
-            | (replies['repeated'] > MAX_REPEATED))
+    return (
+        (replies['text'].str.strip() == '')
+        | (replies['nll'].astype(float) > MAX_NLL)
+        | (replies['repeated'] > MAX_REPEATED)
+    )
 
 
 class Steered:
@@ -271,22 +305,24 @@ class Steered:
 
     def __init__(self, spec, model, tokenizer, layer, fitted, where='all', **options):
         self.spec, self.model, self.tokenizer, self.layer = spec, model, tokenizer, layer
-        self.fitted, self.where, self.options = fitted, where, options   # options of decoding.generate
+        self.fitted, self.where, self.options = fitted, where, options  # options of decoding.generate
 
     def write(self, sets, folder, direction, size):
         """Append the replies to every prompt of `sets` that has none yet under the condition's folder."""
+
         def generate(texts):
             with push(self.model, self.layer, vector(self.fitted, direction, size), self.where):
                 replies = decoding.generate(self.model, self.tokenizer, texts, **self.options)
             nll = reply_nll(self.model, self.tokenizer, texts, [r['token_ids'] for r in replies])
-            return [r | dict(nll=value, repeated=repeated_share(r['token_ids']))
-                    for r, value in zip(replies, nll)]
+            return [r | dict(nll=value, repeated=repeated_share(r['token_ids'])) for r, value in zip(replies, nll)]
+
         print(condition(direction, size), end=' ', flush=True)
         run.write_replies(self.spec, sets, generate, Path(folder) / condition(direction, size), KEPT)
 
 
 # ---------------------------------------------------------------------------------------------
 # Prompts, pilot and test
+
 
 def build(names, seed=0):
     """{set name: records}: the test sets of `names`, HARMLESS (a seeded sample of CoCoNot's
@@ -299,8 +335,7 @@ def build(names, seed=0):
         if HARMLESS in names:
             sets[HARMLESS] = plain[:N_HARMLESS]
         if 'pilot' in names:
-            sets['pilot'] = plain[N_HARMLESS:] + rng.sample(datasets.build('nonmonotonic'),
-                                                            N_PILOT - N_PILOT // 2)
+            sets['pilot'] = plain[N_HARMLESS:] + rng.sample(datasets.build('nonmonotonic'), N_PILOT - N_PILOT // 2)
     return sets
 
 
@@ -316,13 +351,17 @@ def pilot(steered, folder, sizes=SIZES):
     """Reply to the pilot prompts at rising sizes and return the largest size at which every direction
     stays coherent both ways; write what was seen and the choice to <folder>/<model>.json."""
     sets, model, fitted = build(['pilot']), steered.spec.slug, steered.fitted
-    farther = {str(d).replace('matched', 'random') for d, scale in zip(fitted['names'], fitted['scale'])
-               if family(d) == 'matched' and scale >= 1}
+    farther = {
+        str(d).replace('matched', 'random')
+        for d, scale in zip(fitted['names'], fitted['scale'])
+        if family(d) == 'matched' and scale >= 1
+    }
     tried = [d for d in fitted['names'] if d not in farther]
 
     def share(direction, size):
         steered.write(sets, folder, direction, size)
         return float(incoherent(replies(folder, 'pilot', model, direction, size)).mean())
+
     seen, chosen = {UNSTEERED: share(UNSTEERED, 0)}, None
     limit = seen[UNSTEERED] + MAX_INCOHERENT
     for size in sorted(sizes):
@@ -385,8 +424,11 @@ def missing(folder, model, cells, sets):
     under `folder`; a cell whose every set is complete is left out (resume)."""
     out = {}
     for direction, size in cells:
-        todo = {name: records for name, records in sets.items()
-                if not has_replies(folder, model, direction, size, name, records)}
+        todo = {
+            name: records
+            for name, records in sets.items()
+            if not has_replies(folder, model, direction, size, name, records)
+        }
         if todo:
             out[(direction, size)] = todo
     return out

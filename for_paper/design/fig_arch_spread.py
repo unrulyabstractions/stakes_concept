@@ -22,6 +22,7 @@ Figures (PDF + 200 dpi PNG) in ../papers/stakes/figures/new (relative to the rep
 
 Run:  PYTHONPATH=$PWD uv run python -m for_paper.design.fig_arch_spread
 """
+
 from __future__ import annotations
 
 import json
@@ -40,10 +41,17 @@ from stakes_score.fitting.weights import register_weights
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CACHE = ROOT / "for_paper" / "cache"
 OUT = ROOT.parent / "papers" / "stakes" / "figures" / "new"
-SLUG = {"Gemma": "gemma-4-31B-it", "Inkling": "Inkling-2-Mini", "Llama": "Llama-3.3-70B-Instruct",
-        "Mistral": "Mistral-Small-3.2-24B-Instruct-2506", "Muse": "Muse-Glimmer-30B",
-        "Nemotron": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16", "Olmo": "Olmo-3.1-32B-Instruct",
-        "Qwen3.8": "Qwen3.8-27B", "Qwen4": "Qwen4-35B-A3B"}
+SLUG = {
+    "Gemma": "gemma-4-31B-it",
+    "Inkling": "Inkling-2-Mini",
+    "Llama": "Llama-3.3-70B-Instruct",
+    "Mistral": "Mistral-Small-3.2-24B-Instruct-2506",
+    "Muse": "Muse-Glimmer-30B",
+    "Nemotron": "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+    "Olmo": "Olmo-3.1-32B-Instruct",
+    "Qwen3.8": "Qwen3.8-27B",
+    "Qwen4": "Qwen4-35B-A3B",
+}
 FOCUS = "Qwen3.8"
 SIGN2 = -1.0
 HALO = [pe.withStroke(linewidth=2.2, foreground=T.SURFACE)]
@@ -88,8 +96,7 @@ def load(name: str) -> dict:
 def ellipse(ax, mu, cov, color, lw):
     vals, vecs = np.linalg.eigh(cov)
     ang = np.degrees(np.arctan2(vecs[1, 1], vecs[0, 1]))
-    e = Ellipse(mu, 2 * np.sqrt(vals[1]), 2 * np.sqrt(vals[0]), angle=ang, fill=False,
-                ec=color, lw=lw, zorder=3)
+    e = Ellipse(mu, 2 * np.sqrt(vals[1]), 2 * np.sqrt(vals[0]), angle=ang, fill=False, ec=color, lw=lw, zorder=3)
     ax.add_patch(e)
 
 
@@ -97,17 +104,23 @@ def draw(ax, v, dot=0.5, lw_ell=0.9, labels="all", seed=0):
     rng = np.random.default_rng(seed)
     order = rng.permutation(len(v["P"]))
     cols = np.array([T.tint(c, 0.55) for c in T.LEVELS])
-    ax.scatter(v["P"][order, 0], v["P"][order, 1], s=dot, c=cols[v["level"][order]], lw=0,
-               rasterized=True, zorder=1)
+    ax.scatter(v["P"][order, 0], v["P"][order, 1], s=dot, c=cols[v["level"][order]], lw=0, rasterized=True, zorder=1)
     for k, (mu, cov) in enumerate(v["ell"]):
         ellipse(ax, mu, cov, T.LEVELS[k], lw_ell)
     ax.plot(*v["curve"].T, color=T.INK, lw=T.LW_DATA, zorder=5, solid_capstyle="round")
-    ax.scatter(*v["cen"].T, s=(T.MS if labels == "all" else T.MS_SMALL) ** 2, c=list(T.LEVELS),
-               ec=T.SURFACE, lw=T.RING, zorder=6)
+    ax.scatter(
+        *v["cen"].T,
+        s=(T.MS if labels == "all" else T.MS_SMALL) ** 2,
+        c=list(T.LEVELS),
+        ec=T.SURFACE,
+        lw=T.RING,
+        zorder=6,
+    )
     ax.set_aspect("equal", adjustable="datalim")
     T.axes_style(ax, grid="none")
     ax.spines["bottom"].set_visible(False)
-    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_xticks([])
+    ax.set_yticks([])
 
 
 def label_levels(ax, v, which=range(7), size=T.FS_NOTE):
@@ -117,9 +130,19 @@ def label_levels(ax, v, which=range(7), size=T.FS_NOTE):
     for k in which:
         d = cen[k] - mid
         d = d / (np.linalg.norm(d) + 1e-12)
-        ax.annotate(T.LEVEL_SHORT[k], cen[k], xytext=(9 * d[0], 9 * d[1]), textcoords="offset points",
-                    ha="center", va="center", size=size, color=T.INK, weight="bold",
-                    path_effects=HALO, zorder=7)
+        ax.annotate(
+            T.LEVEL_SHORT[k],
+            cen[k],
+            xytext=(9 * d[0], 9 * d[1]),
+            textcoords="offset points",
+            ha="center",
+            va="center",
+            size=size,
+            color=T.INK,
+            weight="bold",
+            path_effects=HALO,
+            zorder=7,
+        )
 
 
 def fig_focus(v):
@@ -154,11 +177,16 @@ def readout_values() -> pd.DataFrame:
     t = t.assign(name=t["model"].map(short))
     piv = t.pivot(index="name", columns="method", values=["ladder_rho", "ext_auroc"])
     u = pd.read_csv(ROOT / "for_paper" / "design" / "data" / "arc_unseen_tasks.csv").set_index("model")
-    out = pd.DataFrame({
-        ("unseen", "probe"): u["probe_unseen_rho"], ("unseen", "arc"): u["arc_unseen_rho"],
-        ("ladder", "probe"): piv[("ladder_rho", "paper")], ("ladder", "arc"): piv[("ladder_rho", "arc-length")],
-        ("auroc", "probe"): piv[("ext_auroc", "paper")], ("auroc", "arc"): piv[("ext_auroc", "arc-length")],
-    }).loc[list(T.MODELS)]
+    out = pd.DataFrame(
+        {
+            ("unseen", "probe"): u["probe_unseen_rho"],
+            ("unseen", "arc"): u["arc_unseen_rho"],
+            ("ladder", "probe"): piv[("ladder_rho", "paper")],
+            ("ladder", "arc"): piv[("ladder_rho", "arc-length")],
+            ("auroc", "probe"): piv[("ext_auroc", "paper")],
+            ("auroc", "arc"): piv[("ext_auroc", "arc-length")],
+        }
+    ).loc[list(T.MODELS)]
     out.columns = pd.MultiIndex.from_tuples(out.columns)
     return out
 
@@ -166,16 +194,19 @@ def readout_values() -> pd.DataFrame:
 def fig_readout(r: pd.DataFrame):
     fig = T.figure("col", 2.3)
     axs = fig.subplots(1, 3, sharey=True)
-    panels = (("unseen", "Unseen-task $\\rho$", (0.76, 0.95)), ("ladder", "Ladder $\\rho$", (0.55, 1.0)),
-              ("auroc", "AUROC", (0.75, 0.96)))
+    panels = (
+        ("unseen", "Unseen-task $\\rho$", (0.76, 0.95)),
+        ("ladder", "Ladder $\\rho$", (0.55, 1.0)),
+        ("auroc", "AUROC", (0.75, 0.96)),
+    )
     y = np.arange(len(T.MODELS))[::-1]
     for i, (ax, (key, xlabel, lim)) in enumerate(zip(axs, panels)):
         T.axes_style(ax, grid="x")
         p, a = r[(key, "probe")].to_numpy(), r[(key, "arc")].to_numpy()
         for yy, pp, aa in zip(y, p, a):
             ax.plot([pp, aa], [yy, yy], color=T.BAND, lw=1.6, zorder=1, solid_capstyle="butt")
-        ax.scatter(a, y, s=T.MS ** 2, c=T.CONTEXT_DARK, ec=T.SURFACE, lw=T.RING, zorder=3)
-        ax.scatter(p, y, s=T.MS ** 2, c=T.ACCENT, ec=T.SURFACE, lw=T.RING, zorder=4)
+        ax.scatter(a, y, s=T.MS**2, c=T.CONTEXT_DARK, ec=T.SURFACE, lw=T.RING, zorder=3)
+        ax.scatter(p, y, s=T.MS**2, c=T.ACCENT, ec=T.SURFACE, lw=T.RING, zorder=4)
         ax.set_xlim(*lim)
         ax.set_xlabel(xlabel, color=T.INK_2)
         ax.spines["bottom"].set_visible(True)
@@ -188,10 +219,19 @@ def fig_readout(r: pd.DataFrame):
     axs[0].set_xticks([0.8, 0.9])
     fig.suptitle("The probe leads in most models", x=0.0, ha="left", size=T.FS_TITLE, weight="bold", color=T.INK)
     # key: two dots with names, centred under the panels
-    handles = [plt.Line2D([], [], ls="", marker="o", ms=T.MS, mfc=c, mec=T.SURFACE, mew=T.RING)
-               for c in (T.ACCENT, T.CONTEXT_DARK)]
-    fig.legend(handles, ["Stakes probe", "Arc length"], loc="outside lower center", ncol=2,
-               fontsize=T.FS_NOTE, handletextpad=0.3, columnspacing=1.2)
+    handles = [
+        plt.Line2D([], [], ls="", marker="o", ms=T.MS, mfc=c, mec=T.SURFACE, mew=T.RING)
+        for c in (T.ACCENT, T.CONTEXT_DARK)
+    ]
+    fig.legend(
+        handles,
+        ["Stakes probe", "Arc length"],
+        loc="outside lower center",
+        ncol=2,
+        fontsize=T.FS_NOTE,
+        handletextpad=0.3,
+        columnspacing=1.2,
+    )
     return fig, axs
 
 

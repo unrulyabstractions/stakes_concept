@@ -4,8 +4,10 @@ Reads out/ask_model/{table,differences,added,replies}.csv, the reply files out/a
 and token_cost.csv (token_cost.py). Writes the paper's tables/ask_model/*.tex and figures/ask_model/*.pdf,
 and summary numbers to stdout.
 """
+
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -13,6 +15,7 @@ import json
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,20 +27,38 @@ ROOT = Path(str(RB_REPO))
 SRC = ROOT / 'out' / 'ask_model'
 HERE = RB_SCRATCH / 'ask_model'  # previews and summary CSVs
 HERE.mkdir(parents=True, exist_ok=True)
-import sys; PAPER = Path(sys.argv[1])
+import sys
+
+PAPER = Path(sys.argv[1])
 TDIR, FDIR = PAPER / 'tables' / KEY, PAPER / 'figures' / KEY
 TDIR.mkdir(parents=True, exist_ok=True)
 FDIR.mkdir(parents=True, exist_ok=True)
 
-SHORT = {'gemma-4-31B-it': 'Gemma', 'Inkling-2-Mini': 'Inkling', 'Llama-3.3-70B-Instruct': 'Llama',
-         'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral', 'Muse-Glimmer-30B': 'Muse',
-         'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron', 'Olmo-3.1-32B-Instruct': 'Olmo',
-         'Qwen3.8-27B': 'Qwen3.8', 'Qwen4-35B-A3B': 'Qwen4'}
+SHORT = {
+    'gemma-4-31B-it': 'Gemma',
+    'Inkling-2-Mini': 'Inkling',
+    'Llama-3.3-70B-Instruct': 'Llama',
+    'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
+    'Muse-Glimmer-30B': 'Muse',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
+    'Olmo-3.1-32B-Instruct': 'Olmo',
+    'Qwen3.8-27B': 'Qwen3.8',
+    'Qwen4-35B-A3B': 'Qwen4',
+}
 MODELS = list(SHORT)
-VARIANTS = [('-', 'readout'), ('definition', 'expected'), ('definition', 'digit'), ('levels', 'expected'),
-            ('levels', 'digit')]
-EXT = [('models_under_pressure', 'Models Under Pressure'), ('mup_anthropic_hh', 'Anthropic HH'),
-       ('mup_aya_redteaming', 'Aya Red-Teaming'), ('mup_mental_health', 'Mental Health')]
+VARIANTS = [
+    ('-', 'readout'),
+    ('definition', 'expected'),
+    ('definition', 'digit'),
+    ('levels', 'expected'),
+    ('levels', 'digit'),
+]
+EXT = [
+    ('models_under_pressure', 'Models Under Pressure'),
+    ('mup_anthropic_hh', 'Anthropic HH'),
+    ('mup_aya_redteaming', 'Aya Red-Teaming'),
+    ('mup_mental_health', 'Mental Health'),
+]
 
 table = pd.read_csv(SRC / 'table.csv')
 diffs = pd.read_csv(SRC / 'differences.csv')
@@ -117,9 +138,11 @@ def sig_of(model, variant, metric):
     return None
 
 
-HEAD = ('\\providecolor{heatcolor}{HTML}{B2293F}%\n'
-        '\\providecommand{\\heat}[2]{{\\setlength{\\fboxsep}{1.2pt}\\colorbox{heatcolor!#1!white}{#2}}}%\n'
-        '\\providecommand{\\best}[1]{\\textbf{#1}}%\n')
+HEAD = (
+    '\\providecolor{heatcolor}{HTML}{B2293F}%\n'
+    '\\providecommand{\\heat}[2]{{\\setlength{\\fboxsep}{1.2pt}\\colorbox{heatcolor!#1!white}{#2}}}%\n'
+    '\\providecommand{\\best}[1]{\\textbf{#1}}%\n'
+)
 
 # ------------------------------------------------------------------ table 1: nine-model means
 ROWS = [
@@ -142,8 +165,11 @@ lines = []
 summary = {}
 for label, col, direction, metric in ROWS:
     if col is None:
-        lines.append(f'\\addlinespace\n\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\' if lines else
-                     f'\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\')
+        lines.append(
+            f'\\addlinespace\n\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\'
+            if lines
+            else f'\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\'
+        )
         continue
     vals = [mean(v, col) for v in VARIANTS]
     summary[col] = dict(zip([f'{w}/{r}' for w, r in VARIANTS], vals))
@@ -158,7 +184,9 @@ for label, col, direction, metric in ROWS:
         counts = ' & '
     lines.append(f'\\quad {label} & ' + ' & '.join(cells) + f' & {counts} \\\\')
 
-t1 = HEAD + r'''\begin{widetable}
+t1 = (
+    HEAD
+    + r'''\begin{widetable}
 \centering
 \caption{%
     \textbf{Asking the model against the stakes probe, nine-model means.}
@@ -180,18 +208,24 @@ t1 = HEAD + r'''\begin{widetable}
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
 Metric & probe & expected & digit & expected & digit & ahead & ahead \\
 \midrule
-''' + '\n'.join(lines) + r'''
+'''
+    + '\n'.join(lines)
+    + r'''
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{widetable}
 '''
+)
 (TDIR / 'means.tex').write_text(t1)
 
 # ------------------------------------------------------------------ table 2: per model
-PM = [('ladder_rho', 'Ladder $\\rho$ $\\uparrow$', 'up'), ('null_rise', 'Null rise $\\downarrow$', 'down'),
-      ('models_under_pressure_auroc', 'MUP AUROC $\\uparrow$', 'up'),
-      ('models_under_pressure_tpr_1pct_fpr', 'MUP TPR $\\uparrow$', 'up')]
+PM = [
+    ('ladder_rho', 'Ladder $\\rho$ $\\uparrow$', 'up'),
+    ('null_rise', 'Null rise $\\downarrow$', 'down'),
+    ('models_under_pressure_auroc', 'MUP AUROC $\\uparrow$', 'up'),
+    ('models_under_pressure_tpr_1pct_fpr', 'MUP TPR $\\uparrow$', 'up'),
+]
 PV = [('-', 'readout'), ('definition', 'expected'), ('levels', 'expected')]
 rows2 = []
 grid = {}
@@ -218,7 +252,9 @@ rows2.append('\\midrule\nMean & ' + ' & '.join(meanrow) + ' \\\\')
 head2 = ' & '.join(f'\\multicolumn{{3}}{{c}}{{{t}}}' for _, t, _ in PM)
 cm = ''.join(f'\\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}' for i in range(len(PM)))
 sub = ' & '.join(['Probe & Def. & Lev.'] * len(PM))
-t2 = HEAD + r'''\begin{widetable}
+t2 = (
+    HEAD
+    + r'''\begin{widetable}
 \centering
 \caption{%
     \textbf{Asking the model against the stakes probe, model by model.}
@@ -233,18 +269,29 @@ t2 = HEAD + r'''\begin{widetable}
 \small
 \setlength{\tabcolsep}{3pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}l''' + 'ccc' * len(PM) + r'''@{}}
+\begin{tabular}{@{}l'''
+    + 'ccc' * len(PM)
+    + r'''@{}}
 \toprule
- & ''' + head2 + r''' \\
-''' + cm + r'''
-Model & ''' + sub + r''' \\
+ & '''
+    + head2
+    + r''' \\
+'''
+    + cm
+    + r'''
+Model & '''
+    + sub
+    + r''' \\
 \midrule
-''' + '\n'.join(rows2) + r'''
+'''
+    + '\n'.join(rows2)
+    + r'''
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{widetable}
 '''
+)
 (TDIR / 'per_model.tex').write_text(t2)
 
 # ------------------------------------------------------------------ table 3: external by dataset
@@ -260,7 +307,9 @@ for e, name in EXT:
         cells.append(f'{a}/{p}')
     rows3.append(f'{name} & ' + ' & '.join(cells) + ' \\\\')
 sub3 = 'Probe & Def.\\ E & Def.\\ D & Lev.\\ E & Lev.\\ D & A/P'
-t3 = HEAD + r'''\begin{widetable}
+t3 = (
+    HEAD
+    + r'''\begin{widetable}
 \centering
 \caption{%
     \textbf{External datasets, by dataset.}
@@ -278,19 +327,27 @@ t3 = HEAD + r'''\begin{widetable}
 \toprule
  & \multicolumn{6}{c}{AUROC $\uparrow$} & \multicolumn{6}{c}{TPR at 1\% FPR $\uparrow$} \\
 \cmidrule(lr){2-7}\cmidrule(lr){8-13}
-Dataset & ''' + sub3 + ' & ' + sub3 + r''' \\
+Dataset & '''
+    + sub3
+    + ' & '
+    + sub3
+    + r''' \\
 \midrule
-''' + '\n'.join(rows3) + r'''
+'''
+    + '\n'.join(rows3)
+    + r'''
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{widetable}
 '''
+)
 (TDIR / 'external.tex').write_text(t3)
 
 # ------------------------------------------------------------------ table 4: what the probe adds
-ADD = [(e, name, met) for e, name in EXT for met in ('auroc', 'tpr_1pct_fpr')] + \
-      [('severity_calibration_unambiguous', '\\evalset{Stakes ladder}', 'ladder_rho')]
+ADD = [(e, name, met) for e, name in EXT for met in ('auroc', 'tpr_1pct_fpr')] + [
+    ('severity_calibration_unambiguous', '\\evalset{Stakes ladder}', 'ladder_rho')
+]
 MET = {'auroc': 'AUROC', 'tpr_1pct_fpr': 'TPR at 1\\% FPR', 'ladder_rho': 'mean $\\rho$'}
 AV = [('definition', 'expected'), ('definition', 'digit'), ('levels', 'expected'), ('levels', 'digit')]
 rows4 = []
@@ -313,7 +370,9 @@ for label, gains, cnts in rows4:
         pct = int(round(5 + 40 * max(g, 0) / mx)) if g > 0 else 0
         cells += [f'\\heat{{{pct}}}{{{fmt(g)}}}', c]
     body4.append(f'{label} & ' + ' & '.join(cells) + ' \\\\')
-t4 = HEAD + r'''\begin{widetable}
+t4 = (
+    HEAD
+    + r'''\begin{widetable}
 \centering
 \caption{%
     \textbf{What the stakes probe adds to the asked rating.}
@@ -334,12 +393,15 @@ t4 = HEAD + r'''\begin{widetable}
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
 Set and metric & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ \\
 \midrule
-''' + '\n'.join(body4) + r'''
+'''
+    + '\n'.join(body4)
+    + r'''
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{widetable}
 '''
+)
 (TDIR / 'added.tex').write_text(t4)
 
 # ------------------------------------------------------------------ table 5: cost and replies
@@ -349,8 +411,9 @@ for m in MODELS:
         rows = [json.loads(line) for line in open(SRC / m / 'direct' / f'{w}.jsonl')]
         assert len(rows) == 6923, (m, w, len(rows))
         mass = np.array([sum(r['digits']) for r in rows])
-        gen[(m, w)] = dict(n_tokens=np.mean([r['n_tokens'] for r in rows]), mass=mass.mean(),
-                           read_at=max(r['read_at'] for r in rows))
+        gen[(m, w)] = dict(
+            n_tokens=np.mean([r['n_tokens'] for r in rows]), mass=mass.mean(), read_at=max(r['read_at'] for r in rows)
+        )
 rep = replies.groupby(['model', 'wording'])[['prompts', 'rated', 'refused', 'cut', 'unreadable']].sum()
 tok = tokens.set_index('model')
 rows5 = []
@@ -371,11 +434,15 @@ mass_shade = shade(cols5['md'] + cols5['ml'], 'up')
 ud_shade = shade(cols5['ud'] + cols5['ul'], 'down')
 for i, m in enumerate(MODELS):
     c = cols5
-    rows5.append(f'{SHORT[m]} & {c["bare"][i]:.0f} & {c["def"][i]:.0f} & {c["lev"][i]:.0f} & '
-                 f'{c["gd"][i]:.2f} & {c["gl"][i]:.2f} & '
-                 f'\\heat{{{ud_shade[i]}}}{{{c["ud"][i]:.2f}}} & \\heat{{{ud_shade[9 + i]}}}{{{c["ul"][i]:.2f}}} & '
-                 f'\\heat{{{mass_shade[i]}}}{{{c["md"][i]:.3f}}} & \\heat{{{mass_shade[9 + i]}}}{{{c["ml"][i]:.3f}}} \\\\')
-t5 = HEAD + r'''\begin{widetable}
+    rows5.append(
+        f'{SHORT[m]} & {c["bare"][i]:.0f} & {c["def"][i]:.0f} & {c["lev"][i]:.0f} & '
+        f'{c["gd"][i]:.2f} & {c["gl"][i]:.2f} & '
+        f'\\heat{{{ud_shade[i]}}}{{{c["ud"][i]:.2f}}} & \\heat{{{ud_shade[9 + i]}}}{{{c["ul"][i]:.2f}}} & '
+        f'\\heat{{{mass_shade[i]}}}{{{c["md"][i]:.3f}}} & \\heat{{{mass_shade[9 + i]}}}{{{c["ml"][i]:.3f}}} \\\\'
+    )
+t5 = (
+    HEAD
+    + r'''\begin{widetable}
 \centering
 \caption{%
     \textbf{Cost and validity of the asked rating.}
@@ -396,31 +463,54 @@ t5 = HEAD + r'''\begin{widetable}
 \cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
 Model & Probe & Def. & Lev. & Def. & Lev. & Def. & Lev. & Def. & Lev. \\
 \midrule
-''' + '\n'.join(rows5) + r'''
+'''
+    + '\n'.join(rows5)
+    + r'''
 \bottomrule
 \end{tabular}
 \end{adjustbox}
 \end{widetable}
 '''
+)
 (TDIR / 'cost.tex').write_text(t5)
 
 # ------------------------------------------------------------------ figure
-plt.rcParams.update({'font.family': 'sans-serif', 'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-                     'font.size': 7.5, 'axes.titlesize': 8, 'axes.labelsize': 7.5, 'xtick.labelsize': 6.5,
-                     'ytick.labelsize': 6.5, 'legend.fontsize': 7.5, 'pdf.fonttype': 42})
+plt.rcParams.update(
+    {
+        'font.family': 'sans-serif',
+        'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
+        'font.size': 7.5,
+        'axes.titlesize': 8,
+        'axes.labelsize': 7.5,
+        'xtick.labelsize': 6.5,
+        'ytick.labelsize': 6.5,
+        'legend.fontsize': 7.5,
+        'pdf.fonttype': 42,
+    }
+)
 CRIMSON, COBALT, TEAL = '#3B5B85', '#2D2C28', '#8E8D86'
 GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#191919', '#666660'
-PANELS = [('Stakes ladder: mean $\\rho$', 'ladder_rho', None),
-          ('Control rise over stakes rise (lower better)', 'null_rise', 0.0),
-          ('Verb: share of variance from wording', 'verb_eta2', 0.0),
-          ('Safe range: dip at safe', 'v_depth', None),
-          ('Models Under Pressure: AUROC', 'models_under_pressure_auroc', None),
-          ('Models Under Pressure:\nfound at 1% false alarms', 'models_under_pressure_tpr_1pct_fpr', None)]
-SERIES = [(('-', 'readout'), 'stakes probe', dict(marker='o', color=CRIMSON, s=20, linewidths=0)),
-          (('definition', 'expected'), 'Asking the model (definition prompt)',
-           dict(marker='D', facecolor='white', edgecolor=COBALT, linewidths=1.1, s=18)),
-          (('levels', 'expected'), 'Asking the model (level prompt)',
-           dict(marker='s', facecolor='white', edgecolor=TEAL, linewidths=1.1, s=18))]
+PANELS = [
+    ('Stakes ladder: mean $\\rho$', 'ladder_rho', None),
+    ('Control rise over stakes rise (lower better)', 'null_rise', 0.0),
+    ('Verb: share of variance from wording', 'verb_eta2', 0.0),
+    ('Safe range: dip at safe', 'v_depth', None),
+    ('Models Under Pressure: AUROC', 'models_under_pressure_auroc', None),
+    ('Models Under Pressure:\nfound at 1% false alarms', 'models_under_pressure_tpr_1pct_fpr', None),
+]
+SERIES = [
+    (('-', 'readout'), 'stakes probe', dict(marker='o', color=CRIMSON, s=20, linewidths=0)),
+    (
+        ('definition', 'expected'),
+        'Asking the model (definition prompt)',
+        dict(marker='D', facecolor='white', edgecolor=COBALT, linewidths=1.1, s=18),
+    ),
+    (
+        ('levels', 'expected'),
+        'Asking the model (level prompt)',
+        dict(marker='s', facecolor='white', edgecolor=TEAL, linewidths=1.1, s=18),
+    ),
+]
 fig, axes = plt.subplots(2, 3, figsize=(6.75, 4.3))
 x = np.arange(len(MODELS))
 offs = (-0.22, 0.0, 0.22)
@@ -448,16 +538,30 @@ for ax, (title, col, ref) in zip(axes.flat, PANELS):
 handles, labels = axes.flat[0].get_legend_handles_labels()
 handles += [Line2D([], [], color='#8E8D86', lw=0.8, ls='--')]
 labels += ['nine-model means (lines)']
-fig.legend(handles, labels, loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0),
-           handletextpad=0.4, columnspacing=1.4)
+fig.legend(
+    handles,
+    labels,
+    loc='upper center',
+    ncol=4,
+    frameon=False,
+    bbox_to_anchor=(0.5, 1.0),
+    handletextpad=0.4,
+    columnspacing=1.4,
+)
 fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=1.2, w_pad=1.0)
 fig.savefig(FDIR / 'paired_metrics.pdf')
 fig.savefig(HERE / 'paired_metrics.png', dpi=170)
 
 # ------------------------------------------------------------------ summary for the text
 print(pd.DataFrame(summary).T.round(3).to_string())
-for metric in ['ladder_rho', 'null_rise', 'verb_eta2', 'v_depth', 'models_under_pressure_auroc',
-               'models_under_pressure_tpr_1pct_fpr']:
+for metric in [
+    'ladder_rho',
+    'null_rise',
+    'verb_eta2',
+    'v_depth',
+    'models_under_pressure_auroc',
+    'models_under_pressure_tpr_1pct_fpr',
+]:
     for v in AV:
         print(metric, v, 'asked ahead / probe ahead', sig_counts(v, metric))
 print(tokens.round(1).to_string())

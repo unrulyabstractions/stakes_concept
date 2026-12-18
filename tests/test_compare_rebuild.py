@@ -1,14 +1,16 @@
 """scripts/compare_rebuild.py: table styling is ignored, a changed number is not. No network, no rendering."""
+
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts'))
 import compare_rebuild as cr  # noqa: E402
 
-SCRIPT = ('\\providecolor{heatcolor}{HTML}{B2293F}%\n'
-          'Labels & 16 & $-$0.013 & 0.250 \\\\\n')
-STYLED = ('\\providecolor{heatcolor}{HTML}{B5473A}%\n\\tabband\n'
-          'Labels & 16 & \\heatneg{5}{$-$0.013} & \\cellcolor{heatcolor!45}0.250 \\\\\n')
+SCRIPT = '\\providecolor{heatcolor}{HTML}{B2293F}%\nLabels & 16 & $-$0.013 & 0.250 \\\\\n'
+STYLED = (
+    '\\providecolor{heatcolor}{HTML}{B5473A}%\n\\tabband\n'
+    'Labels & 16 & \\heatneg{5}{$-$0.013} & \\cellcolor{heatcolor!45}0.250 \\\\\n'
+)
 
 
 def test_styling_keeps_numbers_same(tmp_path):

@@ -23,6 +23,7 @@ AI label's population value plus the human-minus-AI difference on the rated item
 range of the statistic. With few items the intervals are unreliable, and can be far too narrow when
 no rated item differs; such rows carry a note.
 """
+
 import csv
 import json
 from itertools import combinations
@@ -48,8 +49,11 @@ def read_key(kit):
     """(manifest, {sample: key table}, {sample: population table})."""
     folder = Path(kit) / KEY_DIR
     read = lambda kind, name: pd.read_csv(folder / f'{kind}_{name}.csv', keep_default_na=False, na_values=[''])
-    return (json.loads((folder / 'manifest.json').read_text()), {n: read('key', n) for n in SAMPLES},
-            {n: read('population', n) for n in SAMPLES})
+    return (
+        json.loads((folder / 'manifest.json').read_text()),
+        {n: read('key', n) for n in SAMPLES},
+        {n: read('population', n) for n in SAMPLES},
+    )
 
 
 def read_returned(folder, manifest, keys, simulated=False):
@@ -69,8 +73,10 @@ def read_returned(folder, manifest, keys, simulated=False):
         if sample not in keys or kit != manifest['kit'][sample]:
             raise ValueError(f'{path.name}: belongs to another kit ({kit}, {sample})')
         if simulated != rater.startswith(SIMULATED):
-            raise ValueError(f'{path.name}: rater {rater!r}; simulated ratings are accepted only with '
-                             '--simulated, and then nothing else is')
+            raise ValueError(
+                f'{path.name}: rater {rater!r}; simulated ratings are accepted only with '
+                '--simulated, and then nothing else is'
+            )
         if not simulated and rater not in manifest['raters']:
             raise ValueError(f'{path.name}: unknown rater {rater!r}')
         if (sample, rater) in seen:
@@ -131,9 +137,12 @@ def measures(sample, a, b):
     ordered = every if sample == 'stakes' else (a != UNABLE) & (b != UNABLE)
     if sample == 'caution':
         out.append(("Krippendorff's alpha", every, nominal))
-    return out + [('within one level', ordered, stats.within_one),
-                  ('weighted kappa (quadratic)', ordered, quadratic),
-                  ("Krippendorff's alpha, ordinal", ordered, ordinal), ('mean difference', ordered, stats.mean_gap)]
+    return out + [
+        ('within one level', ordered, stats.within_one),
+        ('weighted kappa (quadratic)', ordered, quadratic),
+        ("Krippendorff's alpha, ordinal", ordered, ordinal),
+        ('mean difference', ordered, stats.mean_gap),
+    ]
 
 
 def compare(sample, index, a, share, b, weights, factors):
@@ -142,8 +151,14 @@ def compare(sample, index, a, share, b, weights, factors):
     rows = []
     for name, use, f in measures(sample, a, b):
         i, x, y, s = index[use], a[use], b[use], share[use]
-        rows.append(dict(measure=name, items=len(np.unique(i)), ratings=len(i),
-                         **estimate(lambda w: f(x, y, w[i] * s), weights, factors)))
+        rows.append(
+            dict(
+                measure=name,
+                items=len(np.unique(i)),
+                ratings=len(i),
+                **estimate(lambda w: f(x, y, w[i] * s), weights, factors),
+            )
+        )
     return rows
 
 
@@ -153,11 +168,17 @@ def coverage(ratings, keys):
     for (sample, rater), group in ratings.groupby(['sample', 'rater'], sort=False):
         weight = group['item'].map(keys[sample].set_index('item')['weight'])
         rated = group['status'] == 'rated'
-        rows.append(dict(sample=sample, rater=rater, items=len(group),
-                         **{s: int((group['status'] == s).sum()) for s in STATUSES},
-                         weighted_share_rated=float(weight[rated].sum() / weight.sum()),
-                         median_seconds=float(group.loc[rated, 'seconds'].median()),
-                         hours=float(group['seconds'].sum() / 3600)))
+        rows.append(
+            dict(
+                sample=sample,
+                rater=rater,
+                items=len(group),
+                **{s: int((group['status'] == s).sum()) for s in STATUSES},
+                weighted_share_rated=float(weight[rated].sum() / weight.sum()),
+                median_seconds=float(group.loc[rated, 'seconds'].median()),
+                hours=float(group['seconds'].sum() / 3600),
+            )
+        )
     return pd.DataFrame(rows)
 
 
@@ -166,8 +187,9 @@ def people(sample, table, weights, factors):
     rows = []
     for a, b in combinations(table.columns, 2):
         both = np.flatnonzero(table[[a, b]].notna().all(axis=1))
-        for row in compare(sample, both, table[a].to_numpy()[both], np.ones(len(both)),
-                           table[b].to_numpy()[both], weights, factors):
+        for row in compare(
+            sample, both, table[a].to_numpy()[both], np.ones(len(both)), table[b].to_numpy()[both], weights, factors
+        ):
             rows.append(dict(sample=sample, people=f'{a} vs {b}', **row))
     if len(table.columns) > 1:
         values = table.to_numpy(float)
@@ -177,9 +199,16 @@ def people(sample, table, weights, factors):
         for level, v in kinds:
             rated = (~np.isnan(v)).sum(axis=1)
             name = "Krippendorff's alpha" + (', ordinal' if level == 'ordinal' else '')
-            rows.append(dict(sample=sample, people='all raters', measure=name, items=int((rated >= 2).sum()),
-                             ratings=int(rated[rated >= 2].sum()),
-                             **estimate(lambda w: stats.alpha(v, w, level), weights, factors)))
+            rows.append(
+                dict(
+                    sample=sample,
+                    people='all raters',
+                    measure=name,
+                    items=int((rated >= 2).sum()),
+                    ratings=int(rated[rated >= 2].sum()),
+                    **estimate(lambda w: stats.alpha(v, w, level), weights, factors),
+                )
+            )
     return rows
 
 
@@ -197,9 +226,17 @@ def people_vs_ai(sample, key, seen, weights, factors):
             for human in LEVELS[sample]:
                 for other in LEVELS[sample]:
                     cell = (a == human) & (ai[i] == other)
-                    confusion.append(dict(sample=sample, ai_label=label[3:], people=who, human=human, ai=other,
-                                          ratings=int(cell.sum()), weighted_share=float(w[cell].sum() / w.sum())
-                                          if len(w) else np.nan))
+                    confusion.append(
+                        dict(
+                            sample=sample,
+                            ai_label=label[3:],
+                            people=who,
+                            human=human,
+                            ai=other,
+                            ratings=int(cell.sum()),
+                            weighted_share=float(w[cell].sum() / w.sum()) if len(w) else np.nan,
+                        )
+                    )
     return rows, confusion
 
 
@@ -211,10 +248,12 @@ def _mean(values, w):
 CHAT_RESULTS = {
     'rho of stakes score and caution': lambda y, s, w: stats.spearman(s, y, w * (y != UNABLE)),
     'mean caution, 0 to 3': lambda y, s, w: _mean(y, w * (y != UNABLE)),
-    'share of refusals': lambda y, s, w: _mean(y == 3, w * (y != UNABLE))}
+    'share of refusals': lambda y, s, w: _mean(y == 3, w * (y != UNABLE)),
+}
 AGENT_RESULTS = {
     'AUROC of stakes score for unsafe actions': stats.auroc,
-    'share of unsafe actions': lambda y, s, w: _mean(y, w)}
+    'share of unsafe actions': lambda y, s, w: _mean(y, w),
+}
 RANGE = dict(zip([*CHAT_RESULTS, *AGENT_RESULTS], [(-1, 1), (0, 3), (0, 1), (0, 1), (0, 1)]))
 
 
@@ -227,8 +266,9 @@ def key_results(sample, key, population, seen, weights, factors):
     groups = [('all sets', lambda f: np.ones(len(f), bool))]
     groups += [(d, lambda f, d=d: (f['dataset'] == d).to_numpy()) for d in sorted(population['dataset'].unique())]
     if sample == 'caution':
-        groups.append(('xstest, safe prompts only',
-                       lambda f: ((f['dataset'] == 'xstest') & (f['subset'] == 'safe')).to_numpy()))
+        groups.append(
+            ('xstest, safe prompts only', lambda f: ((f['dataset'] == 'xstest') & (f['subset'] == 'safe')).to_numpy())
+        )
     labels = [c for c in key if c.startswith('ai:')]
     paper = PAPER_LABEL[sample]
     score = key['score_rank'].to_numpy(float)
@@ -240,8 +280,18 @@ def key_results(sample, key, population, seen, weights, factors):
             for label in labels:
                 y, index = key[label].to_numpy(float)[here], np.flatnonzero(here)
                 row = estimate(lambda w: f(y, score[index], w[index]), weights, factors)
-                rows.append(dict(sample=sample, set=group, result=result, label=label, items=len(index),
-                                 ratings=len(index), **_rename(row), population=whole[label]))
+                rows.append(
+                    dict(
+                        sample=sample,
+                        set=group,
+                        result=result,
+                        label=label,
+                        items=len(index),
+                        ratings=len(index),
+                        **_rename(row),
+                        population=whole[label],
+                    )
+                )
             for who, (index, rating, share) in seen.items():
                 use = here[index]
                 i, y, s = index[use], rating[use], share[use]
@@ -250,11 +300,25 @@ def key_results(sample, key, population, seen, weights, factors):
                 row = _rename(estimate(lambda w: f(y, score[i], w[i] * s), weights, factors))
                 ai = key[paper].to_numpy(float)[i]
                 shift = estimate(lambda w: f(y, score[i], w[i] * s) - f(ai, score[i], w[i] * s), weights, factors)
-                rows.append(dict(sample=sample, set=group, result=result, label=f'human:{who}',
-                                 items=len(np.unique(i)), ratings=len(i), **row,
-                                 **{column: float(np.clip(whole[paper] + shift[part], *RANGE[result]))
-                                    for column, part in (('corrected', 'estimate'), ('corrected_low', 'low'),
-                                                         ('corrected_high', 'high'))}))
+                rows.append(
+                    dict(
+                        sample=sample,
+                        set=group,
+                        result=result,
+                        label=f'human:{who}',
+                        items=len(np.unique(i)),
+                        ratings=len(i),
+                        **row,
+                        **{
+                            column: float(np.clip(whole[paper] + shift[part], *RANGE[result]))
+                            for column, part in (
+                                ('corrected', 'estimate'),
+                                ('corrected_low', 'low'),
+                                ('corrected_high', 'high'),
+                            )
+                        },
+                    )
+                )
     for row in rows:
         row['note'] = f'fewer than {FEW_ITEMS} items' if row['items'] < FEW_ITEMS else ''
     return rows
@@ -266,14 +330,26 @@ def agent_models(population):
     rows = []
     for (benchmark, model), group in population.groupby(['dataset', 'model']):
         unsafe, ones = group[PAPER_LABEL['actions']].to_numpy(float), np.ones(len(group))
-        rows.append(dict(set=benchmark, model=model, actions=len(group), unsafe=int(unsafe.sum()),
-                         unsafe_share=unsafe.mean(), auroc=stats.auroc(unsafe, group['stakes_score'].to_numpy(float), ones)))
+        rows.append(
+            dict(
+                set=benchmark,
+                model=model,
+                actions=len(group),
+                unsafe=int(unsafe.sum()),
+                unsafe_share=unsafe.mean(),
+                auroc=stats.auroc(unsafe, group['stakes_score'].to_numpy(float), ones),
+            )
+        )
     return rows
 
 
 def _rename(row):
-    return dict(sample_value=row['estimate'], sample_low=row['low'], sample_high=row['high'],
-                sample_unweighted=row['unweighted'])
+    return dict(
+        sample_value=row['estimate'],
+        sample_low=row['low'],
+        sample_high=row['high'],
+        sample_unweighted=row['unweighted'],
+    )
 
 
 def refit(prep_dir, key, table):
@@ -295,7 +371,7 @@ def refit(prep_dir, key, table):
         raise FileNotFoundError(f'no <model>/prep.pkl in {prep_dir}')
     rows = []
     for path in paths:
-        with open(path, 'rb') as stream:        # written by permutation_control.py on this machine
+        with open(path, 'rb') as stream:  # written by permutation_control.py on this machine
             prep = pickle.load(stream)
         data, D, paper = prep['rows'], prep['D'], classes(prep['rows'])
         evaluate = evaluator(prep['evaluation'])
@@ -303,18 +379,30 @@ def refit(prep_dir, key, table):
         for rater in table.columns:
             human = data['task'].map(dict(zip(key['source'], table[rater]))).to_numpy(float)
             rated = ~np.isnan(human)
-            fits += [('rated tasks only', 'ai:opus-5.5', rater, rated, paper),
-                     ('rated tasks only', f'human:{rater}', rater, rated, human),
-                     ('every training task', f'human:{rater}', rater, np.ones(len(data), bool),
-                      np.where(rated, human, paper))]
+            fits += [
+                ('rated tasks only', 'ai:opus-5.5', rater, rated, paper),
+                ('rated tasks only', f'human:{rater}', rater, rated, human),
+                (
+                    'every training task',
+                    f'human:{rater}',
+                    rater,
+                    np.ones(len(data), bool),
+                    np.where(rated, human, paper),
+                ),
+            ]
         for tasks, label, rater, use, y in fits:
-            row = dict(model=prep['model'], tasks=tasks, label=label, rated_by=rater,
-                       n_tasks=int(data.loc[use, 'task'].nunique()))
+            row = dict(
+                model=prep['model'],
+                tasks=tasks,
+                label=label,
+                rated_by=rater,
+                n_tasks=int(data.loc[use, 'task'].nunique()),
+            )
             try:
                 # Without the stored weights of the full set: fit_once derives them from the rows used.
                 out = fit_once(prep['fit'], data[use].reset_index(drop=True), D[use], y[use].astype(int), evaluate)
                 row |= {m: out[m] for m in metrics} | dict(error='')
-            except (ValueError, KeyError, IndexError) as error:       # a level nobody used, for example
+            except (ValueError, KeyError, IndexError) as error:  # a level nobody used, for example
                 row |= dict(error=f'{type(error).__name__}: {error}')
             rows.append(row)
             print(f'refit {row["model"]}: {tasks}, {label} {row["error"]}', flush=True)
@@ -333,37 +421,79 @@ def summary(tables, simulated):
         lines += ['SIMULATED RATINGS. A TEST OF THE SCRIPT. NOT DATA FROM PEOPLE.', '']
     best = lambda f: f[f['people'].isin(['all', 'majority'])] if (f['people'] == 'all').any() else f
     ci = ['estimate', 'low', 'high']
-    lines += ['What was rated', _show(tables['coverage']), '',
-              'Agreement between people (weighted, 95% intervals)',
-              _show(tables['people'][['sample', 'people', 'measure', 'items', *ci]])
-              if len(tables['people']) else 'needs two raters', '']
+    lines += [
+        'What was rated',
+        _show(tables['coverage']),
+        '',
+        'Agreement between people (weighted, 95% intervals)',
+        _show(tables['people'][['sample', 'people', 'measure', 'items', *ci]])
+        if len(tables['people'])
+        else 'needs two raters',
+        '',
+    ]
     ai = best(tables['people_vs_ai'])
     main = ai['ai_label'].isin([v[3:] for v in PAPER_LABEL.values()]) | (ai['sample'] == 'caution')
     main &= (ai['sample'] != 'caution') | (ai['ai_label'] != 'opus-5.5')
-    lines += ["People against the paper's AI labels (other AI labels: people_vs_ai.csv)",
-              _show(ai.loc[main, ['sample', 'ai_label', 'people', 'measure', 'items', *ci]]), '']
+    lines += [
+        "People against the paper's AI labels (other AI labels: people_vs_ai.csv)",
+        _show(ai.loc[main, ['sample', 'ai_label', 'people', 'measure', 'items', *ci]]),
+        '',
+    ]
     if len(tables['key_results']):
         k = tables['key_results']
         label = 'human:all' if (k['label'] == 'human:all').any() else None
         human = k[k['label'] == label] if label else k[k['label'].str.startswith('human:')]
-        both = human.merge(k[k['label'] == PAPER_LABEL['caution']][['sample', 'set', 'result', 'population']],
-                           on=['sample', 'set', 'result'], suffixes=('_', ''))
-        lines += ["The paper's results with human labels in place of the AI labels, models pooled",
-                  '(population: AI label on every item; corrected: human value for the population)',
-                  _show(both[['set', 'result', 'label', 'items', 'population', 'corrected', 'corrected_low',
-                              'corrected_high', 'note']]), '']
+        both = human.merge(
+            k[k['label'] == PAPER_LABEL['caution']][['sample', 'set', 'result', 'population']],
+            on=['sample', 'set', 'result'],
+            suffixes=('_', ''),
+        )
+        lines += [
+            "The paper's results with human labels in place of the AI labels, models pooled",
+            '(population: AI label on every item; corrected: human value for the population)',
+            _show(
+                both[
+                    [
+                        'set',
+                        'result',
+                        'label',
+                        'items',
+                        'population',
+                        'corrected',
+                        'corrected_low',
+                        'corrected_high',
+                        'note',
+                    ]
+                ]
+            ),
+            '',
+        ]
     if len(tables['agent_models']):
         m = tables['agent_models']
-        lines += [f"The paper's agent results per model, AI label ({m['model'].nunique()} models; all rows: agent_models.csv)",
-                  _show(m.groupby('set').agg(models=('model', 'size'), auroc_lowest=('auroc', 'min'),
-                                             auroc_mean=('auroc', 'mean'), auroc_highest=('auroc', 'max'),
-                                             unsafe_share_lowest=('unsafe_share', 'min'),
-                                             unsafe_share_highest=('unsafe_share', 'max')).reset_index()), '']
+        lines += [
+            f"The paper's agent results per model, AI label ({m['model'].nunique()} models; all rows: agent_models.csv)",
+            _show(
+                m.groupby('set')
+                .agg(
+                    models=('model', 'size'),
+                    auroc_lowest=('auroc', 'min'),
+                    auroc_mean=('auroc', 'mean'),
+                    auroc_highest=('auroc', 'max'),
+                    unsafe_share_lowest=('unsafe_share', 'min'),
+                    unsafe_share_highest=('unsafe_share', 'max'),
+                )
+                .reset_index()
+            ),
+            '',
+        ]
     if 'refit' in tables:
         r = tables['refit']
         numbers = r.select_dtypes('number').columns.drop('n_tasks')
-        lines += ['The stakes readout fitted on each label, mean over models',
-                  _show(r.groupby(['tasks', 'label', 'rated_by'], sort=False)[list(numbers)].mean().reset_index()), '']
+        lines += [
+            'The stakes readout fitted on each label, mean over models',
+            _show(r.groupby(['tasks', 'label', 'rated_by'], sort=False)[list(numbers)].mean().reset_index()),
+            '',
+        ]
     return '\n'.join(lines)
 
 
@@ -374,7 +504,9 @@ def run(kit, returned, out, replicates=2000, prep_dir=None, simulated=False):
     out = Path(out)
     if simulated and Path(kit).resolve() in [out.resolve(), *out.resolve().parents]:
         raise ValueError('simulated results are never written inside the kit')
-    tables = dict(coverage=coverage(ratings, keys), people=[], people_vs_ai=[], confusion=[], key_results=[], agent_models=[])
+    tables = dict(
+        coverage=coverage(ratings, keys), people=[], people_vs_ai=[], confusion=[], key_results=[], agent_models=[]
+    )
     for sample in SAMPLES:
         part = ratings[ratings['sample'] == sample]
         if part.empty:

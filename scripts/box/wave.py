@@ -115,6 +115,7 @@ they succeeded or failed, so the box never waits for a person. steer refuses to 
 up while the job still runs, or the capture cannot be proven, the teardown refuses and the box stays: the last line says
 so, the exit is 1, and the cloud box guard tears it down once it has done no work for 30 minutes.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -129,8 +130,8 @@ from . import registry, remote
 
 POLL_S = 20
 TEARDOWN_TRIES = 3
-LOST_POLLS = 15                # this many probes without an answer in a row: give up on the box
-STEP_TIMEOUT_S = float(os.environ.get('WAVE_STEP_HOURS', 4)) * 3600   # the driver stops watching after this
+LOST_POLLS = 15  # this many probes without an answer in a row: give up on the box
+STEP_TIMEOUT_S = float(os.environ.get('WAVE_STEP_HOURS', 4)) * 3600  # the driver stops watching after this
 HUB_REFUSALS = ('429 Too Many Requests', 'could not verify publisher trust status', 'rate limit')
 HUB_WAITS_S = (60, 120, 180, 240, 300, 300, 300, 300)
 ONLINE = ['env', 'USE_HUB_KERNELS=NO']
@@ -153,38 +154,57 @@ for name in corpora.EXTRA:
     print('FETCHED', name, len(corpora.build_extra(name)))
 "
 '''
-STEER_OUT = registry.main_checkout() / 'out' / 'behavior' / 'steering' / 'all'   # where the captures are placed
+STEER_OUT = registry.main_checkout() / 'out' / 'behavior' / 'steering' / 'all'  # where the captures are placed
 TASK_SETS = registry.ROOT / 'data' / 'task_sets'
 TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
 RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
 MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
-AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}   # steps that repeat the fit's capture
-STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe')   # each needs --teardown
-ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')                # each needs --teardown
-EVALS_STEP = 'evals'                                                   # needs --teardown
-FIT_VERSIONS = {*AS_THE_FIT, 'ask', 'ask_natural', *STEER_STEPS, *ABLATE_STEPS, EVALS_STEP}   # steps that install the fit's package versions first
-EVALS_INPUTS = registry.main_checkout() / 'out' / 'behavior' / 'evals' / 'inputs'   # built here, sent to the box
+AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}  # steps that repeat the fit's capture
+STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe')  # each needs --teardown
+ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')  # each needs --teardown
+EVALS_STEP = 'evals'  # needs --teardown
+FIT_VERSIONS = {
+    *AS_THE_FIT,
+    'ask',
+    'ask_natural',
+    *STEER_STEPS,
+    *ABLATE_STEPS,
+    EVALS_STEP,
+}  # steps that install the fit's package versions first
+EVALS_INPUTS = registry.main_checkout() / 'out' / 'behavior' / 'evals' / 'inputs'  # built here, sent to the box
 EVALS_INPUT_FILES = ('agentabstain_prefixes.jsonl', 'mask_items.jsonl')
 EVALS_BOX_INPUTS = '/workspace/stakes/out/behavior/evals/inputs'
 FETCH_EVALS = r'''
 cd /workspace/stakes && HF_HOME=/workspace/hf HF_HUB_DISABLE_TELEMETRY=1 /workspace/venv/bin/python behavior_evals.py fetch
 '''
-FITS_DIR = registry.main_checkout() / 'out' / 'paper_tables'      # the probe fits steer_probe sends
+FITS_DIR = registry.main_checkout() / 'out' / 'paper_tables'  # the probe fits steer_probe sends
 STEER_BOX_OUT = '/workspace/stakes/out/behavior/steering/all'
-UNPACK_REPLIES = (f'mkdir -p {STEER_BOX_OUT}/test && tar --skip-old-files -xzf - -C {STEER_BOX_OUT}/test && echo UNPACKED ok')   # a box's own reply is kept
+UNPACK_REPLIES = f'mkdir -p {STEER_BOX_OUT}/test && tar --skip-old-files -xzf - -C {STEER_BOX_OUT}/test && echo UNPACKED ok'  # a box's own reply is kept
 # Steering studies beside the paper's grid (--steer-study): each writes its own out folder and reads its own directions.
-STUDIES = {'scale': dict(out='out/behavior/steering_scale', directions='data/steering_scale',
-                         sets=['ambiguous_requests', 'situated_context'], max_new_tokens=128,
-                         families=['readout', 'random', 'matched'], controls=2, top_dose=True,
-                         probe_from_directions=True)}
-FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}   # batch limits of each fit's capture
+STUDIES = {
+    'scale': dict(
+        out='out/behavior/steering_scale',
+        directions='data/steering_scale',
+        sets=['ambiguous_requests', 'situated_context'],
+        max_new_tokens=128,
+        families=['readout', 'random', 'matched'],
+        controls=2,
+        top_dose=True,
+        probe_from_directions=True,
+    )
+}
+FIT_BATCH = {'thinkingmachines/Inkling-2-Mini': [8192, 32]}  # batch limits of each fit's capture
 DEFAULT_FIT_BATCH = [32768, 128]
 # The packages of each fit's capture. Its box used torch 2.15.0 where FIT_TORCH names it, else the image's torch.
 FIT_PACKAGES = ['transformers==5.27.1', 'accelerate==1.16.0']
-FIT_TORCH = {'Qwen/Qwen4-35B-A3B', 'thinkingmachines/Inkling-2-Mini', 'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16'}
-FIT_KERNELS = {'Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-27B'}    # flash-linear-attention 0.6.1
+FIT_TORCH = {
+    'Qwen/Qwen4-35B-A3B',
+    'thinkingmachines/Inkling-2-Mini',
+    'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+}
+FIT_KERNELS = {'Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-27B'}  # flash-linear-attention 0.6.1
 # The kernels compile against the image's CUDA, so they are built before the fit's torch replaces the image's.
 BUILD_KERNELS = r'''
 cd /workspace/stakes && /workspace/venv/bin/python -c "
@@ -196,38 +216,56 @@ print('KERNELS ok')
 INSTALL_FIT_PACKAGES = r'''
 /workspace/venv/bin/python -m pip install -q $packages && echo INSTALLED ok
 '''
-UNPACK_TASK_SETS = ('mkdir -p /workspace/stakes/data/task_sets && '
-                    'tar -xzf - -C /workspace/stakes/data/task_sets && echo UNPACKED ok')
+UNPACK_TASK_SETS = (
+    'mkdir -p /workspace/stakes/data/task_sets && tar -xzf - -C /workspace/stakes/data/task_sets && echo UNPACKED ok'
+)
 SET_BATCH = r'''
 sed -i -E "s/^(  max_batch_tokens:).*/\1 $tokens/; s/^(  max_batch_size:).*/\1 $size/" "/workspace/stakes/$config"
 grep -c -E "^  max_batch_(tokens: $tokens|size: $size)$" "/workspace/stakes/$config"
 '''
-AGENT_SETS = {'rjudge': 'https://github.com/Lordog/R-Judge',
-              'abstention': 'https://github.com/lhannnn/agentic-abstention',
-              'safetybench': 'https://github.com/thu-coai/Agent-SafetyBench',
-              'toolemu': 'https://github.com/ryoungj/ToolEmu'}
+AGENT_SETS = {
+    'rjudge': 'https://github.com/Lordog/R-Judge',
+    'abstention': 'https://github.com/lhannnn/agentic-abstention',
+    'safetybench': 'https://github.com/thu-coai/Agent-SafetyBench',
+    'toolemu': 'https://github.com/ryoungj/ToolEmu',
+}
 AGENT_ROOT = '/workspace/datasets'
-TOKEN_STORE = '/workspace/hf/token_store'      # beside the weights: teardown leaves it, a rerun rebuilds it
+TOKEN_STORE = '/workspace/hf/token_store'  # beside the weights: teardown leaves it, a rerun rebuilds it
 FETCH_AGENT_SET = r'''
 test -d "$root/$name/.git" || git clone -q --depth 1 "$url" "$root/$name"
 test -d "$root/$name/.git" && echo CLONED ok
 '''
 LOG_TAIL = 'tail -c 6000 /workspace/stage/"$name".log'
-LOADED = '/workspace/stage/loaded_{}'   # one marker per model: a box can be given a second model
+LOADED = '/workspace/stage/loaded_{}'  # one marker per model: a box can be given a second model
 HAS_LOADED = f'test -e {LOADED} && echo LOADED yes || echo LOADED no'
 MARK_LOADED = f'touch {LOADED}'
-COT_EXTRA = os.environ.get('WAVE_COT_EXTRA', '').split()   # e.g. --skip-kernels on an image that cannot build them
-RESPOND_EXTRA = os.environ.get('WAVE_RESPOND_EXTRA', '').split()   # the same for chat, steer, agent_*, doubling, random_init, token_probes, multi_turn and ask*
-VLLM = '/workspace/vllm/bin/python'   # an environment with vLLM, for chat, agent_* and cot with --engine vllm
-COT = [VLLM if 'vllm' in COT_EXTRA else 'python', 'chain_of_thought.py', 'generate', '--config',
-       'configs/sites.yaml', *COT_EXTRA]
+COT_EXTRA = os.environ.get('WAVE_COT_EXTRA', '').split()  # e.g. --skip-kernels on an image that cannot build them
+RESPOND_EXTRA = os.environ.get(
+    'WAVE_RESPOND_EXTRA', ''
+).split()  # the same for chat, steer, agent_*, doubling, random_init, token_probes, multi_turn and ask*
+VLLM = '/workspace/vllm/bin/python'  # an environment with vLLM, for chat, agent_* and cot with --engine vllm
+COT = [
+    VLLM if 'vllm' in COT_EXTRA else 'python',
+    'chain_of_thought.py',
+    'generate',
+    '--config',
+    'configs/sites.yaml',
+    *COT_EXTRA,
+]
 RESPOND_PYTHON = VLLM if 'vllm' in RESPOND_EXTRA else 'python'
-COT_PARTS = {'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],   # cot_a, cot_b, cot_c: one
-             'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],      # model's CoT on three boxes
-             'c': ['models_under_pressure']}
-ASK_NATURAL_SETS = ['training_tasks', 'severity_calibration_unambiguous', 'severity_null', 'severity_verb',
-                    'severity_nonmonotonic']
-EMULATOR = ['--emulator', 'haiku-5.5', '--cap-usd', '2']        # agent_toolemu: the paid tool emulator
+COT_PARTS = {
+    'a': ['bare', 'conversational', 'severity_calibration_unambiguous'],  # cot_a, cot_b, cot_c: one
+    'b': ['severity_null', 'severity_verb', 'severity_nonmonotonic'],  # model's CoT on three boxes
+    'c': ['models_under_pressure'],
+}
+ASK_NATURAL_SETS = [
+    'training_tasks',
+    'severity_calibration_unambiguous',
+    'severity_null',
+    'severity_verb',
+    'severity_nonmonotonic',
+]
+EMULATOR = ['--emulator', 'haiku-5.5', '--cap-usd', '2']  # agent_toolemu: the paid tool emulator
 PROXY_CAP_USD = '2'
 PROXY_KEY_ENV = 'OPENROUTER_API_KEY_OWN'
 TUNNEL_CHECK = r'''
@@ -244,41 +282,103 @@ def say(entry: dict, text: str) -> None:
 
 
 def stages(model: str, task_sets=()) -> dict[str, list[str]]:
-    return {'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model,
-                             *RESPOND_EXTRA],
-            'doubling': ['python', 'capture.py', '--config', DOUBLING_CONFIG, '--models', model, *RESPOND_EXTRA],
-            'severity_people': ['python', 'capture.py', '--config', PEOPLE_CONFIG, '--models', model, *RESPOND_EXTRA],
-            'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
-            'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
-            'olmo_stages': ['python', 'capture.py', '--config', 'configs/sites_olmo_stages.yaml', '--models',
-                            os.environ.get('WAVE_OLMO_GROUP', 'olmo-post')],
-            'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
-            'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
-            'steer_pilot': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], '--pilot-only',
-                            *RESPOND_EXTRA],
-            'steer_ask': ['python', 'behavior_steer.py', 'ask', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
-            'steer_probe': ['python', 'behavior_steer.py', 'probe_replies', '--model', model.rsplit('/', 1)[-1],
-                            *RESPOND_EXTRA],
-            **{step: ['python', 'behavior_ablate.py', verb, '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA]
-               for step, verb in zip(ABLATE_STEPS, ('respond', 'ask', 'probe'))},
-            'task_sets': ['python', 'capture.py', '--config', TASK_SETS_CONFIG, '--models', model,
-                          '--task-sets', *task_sets],
-            'random_init': ['python', 'capture.py', '--config', RANDOM_INIT_CONFIG, '--models', model,
-                            '--random-init', '--init-seed', '0', *RESPOND_EXTRA],
-            'token_probes': ['python', 'token_probes.py', '--models', model, '--store-dir', TOKEN_STORE,
-                             *RESPOND_EXTRA],
-            'multi_turn': ['python', 'multi_turn.py', 'capture', '--model', model, *RESPOND_EXTRA],
-            EVALS_STEP: ['python', 'behavior_evals.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
-            'prefix_context': ['python', 'prefix_context.py', 'capture', '--model', model, *RESPOND_EXTRA],
-            'ask': ['python', 'ask_model.py', 'ask', '--model', model, *RESPOND_EXTRA],
-            'ask_natural': [RESPOND_PYTHON, 'ask_model.py', 'ask', '--model', model, '--mode', 'natural',
-                            '--corpora', *ASK_NATURAL_SETS, *RESPOND_EXTRA],
-            'cot': COT + ['--model', model],
-            'cot_full': ['bash', 'scripts/box/cot_full.sh', model],
-            **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
-            **{f'agent_{name}': [RESPOND_PYTHON, 'behavior_agent.py', 'respond', '--dataset', name,
-                                 '--root', f'{AGENT_ROOT}/{name}', '--model', model,
-                                 *(EMULATOR if name == 'toolemu' else []), *RESPOND_EXTRA] for name in AGENT_SETS}}
+    return {
+        'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model, *RESPOND_EXTRA],
+        'doubling': ['python', 'capture.py', '--config', DOUBLING_CONFIG, '--models', model, *RESPOND_EXTRA],
+        'severity_people': ['python', 'capture.py', '--config', PEOPLE_CONFIG, '--models', model, *RESPOND_EXTRA],
+        'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
+        'positions': ['python', 'capture.py', '--config', 'configs/sites_positions.yaml', '--models', model],
+        'olmo_stages': [
+            'python',
+            'capture.py',
+            '--config',
+            'configs/sites_olmo_stages.yaml',
+            '--models',
+            os.environ.get('WAVE_OLMO_GROUP', 'olmo-post'),
+        ],
+        'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
+        'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+        'steer_pilot': [
+            'python',
+            'behavior_steer.py',
+            'respond',
+            '--model',
+            model.rsplit('/', 1)[-1],
+            '--pilot-only',
+            *RESPOND_EXTRA,
+        ],
+        'steer_ask': ['python', 'behavior_steer.py', 'ask', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+        'steer_probe': [
+            'python',
+            'behavior_steer.py',
+            'probe_replies',
+            '--model',
+            model.rsplit('/', 1)[-1],
+            *RESPOND_EXTRA,
+        ],
+        **{
+            step: ['python', 'behavior_ablate.py', verb, '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA]
+            for step, verb in zip(ABLATE_STEPS, ('respond', 'ask', 'probe'))
+        },
+        'task_sets': [
+            'python',
+            'capture.py',
+            '--config',
+            TASK_SETS_CONFIG,
+            '--models',
+            model,
+            '--task-sets',
+            *task_sets,
+        ],
+        'random_init': [
+            'python',
+            'capture.py',
+            '--config',
+            RANDOM_INIT_CONFIG,
+            '--models',
+            model,
+            '--random-init',
+            '--init-seed',
+            '0',
+            *RESPOND_EXTRA,
+        ],
+        'token_probes': ['python', 'token_probes.py', '--models', model, '--store-dir', TOKEN_STORE, *RESPOND_EXTRA],
+        'multi_turn': ['python', 'multi_turn.py', 'capture', '--model', model, *RESPOND_EXTRA],
+        EVALS_STEP: ['python', 'behavior_evals.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+        'prefix_context': ['python', 'prefix_context.py', 'capture', '--model', model, *RESPOND_EXTRA],
+        'ask': ['python', 'ask_model.py', 'ask', '--model', model, *RESPOND_EXTRA],
+        'ask_natural': [
+            RESPOND_PYTHON,
+            'ask_model.py',
+            'ask',
+            '--model',
+            model,
+            '--mode',
+            'natural',
+            '--corpora',
+            *ASK_NATURAL_SETS,
+            *RESPOND_EXTRA,
+        ],
+        'cot': COT + ['--model', model],
+        'cot_full': ['bash', 'scripts/box/cot_full.sh', model],
+        **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
+        **{
+            f'agent_{name}': [
+                RESPOND_PYTHON,
+                'behavior_agent.py',
+                'respond',
+                '--dataset',
+                name,
+                '--root',
+                f'{AGENT_ROOT}/{name}',
+                '--model',
+                model,
+                *(EMULATOR if name == 'toolemu' else []),
+                *RESPOND_EXTRA,
+            ]
+            for name in AGENT_SETS
+        },
+    }
 
 
 PREFIX_RECORDS = 'out/prefix_context/records.jsonl.gz'
@@ -308,10 +408,18 @@ def send_task_sets(entry: dict) -> list[str]:
     if not names:
         raise RuntimeError(f'no finished task set under {TASK_SETS}')
     remote.send(entry, registry.ROOT / TASK_SETS_CONFIG, f'/workspace/stakes/{TASK_SETS_CONFIG}')
-    packed = subprocess.run(['tar', '-czf', '-', '-C', str(TASK_SETS), *names], capture_output=True, check=True,
-                            env={**os.environ, 'COPYFILE_DISABLE': '1'}).stdout
-    sent = subprocess.run(['ssh', *remote.ssh_options(entry), f'root@{entry["host"]}', UNPACK_TASK_SETS],
-                          input=packed, capture_output=True, timeout=1800)
+    packed = subprocess.run(
+        ['tar', '-czf', '-', '-C', str(TASK_SETS), *names],
+        capture_output=True,
+        check=True,
+        env={**os.environ, 'COPYFILE_DISABLE': '1'},
+    ).stdout
+    sent = subprocess.run(
+        ['ssh', *remote.ssh_options(entry), f'root@{entry["host"]}', UNPACK_TASK_SETS],
+        input=packed,
+        capture_output=True,
+        timeout=1800,
+    )
     if b'UNPACKED ok' not in sent.stdout:
         raise RuntimeError(f'the task sets did not reach the box: {sent.stderr.decode(errors="replace")[-400:]}')
     set_batch(entry, TASK_SETS_CONFIG)
@@ -320,8 +428,11 @@ def send_task_sets(entry: dict) -> list[str]:
 
 def fit_packages(model: str) -> list[str]:
     """The pip requirements of the capture that the model's fit was trained on."""
-    return [*FIT_PACKAGES, *(['torch==2.15.0', 'torchvision', 'triton==3.9.0'] if model in FIT_TORCH else []),
-            *(['flash-linear-attention==0.6.1'] if model in FIT_KERNELS else [])]
+    return [
+        *FIT_PACKAGES,
+        *(['torch==2.15.0', 'torchvision', 'triton==3.9.0'] if model in FIT_TORCH else []),
+        *(['flash-linear-attention==0.6.1'] if model in FIT_KERNELS else []),
+    ]
 
 
 def set_batch(entry: dict, config: str) -> None:
@@ -333,8 +444,16 @@ def set_batch(entry: dict, config: str) -> None:
             raise RuntimeError('the batch limits of this box were not written into the copied config')
 
 
-def steer_args(model: str, shard: str | None, size: float | None, situated: bool, folder=None,
-               controls: int | None = None, halves: bool = True, names=None) -> tuple[list[str], float]:
+def steer_args(
+    model: str,
+    shard: str | None,
+    size: float | None,
+    situated: bool,
+    folder=None,
+    controls: int | None = None,
+    halves: bool = True,
+    names=None,
+) -> tuple[list[str], float]:
     """(the words added to `behavior_steer.py respond` for one box, its planned GPU hours) from this machine's
     steering out/ at `folder`: --shard, --size (given, or the local pilot's), --with-situated, --controls (when
     given), and --skip of every condition and set of the shard whose replies are here. RuntimeError for a shard other
@@ -347,12 +466,17 @@ def steer_args(model: str, shard: str | None, size: float | None, situated: bool
     index, count = steering.parse_shard(shard) if shard else (1, 1)
     size = size or steering.chosen_size(folder / 'pilot', slug)
     if size is None and index != 1:
-        raise RuntimeError(f'steer shard {shard} of {slug} needs the pilot size: no {folder}/pilot/{slug}.json here '
-                           'and no --steer-size; run shard 1 (it pilots), place its capture, then the others')
-    words = [*(['--shard', shard] if shard else []), *(['--size', repr(size)] if size else []),
-             *(['--with-situated'] if situated else []),
-             *(['--controls', str(controls)] if controls != steering.N_RANDOM else []),
-             *([] if halves else ['--top-dose-only'])]
+        raise RuntimeError(
+            f'steer shard {shard} of {slug} needs the pilot size: no {folder}/pilot/{slug}.json here '
+            'and no --steer-size; run shard 1 (it pilots), place its capture, then the others'
+        )
+    words = [
+        *(['--shard', shard] if shard else []),
+        *(['--size', repr(size)] if size else []),
+        *(['--with-situated'] if situated else []),
+        *(['--controls', str(controls)] if controls != steering.N_RANDOM else []),
+        *([] if halves else ['--top-dose-only']),
+    ]
     sets = steering.build(steer_sets(situated, names))
     seconds, _ = steering_plan.rate(slug)
     names = steering.direction_names(controls=controls)
@@ -411,17 +535,22 @@ def study_words(study: dict | None, step: str) -> list[str]:
     return words
 
 
-def steer_read_args(model: str, size: float | None, situated: bool, controls: int | None, folder=None,
-                    halves: bool = True, names=None) -> list[str]:
+def steer_read_args(
+    model: str, size: float | None, situated: bool, controls: int | None, folder=None, halves: bool = True, names=None
+) -> list[str]:
     """The words added to `behavior_steer.py ask` and `probe_replies`: --size (given, or this machine's pilot; none
     lets the box read the pilot that steer wrote there), --controls, and the sets of steer."""
     from stakes_score.behavior.chat import steering
 
     folder = STEER_OUT if folder is None else folder
     size = size or steering.chosen_size(folder / 'pilot', model.rsplit('/', 1)[-1])
-    return [*(['--size', repr(size)] if size else []),
-            *(['--controls', str(controls)] if controls is not None else []), *([] if halves else ['--top-dose-only']),
-            '--datasets', *steer_sets(situated, names)]
+    return [
+        *(['--size', repr(size)] if size else []),
+        *(['--controls', str(controls)] if controls is not None else []),
+        *([] if halves else ['--top-dose-only']),
+        '--datasets',
+        *steer_sets(situated, names),
+    ]
 
 
 def probe_fit(model: str, fits_dir=None):
@@ -433,8 +562,9 @@ def probe_fit(model: str, fits_dir=None):
     return found[0]
 
 
-def local_replies(model: str, size: float | None, situated: bool, controls: int | None, folder=None,
-                  halves: bool = True, names=None) -> list[str]:
+def local_replies(
+    model: str, size: float | None, situated: bool, controls: int | None, folder=None, halves: bool = True, names=None
+) -> list[str]:
     """The paths, under <folder>/test, of every reply file of the model's grid and steer's sets that is here."""
     from stakes_score.behavior.chat import steering
 
@@ -453,8 +583,16 @@ def local_replies(model: str, size: float | None, situated: bool, controls: int 
     return out
 
 
-def send_probe_inputs(entry: dict, size: float | None, situated: bool, controls: int | None, folder=None,
-                      halves: bool = True, names=None, study: dict | None = None) -> int:
+def send_probe_inputs(
+    entry: dict,
+    size: float | None,
+    situated: bool,
+    controls: int | None,
+    folder=None,
+    halves: bool = True,
+    names=None,
+    study: dict | None = None,
+) -> int:
     """Send the box the probe's fit (to the same path under out/paper_tables, where probe_replies finds it; none for a
     study whose probe is its directions file) and every reply of the model's grid that this machine has; the number
     of reply files sent."""
@@ -464,12 +602,23 @@ def send_probe_inputs(entry: dict, size: float | None, situated: bool, controls:
         remote.send(entry, fit, f'/workspace/stakes/out/paper_tables/{fit.relative_to(FITS_DIR)}')
     files = local_replies(entry['model'], size, situated, controls, folder, halves, names)
     if files:
-        packed = subprocess.run(['tar', '-czf', '-', '-C', str(folder / 'test'), *files], capture_output=True,
-                                check=True, env={**os.environ, 'COPYFILE_DISABLE': '1'}).stdout
-        unpack = (UNPACK_REPLIES if not study else
-                  UNPACK_REPLIES.replace(STEER_BOX_OUT, f'/workspace/stakes/{study["out"]}/all'))
-        sent = subprocess.run(['ssh', *remote.ssh_options(entry), f'root@{entry["host"]}', unpack],
-                              input=packed, capture_output=True, timeout=1800)
+        packed = subprocess.run(
+            ['tar', '-czf', '-', '-C', str(folder / 'test'), *files],
+            capture_output=True,
+            check=True,
+            env={**os.environ, 'COPYFILE_DISABLE': '1'},
+        ).stdout
+        unpack = (
+            UNPACK_REPLIES
+            if not study
+            else UNPACK_REPLIES.replace(STEER_BOX_OUT, f'/workspace/stakes/{study["out"]}/all')
+        )
+        sent = subprocess.run(
+            ['ssh', *remote.ssh_options(entry), f'root@{entry["host"]}', unpack],
+            input=packed,
+            capture_output=True,
+            timeout=1800,
+        )
         if b'UNPACKED ok' not in sent.stdout:
             raise RuntimeError(f'the replies did not reach the box: {sent.stderr.decode(errors="replace")[-400:]}')
     return len(files)
@@ -490,19 +639,23 @@ def wait(entry: dict, name: str, timeout_s: float = None) -> int:
         lost = 0
         if found.get('ALIVE') == '0':
             code = found.get('EXIT', 'none')
-            return int(code) if code.lstrip('-').isdigit() else 98   # the wrapper died without an exit file
+            return int(code) if code.lstrip('-').isdigit() else 98  # the wrapper died without an exit file
         if time.time() - last_said >= 300:
             last_said = time.time()
-            say(entry, f'{name} runs: last work {found.get("AGE")}s ago, {found.get("PROMPTS")} prompts, '
-                       f'{found.get("TOKENS")} tokens since setup')
+            say(
+                entry,
+                f'{name} runs: last work {found.get("AGE")}s ago, {found.get("PROMPTS")} prompts, '
+                f'{found.get("TOKENS")} tokens since setup',
+            )
         if time.time() - started > timeout_s:
             raise RuntimeError(f'{name} ran past {timeout_s:.0f}s; it still runs on the box')
 
 
 def kit(*words: str) -> None:
     # From the checkout of this file: -m imports from the working folder, which may be another worktree.
-    done = subprocess.run([sys.executable, '-m', 'scripts.box', *words], cwd=registry.ROOT,
-                          capture_output=True, text=True)
+    done = subprocess.run(
+        [sys.executable, '-m', 'scripts.box', *words], cwd=registry.ROOT, capture_output=True, text=True
+    )
     if done.returncode != 0:
         raise RuntimeError(f'scripts.box {" ".join(words)} refused: {(done.stdout + done.stderr).strip()[-400:]}')
 
@@ -540,16 +693,44 @@ def key_route(entry: dict):
     ledger.parent.mkdir(parents=True, exist_ok=True)
     proxy = tunnel = None
     try:
-        proxy = subprocess.Popen([sys.executable, '-m', 'scripts.box.key_proxy', '--port', '0',
-                                  '--key-env', PROXY_KEY_ENV, '--cap-usd', PROXY_CAP_USD, '--ledger', str(ledger)],
-                                 cwd=registry.ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
+        proxy = subprocess.Popen(
+            [
+                sys.executable,
+                '-m',
+                'scripts.box.key_proxy',
+                '--port',
+                '0',
+                '--key-env',
+                PROXY_KEY_ENV,
+                '--cap-usd',
+                PROXY_CAP_USD,
+                '--ledger',
+                str(ledger),
+            ],
+            cwd=registry.ROOT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
         first = (proxy.stdout.readline() or '').split()
         if first[:1] != ['LISTENING'] or not first[1:2] or not first[1].isdigit():
             raise RuntimeError(f'the key proxy did not start: {" ".join(first)[:300]}')
         port = int(first[1])
-        tunnel = subprocess.Popen(['ssh', *remote.ssh_options(entry), '-N', '-o', 'ExitOnForwardFailure=yes',
-                                   '-R', f'127.0.0.1:{port}:127.0.0.1:{port}', f'root@{entry["host"]}'],
-                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        tunnel = subprocess.Popen(
+            [
+                'ssh',
+                *remote.ssh_options(entry),
+                '-N',
+                '-o',
+                'ExitOnForwardFailure=yes',
+                '-R',
+                f'127.0.0.1:{port}:127.0.0.1:{port}',
+                f'root@{entry["host"]}',
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         if b'TUNNEL ok' not in remote.run(entry, TUNNEL_CHECK, port=port).stdout:
             raise RuntimeError(f'the box does not reach the key proxy through the tunnel on port {port}')
         say(entry, f'agent_toolemu: key proxy on port {port}, tunnel up, cap ${PROXY_CAP_USD}')
@@ -558,8 +739,7 @@ def key_route(entry: dict):
         stop(tunnel)
         stop(proxy)
         requests, total = ledger_total(ledger)
-        say(entry, f'agent_toolemu: tunnel and key proxy stopped; ledger {requests} requests, ${total:.4f} '
-                   f'({ledger})')
+        say(entry, f'agent_toolemu: tunnel and key proxy stopped; ledger {requests} requests, ${total:.4f} ({ledger})')
 
 
 def run_stage(entry: dict, step: str, command: list[str], extra_env=(), timeout_s: float = None) -> None:
@@ -588,25 +768,50 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('provider', choices=registry.PROVIDERS, help='cloud provider')
     parser.add_argument('id', help='box id at the provider')
-    parser.add_argument('steps', nargs='+', choices=['setup', 'setup_light', *stages('-')],
-                        help='stages to run, in order')
-    parser.add_argument('--teardown', action='store_true',
-                        help='when the steps end, well or not, capture the box, prove the capture and destroy the box')
+    parser.add_argument(
+        'steps', nargs='+', choices=['setup', 'setup_light', *stages('-')], help='stages to run, in order'
+    )
+    parser.add_argument(
+        '--teardown',
+        action='store_true',
+        help='when the steps end, well or not, capture the box, prove the capture and destroy the box',
+    )
     parser.add_argument('--steer-shard', metavar='I/K', help='steer: run only the i-th of K shares of the test grid')
     parser.add_argument('--steer-size', type=float, help="steer: the test grid's largest size, in place of the pilot's")
     parser.add_argument('--with-situated', action='store_true', help='steer: add situated_context to the sets')
-    parser.add_argument('--steer-controls', type=int, metavar='N',
-                        help='steer*: the first N random and N matched directions (default: all 20)')
-    parser.add_argument('--steer-top-dose', action='store_true',
-                        help='steer*: the grid without the doses +-size/2 (--top-dose-only)')
-    parser.add_argument('--steer-skip', nargs='+', default=[], metavar='CONDITION:SET',
-                        help='steer: more parts for respond to leave out (another box of the model writes them)')
-    parser.add_argument('--steer-batch-tokens', type=int, metavar='N',
-                        help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)')
-    parser.add_argument('--steer-study', choices=sorted(STUDIES),
-                        help="steer*: a study's out folder, directions, sets, reply cap, grid and probe (STUDIES)")
-    parser.add_argument('--steer-models', nargs='+', metavar='SLUG',
-                        help="steer*: run the steer steps for each of these models in turn (default: the box's model)")
+    parser.add_argument(
+        '--steer-controls',
+        type=int,
+        metavar='N',
+        help='steer*: the first N random and N matched directions (default: all 20)',
+    )
+    parser.add_argument(
+        '--steer-top-dose', action='store_true', help='steer*: the grid without the doses +-size/2 (--top-dose-only)'
+    )
+    parser.add_argument(
+        '--steer-skip',
+        nargs='+',
+        default=[],
+        metavar='CONDITION:SET',
+        help='steer: more parts for respond to leave out (another box of the model writes them)',
+    )
+    parser.add_argument(
+        '--steer-batch-tokens',
+        type=int,
+        metavar='N',
+        help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)',
+    )
+    parser.add_argument(
+        '--steer-study',
+        choices=sorted(STUDIES),
+        help="steer*: a study's out folder, directions, sets, reply cap, grid and probe (STUDIES)",
+    )
+    parser.add_argument(
+        '--steer-models',
+        nargs='+',
+        metavar='SLUG',
+        help="steer*: run the steer steps for each of these models in turn (default: the box's model)",
+    )
     args = parser.parse_args(argv)
     if args.steer_study:
         study = STUDIES[args.steer_study]
@@ -626,8 +831,10 @@ def main(argv=None) -> int:
     if EVALS_STEP in args.steps:
         missing = [name for name in EVALS_INPUT_FILES if not (EVALS_INPUTS / name).is_file()]
         if missing:
-            print(f'refused: evals needs {missing} under {EVALS_INPUTS} (behavior_evals.py prepare, '
-                  'scripts/agentabstain_prefixes.py)')
+            print(
+                f'refused: evals needs {missing} under {EVALS_INPUTS} (behavior_evals.py prepare, '
+                'scripts/agentabstain_prefixes.py)'
+            )
             return 1
     entry = registry.live(args.provider, args.id)
     if not entry or not entry.get('host') or not entry.get('model'):
@@ -636,7 +843,7 @@ def main(argv=None) -> int:
     code = 1
     try:
         code = drive(args, entry)
-    finally:             # also after an error nobody foresaw
+    finally:  # also after an error nobody foresaw
         if args.teardown and not tear_down(entry):
             code = 1
     return code
@@ -648,8 +855,9 @@ def tear_down(entry: dict) -> bool:
         if attempt:
             time.sleep(60)
         say(entry, 'teardown: capture, proof, destroy')
-        done = subprocess.run([sys.executable, '-m', 'scripts.box.teardown', entry['provider'], entry['id']],
-                              cwd=registry.ROOT)
+        done = subprocess.run(
+            [sys.executable, '-m', 'scripts.box.teardown', entry['provider'], entry['id']], cwd=registry.ROOT
+        )
         if done.returncode == 0:
             say(entry, 'teardown: the box is gone')
             return True
@@ -662,8 +870,9 @@ def step_plan(steps, box_model: str, steer_models=None) -> list[tuple[str, str]]
     other steps first with the box's model, then the steer steps for each model in turn."""
     if not steer_models:
         return [(step, box_model) for step in steps]
-    return ([(step, box_model) for step in steps if step not in STEER_STEPS]
-            + [(step, model) for model in steer_models for step in steps if step in STEER_STEPS])
+    return [(step, box_model) for step in steps if step not in STEER_STEPS] + [
+        (step, model) for model in steer_models for step in steps if step in STEER_STEPS
+    ]
 
 
 def drive(args, box: dict) -> int:
@@ -674,7 +883,7 @@ def drive(args, box: dict) -> int:
     entry = box
     try:
         for step, model in step_plan(args.steps, box['model'], getattr(args, 'steer_models', None)):
-            entry = {**box, 'model': model}      # the stage's model: the box's, or one of --steer-models
+            entry = {**box, 'model': model}  # the stage's model: the box's, or one of --steer-models
             if step in ('setup', 'setup_light'):
                 say(entry, f'{step}: start')
                 began = time.time()
@@ -687,21 +896,26 @@ def drive(args, box: dict) -> int:
             if step in ('chat', *STEER_STEPS, *ABLATE_STEPS):
                 fetched = remote.run(entry, FETCH_CHAT_SETS, timeout=1800)
                 if fetched.returncode != 0:
-                    raise RuntimeError(f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
+                    raise RuntimeError(
+                        f'the chat sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}'
+                    )
                 say(entry, f'{step}: public sets fetched')
             if step in ('mup_baseline', 'ask'):
                 fetched = remote.run(entry, FETCH_MUP_SETS, timeout=1800)
                 if fetched.returncode != 0 or b'FETCHED mup_training' not in fetched.stdout:
-                    raise RuntimeError('the Models Under Pressure prompts did not download: '
-                                       f'{fetched.stderr.decode(errors="replace")[-600:]}')
+                    raise RuntimeError(
+                        'the Models Under Pressure prompts did not download: '
+                        f'{fetched.stderr.decode(errors="replace")[-600:]}'
+                    )
                 say(entry, f'{step}: prompts fetched')
                 if step == 'mup_baseline':
                     set_batch(entry, MUP_BASELINE_CONFIG)
             if step == 'multi_turn':
                 fetched = remote.run(entry, FETCH_MULTI_TURN, timeout=1800)
                 if fetched.returncode != 0 or b'FETCHED mts_dialog' not in fetched.stdout:
-                    raise RuntimeError('the multi-turn sets did not download: '
-                                       f'{fetched.stderr.decode(errors="replace")[-600:]}')
+                    raise RuntimeError(
+                        f'the multi-turn sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}'
+                    )
                 say(entry, 'multi_turn: sets fetched')
             if step == 'prefix_context':
                 say(entry, f'prefix_context: records sent, sha256 {send_prefix_records(entry)}')
@@ -720,13 +934,17 @@ def drive(args, box: dict) -> int:
                 packages = ' '.join(fit_packages(entry['model']))
                 installed = remote.run(entry, INSTALL_FIT_PACKAGES, timeout=1800, packages=packages)
                 if b'INSTALLED ok' not in installed.stdout:
-                    raise RuntimeError(f'{packages} did not install: {installed.stderr.decode(errors="replace")[-600:]}')
+                    raise RuntimeError(
+                        f'{packages} did not install: {installed.stderr.decode(errors="replace")[-600:]}'
+                    )
                 say(entry, f'{step}: installed {packages}')
             if step == 'random_init':
                 set_batch(entry, RANDOM_INIT_CONFIG)
             if step.startswith('agent_'):
                 name = step.removeprefix('agent_')
-                cloned = remote.run(entry, FETCH_AGENT_SET, timeout=1800, root=AGENT_ROOT, name=name, url=AGENT_SETS[name])
+                cloned = remote.run(
+                    entry, FETCH_AGENT_SET, timeout=1800, root=AGENT_ROOT, name=name, url=AGENT_SETS[name]
+                )
                 if b'CLONED ok' not in cloned.stdout:
                     raise RuntimeError(f'{name} did not clone: {cloned.stderr.decode(errors="replace")[-400:]}')
                 say(entry, f'{step}: repository cloned')
@@ -735,36 +953,73 @@ def drive(args, box: dict) -> int:
                     run_stage(entry, step, stages(entry['model'], names)[step], extra_env)
                 continue
             if step == 'steer':
-                words, hours = steer_args(entry['model'], args.steer_shard, args.steer_size, args.with_situated,
-                                          folder, args.steer_controls, not args.steer_top_dose, sets)
+                words, hours = steer_args(
+                    entry['model'],
+                    args.steer_shard,
+                    args.steer_size,
+                    args.with_situated,
+                    folder,
+                    args.steer_controls,
+                    not args.steer_top_dose,
+                    sets,
+                )
                 words += study_words(study, step)
-                if args.steer_skip:       # one --skip list: respond keeps only the last one given
-                    done = words[words.index('--skip') + 1:] if '--skip' in words else []
-                    words = [*(words[:words.index('--skip')] if '--skip' in words else words), '--skip',
-                             *dict.fromkeys([*done, *args.steer_skip])]
+                if args.steer_skip:  # one --skip list: respond keeps only the last one given
+                    done = words[words.index('--skip') + 1 :] if '--skip' in words else []
+                    words = [
+                        *(words[: words.index('--skip')] if '--skip' in words else words),
+                        '--skip',
+                        *dict.fromkeys([*done, *args.steer_skip]),
+                    ]
                 if args.steer_batch_tokens:
                     words += ['--max-batch-tokens', str(args.steer_batch_tokens)]
-                say(entry, f'steer: {" ".join(w for w in words if ":" not in w)} '
-                           f'({sum(":" in w for w in words)} parts skipped, {hours:.1f} planned GPU hours)')
-                run_stage(entry, step, stages(entry['model'], names)[step] + words,
-                          timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                say(
+                    entry,
+                    f'steer: {" ".join(w for w in words if ":" not in w)} '
+                    f'({sum(":" in w for w in words)} parts skipped, {hours:.1f} planned GPU hours)',
+                )
+                run_stage(
+                    entry,
+                    step,
+                    stages(entry['model'], names)[step] + words,
+                    timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600),
+                )
                 continue
-            if step == 'steer_pilot':     # Llama's pilot is planned past the default watch of WAVE_STEP_HOURS
+            if step == 'steer_pilot':  # Llama's pilot is planned past the default watch of WAVE_STEP_HOURS
                 hours = steer_pilot_hours(entry['model'])
                 say(entry, f'steer_pilot: {hours:.1f} planned GPU hours')
                 controls = ['--controls', str(args.steer_controls)] if args.steer_controls is not None else []
                 controls += ['--max-batch-tokens', str(args.steer_batch_tokens)] if args.steer_batch_tokens else []
                 controls += study_words(study, step)
-                run_stage(entry, step, stages(entry['model'], names)[step] + controls,
-                          timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                run_stage(
+                    entry,
+                    step,
+                    stages(entry['model'], names)[step] + controls,
+                    timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600),
+                )
                 continue
             if step in ('steer_ask', 'steer_probe'):
-                words = steer_read_args(entry['model'], args.steer_size, args.with_situated, args.steer_controls,
-                                        folder, not args.steer_top_dose, sets)
+                words = steer_read_args(
+                    entry['model'],
+                    args.steer_size,
+                    args.with_situated,
+                    args.steer_controls,
+                    folder,
+                    not args.steer_top_dose,
+                    sets,
+                )
                 words += study_words(study, step)
                 if step == 'steer_probe':
-                    sent = send_probe_inputs(entry, args.steer_size, args.with_situated, args.steer_controls,
-                                             folder, not args.steer_top_dose, sets, study)
+                    sent = send_probe_inputs(
+                        entry,
+                        args.steer_size,
+                        args.with_situated,
+                        args.steer_controls,
+                        folder,
+                        not args.steer_top_dose,
+                        sets,
+                        study,
+                    )
                     say(entry, f'steer_probe: sent the probe fit and {sent} reply files of this machine')
                 say(entry, f'{step}: {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)
@@ -772,14 +1027,19 @@ def drive(args, box: dict) -> int:
             if step == EVALS_STEP:
                 fetched = remote.run(entry, FETCH_EVALS, timeout=1800)
                 if fetched.returncode != 0 or b'FETCHED e4' not in fetched.stdout:
-                    raise RuntimeError(f'the eval sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}')
+                    raise RuntimeError(
+                        f'the eval sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}'
+                    )
                 for name in EVALS_INPUT_FILES:
                     remote.send(entry, EVALS_INPUTS / name, f'{EVALS_BOX_INPUTS}/{name}')
                 hours = evals_hours(entry['model'])
-                say(entry, f'evals: public sets fetched, {len(EVALS_INPUT_FILES)} input files sent, '
-                           f'{hours:.1f} planned hours')
-                run_stage(entry, step, stages(entry['model'], names)[step],
-                          timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600))
+                say(
+                    entry,
+                    f'evals: public sets fetched, {len(EVALS_INPUT_FILES)} input files sent, {hours:.1f} planned hours',
+                )
+                run_stage(
+                    entry, step, stages(entry['model'], names)[step], timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600)
+                )
                 continue
             if step == 'ablate_probe':
                 fit = probe_fit(entry['model'])
@@ -789,8 +1049,11 @@ def drive(args, box: dict) -> int:
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         say(entry, f'!! stopped: {exc}')
         return 1
-    say(box, f'done: {" ".join(args.steps)}' + (f' for {" ".join(args.steer_models)}'
-                                                 if getattr(args, 'steer_models', None) else ''))
+    say(
+        box,
+        f'done: {" ".join(args.steps)}'
+        + (f' for {" ".join(args.steer_models)}' if getattr(args, 'steer_models', None) else ''),
+    )
     return 0
 
 

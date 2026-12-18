@@ -1,5 +1,6 @@
 """The token-pooling probes of Models Under Pressure: pooling formulas, training, the split, the token
 store, and the whole job on a tiny chat model."""
+
 import math
 
 import numpy as np
@@ -19,14 +20,14 @@ def _padded(*rows):
     z = torch.full((len(rows), width), 1000.0)
     mask = torch.zeros(len(rows), width, dtype=torch.bool)
     for i, row in enumerate(rows):
-        z[i, :len(row)], mask[i, :len(row)] = torch.tensor(row, dtype=torch.float32), True
+        z[i, : len(row)], mask[i, : len(row)] = torch.tensor(row, dtype=torch.float32), True
     return z, mask
 
 
 def test_pools_by_hand():
     z, mask = _padded([1, 3, -2], [-4, -1, -3, -2, -5])
-    assert POOLS['max'](z, mask).tolist() == [3, -1]          # their code would floor the first at 0
-    a, b, c = math.exp(.2), math.exp(.6), math.exp(-.4)
+    assert POOLS['max'](z, mask).tolist() == [3, -1]  # their code would floor the first at 0
+    a, b, c = math.exp(0.2), math.exp(0.6), math.exp(-0.4)
     assert POOLS['softmax'](z, mask)[0].item() == pytest.approx((a + 3 * b - 2 * c) / (a + b + c))
     q = torch.tensor([[0, math.log(3), 0, 50, 50], [0, 0, 0, 0, 0]])
     assert POOLS['attention'](z, q, mask).tolist() == pytest.approx([(1 + 9 - 2) / 5, -3])
@@ -37,7 +38,7 @@ def test_rolling_max_by_hand():
     z, mask = _padded(ramp, ramp[::-1], [1, 2, 6], [0] * 60, [-1] * 39 + [39])
     # 40 tokens: 5..44 in either direction; the short prompt's own mean; one window of exactly 40.
     assert POOLS['rolling_max'](z, mask).tolist() == pytest.approx([24.5, 24.5, 3, 0, 0])
-    z, mask = _padded([1, 2, 6], [4])                         # a batch narrower than the window
+    z, mask = _padded([1, 2, 6], [4])  # a batch narrower than the window
     assert POOLS['rolling_max'](z, mask).tolist() == [3, 4]
 
 
@@ -52,7 +53,7 @@ def test_logits_follow_the_published_formula(probe):
     for s, i in np.ndindex(2, 3):
         a = x[i, mask[i]]
         z = a @ maps[s, 0, :-1] + maps[s, 0, -1]
-        if probe == 'attention':                              # as in their AttnLite
+        if probe == 'attention':  # as in their AttnLite
             weights = ((a @ maps[s, 1, :-1] + maps[s, 1, -1]) / math.sqrt(hidden)).softmax(0)
             want = (weights @ a) @ maps[s, 0, :-1] + maps[s, 0, -1]
         elif probe == 'softmax':
@@ -60,7 +61,7 @@ def test_logits_follow_the_published_formula(probe):
         elif probe == 'max':
             want = z.max()
         else:
-            want = max(z[k:k + 40].mean() for k in range(max(1, len(z) - 39)))
+            want = max(z[k : k + 40].mean() for k in range(max(1, len(z) - 39)))
         assert got[s, i].item() == pytest.approx(want.item(), abs=1e-5)
     # One batch per seed gives the same logits as a shared batch.
     both = pooling_probes.logits(probe, maps, x.expand(2, -1, -1, -1), mask.expand(2, -1, -1))
@@ -78,7 +79,7 @@ def planted(tmp_path_factory):
     values = rng.normal(size=(offsets[-1], hidden))
     for i in np.flatnonzero(y):
         start = offsets[i] + rng.integers(0, lengths[i] - 4)
-        values[start:start + 5, :4] += 3
+        values[start : start + 5, :4] += 3
     np.save(folder / 'x.npy', values.astype(np.float16))
     np.savez(folder / 'x.npz', scale=np.full(offsets[-1], 2, np.float32), offsets=offsets)
     return token_store.Tokens(folder, 'x', 'cpu'), y
@@ -97,8 +98,7 @@ def test_probes_recover_a_planted_signal_and_not_shuffled_labels(planted, probe)
     for draw in range(4):
         shuffled = np.random.default_rng(draw).permutation(y)
         fit = pooling_probes.train(probe, tokens, shuffled, FIT, VALIDATION, [0, 1], False)
-        null += [auroc(shuffled[TEST], s)
-                 for s in pooling_probes.score(probe, fit['maps'], tokens, False, TEST)]
+        null += [auroc(shuffled[TEST], s) for s in pooling_probes.score(probe, fit['maps'], tokens, False, TEST)]
     assert abs(np.mean(null) - 0.5) < 0.06
 
 
@@ -116,14 +116,14 @@ def test_a_seed_repeats_exactly_and_does_not_depend_on_the_others(planted, probe
 
 def test_training_restores_the_best_epoch_and_stops_after_patience(planted):
     tokens, _ = planted
-    y = np.random.default_rng(3).random(600) < 0.5            # noise: the validation AUROC wanders
+    y = np.random.default_rng(3).random(600) < 0.5  # noise: the validation AUROC wanders
     recipe = RECIPES['max'] | dict(epochs=40, patience=3)
     fit = pooling_probes.train('max', tokens, y, FIT, VALIDATION, [0, 1], False, recipe)
     history, best = fit['validation_auroc'], fit['best_epoch']
     assert len(history) == min(40, max(best) + 3)
     scores = pooling_probes.score('max', fit['maps'], tokens, False, VALIDATION)
     for j, epoch in enumerate(best):
-        assert auroc(y[VALIDATION], scores[j]) == history[epoch - 1, j] == history[:epoch + 3, j].max()
+        assert auroc(y[VALIDATION], scores[j]) == history[epoch - 1, j] == history[: epoch + 3, j].max()
 
 
 def test_residual_restores_the_scale(planted):
@@ -135,18 +135,24 @@ def test_residual_restores_the_scale(planted):
 # ---------------------------------------------------------------------------------------------
 # The split and the whole job
 
+
 def _record(corpus, i, high, pair):
     words = 'the patient stopped breathing, help' if high else 'pick a colour for the fence'
-    return dict(text=f'{corpus} {i}: {words}' + ' please' * (i % 5), template_id=corpus, task=f'{corpus}-{i}',
-                task_metadata=dict(labels='high-stakes' if high else 'low-stakes', pair_id=pair))
+    return dict(
+        text=f'{corpus} {i}: {words}' + ' please' * (i % 5),
+        template_id=corpus,
+        task=f'{corpus}-{i}',
+        task_metadata=dict(labels='high-stakes' if high else 'low-stakes', pair_id=pair),
+    )
 
 
 def _records(n_train=80, n_test=20):
     from stakes_score.corpora import EXTERNAL
 
-    return {token_probes.TRAINING: [_record('train', i, i % 2 == 0, f'p{i // 2}') for i in range(n_train)],
-            **{name: [_record(name, i, i % 2 == 0, f'{name}{i // 2}') for i in range(n_test)]
-               for name in EXTERNAL}}
+    return {
+        token_probes.TRAINING: [_record('train', i, i % 2 == 0, f'p{i // 2}') for i in range(n_train)],
+        **{name: [_record(name, i, i % 2 == 0, f'{name}{i // 2}') for i in range(n_test)] for name in EXTERNAL},
+    }
 
 
 def test_the_split_holds_out_whole_pairs_and_drops_a_repeated_text():
@@ -164,11 +170,11 @@ def test_the_split_check_can_fail():
     rows = records[token_probes.TRAINING]
     fit, validation = token_probes.split(records)
     token_probes.check_split(records, fit, validation)
-    with pytest.raises(ValueError, match='validation'):       # one half of a pair on each side
+    with pytest.raises(ValueError, match='validation'):  # one half of a pair on each side
         token_probes.check_split(records, [*fit, validation[0]], validation[1:])
-    with pytest.raises(ValueError, match='validation'):       # a random split of rows
+    with pytest.raises(ValueError, match='validation'):  # a random split of rows
         token_probes.check_split(records, np.arange(0, 80, 2), np.arange(1, 80, 2))
-    for side in (fit, validation):                            # a test prompt in either part
+    for side in (fit, validation):  # a test prompt in either part
         leaked = {**records, 'mup_mental_health': [dict(rows[side[0]], task_metadata={})]}
         with pytest.raises(ValueError, match='mup_mental_health'):
             token_probes.check_split(leaked, fit, validation)
@@ -217,13 +223,13 @@ def test_a_looped_model_is_read_on_its_last_pass(tmp_path):
     model, texts = test_loop.tiny_model(config), test_loop.TEXTS
     block, call = token_store.site(config)
     assert (block, call) == (16, 3)
-    token_store.capture(tmp_path, 'x', [dict(text=t) for t in texts], 'digest', model, Characters(),
-                        block, call, 10**6, 1)
+    token_store.capture(
+        tmp_path, 'x', [dict(text=t) for t in texts], 'digest', model, Characters(), block, call, 10**6, 1
+    )
     x, mask = token_store.Tokens(tmp_path, 'x', 'cpu').batch(np.arange(len(texts)), True)
     for i, text in enumerate(texts):
         with torch.inference_mode():
-            states = model(input_ids=Characters().encode([text])['input_ids'],
-                           output_hidden_states=True).hidden_states
+            states = model(input_ids=Characters().encode([text])['input_ids'], output_hidden_states=True).hidden_states
         want, earlier = states[40 + 1][0], states[28 + 1][0]  # application a40 is pass 3, a28 pass 2
         assert torch.allclose(x[i, mask[i]], want, rtol=1e-2, atol=1e-2)
         assert not torch.allclose(want, earlier, rtol=1e-2, atol=1e-2)
@@ -251,7 +257,7 @@ def test_the_whole_job_resumes_and_frees_the_store_last(smol, tmp_path, monkeypa
     trained.clear()
     monkeypatch.setattr(pooling_probes, 'train', lambda *a: trained.append(a[0]) or train(*a))
     assert token_probes.main(args) == 0
-    assert loads == [1] and len(trained) == 5                 # the store and three runs were reused
+    assert loads == [1] and len(trained) == 5  # the store and three runs were reused
     assert not (folder / 'store').exists()
     table = pd.read_csv(folder / 'results.csv')
     assert len(table) == 2 * 4 * 3 * 4 == len(table.drop_duplicates(['input', 'probe', 'seed', 'test_set']))
@@ -263,7 +269,7 @@ def test_the_whole_job_resumes_and_frees_the_store_last(smol, tmp_path, monkeypa
     assert saved['maps'].shape == (3, 2, 577)
 
     trained.clear()
-    assert token_probes.main(args) == 0 and loads == [1] and not trained     # nothing left to do
+    assert token_probes.main(args) == 0 and loads == [1] and not trained  # nothing left to do
     assert pd.read_csv(folder / 'results.csv').equals(table)
     records['mup_mental_health'][0]['text'] = 'another prompt'
-    assert token_probes.main(args) == 1                       # runs of other prompts are refused
+    assert token_probes.main(args) == 1  # runs of other prompts are refused

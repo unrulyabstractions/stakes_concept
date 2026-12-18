@@ -27,22 +27,26 @@ Layer names of a looped model, the values `RunSpec.layer` takes for it:
                       (also L<k>-mean and L<k>-concat)
 `appendix_l` gives the six options of the plan's Appendix L as such names.
 """
+
 import math
 import re
 from dataclasses import dataclass
 from fractions import Fraction
 
 POOLS = ('mean', 'concat')
-_NAME = re.compile(r'(?:a(?P<application>\d+)|(?:L(?P<block>\d+)|(?P<depth>\d*\.?\d+))'
-                   r'(?:-(?P<pool>mean|concat))?)')
+_NAME = re.compile(
+    r'(?:a(?P<application>\d+)|(?:L(?P<block>\d+)|(?P<depth>\d*\.?\d+))'
+    r'(?:-(?P<pool>mean|concat))?)'
+)
 
 
 @dataclass(frozen=True)
 class Loop:
     """The layout of a looped model: its distinct blocks, looped core and number of passes."""
+
     num_layers: int  # distinct decoder blocks
     core_start: int  # first looped block
-    core_end: int    # one past the last looped block
+    core_end: int  # one past the last looped block
     num_passes: int
 
     @property
@@ -85,8 +89,7 @@ def from_config(config):
     text = config.get_text_config()
     if getattr(text, 'loop_num_passes', 1) <= 1:
         return None
-    return Loop(text.num_hidden_layers, text.loop_layer_index_start, text.loop_layer_index_end,
-                text.loop_num_passes)
+    return Loop(text.num_hidden_layers, text.loop_layer_index_start, text.loop_layer_index_end, text.loop_num_passes)
 
 
 def depth_block(depth, num_layers):
@@ -104,8 +107,7 @@ def resolve(loop, name):
         application = int(match['application'])
         loop.block(application)
         return [application], None
-    block = (int(match['block']) if match['block'] is not None
-             else depth_block(match['depth'], loop.num_layers))
+    block = int(match['block']) if match['block'] is not None else depth_block(match['depth'], loop.num_layers)
     if not 0 <= block < loop.num_layers:
         raise ValueError(f'Layer name {name!r} is block {block}, outside [0, {loop.num_layers}).')
     if match['pool'] is None:
@@ -135,8 +137,7 @@ def appendix_l(loop, depth='0.7'):
     a38, L16-mean, L16-concat."""
     block = depth_block(depth, loop.num_layers)
     core = loop.core_start + depth_block(depth, loop.core_size)
-    sites = {f'physical-pass{p}': f'a{loop.application(block, p)}'
-             for p in range(1, loop.passes(block) + 1)}
+    sites = {f'physical-pass{p}': f'a{loop.application(block, p)}' for p in range(1, loop.passes(block) + 1)}
     sites['applications'] = f'a{depth_block(depth, loop.num_applications)}'
     sites['core'] = f'a{loop.application(core, loop.num_passes)}'
     sites['pooled-mean'] = f'L{block}-mean'
@@ -157,7 +158,13 @@ def pass_cosines(X):
         norms = np.linalg.norm(A, axis=1) * np.linalg.norm(B, axis=1)
         return float(np.mean(np.sum(A * B, axis=1) / norms))
 
-    return [dict(pass_a=i + 1, pass_b=j + 1, cosine=mean_cosine(X[:, i], X[:, j]),
-                 centered_cosine=mean_cosine(centered[:, i], centered[:, j]))
-            for i in range(X.shape[1]) for j in range(i + 1, X.shape[1])]
-
+    return [
+        dict(
+            pass_a=i + 1,
+            pass_b=j + 1,
+            cosine=mean_cosine(X[:, i], X[:, j]),
+            centered_cosine=mean_cosine(centered[:, i], centered[:, j]),
+        )
+        for i in range(X.shape[1])
+        for j in range(i + 1, X.shape[1])
+    ]

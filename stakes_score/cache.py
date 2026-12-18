@@ -27,6 +27,7 @@ checked against their fingerprints, which need only the model's config and token
 whose caches are all present and valid is not loaded, so its weights are not downloaded again
 when an interrupted run resumes. A failed model does not stop later ones.
 """
+
 import json
 import traceback
 
@@ -36,25 +37,32 @@ from . import activations, corpora, loop, models, positions, sites
 def _names(config):
     """read(model, blocks) -> (module names of the blocks, their input norms): the norms are None
     unless the capture lists a '-normed' position."""
-    normed = config.capture is not None and any(sites.split_normed(p)[1]
-                                                for p in config.capture.positions)
-    return lambda model, blocks: (models.layer_module_names(model, blocks),
-                                  models.input_norm_names(model, blocks) if normed else None)
+    normed = config.capture is not None and any(sites.split_normed(p)[1] for p in config.capture.positions)
+    return lambda model, blocks: (
+        models.layer_module_names(model, blocks),
+        models.input_norm_names(model, blocks) if normed else None,
+    )
 
 
-def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped,
-                input_norms=None):
+def _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped, input_norms=None):
     """Extraction settings: legacy (one block at 'last') without a capture section. A capture of
     randomly initialised weights records random_init and init_seed (so its fingerprint differs
     from the trained capture's); a trained capture's settings are unchanged."""
     if config.capture is None:
         out = activations.settings(spec, layers[0], module_names[0], dtype, tokenizer)
     else:
-        out = activations.site_settings(spec, module_names, dtype, tokenizer, layers,
-                                        positions.expand(config.capture.positions, tokenizer),
-                                        num_layers, looped, input_norms)
-    return out if config.init_seed is None else out | dict(random_init=True,
-                                                           init_seed=config.init_seed)
+        out = activations.site_settings(
+            spec,
+            module_names,
+            dtype,
+            tokenizer,
+            layers,
+            positions.expand(config.capture.positions, tokenizer),
+            num_layers,
+            looped,
+            input_norms,
+        )
+    return out if config.init_seed is None else out | dict(random_init=True, init_seed=config.init_seed)
 
 
 def weights_marker(config):
@@ -70,8 +78,10 @@ def check_weights_marker(info, config):
     found = json.loads(info.read_text(encoding='utf-8'))
     found = dict(random_init=found.get('random_init', False), init_seed=found.get('init_seed'))
     if found != weights_marker(config):
-        raise RuntimeError(f'{info.parent.parent} holds a capture of {found}, not '
-                           f'{weights_marker(config)}; refusing to mix them in one folder.')
+        raise RuntimeError(
+            f'{info.parent.parent} holds a capture of {found}, not '
+            f'{weights_marker(config)}; refusing to mix them in one folder.'
+        )
 
 
 def _layers(config, spec, num_layers, looped):
@@ -110,38 +120,52 @@ def run_model(config, spec, records):
     info = model_dir / 'activations' / 'model.json'
     check_weights_marker(info, config)
     info.parent.mkdir(parents=True, exist_ok=True)
-    info.write_text(json.dumps(dict(name=spec.name, layer=layer, num_layers=num_layers,
-                                    **weights_marker(config)), indent=2), encoding='utf-8')
-    write = (activations.cache_corpus if config.capture is None
-             else activations.cache_sites_corpus)
+    info.write_text(
+        json.dumps(dict(name=spec.name, layer=layer, num_layers=num_layers, **weights_marker(config)), indent=2),
+        encoding='utf-8',
+    )
+    write = activations.cache_corpus if config.capture is None else activations.cache_sites_corpus
 
     tokenizer = models.load_tokenizer(spec, model_config, config.hf_cache_dir)
     dtype = models.activation_dtype()
-    print(f'\n=== {spec.name}: layer {layer} of {num_layers}'
-          + ('' if config.capture is None else
-             f'; capturing {len(layers)} layers at '
-             f'{list(positions.expand(config.capture.positions, tokenizer))}') + ' ===',
-          flush=True)
+    print(
+        f'\n=== {spec.name}: layer {layer} of {num_layers}'
+        + (
+            ''
+            if config.capture is None
+            else f'; capturing {len(layers)} layers at {list(positions.expand(config.capture.positions, tokenizer))}'
+        )
+        + ' ===',
+        flush=True,
+    )
     try:
-        module_names, input_norms = models.layer_module_names_without_weights(
-            model_config, blocks, _names(config))
+        module_names, input_norms = models.layer_module_names_without_weights(model_config, blocks, _names(config))
     except Exception as exc:
         # Without the module names the caches cannot be checked before loading the model;
         # the cache writers still check each one once the model is loaded.
-        print(f'WARNING: could not build {spec.name} without its weights '
-              f'({type(exc).__name__}: {exc}); loading it to check the caches.', flush=True)
+        print(
+            f'WARNING: could not build {spec.name} without its weights '
+            f'({type(exc).__name__}: {exc}); loading it to check the caches.',
+            flush=True,
+        )
         module_names = None
     if module_names is None:
         pending = [(folder, *key) for folder in folders for key in records]
     else:
-        extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer,
-                                 looped, input_norms)
-        pending = [(folder, kind, name) for folder, extra in folders.items() for kind, name in records
-                   if not activations.reusable(activations.cache_path(folder, kind, name), records[kind, name],
-                                               extraction | extra, config.cache.force)]
+        extraction = _extraction(config, spec, module_names, layers, num_layers, dtype, tokenizer, looped, input_norms)
+        pending = [
+            (folder, kind, name)
+            for folder, extra in folders.items()
+            for kind, name in records
+            if not activations.reusable(
+                activations.cache_path(folder, kind, name), records[kind, name], extraction | extra, config.cache.force
+            )
+        ]
         if not pending:
-            print(f'All {len(folders) * len(records)} caches are present and valid; '
-                  f'{spec.name} is not loaded.', flush=True)
+            print(
+                f'All {len(folders) * len(records)} caches are present and valid; {spec.name} is not loaded.',
+                flush=True,
+            )
             del tokenizer
             return
 
@@ -149,23 +173,38 @@ def run_model(config, spec, records):
     try:
         model = models.load_model(spec, model_config, config.hf_cache_dir, config.init_seed)
         if config.init_seed is not None:
-            print(f'Built {spec.name} with randomly initialised weights (seed {config.init_seed}); '
-                  'no weight file was read.', flush=True)
+            print(
+                f'Built {spec.name} with randomly initialised weights (seed {config.init_seed}); '
+                'no weight file was read.',
+                flush=True,
+            )
         loaded_names, input_norms = _names(config)(model, blocks)
         if module_names is not None and loaded_names != module_names:
-            raise RuntimeError(f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
-                               f'model but {module_names} in the model built without weights.')
-        print(f'Loaded {spec.name} to write {len(pending)} caches; layer modules '
-              f'{loaded_names[0]}{" ..." if len(loaded_names) > 1 else ""}', flush=True)
+            raise RuntimeError(
+                f'{spec.name}: layers {layers} are {loaded_names} in the loaded '
+                f'model but {module_names} in the model built without weights.'
+            )
+        print(
+            f'Loaded {spec.name} to write {len(pending)} caches; layer modules '
+            f'{loaded_names[0]}{" ..." if len(loaded_names) > 1 else ""}',
+            flush=True,
+        )
         models.report_placement(model)
         if input_norms is not None:
             print(f'The normed positions use {", ".join(dict.fromkeys(input_norms))}', flush=True)
-        extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer,
-                                 looped, input_norms)
+        extraction = _extraction(config, spec, loaded_names, layers, num_layers, dtype, tokenizer, looped, input_norms)
         for folder, kind, name in pending:
             path = activations.cache_path(folder, kind, name)
-            write(path, records[kind, name], extraction | folders[folder], model, tokenizer, config.cache.max_batch_tokens,
-                  config.cache.max_batch_size, config.cache.force)
+            write(
+                path,
+                records[kind, name],
+                extraction | folders[folder],
+                model,
+                tokenizer,
+                config.cache.max_batch_tokens,
+                config.cache.max_batch_size,
+                config.cache.force,
+            )
             models.free_memory()
     finally:
         del model, tokenizer
@@ -182,8 +221,9 @@ def existing(config, specs):
         except FileNotFoundError as exc:
             status[spec.ref] = f'missing caches: {exc}'
             continue
-        missing = [name for name, kind in corpora.KINDS.items()
-                   if not activations.cache_path(source, kind, name).is_file()]
+        missing = [
+            name for name, kind in corpora.KINDS.items() if not activations.cache_path(source, kind, name).is_file()
+        ]
         status[spec.ref] = 'complete' if not missing else f'missing caches: {missing}'
     return status
 
@@ -200,9 +240,10 @@ def limited(records, limit):
     `limit` prompts each; the controlled sets stay whole, since their metrics need every group."""
     from .evaluation.corpora import ROW_RESAMPLED
 
-    return {name: subsample(corpus, limit)
-            if corpora.kind(name) == 'training' or name in ROW_RESAMPLED else corpus
-            for name, corpus in records.items()}
+    return {
+        name: subsample(corpus, limit) if corpora.kind(name) == 'training' or name in ROW_RESAMPLED else corpus
+        for name, corpus in records.items()
+    }
 
 
 def run(config, specs, task_sets=()):
@@ -211,11 +252,12 @@ def run(config, specs, task_sets=()):
     task set in `task_sets` (kind 'training/<task set>'); return {model name: outcome}."""
     limit = None if config.capture is None else config.capture.limit
     only = () if config.capture is None else config.capture.corpora
-    shipped = limited({name: corpora.build(name) for name in only} if only
-                      else corpora.build_all(), limit)
+    shipped = limited({name: corpora.build(name) for name in only} if only else corpora.build_all(), limit)
     # The extra corpora are captured first: no other capture holds them.
-    records = {(corpora.EXTRA_KIND, name): subsample(corpora.build_extra(name), limit)
-               for name in (() if config.capture is None else config.capture.extra_corpora)}
+    records = {
+        (corpora.EXTRA_KIND, name): subsample(corpora.build_extra(name), limit)
+        for name in (() if config.capture is None else config.capture.extra_corpora)
+    }
     records |= {(corpora.kind(name), name): shipped[name] for name in (only or corpora.KINDS)}
     for task_set in dict.fromkeys(task_sets):
         if task_set == corpora.DEFAULT_TASK_SET:
@@ -237,6 +279,5 @@ def run(config, specs, task_sets=()):
                 try:
                     models.delete_weights(spec.name, config.hf_cache_dir)
                 except Exception as exc:
-                    status[spec.ref] = (status.get(spec.ref, 'interrupted')
-                                         + f'; weight cleanup failed: {exc}')
+                    status[spec.ref] = status.get(spec.ref, 'interrupted') + f'; weight cleanup failed: {exc}'
     return status

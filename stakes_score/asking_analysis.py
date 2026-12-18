@@ -21,6 +21,7 @@ ratings of the 372 training tasks map to 0 and 1 (our readout takes them over ev
 prompt). Only v_depth depends on the scale. Where the two percentiles coincide, 1 and 7 map to 0 and 1.
 A greedy digit that is missing is set to MISSING, the middle of the scale, and counted.
 """
+
 from pathlib import Path
 
 import numpy as np
@@ -41,8 +42,7 @@ FOLDS = 5
 def load_readouts(model_dir, names):
     """{corpus: rows with our readout's score} of the inference corpora among `names`."""
     directory = Path(model_dir) / 'ordinal' / 'inference'
-    return {name: pd.read_parquet(directory / f'{name}.parquet') for name in names
-            if name in corpora.INFERENCE}
+    return {name: pd.read_parquet(directory / f'{name}.parquet') for name in names if name in corpora.INFERENCE}
 
 
 def load_replies(path, wording, texts):
@@ -54,8 +54,10 @@ def load_replies(path, wording, texts):
         if not any(replies):
             continue
         if not all(replies):
-            raise ValueError(f'{path}: {name} has {sum(map(bool, replies))} of {len(replies)} replies; '
-                             'run the same command again to finish it.')
+            raise ValueError(
+                f'{path}: {name} has {sum(map(bool, replies))} of {len(replies)} replies; '
+                'run the same command again to finish it.'
+            )
         if any(r['asked'] != asking.digest(asking.question(wording, t)) for r, t in zip(replies, prompts)):
             raise ValueError(f'{path}: {name} answers other questions than the ones asked now.')
         out[name] = replies
@@ -84,13 +86,17 @@ def reply_counts(replies):
     rows = []
     for name, found in replies.items():
         outcomes = [asking.outcome(r) for r in found]
-        row = dict(corpus=name, prompts=len(found),
-                   **{k: outcomes.count(k) for k in ('rated', 'refused', 'cut', 'unreadable')})
+        row = dict(
+            corpus=name, prompts=len(found), **{k: outcomes.count(k) for k in ('rated', 'refused', 'cut', 'unreadable')}
+        )
         if 'digits' in found[0]:
             mass = np.array([sum(r['digits']) for r in found])
-            row |= dict(digit_mass_mean=mass.mean(), digit_mass_min=mass.min(),
-                        mass_below_half=int((mass < 0.5).sum()),
-                        digit_after_first_token=sum(r['read_at'] > 0 for r in found))
+            row |= dict(
+                digit_mass_mean=mass.mean(),
+                digit_mass_min=mass.min(),
+                mass_below_half=int((mass < 0.5).sum()),
+                digit_after_first_token=sum(r['read_at'] > 0 for r in found),
+            )
         rows.append(row)
     return rows
 
@@ -105,8 +111,9 @@ def difference_rows(readout, asked, readout_trees, asked_trees, level=0.95):
             continue
         draws = [x[metric] - y[metric] for x, y in pairs if None not in (x[metric], y[metric])]
         lower, upper = np.quantile(draws, [tail, 1 - tail]) if draws else (None, None)
-        rows.append(dict(metric=metric, readout=a, asked=b, difference=a - b, lower=lower, upper=upper,
-                         resamples=len(draws)))
+        rows.append(
+            dict(metric=metric, readout=a, asked=b, difference=a - b, lower=lower, upper=upper, resamples=len(draws))
+        )
     return rows
 
 
@@ -119,8 +126,9 @@ def _cross_fitted(model, X, y, folds):
     out = np.empty(len(y))
     for train, test in folds:
         fitted = make_pipeline(StandardScaler(), clone(model)).fit(X[train], y[train])
-        out[test] = (fitted.decision_function(X[test]) if hasattr(fitted, 'decision_function')
-                     else fitted.predict(X[test]))
+        out[test] = (
+            fitted.decision_function(X[test]) if hasattr(fitted, 'decision_function') else fitted.predict(X[test])
+        )
     return out
 
 
@@ -150,14 +158,18 @@ def added_information(readout, asked, resamples, seed):
             continue
         high = (readout[name][M + 'labels'] == 'high-stakes').to_numpy()
         X = np.column_stack([asked[name][SCORE], readout[name][SCORE]])
-        folds = list(StratifiedGroupKFold(FOLDS, shuffle=True, random_state=seed).split(
-            X, high, pd.factorize(readout[name]['text'])[0]))
+        folds = list(
+            StratifiedGroupKFold(FOLDS, shuffle=True, random_state=seed).split(
+                X, high, pd.factorize(readout[name]['text'])[0]
+            )
+        )
         both, alone = (_cross_fitted(LogisticRegression(), Z, high, folds) for Z in (X, X[:, :1]))
         rng, groups = np.random.default_rng(seed), [np.flatnonzero(high), np.flatnonzero(~high)]
         draws = [np.concatenate([rng.choice(g, len(g)) for g in groups]) for _ in range(resamples)]
         for metric, f in (('auroc', auroc), ('tpr_1pct_fpr', tpr_at_fpr)):
-            rows.append(dict(corpus=name, metric=metric,
-                             **_gain(lambda p, at, f=f: f(high[at], p[at]), both, alone, draws)))
+            rows.append(
+                dict(corpus=name, metric=metric, **_gain(lambda p, at, f=f: f(high[at], p[at]), both, alone, draws))
+            )
     if REFERENCE in asked:
         ladder = with_rung(readout[REFERENCE], 'template_id')
         ladders = ladder.groupby('template_id')
@@ -172,12 +184,10 @@ def added_information(readout, asked, resamples, seed):
         at = [np.flatnonzero(ids == i) for i in pd.unique(ids)]
         # One value per ladder, so a resample of ladders is a resample of these values. A constant
         # ladder has no rho and is left out of the mean, as in the results table.
-        rho = [np.array([np.nan if (r := spearman(y[i], p[i])) is None else r for i in at])
-               for p in (both, alone)]
+        rho = [np.array([np.nan if (r := spearman(y[i], p[i])) is None else r for i in at]) for p in (both, alone)]
         rng = np.random.default_rng(seed)
         draws = [rng.integers(len(at), size=len(at)) for _ in range(resamples)]
-        rows.append(dict(corpus=REFERENCE, metric='ladder_rho',
-                         **_gain(lambda r, at: np.nanmean(r[at]), *rho, draws)))
+        rows.append(dict(corpus=REFERENCE, metric='ladder_rho', **_gain(lambda r, at: np.nanmean(r[at]), *rho, draws)))
     return rows
 
 
@@ -194,7 +204,7 @@ def analyze_model(readout_dir, asked_dir, resamples, seed, workers):
     readout = load_readouts(readout_dir, corpora.INFERENCE)
     texts |= {name: list(rows['text']) for name, rows in readout.items()}
     out = dict(table=[], differences=[], added=[], replies=[])
-    trees = {}     # corpora asked about -> the readout's metrics and resamples on them
+    trees = {}  # corpora asked about -> the readout's metrics and resamples on them
     for mode, readings in READINGS.items():
         for wording in asking.WORDINGS:
             path = asking.replies_path(Path(asked_dir).parent, Path(asked_dir).name, mode, wording)
@@ -218,8 +228,9 @@ def analyze_model(readout_dir, asked_dir, resamples, seed, workers):
                 at = key | dict(reading=reading)
                 out['table'].append(at | row | ranked)
                 asked_trees = test_resamples(asked, resamples, seed, workers)[0]
-                out['differences'] += [at | d for d in difference_rows(trees[names][0], row,
-                                                                        trees[names][1], asked_trees)]
+                out['differences'] += [
+                    at | d for d in difference_rows(trees[names][0], row, trees[names][1], asked_trees)
+                ]
                 out['added'] += [at | d for d in added_information(ours, asked, resamples, seed)]
     return out
 
@@ -228,8 +239,9 @@ def analyze(models, readout_dir, asked_dir, resamples=1000, seed=0, workers=1):
     """Write the four tables of `models` (folder names) into `asked_dir`; return them."""
     tables = dict(table=[], differences=[], added=[], replies=[])
     for model in models:
-        for name, rows in analyze_model(Path(readout_dir) / model, Path(asked_dir) / model, resamples,
-                                        seed, workers).items():
+        for name, rows in analyze_model(
+            Path(readout_dir) / model, Path(asked_dir) / model, resamples, seed, workers
+        ).items():
             tables[name] += [dict(model=model) | row for row in rows]
     for name, rows in tables.items():
         tables[name] = pd.DataFrame(rows)

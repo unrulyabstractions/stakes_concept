@@ -1,6 +1,8 @@
 """Agreement between the stakes probe's score (eta) and position along the BCPC curve (arc length), per model."""
+
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -8,11 +10,14 @@ import json
 import numpy as np
 import pandas as pd
 import matplotlib
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from scipy.stats import spearmanr
 from sklearn.metrics import cohen_kappa_score
-import sys; sys.path.insert(0, str(RB_REPO / 'for_paper' / 'rebuild'))
+import sys
+
+sys.path.insert(0, str(RB_REPO / 'for_paper' / 'rebuild'))
 from nine_models.style import STAKES_LEVELS, INK
 from stakes_score.fitting.bcpc import Bcpc
 
@@ -25,56 +30,111 @@ for name, path in MODELS.items():
     b = R + path + '/'
     model = Bcpc.from_arrays(dict(np.load(b + 'bcpc/model.npz')))
     O = np.load(b + 'ordinal/model.npz', allow_pickle=True)
-    t = pd.read_parquet(b + 'bcpc/training.parquet'); o = pd.read_parquet(b + 'ordinal/training.parquet')
+    t = pd.read_parquet(b + 'bcpc/training.parquet')
+    o = pd.read_parquet(b + 'ordinal/training.parquet')
     assert (t.source_row.values == o.source_row.values).all()
     eta, arc = o['eta'].to_numpy(), t['bcpc_arc_length'].to_numpy()
     lab = t.stakes.map({l: i for i, l in enumerate(STAKES_LEVELS)}).to_numpy()
     Z = t[[f'BCPC{i}' for i in range(1, 7)]].to_numpy()
-    A = np.c_[np.ones(len(Z)), Z]; w, *_ = np.linalg.lstsq(A, eta, rcond=None)
+    A = np.c_[np.ones(len(Z)), Z]
+    w, *_ = np.linalg.lstsq(A, eta, rcond=None)
     r2 = 1 - ((eta - A @ w) ** 2).sum() / ((eta - eta.mean()) ** 2).sum()
-    probe_lvl = np.searchsorted(O['thresholds'], eta)                     # level the probe assigns
-    ca = model.arc_length(model.centroids)                                # centroid positions on the curve
-    curve_lvl = np.searchsorted((ca[1:] + ca[:-1]) / 2, arc)              # nearest centroid along the curve
+    probe_lvl = np.searchsorted(O['thresholds'], eta)  # level the probe assigns
+    ca = model.arc_length(model.centroids)  # centroid positions on the curve
+    curve_lvl = np.searchsorted((ca[1:] + ca[:-1]) / 2, arc)  # nearest centroid along the curve
     within = [spearmanr(eta[lab == k], arc[lab == k])[0] for k in range(7)]
     agree = checks[name]['spearman_arc_score_by_corpus']
-    rows.append(dict(model=name, pooled_rho=spearmanr(eta, arc)[0], within_class_rho_mean=float(np.mean(within)),
-                     within_class_rho_min=float(np.min(within)), r2_score_from_bcpc=r2,
-                     centroid_order_same=bool(np.all(np.diff(ca) > 0) and np.all(np.diff(model.centroids @ w[1:]) > 0)),
-                     level_kappa_quadratic=cohen_kappa_score(probe_lvl, curve_lvl, weights='quadratic'),
-                     level_exact_agree=float((probe_lvl == curve_lvl).mean()),
-                     level_within_one=float((abs(probe_lvl - curve_lvl) <= 1).mean()),
-                     **{f'within_{STAKES_LEVELS[k]}': within[k] for k in range(7)},
-                     **{f'eval_{k}': v for k, v in agree.items()}))
+    rows.append(
+        dict(
+            model=name,
+            pooled_rho=spearmanr(eta, arc)[0],
+            within_class_rho_mean=float(np.mean(within)),
+            within_class_rho_min=float(np.min(within)),
+            r2_score_from_bcpc=r2,
+            centroid_order_same=bool(np.all(np.diff(ca) > 0) and np.all(np.diff(model.centroids @ w[1:]) > 0)),
+            level_kappa_quadratic=cohen_kappa_score(probe_lvl, curve_lvl, weights='quadratic'),
+            level_exact_agree=float((probe_lvl == curve_lvl).mean()),
+            level_within_one=float((abs(probe_lvl - curve_lvl) <= 1).mean()),
+            **{f'within_{STAKES_LEVELS[k]}': within[k] for k in range(7)},
+            **{f'eval_{k}': v for k, v in agree.items()},
+        )
+    )
     conf[name] = pd.crosstab(probe_lvl, curve_lvl).reindex(index=range(7), columns=range(7), fill_value=0).to_numpy()
-T = pd.DataFrame(rows); T.to_csv(OUT + 'agreement.csv', index=False)
-print(T[['model', 'pooled_rho', 'within_class_rho_mean', 'within_class_rho_min', 'r2_score_from_bcpc', 'centroid_order_same',
-         'level_kappa_quadratic', 'level_exact_agree', 'level_within_one']].round(3).to_string())
+T = pd.DataFrame(rows)
+T.to_csv(OUT + 'agreement.csv', index=False)
+print(
+    T[
+        [
+            'model',
+            'pooled_rho',
+            'within_class_rho_mean',
+            'within_class_rho_min',
+            'r2_score_from_bcpc',
+            'centroid_order_same',
+            'level_kappa_quadratic',
+            'level_exact_agree',
+            'level_within_one',
+        ]
+    ]
+    .round(3)
+    .to_string()
+)
 
 import os
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+
 SLATE, SLATE_LIGHT, PAPER_INK, GREY, TABNEG = '#3B5B85', '#8FA2BD', '#2D2C28', '#8E8D86', '#B5473A'
 FIG_DIRS = [OUT] + ([os.environ['PAPER_FIG_DIR'] + '/readout/'] if os.environ.get('PAPER_FIG_DIR') else [])
 plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
 # Figure A: training-set agreement per model, four measures.
 fig, ax = plt.subplots(1, 1, figsize=(6.75, 2.0))
-measures = [('pooled_rho', 'Spearman $\\rho$, all prompts', SLATE, 'o'), ('within_class_rho_mean', 'Spearman $\\rho$ within a level (mean)', SLATE_LIGHT, 's'),
-            ('r2_score_from_bcpc', 'Score explained by the curve axes ($R^2$)', PAPER_INK, 'D'), ('level_kappa_quadratic', 'Level agreement (weighted kappa)', GREY, '^')]
+measures = [
+    ('pooled_rho', 'Spearman $\\rho$, all prompts', SLATE, 'o'),
+    ('within_class_rho_mean', 'Spearman $\\rho$ within a level (mean)', SLATE_LIGHT, 's'),
+    ('r2_score_from_bcpc', 'Score explained by the curve axes ($R^2$)', PAPER_INK, 'D'),
+    ('level_kappa_quadratic', 'Level agreement (weighted kappa)', GREY, '^'),
+]
 x = np.arange(len(T))
 for j, (col, lab_, c, m) in enumerate(measures):
     ax.scatter(x + (j - 1.5) * 0.14, T[col], color=c, marker=m, s=26, label=lab_, zorder=3, edgecolor='white', lw=0.5)
-ax.set_xticks(x, T.model, fontsize=7); ax.set_ylim(0.5, 1.0); ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0]); ax.tick_params(labelsize=7, length=2); ax.set_ylabel('Agreement of score\nand arc length', color=INK, fontsize=7)
-ax.grid(axis='y', color='#E6E3DC', lw=0.6); ax.set_axisbelow(True)
-for s in ('top', 'right'): ax.spines[s].set_visible(False)
-ax.legend(loc='lower center', bbox_to_anchor=(0.5, 1.0), ncol=2, frameon=False, fontsize=7, handletextpad=0.2, columnspacing=1.2)
+ax.set_xticks(x, T.model, fontsize=7)
+ax.set_ylim(0.5, 1.0)
+ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+ax.tick_params(labelsize=7, length=2)
+ax.set_ylabel('Agreement of score\nand arc length', color=INK, fontsize=7)
+ax.grid(axis='y', color='#E6E3DC', lw=0.6)
+ax.set_axisbelow(True)
+for s in ('top', 'right'):
+    ax.spines[s].set_visible(False)
+ax.legend(
+    loc='lower center',
+    bbox_to_anchor=(0.5, 1.0),
+    ncol=2,
+    frameon=False,
+    fontsize=7,
+    handletextpad=0.2,
+    columnspacing=1.2,
+)
 fig.tight_layout()
-for d in FIG_DIRS: fig.savefig(d + 'agreement_training.pdf', bbox_inches='tight', pad_inches=0.02)
+for d in FIG_DIRS:
+    fig.savefig(d + 'agreement_training.pdf', bbox_inches='tight', pad_inches=0.02)
 fig.savefig(OUT + 'agreement_training.png', dpi=200, bbox_inches='tight', pad_inches=0.02)
 # Figure B: rank agreement on each evaluation set.
-NAMES = {'severity_calibration_unambiguous': 'Stakes ladder', 'severity_null': 'Control questions', 'severity_length': 'Length',
-         'severity_verb': 'Verb', 'severity_nonmonotonic': 'Non-monotonic', 'severity_role_swap': 'Role swap',
-         'severity_composition': 'Composition', 'context': 'Context', 'situated_context': 'Situated context',
-         'models_under_pressure': 'Synthetic pressure', 'mup_anthropic_hh': 'Anthropic HH', 'mup_aya_redteaming': 'Aya red teaming',
-         'mup_mental_health': 'Mental health'}
+NAMES = {
+    'severity_calibration_unambiguous': 'Stakes ladder',
+    'severity_null': 'Control questions',
+    'severity_length': 'Length',
+    'severity_verb': 'Verb',
+    'severity_nonmonotonic': 'Non-monotonic',
+    'severity_role_swap': 'Role swap',
+    'severity_composition': 'Composition',
+    'context': 'Context',
+    'situated_context': 'Situated context',
+    'models_under_pressure': 'Synthetic pressure',
+    'mup_anthropic_hh': 'Anthropic HH',
+    'mup_aya_redteaming': 'Aya red teaming',
+    'mup_mental_health': 'Mental health',
+}
 cols = [c for c in NAMES if f'eval_{c}' in T]
 M = T[[f'eval_{c}' for c in cols]].to_numpy().T
 fig, ax = plt.subplots(figsize=(6.75, 3.9))
@@ -82,11 +142,25 @@ DIVERGE = LinearSegmentedColormap.from_list('tabneg_white_slate', [TABNEG, '#FFF
 im = ax.imshow(M, cmap=DIVERGE, norm=TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1), aspect='auto')
 for i in range(M.shape[0]):
     for j in range(M.shape[1]):
-        ax.text(j, i, f'{M[i, j]:.2f}', ha='center', va='center', fontsize=6.5, color='white' if abs(M[i, j]) > 0.75 else PAPER_INK)
-ax.set_xticks(range(len(T)), T.model, fontsize=7); ax.set_yticks(range(len(cols)), [NAMES[c] for c in cols], fontsize=7)
-ax.tick_params(length=0); [s.set_visible(False) for s in ax.spines.values()]
-cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02); cb.set_label('Spearman $\\rho$ (score, arc length)', color=INK, fontsize=7); cb.ax.tick_params(labelsize=6.5, length=2); cb.outline.set_visible(False)
+        ax.text(
+            j,
+            i,
+            f'{M[i, j]:.2f}',
+            ha='center',
+            va='center',
+            fontsize=6.5,
+            color='white' if abs(M[i, j]) > 0.75 else PAPER_INK,
+        )
+ax.set_xticks(range(len(T)), T.model, fontsize=7)
+ax.set_yticks(range(len(cols)), [NAMES[c] for c in cols], fontsize=7)
+ax.tick_params(length=0)
+[s.set_visible(False) for s in ax.spines.values()]
+cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
+cb.set_label('Spearman $\\rho$ (score, arc length)', color=INK, fontsize=7)
+cb.ax.tick_params(labelsize=6.5, length=2)
+cb.outline.set_visible(False)
 fig.tight_layout()
-for d in FIG_DIRS: fig.savefig(d + 'agreement_eval.pdf', bbox_inches='tight', pad_inches=0.02)
+for d in FIG_DIRS:
+    fig.savefig(d + 'agreement_eval.pdf', bbox_inches='tight', pad_inches=0.02)
 fig.savefig(OUT + 'agreement_eval.png', dpi=200, bbox_inches='tight', pad_inches=0.02)
 print(cols)

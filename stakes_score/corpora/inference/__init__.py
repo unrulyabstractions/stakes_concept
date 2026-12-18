@@ -2,6 +2,7 @@
 
 Prompt text lives in `data/<corpus>.json`; the modules build and validate records from it.
 """
+
 import json
 from pathlib import Path
 

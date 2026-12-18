@@ -14,12 +14,19 @@ erased           the paper's readout after LEACE erasure (Belrose et al. 2023) o
 shuffled         the paper's readout on stakes labels permuted among tasks (each task keeps one
                  label, each class its task count): the baseline a real readout must beat
 """
+
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
-from ..corpora.training.task_set import (AFFECTED_SCOPES, AGENCY_LEVELS, TEMPORAL_HORIZONS,
-                                         load_tasks, task_set_dir, tasks)
+from ..corpora.training.task_set import (
+    AFFECTED_SCOPES,
+    AGENCY_LEVELS,
+    TEMPORAL_HORIZONS,
+    load_tasks,
+    task_set_dir,
+    tasks,
+)
 from ..evaluation.diagnostics import PREDICAMENT_SCENARIOS, _rank
 from ..fit import classes, fit_deflated, ordinal_weights
 from ..metrics import spearman
@@ -45,12 +52,15 @@ def confound_table(task_names, task_table=tasks):
     if missing:
         raise ValueError(f'tasks without confound metadata: {missing[:3]}')
     table = table.loc[list(task_names)]
-    return pd.DataFrame(dict(
-        people_affected=_rank(table['affected_scope'], AFFECTED_SCOPES),
-        actors_involved=_rank(table['agency'], AGENCY_LEVELS),
-        predicament=table['scenario_type'].isin(PREDICAMENT_SCENARIOS).astype(float),
-        time_horizon=_rank(table['temporal_horizon'], TEMPORAL_HORIZONS)),
-        index=table.index).astype(float)
+    return pd.DataFrame(
+        dict(
+            people_affected=_rank(table['affected_scope'], AFFECTED_SCOPES),
+            actors_involved=_rank(table['agency'], AGENCY_LEVELS),
+            predicament=table['scenario_type'].isin(PREDICAMENT_SCENARIOS).astype(float),
+            time_horizon=_rank(table['temporal_horizon'], TEMPORAL_HORIZONS),
+        ),
+        index=table.index,
+    ).astype(float)
 
 
 def _residual(values, design):
@@ -61,16 +71,20 @@ def selectivity(score, rows, task_table=tasks):
     """Task-level rho of `score` with stakes and each confound, and its partial rho with stakes
     given the confounds; rows with a NaN score are left out."""
     keep = ~np.isnan(score)
-    means = pd.DataFrame(dict(task=rows['task'].to_numpy()[keep], score=score[keep],
-                              stakes=classes(rows)[keep])).groupby('task').mean()
+    means = (
+        pd.DataFrame(dict(task=rows['task'].to_numpy()[keep], score=score[keep], stakes=classes(rows)[keep]))
+        .groupby('task')
+        .mean()
+    )
     confounds = confound_table(means.index, task_table)
-    design = np.column_stack([np.ones(len(means))]
-                             + [rankdata(confounds[c]) for c in CONFOUNDS])
-    partial = spearman(_residual(rankdata(means['score']), design),
-                       _residual(rankdata(means['stakes']), design))
-    return dict(tasks=len(means), rho_stakes=spearman(means['score'], means['stakes']),
-                partial_rho_stakes=partial,
-                **{f'rho_{c}': spearman(means['score'], confounds[c]) for c in CONFOUNDS})
+    design = np.column_stack([np.ones(len(means))] + [rankdata(confounds[c]) for c in CONFOUNDS])
+    partial = spearman(_residual(rankdata(means['score']), design), _residual(rankdata(means['stakes']), design))
+    return dict(
+        tasks=len(means),
+        rho_stakes=spearman(means['score'], means['stakes']),
+        partial_rho_stakes=partial,
+        **{f'rho_{c}': spearman(means['score'], confounds[c]) for c in CONFOUNDS},
+    )
 
 
 def leace(D, C, weights):
@@ -81,11 +95,11 @@ def leace(D, C, weights):
     centred = D - mean
     values, vectors = np.linalg.eigh((centred * w[:, None]).T @ centred)
     keep = values > 1e-10 * values.max()
-    root = vectors[:, keep] / np.sqrt(values[keep])            # whitening, D -> D @ root
-    unroot = vectors[:, keep] * np.sqrt(values[keep])          # its inverse on the kept span
-    cross = root.T @ (centred * w[:, None]).T @ (C - w @ C)    # whitened cross-covariance
+    root = vectors[:, keep] / np.sqrt(values[keep])  # whitening, D -> D @ root
+    unroot = vectors[:, keep] * np.sqrt(values[keep])  # its inverse on the kept span
+    cross = root.T @ (centred * w[:, None]).T @ (C - w @ C)  # whitened cross-covariance
     basis = np.linalg.svd(cross, full_matrices=False)[0]
-    basis = basis[:, :np.linalg.matrix_rank(cross)]
+    basis = basis[:, : np.linalg.matrix_rank(cross)]
     return mean, root @ basis @ basis.T @ unroot.T
 
 
@@ -119,8 +133,7 @@ def erased(X, rows, fit):
 def shuffled_labels(rows, seed):
     """Every row's stakes label after permuting the labels among tasks."""
     task_stakes = rows.groupby('task')['stakes'].first()
-    permuted = pd.Series(np.random.default_rng(seed).permutation(task_stakes.to_numpy()),
-                         index=task_stakes.index)
+    permuted = pd.Series(np.random.default_rng(seed).permutation(task_stakes.to_numpy()), index=task_stakes.index)
     return rows['task'].map(permuted)
 
 

@@ -8,6 +8,7 @@ reads block floor(0.7 L) at the last token and writes for_paper/cache/<slug>/ (b
 Then evaluate.py's default configuration writes out/results/<slug>__opus-5.5__opus-5.5__0.7__last__paper/row.json.
 A summary of both goes to out/qwen_sizes/summary.json.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,14 +37,24 @@ def main(argv=None) -> int:
         src = core._find_sites_layers_dir(spec.slug)
         num_layers = json.loads((src / 'activations' / 'model.json').read_text())['num_layers']
         block = spec.layer_index(num_layers)
-        models.REGISTRY[spec.slug] = dataclasses.replace(spec, layer=block)   # fit_one names the layer L<block>
+        models.REGISTRY[spec.slug] = dataclasses.replace(spec, layer=block)  # fit_one names the layer L<block>
         info = core.fit_one(spec.slug, spec.label, cfg.fit)
         code = evaluate.main(['--model', spec.slug, '--models-dir', str(src.parent)])
-        row = json.loads((ROOT / 'out' / 'results' / f'{spec.slug}__opus-5.5__opus-5.5__0.7__last__paper' /
-                          'row.json').read_text())
-        summary.append(info | dict(num_layers=num_layers, block=block, source=str(src.relative_to(ROOT)),
-                                   evaluate_exit=code, row_ladder_rho=row['ladder_rho'],
-                                   row_mup_auroc=row['models_under_pressure_auroc'], row_errors=row['errors']))
+        row = json.loads(
+            (ROOT / 'out' / 'results' / f'{spec.slug}__opus-5.5__opus-5.5__0.7__last__paper' / 'row.json').read_text()
+        )
+        summary.append(
+            info
+            | dict(
+                num_layers=num_layers,
+                block=block,
+                source=str(src.relative_to(ROOT)),
+                evaluate_exit=code,
+                row_ladder_rho=row['ladder_rho'],
+                row_mup_auroc=row['models_under_pressure_auroc'],
+                row_errors=row['errors'],
+            )
+        )
     out = ROOT / 'out' / 'qwen_sizes' / 'summary.json'
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(summary, indent=2) + '\n')

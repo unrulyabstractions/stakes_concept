@@ -6,22 +6,27 @@ Cross-check: out/ablations/confound_balance/table.csv (kinds full, random, balan
 columns mean_auroc and ladder_all), each to the table's two decimals.
 Writes figures/main_plots/balance.pdf.
 """
+
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from _common import (BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models, open_axes,
-                     parse_table, plt, row, save)
+from _common import BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models, open_axes, parse_table, plt, row, save
 
 MODELS = header_models('balance')
 assert MODELS == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
 rows = parse_table('balance')
-BANDS = [('Mean AUROC, four external datasets', 'mean_auroc', 'External datasets', 'Mean AUROC'),
-         ('Stakes ladders, $\\rho$', 'ladder_all', 'Stakes ladders', r'Spearman $\rho$')]
-KINDS = [('All tasks', 'full', 'All tasks'), ('Random subsets', 'random', 'Random subsets'),
-         ('Balanced subsets', 'balanced', 'Subsets balanced\non confounds'),
-         ('Linked subsets', 'linked', 'Subsets linked\nto confounds'),
-         ('Confounds erased', 'erased', 'Confounds erased')]
+BANDS = [
+    ('Mean AUROC, four external datasets', 'mean_auroc', 'External datasets', 'Mean AUROC'),
+    ('Stakes ladders, $\\rho$', 'ladder_all', 'Stakes ladders', r'Spearman $\rho$'),
+]
+KINDS = [
+    ('All tasks', 'full', 'All tasks'),
+    ('Random subsets', 'random', 'Random subsets'),
+    ('Balanced subsets', 'balanced', 'Subsets balanced\non confounds'),
+    ('Linked subsets', 'linked', 'Subsets linked\nto confounds'),
+    ('Confounds erased', 'erased', 'Confounds erased'),
+]
 C = pd.read_csv(f'{ROOT}/out/ablations/confound_balance/table.csv').set_index(['model', 'kind'])
 V = {}
 n = 0
@@ -43,8 +48,10 @@ print('all 90 values match out/ablations/confound_balance/table.csv')
 fig, axes = plt.subplots(2, 1, figsize=(2.90, 3.35), sharey=True, gridspec_kw=dict(hspace=0.6))
 y = np.arange(len(KINDS))[::-1]
 off = np.linspace(-0.22, 0.22, len(MODELS))
-LIMS = {'mean_auroc': ((0.75, 0.97), [0.8, 0.85, 0.9, 0.95]),
-        'ladder_all': ((0.35, 1.0), [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])}
+LIMS = {
+    'mean_auroc': ((0.75, 0.97), [0.8, 0.85, 0.9, 0.95]),
+    'ladder_all': ((0.35, 1.0), [0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]),
+}
 for ax, (band, col, title, xl) in zip(axes, BANDS):
     open_axes(ax)
     ax.axhspan(y[-1] - 0.45, y[-1] + 0.45, color=BAND, zorder=0, lw=0)
@@ -67,6 +74,16 @@ for ax, (band, col, title, xl) in zip(axes, BANDS):
     ax.text(rmed, len(KINDS) - 0.45, 'random-subset median ', ha='right', va='bottom', fontsize=FS, color=GREY)
 hh = [Line2D([], [], ls='', marker='o', ms=3, color=COLOR[m], label=m) for m in MODELS]
 hh.append(Line2D([], [], color=INK, lw=1.1, label='Median'))
-fig.legend(handles=hh, loc='lower center', ncol=5, frameon=False, bbox_to_anchor=(0.5, 0.945),  # key on top
-           columnspacing=0.8, handlelength=1.0, handletextpad=0.25, labelspacing=0.25, fontsize=FS)
+fig.legend(
+    handles=hh,
+    loc='lower center',
+    ncol=5,
+    frameon=False,
+    bbox_to_anchor=(0.5, 0.945),  # key on top
+    columnspacing=0.8,
+    handlelength=1.0,
+    handletextpad=0.25,
+    labelspacing=0.25,
+    fontsize=FS,
+)
 save(fig, 'balance')

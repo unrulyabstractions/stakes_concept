@@ -4,6 +4,7 @@ Only single-turn chats are used. `text` is the user message alone; any assistant
 dropped and the dataset's system prompt is kept as `task_metadata.system_prompt`. User
 messages over `MAX_WORDS` words are dropped. Needs `datasets` and network access.
 """
+
 import json
 import re
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ MAX_WORDS = 1500
 @cache
 def _rows(config):
     from datasets import concatenate_datasets, load_dataset
+
     splits = load_dataset(HF_DATASET, config)
     return concatenate_datasets([splits[name] for name in SPLITS])
 
@@ -66,10 +68,18 @@ class EvaluationCorpus:
             words = len(user.split())
             if words > MAX_WORDS:
                 continue
-            records.append(dict(text=user, template_id=self.template_id, task=row['ids'],
-                                task_metadata={**{name: row[name] for name in metadata},
-                                               'system_prompt': system,
-                                               'word_count': words}))
+            records.append(
+                dict(
+                    text=user,
+                    template_id=self.template_id,
+                    task=row['ids'],
+                    task_metadata={
+                        **{name: row[name] for name in metadata},
+                        'system_prompt': system,
+                        'word_count': words,
+                    },
+                )
+            )
         if not records:
             raise ValueError(f'{self.config}: no row has a user message of at most {MAX_WORDS} words.')
         return records

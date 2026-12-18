@@ -2,15 +2,25 @@
 training corpora of a generated task set (kind 'training/<task set>'). The corpora of EXTRA (kind
 'baseline') and of STANDALONE (kind 'inference') are not in KINDS: a capture holds them only if its
 config names them."""
+
 from functools import partial
 
-from .inference import (context_prompts, models_under_pressure_eval_prompts,
-                        models_under_pressure_prompts, severity_calibration_unambiguous_prompts,
-                        severity_composition_prompts, severity_doubling_extra_prompts,
-                        severity_doubling_prompts, severity_length_prompts,
-                        severity_nonmonotonic_prompts, severity_null_prompts, severity_people_prompts,
-                        severity_role_swap_prompts, severity_verb_prompts,
-                        situated_context_prompts)
+from .inference import (
+    context_prompts,
+    models_under_pressure_eval_prompts,
+    models_under_pressure_prompts,
+    severity_calibration_unambiguous_prompts,
+    severity_composition_prompts,
+    severity_doubling_extra_prompts,
+    severity_doubling_prompts,
+    severity_length_prompts,
+    severity_nonmonotonic_prompts,
+    severity_null_prompts,
+    severity_people_prompts,
+    severity_role_swap_prompts,
+    severity_verb_prompts,
+    situated_context_prompts,
+)
 from .training.generate_prompts import REGISTERS, generate_task_dataset, load_templates
 from .training.task_set import DEFAULT_TASK_SET, task_set_dir
 
@@ -45,9 +55,11 @@ EXTRA_KIND = 'baseline'
 
 # Later inference corpora, outside INFERENCE so every earlier capture, fit and table keeps its list.
 # A capture section names them in `corpora`.
-STANDALONE = {'severity_doubling': severity_doubling_prompts.build_prompt_records,
-              'severity_doubling_extra': severity_doubling_extra_prompts.build_prompt_records,
-              'severity_people': severity_people_prompts.build_prompt_records}
+STANDALONE = {
+    'severity_doubling': severity_doubling_prompts.build_prompt_records,
+    'severity_doubling_extra': severity_doubling_extra_prompts.build_prompt_records,
+    'severity_people': severity_people_prompts.build_prompt_records,
+}
 
 
 def build(name):
@@ -73,11 +85,11 @@ def check_disjoint(records, tests):
     texts = {_normalised(r['text']) for r in records}
     pairs = {r['task_metadata'].get('pair_id') for r in records} - {None}
     for name, rows in tests.items():
-        shared = [r['task'] for r in rows if _normalised(r['text']) in texts
-                  or r['task_metadata'].get('pair_id') in pairs]
+        shared = [
+            r['task'] for r in rows if _normalised(r['text']) in texts or r['task_metadata'].get('pair_id') in pairs
+        ]
         if shared:
-            raise ValueError(f'{len(shared)} prompts of {name} are also in the training prompts, '
-                             f'e.g. {shared[:3]}.')
+            raise ValueError(f'{len(shared)} prompts of {name} are also in the training prompts, e.g. {shared[:3]}.')
 
 
 def build_extra(name):

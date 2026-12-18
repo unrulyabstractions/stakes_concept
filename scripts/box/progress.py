@@ -8,6 +8,7 @@ Prints one line, which .claude/box_progress.sh passes on:
     unreachable <why>       ours, but the registry entry is broken, ssh fails, or the box names another id
 It only reads: the registry here, and the box through probe.sh.
 """
+
 from __future__ import annotations
 
 import sys
@@ -58,6 +59,7 @@ def _capture_age(provider: str, box_id: str) -> int | None:
     holds its lock. A pull that stalls ages like any job, so the guard still treats it as idle in time."""
     import os
     import time
+
     boxes = registry.registry_path().parent
     if not (boxes / f'.teardown_{provider}_{box_id}.lock').exists():
         return None

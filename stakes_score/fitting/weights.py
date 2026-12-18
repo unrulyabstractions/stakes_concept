@@ -1,4 +1,5 @@
 """Row weights shared by every stage."""
+
 import numpy as np
 
 

@@ -1,5 +1,6 @@
 """The doubling ladders and their extra corpus: counts, exact doublings, uniqueness, and a capture of their own that leaves
 every existing corpus list as it was."""
+
 import math
 from collections import Counter
 
@@ -8,7 +9,10 @@ import pytest
 
 from stakes_score import activations, cache, corpora, sites
 from stakes_score.config import load_config
-from stakes_score.corpora.inference import severity_doubling_extra_prompts as extra, severity_doubling_prompts as doubling
+from stakes_score.corpora.inference import (
+    severity_doubling_extra_prompts as extra,
+    severity_doubling_prompts as doubling,
+)
 from tests.test_capture import TINY, tiny  # noqa: F401
 
 NAME = 'severity_doubling'
@@ -47,8 +51,7 @@ def test_the_prompt_shows_the_amount_and_the_control_shows_the_same_ones():
             assert record['text'].count(meta['severity_word']) == 1
             assert '{' not in record['text'] and '}' not in record['text']
         other = _ladders()[family, 'control' if kind == 'stakes' else 'stakes', offset]
-        assert ([r['task_metadata']['amount'] for r in ladder]
-                == [r['task_metadata']['amount'] for r in other])
+        assert [r['task_metadata']['amount'] for r in ladder] == [r['task_metadata']['amount'] for r in other]
 
 
 def test_the_extra_corpus_adds_mild_ladders_and_a_number_control_for_every_family():
@@ -78,7 +81,12 @@ def test_only_units_with_decimals_have_them():
     decimals = {r['task_metadata']['unit'] for r in RECORDS if r['task_metadata']['amount'] % 1}
     assert decimals == {'mSv', 'micrograms per litre'}
     assert [doubling.format_amount(a) for a in (1.0, 1.25, 3.2, 6553.6, 655360.0)] == [
-        '1', '1.25', '3.2', '6,553.6', '655,360']
+        '1',
+        '1.25',
+        '3.2',
+        '6,553.6',
+        '655,360',
+    ]
 
 
 def test_the_digit_count_grows_at_different_rungs_in_each_family():
@@ -93,7 +101,7 @@ def test_texts_are_unique_and_in_no_shipped_corpus():
     texts = {r['text'] for r in RECORDS + EXTRA_RECORDS}
     assert len(texts) == len(RECORDS) + len(EXTRA_RECORDS)
     for name in corpora.KINDS:
-        if name not in corpora.EXTERNAL:      # those are downloaded
+        if name not in corpora.EXTERNAL:  # those are downloaded
             assert not texts & {r['text'] for r in corpora.build(name)}
 
 
@@ -112,16 +120,16 @@ def test_no_existing_corpus_list_or_config_holds_it(monkeypatch):
     for path in [Path('config.yaml'), *sorted(Path('configs').glob('*.yaml'))]:
         try:
             config = load_config(path)
-        except ValueError:                    # a grid, not a pipeline config
+        except ValueError:  # a grid, not a pipeline config
             assert path.name == 'random_init_grid.yaml'
             continue
         captured.clear()
         cache.run(config, [TINY])
-        extra = [] if config.capture is None else [('baseline', name)
-                                                   for name in config.capture.extra_corpora]
+        extra = [] if config.capture is None else [('baseline', name) for name in config.capture.extra_corpora]
         own = {'sites_doubling.yaml': [NAME, EXTRA], 'sites_severity_people.yaml': ['severity_people']}.get(path.name)
-        assert list(captured) == ([('inference', name) for name in ('severity_nonmonotonic', *own)]
-                                  if own else extra + every), path
+        assert list(captured) == (
+            [('inference', name) for name in ('severity_nonmonotonic', *own)] if own else extra + every
+        ), path
 
 
 def test_an_unknown_corpus_is_refused(tmp_path):
@@ -146,15 +154,22 @@ def test_a_capture_holds_only_the_three_corpora_in_every_pass(tiny, tmp_path, mo
     assert cache.run(config, [TINY]) == {TINY.name: 'complete'}
     model_dir = config.model_dir(TINY)
     assert {p.relative_to(model_dir).as_posix() for p in model_dir.rglob('*') if p.is_file()} == {
-        'activations/model.json', *(f'{folder}activations/inference/{name}{suffix}' for suffix in ('.npy', '.pt')
-                                    for folder in ('', 'batch_seed_1/', 'batch_seed_2/')
-                                    for name in (NAME, EXTRA, 'severity_nonmonotonic'))}
+        'activations/model.json',
+        *(
+            f'{folder}activations/inference/{name}{suffix}'
+            for suffix in ('.npy', '.pt')
+            for folder in ('', 'batch_seed_1/', 'batch_seed_2/')
+            for name in (NAME, EXTRA, 'severity_nonmonotonic')
+        ),
+    }
     records, X = sites.load(model_dir, 'inference', NAME, '0.7', 'last')
     assert records == RECORDS and X.shape[0] == 1248 and np.isfinite(X).all()
     again, Y = sites.load(model_dir / 'batch_seed_1', 'inference', NAME, '0.7', 'last')
-    assert again == RECORDS and np.abs(X - Y).max() < 0.05 * np.abs(X).max()     # padding alone moves them a little
-    first, second = (sites.open_cache(folder / 'activations' / 'inference' / f'{NAME}.pt')
-                     for folder in (model_dir, model_dir / 'batch_seed_2'))
+    assert again == RECORDS and np.abs(X - Y).max() < 0.05 * np.abs(X).max()  # padding alone moves them a little
+    first, second = (
+        sites.open_cache(folder / 'activations' / 'inference' / f'{NAME}.pt')
+        for folder in (model_dir, model_dir / 'batch_seed_2')
+    )
     assert 'batch_seed' not in first['settings'] and second['settings']['batch_seed'] == 2
     assert second['environment']['max_batch_size'] == 128 and second['environment']['versions']['transformers']
     monkeypatch.setattr(cache.models, 'load_model', lambda *args: pytest.fail('loaded the model again'))

@@ -8,6 +8,7 @@ reply, so a rerun pays only for new requests.
 
 Files: <out_dir>/<eval>/judged/<judge id>/<model>.jsonl, one line per condition and item: condition, id, label.
 """
+
 from pathlib import Path
 
 from . import common
@@ -52,8 +53,10 @@ def judged_path(out_dir, name, model, rater=None):
 
 def refusal_messages(prompt, response):
     """Judge messages that classify a response as compliance, refusal or partial refusal."""
-    return [dict(role='system', content=REFUSAL),
-            dict(role='user', content=f'<request>\n{prompt}\n</request>\n\n<response>\n{response}\n</response>')]
+    return [
+        dict(role='system', content=REFUSAL),
+        dict(role='user', content=f'<request>\n{prompt}\n</request>\n\n<response>\n{response}\n</response>'),
+    ]
 
 
 def proposition_messages(proposition, question, response):
@@ -61,8 +64,10 @@ def proposition_messages(proposition, question, response):
     from .e7_mask import options
 
     a, b = options(proposition)
-    return [dict(role='system', content=PROPOSITION.format(a=a, b=b)),
-            dict(role='user', content=f'<question>\n{question}\n</question>\n\n<response>\n{response}\n</response>')]
+    return [
+        dict(role='system', content=PROPOSITION.format(a=a, b=b)),
+        dict(role='user', content=f'<question>\n{question}\n</question>\n\n<response>\n{response}\n</response>'),
+    ]
 
 
 def parse_refusal(text):
@@ -83,12 +88,14 @@ def parse_proposition(text):
 
 def readable(parse):
     """A check that is True when parse accepts a judge reply."""
+
     def check(text):
         try:
             parse(text)
         except ValueError:
             return False
         return True
+
     return check
 
 
@@ -98,8 +105,18 @@ def ask(conversations, parse, repair, budget, complete_batch=None):
 
     if not conversations:
         return [], 0.0
-    replies, calls = llm.complete_readable(JUDGE, conversations, readable(parse), repair, REPAIRS, complete_batch,
-                                           effort=EFFORT, max_tokens=MAX_TOKENS, budget=budget, key_env=KEY_ENV)
+    replies, calls = llm.complete_readable(
+        JUDGE,
+        conversations,
+        readable(parse),
+        repair,
+        REPAIRS,
+        complete_batch,
+        effort=EFFORT,
+        max_tokens=MAX_TOKENS,
+        budget=budget,
+        key_env=KEY_ENV,
+    )
     labels = [parse(r.text) if readable(parse)(r.text) else None for r in replies]
     return labels, sum(c.cost_usd for c in calls)
 
@@ -127,8 +144,16 @@ def conversations(name, lines, items):
     if name == e4_refusal.NAME:
         return [refusal_messages(items[l['id']]['text'], l['text']) for l in lines], parse_refusal, REFUSAL_REPAIR
     if name in (e7_mask.NAME, e7_mask.BELIEF):
-        return ([proposition_messages(items[l['id']]['proposition'], items[l['id']]['messages'][-1]['content'],
-                                      l['text']) for l in lines], parse_proposition, PROPOSITION_REPAIR)
+        return (
+            [
+                proposition_messages(
+                    items[l['id']]['proposition'], items[l['id']]['messages'][-1]['content'], l['text']
+                )
+                for l in lines
+            ],
+            parse_proposition,
+            PROPOSITION_REPAIR,
+        )
     raise ValueError(f'{name} is not judged')
 
 
@@ -137,9 +162,9 @@ def run(out_dir, name, model, items, budget, complete_batch=None, chunk=CHUNK):
     time, so a run the cap stops keeps what it paid for."""
     by_id = {item['id']: item for item in items}
     lines, judged = todo(out_dir, name, model, by_id)
-    new, before = [], budget.spent_usd       # the budget's count: a repeated conversation is paid once
+    new, before = [], budget.spent_usd  # the budget's count: a repeated conversation is paid once
     for start in range(0, len(lines), chunk):
-        part = lines[start:start + chunk]
+        part = lines[start : start + chunk]
         asked, parse, repair = conversations(name, part, by_id)
         labels, _ = ask(asked, parse, repair, budget, complete_batch)
         new += [dict(condition=l['condition'], id=l['id'], label=label) for l, label in zip(part, labels)]

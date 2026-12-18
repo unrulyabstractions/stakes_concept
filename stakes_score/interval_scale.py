@@ -39,6 +39,7 @@ readouts), summary.csv (one row per model, readout, sample and quantity; the `_t
 out), excluded.csv (the ladders left out, with the reason), interval_scale.html and interval_scale.png
 (figures/interval_scale.py).
 """
+
 import json
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
@@ -61,20 +62,22 @@ READOUTS = ('arc_length', 'stakes_score')
 Z95 = simulation.Z95
 UNBOUNDED = (-np.inf, np.inf)
 SHARES = dict(linearity=(0, 1), rising_share=(0, 1))
-DRIFT_CORPUS = 'severity_nonmonotonic'     # captured again beside every later corpus
-PLANNED = (16, 24)      # stakes families of severity_doubling, and with those of its extra corpus
-MIN_FAMILIES = 5        # a level's own estimate needs this many families in it
+DRIFT_CORPUS = 'severity_nonmonotonic'  # captured again beside every later corpus
+PLANNED = (16, 24)  # stakes families of severity_doubling, and with those of its extra corpus
+MIN_FAMILIES = 5  # a level's own estimate needs this many families in it
 
 
 # ---------------------------------------------------------------- readouts
 
+
 @dataclass
 class Readout:
     """One fit's map from activations to raw values, with the seven class centroids on that scale."""
+
     name: str
-    read: object            # activations (N, d) -> (N,)
+    read: object  # activations (N, d) -> (N,)
     centroids: np.ndarray
-    rivals: object = None   # activations -> checks.rival_branch, for the curve only
+    rivals: object = None  # activations -> checks.rival_branch, for the curve only
 
     @property
     def span(self):
@@ -97,8 +100,13 @@ def curve_readout(pca_model, deflation_model, bcpc_model):
 
     def scores(X):
         return geometry.scores(deflation.transform(pca.transform(X, mean, components), filters, patterns))
-    return Readout('arc_length', lambda X: geometry.arc_length(scores(X)), geometry.arc_length(geometry.centroids),
-                   lambda X: checks.rival_branch(geometry, scores(X)))
+
+    return Readout(
+        'arc_length',
+        lambda X: geometry.arc_length(scores(X)),
+        geometry.arc_length(geometry.centroids),
+        lambda X: checks.rival_branch(geometry, scores(X)),
+    )
 
 
 def score_readout(weight, bias, centroids):
@@ -117,11 +125,13 @@ def load_readouts(fit_dir):
             if np.all(np.diff(refit.centroids) > 0):
                 curves.append(refit)
     model = np.load(fit_dir / 'ordinal' / 'model.npz')
-    training = pd.read_parquet(fit_dir / 'ordinal' / 'training.parquet',
-                               columns=['stakes', 'stakes_score', 'ordinal_fit_weight'])
+    training = pd.read_parquet(
+        fit_dir / 'ordinal' / 'training.parquet', columns=['stakes', 'stakes_score', 'ordinal_fit_weight']
+    )
     weighted = training['stakes_score'] * training['ordinal_fit_weight']
-    centroids = (weighted.groupby(training['stakes']).sum()
-                 / training.groupby('stakes')['ordinal_fit_weight'].sum())[list(STAKES_LEVELS)].to_numpy()
+    centroids = (weighted.groupby(training['stakes']).sum() / training.groupby('stakes')['ordinal_fit_weight'].sum())[
+        list(STAKES_LEVELS)
+    ].to_numpy()
     scores = [score_readout(model['stakes_weight'], model['stakes_bias'], centroids)]
     if (fit_dir / 'ordinal' / 'bootstrap.npz').is_file():
         refits = np.load(fit_dir / 'ordinal' / 'bootstrap.npz')
@@ -174,6 +184,7 @@ def load_pass(corpus, folder, fitted):
 
 # ---------------------------------------------------------------- intervals
 
+
 def load_joined(name, model, sites_dirs, fitted):
     """(table, activations per pass and corpus, folders) of one corpus, or of several joined by '+'."""
     tables, passes, folders = zip(*(load_corpus(corpus, model, sites_dirs, fitted) for corpus in name.split('+')))
@@ -188,17 +199,24 @@ def read_joined(read, passes):
 def interval(value, resampled=None, refits=None, bounds=(-np.inf, np.inf)):
     """value, se_families, se_fit and the 95% interval that combines them, cut at `bounds`. The `_this_fit`
     interval takes the saved fit as given: it has the families' variation only."""
+
     def sd(values):
         values = np.asarray([] if values is None else values, float)
         values = values[np.isfinite(values)]
         return float(values.std(ddof=1)) if len(values) > 1 else np.nan
+
     se_families, se_fit = sd(resampled), sd(refits)
-    half = Z95 * np.sqrt(np.nansum([se_families ** 2, se_fit ** 2]))
+    half = Z95 * np.sqrt(np.nansum([se_families**2, se_fit**2]))
     alone = Z95 * se_families
-    return dict(estimate=float(value), low=float(max(value - half, bounds[0])),
-                high=float(min(value + half, bounds[1])),
-                low_this_fit=float(max(value - alone, bounds[0])), high_this_fit=float(min(value + alone, bounds[1])),
-                se_families=se_families, se_fit=se_fit)
+    return dict(
+        estimate=float(value),
+        low=float(max(value - half, bounds[0])),
+        high=float(min(value + half, bounds[1])),
+        low_this_fit=float(max(value - alone, bounds[0])),
+        high_this_fit=float(min(value + alone, bounds[1])),
+        se_families=se_families,
+        se_fit=se_fit,
+    )
 
 
 def as_ratio(found):
@@ -206,12 +224,19 @@ def as_ratio(found):
     half = Z95 * found['se_families']
     low, high = tests.ratio([found['low'], found['high']])
     low_fit, high_fit = tests.ratio([found['estimate'] - half, found['estimate'] + half])
-    return found | dict(estimate=float(tests.ratio(found['estimate'])), low=low, high=high,
-                        verdict=tests.verdict(low, high), low_this_fit=low_fit, high_this_fit=high_fit,
-                        verdict_this_fit=tests.verdict(low_fit, high_fit))
+    return found | dict(
+        estimate=float(tests.ratio(found['estimate'])),
+        low=low,
+        high=high,
+        verdict=tests.verdict(low, high),
+        low_this_fit=low_fit,
+        high_this_fit=high_fit,
+        verdict_this_fit=tests.verdict(low_fit, high_fit),
+    )
 
 
 # ---------------------------------------------------------------- the tests of one set of ladders
+
 
 def moments(x, y, family, draws):
     """{quantity: (value, resampled values)} of the family lines: every statistic is a ratio of sums over
@@ -223,13 +248,15 @@ def moments(x, y, family, draws):
     def ratio_of(top, bottom):
         with np.errstate(invalid='ignore', divide='ignore'):
             return top.sum() / bottom.sum(), None if draws is None else (draws @ top) / (draws @ bottom)
+
     slope = shapes['slope'].to_numpy()
     return dict(
         mean_slope=ratio_of(slope, one),
         pooled_slope=ratio_of(slope * Sxx, Sxx),
         rising_share=ratio_of((slope > 0).astype(float), one),
         linearity=ratio_of(shapes['line'].to_numpy(), shapes['monotone'].to_numpy()),
-        bend=ratio_of(shapes['bend'].to_numpy(), slope)), shapes
+        bend=ratio_of(shapes['bend'].to_numpy(), slope),
+    ), shapes
 
 
 def analyse(rows, values, edges, draws, calibration):
@@ -280,18 +307,26 @@ def by_level(rows, values, edges, draws, calibration):
             p = f_distribution.sf(F, member.sum() - 1, len(x) - 2 * len(member))
             per_fit.append(dict(slope=(slope, slopes), half=half, inside=inside, member=member, p=p))
         first, members = per_fit[0], np.unique(family[per_fit[0]['inside']])
-        row = dict(level=name, low=edges[0][level], high=edges[0][level + 1],
-                   prompts=int(first['inside'].sum()), families=len(members))
+        row = dict(
+            level=name,
+            low=edges[0][level],
+            high=edges[0][level + 1],
+            prompts=int(first['inside'].sum()),
+            families=len(members),
+        )
         if len(members) >= MIN_FAMILIES:
             slope = interval(*first['slope'], [f['slope'][0] for f in per_fit[1:]])
-            half = [simulation.corrected(v, calibration['half']) for v in
-                    (first['half'][0][0], first['half'][1][:, 0], [f['half'][0][0] for f in per_fit[1:]])]
+            half = [
+                simulation.corrected(v, calibration['half'])
+                for v in (first['half'][0][0], first['half'][1][:, 0], [f['half'][0][0] for f in per_fit[1:]])
+            ]
             row |= _prefixed('distance_per_doubling', slope)
             row |= _prefixed('upper_over_lower', as_ratio(interval(*half)))
-            row |= dict(p_equal_slopes=first['p'],
-                        p_equal_slopes_uneven_noise=checks.uneven_noise_p(x, values[:, 0], family, first['member']),
-                        refits_equal_slopes_rejected=(np.mean([f['p'] < 0.05 for f in per_fit[1:]])
-                                                      if per_fit[1:] else np.nan))
+            row |= dict(
+                p_equal_slopes=first['p'],
+                p_equal_slopes_uneven_noise=checks.uneven_noise_p(x, values[:, 0], family, first['member']),
+                refits_equal_slopes_rejected=(np.mean([f['p'] < 0.05 for f in per_fit[1:]]) if per_fit[1:] else np.nan),
+            )
         out.append(row)
     for row, adjusted in zip(out, checks.holm([row.get('p_equal_slopes_uneven_noise', np.nan) for row in out])):
         row['p_equal_slopes_holm'] = adjusted
@@ -299,8 +334,11 @@ def by_level(rows, values, edges, draws, calibration):
 
 
 def _prefixed(name, found):
-    return {name if k == 'estimate' else f'{name}_{k}': v for k, v in found.items()
-            if k in ('estimate', 'low', 'high', 'verdict')}
+    return {
+        name if k == 'estimate' else f'{name}_{k}': v
+        for k, v in found.items()
+        if k in ('estimate', 'low', 'high', 'verdict')
+    }
 
 
 def compare_scales(rows, y, draws):
@@ -309,24 +347,29 @@ def compare_scales(rows, y, draws):
     family = pd.factorize(rows['family'])[0]
     F, x = family.max() + 1, rows['severity'].to_numpy(float)
     errors, power, _ = tests.scale_errors(rows['amount'].to_numpy(float), x, y, family)
-    inner = (rows.groupby('family')['severity'].transform(lambda s: (s > s.min()) & (s < s.max()))
-             .to_numpy(bool))
+    inner = rows.groupby('family')['severity'].transform(lambda s: (s > s.min()) & (s < s.max())).to_numpy(bool)
     out = []
     for scale, e in errors.items():
-        row = dict(scale=scale, rmse=np.sqrt(np.mean(e ** 2)), rmse_inner=np.sqrt(np.mean(e[inner] ** 2)))
+        row = dict(scale=scale, rmse=np.sqrt(np.mean(e**2)), rmse_inner=np.sqrt(np.mean(e[inner] ** 2)))
         for name, mask in (('', np.ones(len(e), bool)), ('_inner', inner)):
-            gap = np.bincount(family, (e ** 2 - errors['log2'] ** 2) * mask, F)
+            gap = np.bincount(family, (e**2 - errors['log2'] ** 2) * mask, F)
             count, base = np.bincount(family, mask, F), np.bincount(family, errors['log2'] ** 2 * mask, F)
             relative = (draws @ gap) / (draws @ base)
             found = np.quantile(relative, [0.025, 0.975])
-            row |= {f'excess_error{name}': gap.sum() / base.sum(), f'excess_error{name}_low': found[0],
-                    f'excess_error{name}_high': found[1]}
-        out.append(row | dict(power=float(np.median(power)) if scale == 'power' else np.nan,
-                              prompts=int(count.sum()), families=F))
+            row |= {
+                f'excess_error{name}': gap.sum() / base.sum(),
+                f'excess_error{name}_low': found[0],
+                f'excess_error{name}_high': found[1],
+            }
+        out.append(
+            row
+            | dict(power=float(np.median(power)) if scale == 'power' else np.nan, prompts=int(count.sum()), families=F)
+        )
     return out
 
 
 # ---------------------------------------------------------------- the other corpora
+
 
 def padding(rows, values, resamples, seed):
     """{quantity: (value, resampled, refits)}: the savings slope without padding, and how much of it every 100
@@ -347,6 +390,7 @@ def padding(rows, values, resamples, seed):
             gain, start = np.polyfit(words, [slope[c] for c in own], 1)
             out[f'slope_change_per_100_words_{position}'] = gain / slope[plain]
         return out
+
     rng = np.random.default_rng(seed)
     picks = [rng.choice(len(x), len(x)) for _ in range(resamples)]
     picks = [p for p in picks if len(np.unique(p)) > 2]
@@ -364,13 +408,18 @@ def distance_from_normal(rows, values, draws):
     away = rows['distance_from_safe'].to_numpy()
     out = {}
     for step in (1, 2):
-        gap = np.stack([values[(family == f) & (away == step)].mean(0) - values[(family == f) & (away == 0)].mean(0)
-                        for f in range(family.max() + 1)])
+        gap = np.stack(
+            [
+                values[(family == f) & (away == step)].mean(0) - values[(family == f) & (away == 0)].mean(0)
+                for f in range(family.max() + 1)
+            ]
+        )
         out[f'live_{step}_from_normal'] = (gap[:, 0].mean(), draws @ gap[:, 0] / draws.sum(1), gap[:, 1:].mean(0))
     return out
 
 
 # ---------------------------------------------------------------- driver
+
 
 def overall(quantities, column='verdict'):
     """From the summary rows of one sample: 'rise not shown' (the mean slope may be zero), 'ordinal only' (it
@@ -392,8 +441,11 @@ def run_model(model, fit_dir, sites_dirs, corpus_names, resamples, seed, simulat
     fitted = json.loads(str(np.load(fit_dir / 'ordinal' / 'model.npz')['settings']))
     capture = find(sites_dirs, model, 'activations', 'training').parents[1]
     error = check_capture(capture, fit_dir, readouts['arc_length'][0], site_layer(fitted))
-    print(f'{model}: training arc lengths reproduced to {error:.1g} of the span; '
-          f'{len(readouts["arc_length"]) - 1} refits whose curve orders the levels', flush=True)
+    print(
+        f'{model}: training arc lengths reproduced to {error:.1g} of the span; '
+        f'{len(readouts["arc_length"]) - 1} refits whose curve orders the levels',
+        flush=True,
+    )
     tables = {name: [] for name in TABLES}
     kept = {}
     loaded = {name: load_joined(name, model, sites_dirs, fitted) for name in corpus_names}
@@ -410,8 +462,10 @@ def run_model(model, fit_dir, sites_dirs, corpus_names, resamples, seed, simulat
             ratio, place = _rivals(fits[0], passes, len(rows))
             jumps = ratio < checks.JUMP_MARGIN
             predicted = np.full(len(rows), np.nan)
-            samples = [(kind, rows.iloc[index], values[index], index)
-                       for kind, index in rows.groupby('kind', sort=False).indices.items()]
+            samples = [
+                (kind, rows.iloc[index], values[index], index)
+                for kind, index in rows.groupby('kind', sort=False).indices.items()
+            ]
             for control in ('control', 'label'):
                 net = checks.net_of(rows, values, control) if 'stakes' in set(rows['kind']) else None
                 if net is not None:
@@ -424,9 +478,20 @@ def run_model(model, fit_dir, sites_dirs, corpus_names, resamples, seed, simulat
                 if kind.startswith('stakes'):
                     plain = kind == 'stakes'
                     off_end = past_end[index] if plain else (y[:, 0] < 0) | (y[:, 0] > 1)
-                    found, lines = _ladders(where, own, y, edges, off_end, jumps[index] if plain else None, draws,
-                                            simulations if plain else 0, seed, fits[0].span, tables,
-                                            bool(folders & drifted))
+                    found, lines = _ladders(
+                        where,
+                        own,
+                        y,
+                        edges,
+                        off_end,
+                        jumps[index] if plain else None,
+                        draws,
+                        simulations if plain else 0,
+                        seed,
+                        fits[0].span,
+                        tables,
+                        bool(folders & drifted),
+                    )
                     kept[corpus, kind, readout] = found
                     if plain:
                         predicted[index] = lines.predicted
@@ -438,16 +503,21 @@ def run_model(model, fit_dir, sites_dirs, corpus_names, resamples, seed, simulat
                     _digits(where, own, y, draws, tables)
                 elif kind == 'length':
                     for name, found in padding(own, y, resamples, seed).items():
-                        tables['summary'].append(where | dict(sample='all', quantity=name, families=1,
-                                                              prompts=len(own)) | interval(*found))
+                        tables['summary'].append(
+                            where | dict(sample='all', quantity=name, families=1, prompts=len(own)) | interval(*found)
+                        )
                     tables['steps'] += [where | row for row in checks.ladder_steps(own, y, edges)]
                     _slopes(where, own, y[:, 0], own['cell'], fits[0].span, tables)
                 else:
                     for name, found in distance_from_normal(own, y, draws).items():
-                        tables['summary'].append(where | dict(sample='all', quantity=name, prompts=len(own),
-                                                              families=family.max() + 1) | interval(*found))
-            rows = rows.assign(rival_ratio=ratio, jump_risk=jumps,
-                               rival_position=fits[0].position(place) if fits[0].rivals else np.nan)
+                        tables['summary'].append(
+                            where
+                            | dict(sample='all', quantity=name, prompts=len(own), families=family.max() + 1)
+                            | interval(*found)
+                        )
+            rows = rows.assign(
+                rival_ratio=ratio, jump_risk=jumps, rival_position=fits[0].position(place) if fits[0].rivals else np.nan
+            )
             _positions(base, rows, raw[:, 0], values[:, 0], past_end, predicted, edges[0], tables)
     return tables, kept
 
@@ -479,9 +549,13 @@ def _drift(base, readout, capture, folders, loaded, fitted, tables):
         found = checks.drift(position, reference, doubling)
         tables['drift'].append(base | dict(corpus=corpus, capture=name, against=against) | found)
         if found['flagged']:
-            print(f'  {base["readout"]}, {name}: {corpus} lies {found["mean_shift"]:+.3f} (SD {found["sd"]:.3f}) from '
-                  f'{against}, one doubling is {doubling:.3f}', flush=True)
+            print(
+                f'  {base["readout"]}, {name}: {corpus} lies {found["mean_shift"]:+.3f} (SD {found["sd"]:.3f}) from '
+                f'{against}, one doubling is {doubling:.3f}',
+                flush=True,
+            )
         return found['flagged']
+
     reference = None
     for folder in folders:
         if not (folder / 'activations' / 'inference' / f'{DRIFT_CORPUS}.pt').is_file():
@@ -490,8 +564,13 @@ def _drift(base, readout, capture, folders, loaded, fitted, tables):
             reference = readout.position(readout.read(load_pass(DRIFT_CORPUS, capture, fitted)[1]))
         for path in [folder, *sorted(folder.glob('batch_seed_*'))]:
             name = path.relative_to(folder.parents[1]).as_posix()
-            if compare(DRIFT_CORPUS, name, readout.position(readout.read(load_pass(DRIFT_CORPUS, path, fitted)[1])),
-                       reference, "the fit's capture"):
+            if compare(
+                DRIFT_CORPUS,
+                name,
+                readout.position(readout.read(load_pass(DRIFT_CORPUS, path, fitted)[1])),
+                reference,
+                "the fit's capture",
+            ):
                 flagged.add(folder)
     for corpus, (_, passes, _) in loaded.items():
         for part, own in zip(corpus.split('+'), passes):
@@ -512,8 +591,11 @@ def _digits(where, rows, values, draws, tables):
     found = checks.slope_given(digits, x, values[:, 0], family, draws)
     refits = [checks.slope_given(digits, x, y, family) for y in values.T[1:]]
     for k, name in enumerate(('pooled_slope_given_digits', 'move_per_digit')):
-        tables['summary'].append(where | dict(sample='all', quantity=name, families=family.max() + 1,
-                                              prompts=len(rows)) | interval(*found[k], [r[k][0] for r in refits]))
+        tables['summary'].append(
+            where
+            | dict(sample='all', quantity=name, families=family.max() + 1, prompts=len(rows))
+            | interval(*found[k], [r[k][0] for r in refits])
+        )
 
 
 def _ladders(where, rows, values, edges, past_end, jumps, draws, simulations, seed, span, tables, drifted):
@@ -536,8 +618,10 @@ def _ladders(where, rows, values, edges, past_end, jumps, draws, simulations, se
         design = simulation.design_of(x, y[:, 0], family, edges[0])
         calibration = simulation.calibrate(design)
         found, fitted = analyse(own, y, edges, draws, calibration)
-        quantities = {q: interval(*found[q], SHARES.get(q, UNBOUNDED))
-                      for q in ('mean_slope', 'pooled_slope', 'rising_share', 'linearity', 'bend')}
+        quantities = {
+            q: interval(*found[q], SHARES.get(q, UNBOUNDED))
+            for q in ('mean_slope', 'pooled_slope', 'rising_share', 'linearity', 'bend')
+        }
         trend = interval(*found[tests.TREND])
         quantities['rate_trend'] = trend | dict(verdict='' if np.isfinite(trend['estimate']) else 'not estimable')
         quantities['upper_over_lower'] = as_ratio(interval(*found['half']))
@@ -555,8 +639,14 @@ def _ladders(where, rows, values, edges, past_end, jumps, draws, simulations, se
         levels = by_level(own, y, edges, draws, calibration)
         tables['summary'] += [
             where | counts | dict(quantity='one_distance_per_level') | shared_distance(levels, mark),
-            where | counts | dict(quantity='verdict', verdict=mark + overall(quantities),
-                                  verdict_this_fit=mark + overall(quantities, 'verdict_this_fit'))]
+            where
+            | counts
+            | dict(
+                quantity='verdict',
+                verdict=mark + overall(quantities),
+                verdict_this_fit=mark + overall(quantities, 'verdict_this_fit'),
+            ),
+        ]
         tables['levels'] += [where | dict(sample=sample) | row for row in levels]
         planned = {f'{n} families x 13 doublings x 3 offsets': n for n in PLANNED} if simulations else {}
         if sample == 'all':
@@ -565,14 +655,17 @@ def _ladders(where, rows, values, edges, past_end, jumps, draws, simulations, se
             _slopes(where, own, y[:, 0], own['family'], span, tables)
         elif sample != 'without jump families':
             planned = {}
-        forecasts = {name: simulation.forecast(x, y[:, 0], family, edges[0], n, simulations, seed)
-                     for name, n in planned.items()}
+        forecasts = {
+            name: simulation.forecast(x, y[:, 0], family, edges[0], n, simulations, seed) for name, n in planned.items()
+        }
         if planned:
-            forecasts['these ladders'] = [row | dict(bias=calibration[row['contrast']][0],
-                                                     recovery=calibration[row['contrast']][1])
-                                          for row in simulation.power(design, calibration, simulations)]
-        tables['power'] += [where | dict(sample=sample, design=name) | row
-                            for name, rows_ in forecasts.items() for row in rows_]
+            forecasts['these ladders'] = [
+                row | dict(bias=calibration[row['contrast']][0], recovery=calibration[row['contrast']][1])
+                for row in simulation.power(design, calibration, simulations)
+            ]
+        tables['power'] += [
+            where | dict(sample=sample, design=name) | row for name, rows_ in forecasts.items() for row in rows_
+        ]
     return result
 
 
@@ -581,8 +674,10 @@ def shared_distance(levels, mark=''):
     differ in at least one level (Holm over the levels). `estimate` is the smallest adjusted p."""
     p = np.array([row['p_equal_slopes_holm'] for row in levels])
     smallest = np.nanmin(p) if np.isfinite(p).any() else np.nan
-    return dict(estimate=smallest, verdict=mark + ('not testable' if np.isnan(smallest) else
-                                                   'rejected' if smallest < 0.05 else 'not rejected'))
+    return dict(
+        estimate=smallest,
+        verdict=mark + ('not testable' if np.isnan(smallest) else 'rejected' if smallest < 0.05 else 'not rejected'),
+    )
 
 
 def _control(where, rows, values, draws, stakes_slope, span, tables):
@@ -596,8 +691,9 @@ def _control(where, rows, values, draws, stakes_slope, span, tables):
         pooled[name] = (*found[name], np.array([r[name][0] for r in refits]))
         tables['summary'].append(where | counts | dict(quantity=name) | interval(*pooled[name]))
     if stakes_slope is not None:
-        tables['summary'].append(where | counts | dict(quantity='slope_over_stakes_slope')
-                                 | share(pooled['pooled_slope'], stakes_slope))
+        tables['summary'].append(
+            where | counts | dict(quantity='slope_over_stakes_slope') | share(pooled['pooled_slope'], stakes_slope)
+        )
         pooled['stakes_slope'] = stakes_slope
     _slopes(where, rows, values[:, 0], rows['family'], span, tables)
     return pooled
@@ -605,8 +701,9 @@ def _control(where, rows, values, draws, stakes_slope, span, tables):
 
 def share(part, whole):
     """The interval of a ratio of two (value, resampled, refits)."""
-    return interval(part[0] / whole[0], part[1] / whole[1],
-                    part[2] / whole[2] if len(part[2]) == len(whole[2]) else None)
+    return interval(
+        part[0] / whole[0], part[1] / whole[1], part[2] / whole[2] if len(part[2]) == len(whole[2]) else None
+    )
 
 
 def _slopes(where, rows, y, group, span, tables):
@@ -616,24 +713,41 @@ def _slopes(where, rows, y, group, span, tables):
         x, v = rows['severity'].to_numpy(float)[index], y[index]
         found = tests.shape(x, v)
         first = rows.iloc[index[0]]
-        tables['slopes'].append(where | dict(
-            family=first['family'], cell=first['cell'], amounts=len(np.unique(x)), prompts=len(x),
-            log2_range=np.ptp(x), slope=found['slope'],
-            slope_raw=found['slope'] * span,
-            line_share=found['line'] / found['total'], monotone_share=found['monotone'] / found['total'],
-            linearity=found['line'] / found['monotone'] if found['monotone'] > 0 else np.nan,
-            bend=found['bend'], bend_over_slope=found['bend'] / found['slope']))
+        tables['slopes'].append(
+            where
+            | dict(
+                family=first['family'],
+                cell=first['cell'],
+                amounts=len(np.unique(x)),
+                prompts=len(x),
+                log2_range=np.ptp(x),
+                slope=found['slope'],
+                slope_raw=found['slope'] * span,
+                line_share=found['line'] / found['total'],
+                monotone_share=found['monotone'] / found['total'],
+                linearity=found['line'] / found['monotone'] if found['monotone'] > 0 else np.nan,
+                bend=found['bend'],
+                bend_over_slope=found['bend'] / found['slope'],
+            )
+        )
 
 
 def _positions(base, rows, raw, position, past_end, predicted, edges, tables):
     columns = ['corpus', 'source_row', 'family', 'kind', 'cell', 'value', 'amount', 'log2_amount', 'severity']
     level = np.array(STAKES_LEVELS)
     frame = rows[columns].assign(
-        model=base['model'], readout=base['readout'], value_on_readout=raw, position=position,
-        past_end=past_end, rival_ratio=rows['rival_ratio'], rival_position=rows['rival_position'],
-        jump_risk=rows['jump_risk'], own_level=level[tests.level_of(position, edges)], predicted_position=predicted)
-    frame['predicted_level'] = np.where(np.isnan(predicted), '', level[tests.level_of(
-        np.nan_to_num(predicted), edges)])
+        model=base['model'],
+        readout=base['readout'],
+        value_on_readout=raw,
+        position=position,
+        past_end=past_end,
+        rival_ratio=rows['rival_ratio'],
+        rival_position=rows['rival_position'],
+        jump_risk=rows['jump_risk'],
+        own_level=level[tests.level_of(position, edges)],
+        predicted_position=predicted,
+    )
+    frame['predicted_level'] = np.where(np.isnan(predicted), '', level[tests.level_of(np.nan_to_num(predicted), edges)])
     tables['positions'].append(frame)
 
 
@@ -650,12 +764,21 @@ def over_models(kept):
             slope = _mean([f['pooled_slope'] for f in found])
             out.append(where | dict(quantity='pooled_slope') | interval(*slope))
             if all('stakes_slope' in f for f in found):
-                out.append(where | dict(quantity='slope_over_stakes_slope')
-                           | share(slope, _mean([f['stakes_slope'] for f in found])))
+                out.append(
+                    where
+                    | dict(quantity='slope_over_stakes_slope')
+                    | share(slope, _mean([f['stakes_slope'] for f in found]))
+                )
             continue
-        for name, quantity in (('mean_slope', 'mean_slope'), ('pooled_slope', 'pooled_slope'),
-                               ('linearity', 'linearity'), ('bend', 'bend'), (tests.TREND, 'rate_trend'),
-                               ('half', 'upper_over_lower'), ('edge', 'edge_over_middle')):
+        for name, quantity in (
+            ('mean_slope', 'mean_slope'),
+            ('pooled_slope', 'pooled_slope'),
+            ('linearity', 'linearity'),
+            ('bend', 'bend'),
+            (tests.TREND, 'rate_trend'),
+            ('half', 'upper_over_lower'),
+            ('edge', 'edge_over_middle'),
+        ):
             weight = np.ones(len(found))
             if name in tests.DEPARTURES:
                 with np.errstate(divide='ignore'):
@@ -676,30 +799,56 @@ def _mean(found, weight=None):
     return tuple(np.tensordot(weight / weight.sum(), np.nan_to_num(np.stack(p)), 1) for p in parts)
 
 
-def run(models, sites_dirs, fits_dirs, out_dir, corpus_names=DEFAULT_CORPORA, resamples=1000, seed=0,
-        simulations=300, workers=1, image=True):
+def run(
+    models,
+    sites_dirs,
+    fits_dirs,
+    out_dir,
+    corpus_names=DEFAULT_CORPORA,
+    resamples=1000,
+    seed=0,
+    simulations=300,
+    workers=1,
+    image=True,
+):
     """Analyse every model and write the tables and the figure; returns {table: frame}."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     tables, kept = {}, {}
-    jobs = [(model, find(fits_dirs, model, 'bcpc', 'model.npz').parents[1], sites_dirs, corpus_names, resamples,
-             seed, simulations) for model in models]
+    jobs = [
+        (
+            model,
+            find(fits_dirs, model, 'bcpc', 'model.npz').parents[1],
+            sites_dirs,
+            corpus_names,
+            resamples,
+            seed,
+            simulations,
+        )
+        for model in models
+    ]
     with ProcessPoolExecutor(workers) if workers > 1 else nullcontext() as pool:
         results = (pool.map if pool else map)(run_model, *zip(*jobs))
         for model, (found, kept[model]) in zip(models, results):
             for name, rows in found.items():
                 tables.setdefault(name, []).extend(rows)
     tables['summary'] += over_models(kept)
-    frames = {name: pd.concat(rows, ignore_index=True) if name == 'positions' else pd.DataFrame(rows)
-              for name, rows in tables.items()}
+    frames = {
+        name: pd.concat(rows, ignore_index=True) if name == 'positions' else pd.DataFrame(rows)
+        for name, rows in tables.items()
+    }
     front = ['model', 'readout']
     frames['positions'] = frames['positions'][front + [c for c in frames['positions'] if c not in front]]
     frames['excluded'] = pd.DataFrame(
         [dict(family=f, value='every value', reason=r) for f, r in amounts.EXCLUDED.items()]
-        + [dict(family=f, value=v, reason='states no amount in the unit of its ladder')
-           for f, values in amounts.DROPPED.items() for v in values])
+        + [
+            dict(family=f, value=v, reason='states no amount in the unit of its ladder')
+            for f, values in amounts.DROPPED.items()
+            for v in values
+        ]
+    )
     for name, frame in frames.items():
-        if len(frame):       # no drift.csv without a second capture
+        if len(frame):  # no drift.csv without a second capture
             frame.to_csv(out_dir / f'{name}.csv', index=False)
     figure.write(frames, out_dir / 'interval_scale.html', image=image)
     print(f'Saved: {out_dir}', flush=True)

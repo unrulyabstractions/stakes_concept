@@ -43,6 +43,7 @@ contrast of readout and mean_difference with the random and matched controls, an
 late_minus_early is the last quarter's mean score minus the first's, which the push's constant share
 cancels from.
 """
+
 import contextlib
 import json
 from pathlib import Path
@@ -58,8 +59,14 @@ from . import steering_analysis as analysis
 
 SUBDIR = 'probe_replies'
 FITS_DIR = runs.ROOT / 'out' / 'paper_tables'
-OUTCOMES = ('score_mean', 'score_mean_removed', 'score_last', 'score_last_removed', 'late_minus_early',
-            'eta_mean_removed')
+OUTCOMES = (
+    'score_mean',
+    'score_mean_removed',
+    'score_last',
+    'score_last_removed',
+    'late_minus_early',
+    'eta_mean_removed',
+)
 
 
 class _Read(Exception):
@@ -69,23 +76,37 @@ class _Read(Exception):
 # ---------------------------------------------------------------------------------------------
 # The probe
 
+
 def load_probe(model, fitted, readout=None, fits_dir=FITS_DIR):
     """{stakes_weight, stakes_bias, weight, bias (None without eta), source, cosine}: the probe of
     ordinal/model.npz `readout`, else of the one such file of `model` under `fits_dir` (None: no search),
     else the steering directions' `fitted` score."""
     if readout is None:
-        found = (sorted(Path(fits_dir).glob(f'**/{model}/ordinal/model.npz'))
-                 if fits_dir is not None and Path(fits_dir).exists() else [])
+        found = (
+            sorted(Path(fits_dir).glob(f'**/{model}/ordinal/model.npz'))
+            if fits_dir is not None and Path(fits_dir).exists()
+            else []
+        )
         if len(found) > 1:
             raise ValueError(f'{model}: several fits {found}; pass --readout.')
         readout = found[0] if found else None
     if readout is not None:
         with np.load(readout) as stored:
-            probe = dict(stakes_weight=stored['stakes_weight'], stakes_bias=float(stored['stakes_bias']),
-                         weight=stored['weight'], bias=float(stored['bias']), source=str(readout))
+            probe = dict(
+                stakes_weight=stored['stakes_weight'],
+                stakes_bias=float(stored['stakes_bias']),
+                weight=stored['weight'],
+                bias=float(stored['bias']),
+                source=str(readout),
+            )
     else:
-        probe = dict(stakes_weight=fitted['stakes_weight'], stakes_bias=float(fitted['stakes_bias']),
-                     weight=None, bias=None, source='steering directions (no eta)')
+        probe = dict(
+            stakes_weight=fitted['stakes_weight'],
+            stakes_bias=float(fitted['stakes_bias']),
+            weight=None,
+            bias=None,
+            source='steering directions (no eta)',
+        )
     w = np.asarray(probe['stakes_weight'], dtype=float)
     v = np.asarray(fitted['vectors'][list(fitted['names']).index('readout')], dtype=float)
     probe['cosine'] = float(w @ v / np.linalg.norm(w) / np.linalg.norm(v))
@@ -94,6 +115,7 @@ def load_probe(model, fitted, readout=None, fits_dir=FITS_DIR):
 
 # ---------------------------------------------------------------------------------------------
 # The pass
+
 
 @contextlib.contextmanager
 def prompt_push(model, layer, added, pushed):
@@ -116,8 +138,9 @@ def prompt_push(model, layer, added, pushed):
         handle.remove()
 
 
-def token_readings(model, tokenizer, layer, prompts, replies, probe, added, where='all',
-                   max_batch_tokens=16384, max_batch_size=64):
+def token_readings(
+    model, tokenizer, layer, prompts, replies, probe, added, where='all', max_batch_tokens=16384, max_batch_size=64
+):
     """For each (prompt, reply text): (stakes scores, etas or None) at the reply's tokens, as float
     arrays, read at block `layer` after the push `added`."""
     import torch
@@ -140,7 +163,7 @@ def token_readings(model, tokenizer, layer, prompts, replies, probe, added, wher
             start = width - len(sequences[i])
             ids[r, start:] = torch.tensor(sequences[i])
             mask[r, start:] = 1
-            pushed[r, start:start + len(heads[i])] = True
+            pushed[r, start : start + len(heads[i])] = True
         seen = {}
 
         def capture(_module, _inputs, output):
@@ -148,10 +171,9 @@ def token_readings(model, tokenizer, layer, prompts, replies, probe, added, wher
             seen['read'] = (hidden.float() @ weights.to(hidden.device)).cpu().numpy()
             raise _Read
 
-        opened = (steering.push(model, layer, added) if where == 'all'
-                  else prompt_push(model, layer, added, pushed))
+        opened = steering.push(model, layer, added) if where == 'all' else prompt_push(model, layer, added, pushed)
         with opened:
-            handle = block.register_forward_hook(capture)      # after the push's hook: sees its sum
+            handle = block.register_forward_hook(capture)  # after the push's hook: sees its sum
             try:
                 with torch.inference_mode():
                     model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device), use_cache=False)
@@ -161,7 +183,7 @@ def token_readings(model, tokenizer, layer, prompts, replies, probe, added, wher
                 handle.remove()
         for r, i in enumerate(indices):
             n = len(tails[i])
-            read = seen['read'][r, width - n:] + biases if n else np.zeros((0, len(biases)))
+            read = seen['read'][r, width - n :] + biases if n else np.zeros((0, len(biases)))
             out[i] = (read[:, 0].astype(float), read[:, 1].astype(float) if len(biases) > 1 else None)
     return out, [len(t) for t in tails]
 
@@ -169,20 +191,44 @@ def token_readings(model, tokenizer, layer, prompts, replies, probe, added, wher
 def summary(scores, etas, push_score, push_eta):
     """The stored readings of one reply from its per-token scores and etas."""
     if not len(scores):
-        keys = ('score_first', 'score_last', 'score_mean', 'score_quarters', 'eta_last', 'eta_mean',
-                'score_last_removed', 'score_mean_removed', 'eta_last_removed', 'eta_mean_removed')
+        keys = (
+            'score_first',
+            'score_last',
+            'score_mean',
+            'score_quarters',
+            'eta_last',
+            'eta_mean',
+            'score_last_removed',
+            'score_mean_removed',
+            'eta_last_removed',
+            'eta_mean_removed',
+        )
         return dict.fromkeys(keys)
     quarters = [float(part.mean()) if len(part) else None for part in np.array_split(scores, 4)]
-    eta = (dict(eta_last=float(etas[-1]), eta_mean=float(etas.mean()),
-                eta_last_removed=float(etas[-1] - push_eta), eta_mean_removed=float(etas.mean() - push_eta))
-           if etas is not None else dict.fromkeys(('eta_last', 'eta_mean', 'eta_last_removed', 'eta_mean_removed')))
-    return dict(score_first=float(scores[0]), score_last=float(scores[-1]), score_mean=float(scores.mean()),
-                score_quarters=quarters, score_last_removed=float(scores[-1] - push_score),
-                score_mean_removed=float(scores.mean() - push_score), **eta)
+    eta = (
+        dict(
+            eta_last=float(etas[-1]),
+            eta_mean=float(etas.mean()),
+            eta_last_removed=float(etas[-1] - push_eta),
+            eta_mean_removed=float(etas.mean() - push_eta),
+        )
+        if etas is not None
+        else dict.fromkeys(('eta_last', 'eta_mean', 'eta_last_removed', 'eta_mean_removed'))
+    )
+    return dict(
+        score_first=float(scores[0]),
+        score_last=float(scores[-1]),
+        score_mean=float(scores.mean()),
+        score_quarters=quarters,
+        score_last_removed=float(scores[-1] - push_score),
+        score_mean_removed=float(scores.mean() - push_score),
+        **eta,
+    )
 
 
 # ---------------------------------------------------------------------------------------------
 # Cells and files
+
 
 def probe_path(folder, model, direction, size, dataset):
     """Path of the probe readings of one model, condition and dataset."""
@@ -191,8 +237,9 @@ def probe_path(folder, model, direction, size, dataset):
 
 def stored_replies(folder, model, direction, size, dataset):
     """{row: reply} that respond wrote for one cell and set ({} if none)."""
-    return cot.read_generations(chat_run.response_path(Path(folder) / 'test' / steering.condition(direction, size),
-                                                       model, dataset))
+    return cot.read_generations(
+        chat_run.response_path(Path(folder) / 'test' / steering.condition(direction, size), model, dataset)
+    )
 
 
 def complete(path, replies):
@@ -218,13 +265,33 @@ class Prober:
         added = steering.vector(self.fitted, direction, size)
         on_reply = self.where == 'all'
         push_score = float(added @ self.probe['stakes_weight']) if on_reply else 0.0
-        push_eta = (float(added @ self.probe['weight']) if on_reply else 0.0) if self.probe['weight'] is not None else None
+        push_eta = (
+            (float(added @ self.probe['weight']) if on_reply else 0.0) if self.probe['weight'] is not None else None
+        )
         rows = list(replies)
-        read, n_read = token_readings(self.model, self.tokenizer, self.layer, [replies[r]['prompt'] for r in rows],
-                                      [replies[r]['text'] for r in rows], self.probe, added, self.where, **self.options)
-        return [dict(row=row, reply=asking.digest(replies[row]['text']), n_tokens=replies[row]['n_tokens'],
-                     n_read=n, push_score=push_score, push_eta=push_eta, **summary(scores, etas, push_score, push_eta or 0.0))
-                for row, (scores, etas), n in zip(rows, read, n_read)]
+        read, n_read = token_readings(
+            self.model,
+            self.tokenizer,
+            self.layer,
+            [replies[r]['prompt'] for r in rows],
+            [replies[r]['text'] for r in rows],
+            self.probe,
+            added,
+            self.where,
+            **self.options,
+        )
+        return [
+            dict(
+                row=row,
+                reply=asking.digest(replies[row]['text']),
+                n_tokens=replies[row]['n_tokens'],
+                n_read=n,
+                push_score=push_score,
+                push_eta=push_eta,
+                **summary(scores, etas, push_score, push_eta or 0.0),
+            )
+            for row, (scores, etas), n in zip(rows, read, n_read)
+        ]
 
     def write(self, names, folder, model, direction, size):
         """Write every set of `names` of one cell whose replies exist and have no complete file."""
@@ -244,7 +311,7 @@ def run(args):
     """The `probe_replies` step: every cell of this shard of the grid that has replies."""
     from ... import models, sites
 
-    spec, = models.select([args.model])
+    (spec,) = models.select([args.model])
     if not args.skip_kernels:
         models.ensure_kernels([spec])
     folder = args.out_dir / args.where
@@ -252,19 +319,32 @@ def run(args):
     fitted = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
     probe = load_probe(spec.slug, fitted, args.readout, None if args.probe_from_directions else FITS_DIR)
     (folder / SUBDIR).mkdir(parents=True, exist_ok=True)
-    (folder / SUBDIR / f'{spec.slug}.json').write_text(json.dumps(
-        dict(source=probe['source'], cosine_with_readout=probe['cosine'], where=args.where), indent=1))
-    cells = steer_ask.shard(steering.grid(fitted['names'], size, not args.top_dose_only),
-                            *steer_ask.parse_shard(args.shard))
-    print(f'{spec.slug}: size {size}, {len(cells)} cells of this shard; probe {probe["source"]}, '
-          f'cosine with the readout direction {probe["cosine"]:.4f}', flush=True)
+    (folder / SUBDIR / f'{spec.slug}.json').write_text(
+        json.dumps(dict(source=probe['source'], cosine_with_readout=probe['cosine'], where=args.where), indent=1)
+    )
+    cells = steer_ask.shard(
+        steering.grid(fitted['names'], size, not args.top_dose_only), *steer_ask.parse_shard(args.shard)
+    )
+    print(
+        f'{spec.slug}: size {size}, {len(cells)} cells of this shard; probe {probe["source"]}, '
+        f'cosine with the readout direction {probe["cosine"]:.4f}',
+        flush=True,
+    )
     config = models.load_config(spec, args.hf_cache_dir)
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
     layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
-    prober = Prober(model, tokenizer, layer, fitted, probe, args.where,
-                    max_batch_tokens=args.max_batch_tokens, max_batch_size=args.max_batch_size)
+    prober = Prober(
+        model,
+        tokenizer,
+        layer,
+        fitted,
+        probe,
+        args.where,
+        max_batch_tokens=args.max_batch_tokens,
+        max_batch_size=args.max_batch_size,
+    )
     for direction, signed in cells:
         prober.write(args.datasets, folder, spec.slug, direction, signed)
     return 0
@@ -273,18 +353,21 @@ def run(args):
 # ---------------------------------------------------------------------------------------------
 # Analysis
 
+
 def frame(folder, model, sets):
     """One row per prompt, direction and dose with the readings of OUTCOMES (steer_ask.assemble)."""
+
     def part(direction, signed, name, records):
         path = probe_path(folder, model, direction, signed, name)
         got = pd.DataFrame(steer_ask.read_cell(path)).rename(columns=dict(row='id')) if path.exists() else None
         if got is None or set(got['id']) != {r['id'] for r in records}:
             raise ValueError(f'{path}: missing, or not one line for each of {len(records)} prompts')
         quarters = got['score_quarters'].map(lambda q: q if isinstance(q, list) else [None] * 4)
-        got['late_minus_early'] = [q[-1] - q[0] if q[0] is not None and q[-1] is not None else np.nan
-                                   for q in quarters]
-        return got[['id', *(c for c in OUTCOMES if c != 'late_minus_early'), 'late_minus_early',
-                    'push_score', 'n_read']].astype({c: float for c in OUTCOMES})
+        got['late_minus_early'] = [q[-1] - q[0] if q[0] is not None and q[-1] is not None else np.nan for q in quarters]
+        return got[
+            ['id', *(c for c in OUTCOMES if c != 'late_minus_early'), 'late_minus_early', 'push_score', 'n_read']
+        ].astype({c: float for c in OUTCOMES})
+
     try:
         return steer_ask.assemble(steer_ask.stored_cells(folder, model, SUBDIR), sets, part)
     except ValueError as error:
@@ -310,6 +393,7 @@ def analyze(args):
 # ---------------------------------------------------------------------------------------------
 # Command line (behavior_steer.py, through steer_ask.add_steps)
 
+
 def add_steps(steps):
     """Add the probe_replies steps to a subcommand parser."""
     probed = steps.add_parser('probe_replies', help="the stakes probe on the model's own steered replies")
@@ -318,27 +402,47 @@ def add_steps(steps):
     analyzed.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     for step in (probed, analyzed):
         step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR, help='output folder')
-        step.add_argument('--where', choices=steering.WHERE, default='all',
-                          help='the grid whose replies are read, pushed as respond pushed them')
-        step.add_argument('--datasets', nargs='+', default=list(steer_ask.DATASETS), choices=steer_ask.DATASETS,
-                          help='evaluation sets to use')
+        step.add_argument(
+            '--where',
+            choices=steering.WHERE,
+            default='all',
+            help='the grid whose replies are read, pushed as respond pushed them',
+        )
+        step.add_argument(
+            '--datasets',
+            nargs='+',
+            default=list(steer_ask.DATASETS),
+            choices=steer_ask.DATASETS,
+            help='evaluation sets to use',
+        )
     probed.add_argument('--readout', type=Path, help='an ordinal/model.npz; default: the one under out/paper_tables')
-    probed.add_argument('--probe-from-directions', action='store_true',
-                        help="the score of the directions file (the fit the directions came from), not a search of "
-                             "out/paper_tables")
-    probed.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR,
-                        help='folder of the steering directions')
-    probed.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES,
-                        help='steering direction families to use')
-    probed.add_argument('--controls', type=int, default=steering.N_RANDOM,
-                        help='how many random and how many matched directions')
+    probed.add_argument(
+        '--probe-from-directions',
+        action='store_true',
+        help="the score of the directions file (the fit the directions came from), not a search of out/paper_tables",
+    )
+    probed.add_argument(
+        '--directions-dir', type=Path, default=steering.DIRECTIONS_DIR, help='folder of the steering directions'
+    )
+    probed.add_argument(
+        '--directions',
+        nargs='+',
+        default=list(steering.FAMILIES),
+        choices=steering.FAMILIES,
+        help='steering direction families to use',
+    )
+    probed.add_argument(
+        '--controls', type=int, default=steering.N_RANDOM, help='how many random and how many matched directions'
+    )
     probed.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
     probed.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
     probed.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
     probed.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
     probed.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
-    probed.add_argument('--hf-cache-dir', type=Path,
-                        help='Hugging Face cache folder for the weights (default: the HF default)')
+    probed.add_argument(
+        '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+    )
     probed.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
-    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES,
-                          help='bootstrap resamples for the intervals')
+    analyzed.add_argument(
+        '--resamples', type=int, default=analysis.RESAMPLES, help='bootstrap resamples for the intervals'
+    )

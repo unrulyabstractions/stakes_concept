@@ -3,6 +3,7 @@
 On a rented box, scripts/box/remote/job.sh sets STAKES_PROGRESS_FILE, and the guard's probe reads the newest line's
 time as the time of the last work done. Elsewhere the variable is unset and record() does nothing.
 """
+
 import os
 import time
 

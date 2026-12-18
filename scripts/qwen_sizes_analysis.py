@@ -22,6 +22,7 @@ The anchor Qwen3.8 27B reuses out/ablations/permutation/Qwen3.8-27B (999 shuffle
 
 Writes out/qwen_sizes/{metrics.csv, shuffled.csv, permutation/<slug>/, qwen_sizes.pdf, qwen_sizes.png}.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -38,8 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT.parents[1] if ROOT.parent.name == 'worktree' else ROOT
 sys.path.insert(0, str(ROOT))
 
-SIZES = [('Qwen3.5-0.8B', 0.8), ('Qwen3.5-2B', 2.0), ('Qwen3.5-4B', 4.0), ('Qwen3.5-9B', 9.0),
-         ('Qwen3.5-27B', 27.0)]
+SIZES = [('Qwen3.5-0.8B', 0.8), ('Qwen3.5-2B', 2.0), ('Qwen3.5-4B', 4.0), ('Qwen3.5-9B', 9.0), ('Qwen3.5-27B', 27.0)]
 ANCHOR = ('Qwen3.8-27B', 27.0)
 EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
 LEVELS = ['very_low', 'low', 'medium_low', 'medium_high', 'high', 'very_high', 'catastrophic']
@@ -67,10 +67,18 @@ def find_capture(model):
 
 def run_permutations(n, workers):
     import permutation_control as pc
+
     pc.model_dir = lambda boxes_dir, model: find_capture(model)
-    args = Namespace(permutations=n, seed=0, workers=workers, progress=25,
-                     boxes_dir=MAIN / 'out' / 'boxes', out_dir=OUT / 'permutation',
-                     config=ROOT / 'config.yaml', paper_copy=None)
+    args = Namespace(
+        permutations=n,
+        seed=0,
+        workers=workers,
+        progress=25,
+        boxes_dir=MAIN / 'out' / 'boxes',
+        out_dir=OUT / 'permutation',
+        config=ROOT / 'config.yaml',
+        paper_copy=None,
+    )
     for slug, _ in SIZES:
         pc.run_model(slug, args)
 
@@ -83,22 +91,28 @@ def shuffled_row(directory, n_expected):
     cols = [f'{e}_auroc' for e in EXTERNAL]
     null_auc = null[cols].mean(axis=1).to_numpy()
     obs_auc = float(np.mean([observed[c] for c in cols]))
-    return dict(cv_rho=observed['cv_rho'], ladder_rho_perm=observed['ladder_rho'],
-                mup_auroc_perm=observed['models_under_pressure_auroc'],
-                permutations=len(null), null_cv_rho_max=float(null['cv_rho'].max()),
-                cv_rho_p=float((1 + np.sum(null['cv_rho'] >= observed['cv_rho'])) / (1 + len(null))),
-                mean_auroc_perm=obs_auc, null_mean_auroc_p95=float(np.quantile(null_auc, 0.95)),
-                null_mean_auroc_max=float(null_auc.max()),
-                mean_auroc_p=float((1 + np.sum(null_auc >= obs_auc)) / (1 + len(null))),
-                null_pattern_rate=float(null['guttman_pattern'].mean()),
-                null_F_p95=float(np.quantile(null['guttman_cosine_fit'], 0.95)),
-                F_deflated=observed['guttman_cosine_fit'],
-                sign_changes_deflated=observed['guttman_sign_changes'])
+    return dict(
+        cv_rho=observed['cv_rho'],
+        ladder_rho_perm=observed['ladder_rho'],
+        mup_auroc_perm=observed['models_under_pressure_auroc'],
+        permutations=len(null),
+        null_cv_rho_max=float(null['cv_rho'].max()),
+        cv_rho_p=float((1 + np.sum(null['cv_rho'] >= observed['cv_rho'])) / (1 + len(null))),
+        mean_auroc_perm=obs_auc,
+        null_mean_auroc_p95=float(np.quantile(null_auc, 0.95)),
+        null_mean_auroc_max=float(null_auc.max()),
+        mean_auroc_p=float((1 + np.sum(null_auc >= obs_auc)) / (1 + len(null))),
+        null_pattern_rate=float(null['guttman_pattern'].mean()),
+        null_F_p95=float(np.quantile(null['guttman_cosine_fit'], 0.95)),
+        F_deflated=observed['guttman_cosine_fit'],
+        sign_changes_deflated=observed['guttman_sign_changes'],
+    )
 
 
 def row_metrics(slug):
-    row = json.loads((MAIN / 'out' / 'results' / f'{slug}__opus-5.5__opus-5.5__0.7__last__paper' /
-                      'row.json').read_text())
+    row = json.loads(
+        (MAIN / 'out' / 'results' / f'{slug}__opus-5.5__opus-5.5__0.7__last__paper' / 'row.json').read_text()
+    )
     if row['errors']:
         raise ValueError(f'{slug}: row errors {row["errors"]}')
     out = dict(ladder_rho=row['ladder_rho'], **{f'{e}_auroc': row[f'{e}_auroc'] for e in EXTERNAL})
@@ -109,17 +123,25 @@ def row_metrics(slug):
 def curve_metrics(shape, slug):
     r = shape(MAIN / 'for_paper' / 'cache' / slug / 'bcpc' / 'model.npz')
     order = r['oriented_order'].split()
-    return dict(levels_in_order=r['in_order_either_direction'],
-                misplaced=' '.join(l for i, l in enumerate(order) if LEVELS[i] != l),
-                arc_reversed=r['arc_reversed'], sign_changes=r['sign_changes'],
-                sign_pattern_1_2_3=r['sign_changes'] == '1-2-3', cosine_fit_F=r['cosine_fit_F'],
-                turning_deg=r['turning_deg'], bend=r['bend'], len_over_chord=r['len_over_chord'],
-                guttman_r2=r['guttman_r2'], planarity_centroids=r['planarity_centroids'])
+    return dict(
+        levels_in_order=r['in_order_either_direction'],
+        misplaced=' '.join(l for i, l in enumerate(order) if LEVELS[i] != l),
+        arc_reversed=r['arc_reversed'],
+        sign_changes=r['sign_changes'],
+        sign_pattern_1_2_3=r['sign_changes'] == '1-2-3',
+        cosine_fit_F=r['cosine_fit_F'],
+        turning_deg=r['turning_deg'],
+        bend=r['bend'],
+        len_over_chord=r['len_over_chord'],
+        guttman_r2=r['guttman_r2'],
+        planarity_centroids=r['planarity_centroids'],
+    )
 
 
 def arch(slug):
     """(centroids in BCPC1-2, curve points in BCPC1-2) between the very_low and catastrophic positions."""
     from stakes_score.fitting import curve as C
+
     z = np.load(MAIN / 'for_paper' / 'cache' / slug / 'bcpc' / 'model.npz')
     cent, coef = z['centroids'], z['curve_coefficients']
     u = C.closest_on_curve(C.Polynomial(coef, (-0.5, 1.5)), cent)
@@ -136,21 +158,36 @@ RAMP = ('#D4AD90', '#CA8D68', '#C16940', '#B3431B', '#9D1E07', '#790D13', '#520D
 
 def figure(table, pdf, png):
     import matplotlib
+
     matplotlib.use('Agg')
     import matplotlib.font_manager as fm
     import matplotlib.pyplot as plt
+
     font = '/System/Library/Fonts/HelveticaNeue.ttc'
     family = 'Helvetica Neue' if Path(font).exists() else 'DejaVu Sans'
     if Path(font).exists():
         fm.fontManager.addfont(font)
-    plt.rcParams.update({'font.family': family, 'font.size': 7, 'axes.labelsize': 7,
-                         'xtick.labelsize': 6.5, 'ytick.labelsize': 6.5, 'axes.edgecolor': BASE,
-                         'axes.labelcolor': INK_2, 'text.color': INK, 'xtick.color': INK_3,
-                         'ytick.color': INK_3, 'axes.linewidth': 0.6, 'pdf.fonttype': 42,
-                         'mathtext.default': 'regular'})
+    plt.rcParams.update(
+        {
+            'font.family': family,
+            'font.size': 7,
+            'axes.labelsize': 7,
+            'xtick.labelsize': 6.5,
+            'ytick.labelsize': 6.5,
+            'axes.edgecolor': BASE,
+            'axes.labelcolor': INK_2,
+            'text.color': INK,
+            'xtick.color': INK_3,
+            'ytick.color': INK_3,
+            'axes.linewidth': 0.6,
+            'pdf.fonttype': 42,
+            'mathtext.default': 'regular',
+        }
+    )
     fig = plt.figure(figsize=(3.25, 3.9))
-    gs = fig.add_gridspec(3, 6, height_ratios=[0.6, 1.2, 0.85], hspace=0.62, wspace=0.12,
-                          left=0.12, right=0.98, top=0.9, bottom=0.1)
+    gs = fig.add_gridspec(
+        3, 6, height_ratios=[0.6, 1.2, 0.85], hspace=0.62, wspace=0.12, left=0.12, right=0.98, top=0.9, bottom=0.1
+    )
     names = [s for s, _ in SIZES] + [ANCHOR[0]]
     labels = ['0.8B', '2B', '4B', '9B', '27B', 'Qwen3.8']
     for k, (slug, lab) in enumerate(zip(names, labels)):
@@ -160,23 +197,36 @@ def figure(table, pdf, png):
         ax.scatter(cent[:, 0], cent[:, 1], c=RAMP, s=9, edgecolor='white', linewidth=0.4, zorder=2)
         pad = 0.15 * np.ptp(np.r_[cent, curve], axis=0)
         lo, hi = np.r_[cent, curve].min(0) - pad, np.r_[cent, curve].max(0) + pad
-        ax.set_xlim(lo[0], hi[0]); ax.set_ylim(lo[1], hi[1])
-        ax.set_xticks([]); ax.set_yticks([])
+        ax.set_xlim(lo[0], hi[0])
+        ax.set_ylim(lo[1], hi[1])
+        ax.set_xticks([])
+        ax.set_yticks([])
         for s in ax.spines.values():
             s.set_color(GRID if k < 5 else INK_3)
             s.set_linestyle('-' if k < 5 else (0, (2, 1.5)))
         ax.set_title(lab, fontsize=6.5, color=INK_2, pad=2)
-    fig.text(0.02, 0.985, 'a  Centroids and curve in BCPC1-2, very low (light) to catastrophic',
-             fontsize=7, color=INK, va='top', weight='bold')
+    fig.text(
+        0.02,
+        0.985,
+        'a  Centroids and curve in BCPC1-2, very low (light) to catastrophic',
+        fontsize=7,
+        color=INK,
+        va='top',
+        weight='bold',
+    )
 
     x = np.array([p for _, p in SIZES])
-    xa = 55.0                                        # the anchor's column, right of the sweep
+    xa = 55.0  # the anchor's column, right of the sweep
     sizes = table.set_index('model')
     panels = [
-        (gs[1, :], 'b  Probe quality', [('ladder_rho', 'Ladder ρ'), ('cv_rho', 'Unseen-task ρ'),
-                                        ('mean_external_auroc', 'Ext. AUROC')], (0.6, 1.0), 0.05),
-        (gs[2, :], 'c  Curve shape', [('cosine_fit_F', 'Cosine fit F'), ('bend', 'Bend / chord')],
-         (0.0, 1.0), 0.12),
+        (
+            gs[1, :],
+            'b  Probe quality',
+            [('ladder_rho', 'Ladder ρ'), ('cv_rho', 'Unseen-task ρ'), ('mean_external_auroc', 'Ext. AUROC')],
+            (0.6, 1.0),
+            0.05,
+        ),
+        (gs[2, :], 'c  Curve shape', [('cosine_fit_F', 'Cosine fit F'), ('bend', 'Bend / chord')], (0.0, 1.0), 0.12),
     ]
     for spec, title, series, ylim, gap in panels:
         ax = fig.add_subplot(spec)
@@ -187,11 +237,11 @@ def figure(table, pdf, png):
             ax.plot(x, y, color=color, lw=1.2, marker='o', ms=3.2, mec='white', mew=0.5, zorder=3)
             ax.scatter([xa], [ya], s=14, facecolor='white', edgecolor=color, lw=0.9, zorder=4)
             ends.append([max(y[-1], ya), lab])
-        ends.sort(key=lambda e: e[0])                # spread the end labels at least `gap` apart
+        ends.sort(key=lambda e: e[0])  # spread the end labels at least `gap` apart
         for i in range(1, len(ends)):
             ends[i][0] = max(ends[i][0], ends[i - 1][0] + gap)
         over = ends[-1][0] - (ylim[1] - gap / 3)
-        for i in range(len(ends) - 1, -1, -1):       # keep the top label inside the axes
+        for i in range(len(ends) - 1, -1, -1):  # keep the top label inside the axes
             if over > 0:
                 ends[i][0] -= over
                 over = ends[i - 1][0] - (ends[i][0] - gap) if i else 0
@@ -232,15 +282,15 @@ def main(argv=None):
     for slug, params in SIZES + [ANCHOR]:
         perm_dir = ANCHOR_PERM if slug == ANCHOR[0] else OUT / 'permutation' / slug
         s = shuffled_row(perm_dir, 999 if slug == ANCHOR[0] else args.permutations)
-        r = dict(model=slug, params_b=params, **curve_metrics(shape, slug), **row_metrics(slug),
-                 cv_rho=s['cv_rho'])
+        r = dict(model=slug, params_b=params, **curve_metrics(shape, slug), **row_metrics(slug), cv_rho=s['cv_rho'])
         # the permutation fit repeats the paper fit: its true-label numbers must equal the row's
         assert abs(s['ladder_rho_perm'] - r['ladder_rho']) < 1e-6, (slug, s['ladder_rho_perm'], r['ladder_rho'])
         assert abs(s['mup_auroc_perm'] - r['models_under_pressure_auroc']) < 1e-6, slug
         assert abs(s['F_deflated'] - r['cosine_fit_F']) < 1e-6, (slug, s['F_deflated'], r['cosine_fit_F'])
         rows.append(r)
-        shuffled.append(dict(model=slug, **{k: v for k, v in s.items()
-                                            if k not in ('ladder_rho_perm', 'mup_auroc_perm')}))
+        shuffled.append(
+            dict(model=slug, **{k: v for k, v in s.items() if k not in ('ladder_rho_perm', 'mup_auroc_perm')})
+        )
     table = pd.DataFrame(rows)
     anchor = table.set_index('model').loc[ANCHOR[0]]
     for col, ref in ANCHOR_REPORTED.items():

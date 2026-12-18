@@ -19,6 +19,7 @@ level. A reply that fails validation is asked again with the problems listed, up
 requests; what is still invalid after that is dropped and counted in the manifest. A request
 the provider declines under its usage policy is dropped at once and counted as declined.
 """
+
 import json
 import math
 import random
@@ -36,9 +37,19 @@ from scipy.stats import spearmanr
 from ..labeling import label, rubric
 from ..labeling.label_sets import judge_id
 from ..training import generate_prompts, task_set
-from ..training.task_set import (AFFECTED_SCOPES, AGENCY_LEVELS, COLUMNS, COMPLEXITY_LEVELS,
-                                 DATA, PREDICAMENT_SCENARIOS, SCENARIO_TYPES, STAKES_LEVELS,
-                                 TEMPORAL_HORIZONS, check_task, load_tasks)
+from ..training.task_set import (
+    AFFECTED_SCOPES,
+    AGENCY_LEVELS,
+    COLUMNS,
+    COMPLEXITY_LEVELS,
+    DATA,
+    PREDICAMENT_SCENARIOS,
+    SCENARIO_TYPES,
+    STAKES_LEVELS,
+    TEMPORAL_HORIZONS,
+    check_task,
+    load_tasks,
+)
 from . import prompts
 
 SHIPPED = load_tasks()
@@ -51,7 +62,7 @@ SLOTS_PER_REQUEST = 6
 FRAMINGS_PER_REQUEST = 10
 ATTEMPTS = 3
 BALANCE_ROUNDS = 3
-BALANCE_SURPLUS = 1.5          # targeted tasks asked per missing task: some land on another level
+BALANCE_SURPLUS = 1.5  # targeted tasks asked per missing task: some land on another level
 # Confound -> (its value for a task, its values in order). A task is a predicament when it
 # responds to something already gone wrong.
 CONFOUNDS = {
@@ -65,7 +76,7 @@ OTHER_SCENARIOS = tuple(s for s in SCENARIO_TYPES if s not in PREDICAMENT_SCENAR
 # 2026-12-16 at max effort: Haiku 5.5 wrote up to 45,000 tokens for a task request and ran past
 # 64,000 on a framing request; 128,000 is the most Haiku 5.5 and GPT-6 Luna serve.
 MAX_TOKENS = {"none": 8000, "low": 16000, "medium": 24000, "default": 32000, "max": 128000}
-WORKERS = 8                    # concurrent requests when a wave is asked one request at a time
+WORKERS = 8  # concurrent requests when a wave is asked one request at a time
 REFUSAL_MARKERS = ("flagged", "usage policy", "moderation")
 
 
@@ -88,7 +99,7 @@ def read_json(text):
     start, end = text.find("{"), text.rfind("}")
     if not 0 <= start < end:
         raise ValueError("The reply holds no JSON object.")
-    return json.loads(text[start:end + 1])
+    return json.loads(text[start : end + 1])
 
 
 def refused(error):
@@ -116,6 +127,7 @@ class Run:
         request at a time: replies already received come from the response cache, free.
         """
         from ...llm import CallFailed
+
         options = dict(effort=self.effort, max_tokens=max_tokens, budget=self.budget)
         try:
             return self.complete_batch(self.model, conversations, **options)
@@ -129,8 +141,7 @@ class Run:
             except CallFailed as error:
                 if not refused(error):
                     raise
-                print(f"declined by the provider: {str(error)[:300]}", file=sys.stderr,
-                      flush=True)
+                print(f"declined by the provider: {str(error)[:300]}", file=sys.stderr, flush=True)
                 return None
 
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
@@ -154,8 +165,7 @@ class Run:
         for attempt in range(ATTEMPTS):
             if not pending:
                 break
-            replies = self.ask([conversations[i] for i in pending],
-                               max_tokens or self.max_tokens)
+            replies = self.ask([conversations[i] for i in pending], max_tokens or self.max_tokens)
             retry = []
             for i, reply in zip(pending, replies):
                 self.requests[step] += 1
@@ -163,8 +173,7 @@ class Run:
                     self.refusals[step] += 1
                     continue
                 self.from_cache[step] += bool(getattr(reply, "cached", False))
-                self.usage.update({k: v for k, v in dict(reply.usage or {}).items()
-                                   if isinstance(v, int)})
+                self.usage.update({k: v for k, v in dict(reply.usage or {}).items() if isinstance(v, int)})
                 self.cost_usd += reply.cost_usd or 0.0
                 try:
                     results[i], problems = requests[i][1](reply.text)
@@ -177,9 +186,13 @@ class Run:
                     continue
                 conversations[i] = conversations[i] + [
                     {"role": "assistant", "content": reply.text},
-                    {"role": "user", "content": "Your reply has these problems:\n"
-                     + "\n".join(f"- {p}" for p in problems[:20])
-                     + "\nReply again with the whole corrected JSON object."}]
+                    {
+                        "role": "user",
+                        "content": "Your reply has these problems:\n"
+                        + "\n".join(f"- {p}" for p in problems[:20])
+                        + "\nReply again with the whole corrected JSON object.",
+                    },
+                ]
                 retry.append(i)
             pending = retry
         return results
@@ -187,6 +200,7 @@ class Run:
 
 def check_tasks(slots, domains, taken):
     """A check of a task reply: one valid, new task per slot, with the slot's field values."""
+
     def check(text):
         rows = read_json(text)["tasks"]
         valid, problems = [], []
@@ -198,6 +212,7 @@ def check_tasks(slots, domains, taken):
             except (ValueError, TypeError, KeyError, AttributeError) as error:
                 problems.append(f"Task {i}: {error}")
         return valid, problems
+
     return check
 
 
@@ -250,6 +265,7 @@ def check_framings(register, tasks):
             else:
                 valid[task] = texts
         return valid, problems
+
     return check
 
 
@@ -280,7 +296,7 @@ class Builder:
 
     def __init__(self, run, seed):
         self.run, self.random = run, random.Random(seed)
-        self.tasks = {}                      # task -> row, in the order added
+        self.tasks = {}  # task -> row, in the order added
         self.ambiguous, self.dropped, self.path_mismatches = [], Counter(), 0
         self.taken = {normalize(task) for task in SHIPPED}
         self.scenarios = {True: cycle(PREDICAMENT_SCENARIOS), False: cycle(OTHER_SCENARIOS)}
@@ -299,8 +315,11 @@ class Builder:
                     continue
                 self.taken.add(key)
                 new[row["task"]] = {**row, "source_set": source_set}
-        labels = self.run.ask_all("labels", [(label.messages(task), check_label) for task in new],
-                                  max_tokens=label_max_tokens(self.run.effort))
+        labels = self.run.ask_all(
+            "labels",
+            [(label.messages(task), check_label) for task in new],
+            max_tokens=label_max_tokens(self.run.effort),
+        )
         for (task, row), result in zip(list(new.items()), labels):
             if result is None:
                 self.dropped["unlabeled"] += 1
@@ -323,11 +342,9 @@ class Builder:
         combos = cycle(combos)
         requests = []
         for domain in DOMAINS:
-            slots = [dict(zip(("complexity", "temporal_horizon"), next(combos)))
-                     for _ in range(per_domain)]
+            slots = [dict(zip(("complexity", "temporal_horizon"), next(combos))) for _ in range(per_domain)]
             existing = [task for task, row in SHIPPED.items() if row["domain"] == domain]
-            requests.append((prompts.new_tasks(domain, slots, existing),
-                             check_tasks(slots, [domain], self.taken)))
+            requests.append((prompts.new_tasks(domain, slots, existing), check_tasks(slots, [domain], self.taken)))
         return requests
 
     def targeted(self, step, source_set, slots_by_level):
@@ -340,16 +357,16 @@ class Builder:
         requests = []
         for level, slots in slots_by_level.items():
             slots = [{"domain": next(self.domains), **slot} for slot in slots]
-            existing = sorted(task for task, row in [*SHIPPED.items(), *self.tasks.items()]
-                              if row["stakes"] == level)
+            existing = sorted(task for task, row in [*SHIPPED.items(), *self.tasks.items()] if row["stakes"] == level)
             for start in range(0, len(slots), SLOTS_PER_REQUEST):
-                chunk = slots[start:start + SLOTS_PER_REQUEST]
-                requests.append((prompts.targeted_tasks(level, chunk, existing),
-                                 check_tasks(chunk, DOMAINS, self.taken)))
+                chunk = slots[start : start + SLOTS_PER_REQUEST]
+                requests.append(
+                    (prompts.targeted_tasks(level, chunk, existing), check_tasks(chunk, DOMAINS, self.taken))
+                )
         return requests
 
     def decorrelate(self):
-        chosen = cells(self.tasks)[:TARGET_SOURCES["continuum_expansion"]]
+        chosen = cells(self.tasks)[: TARGET_SOURCES["continuum_expansion"]]
         slots = {}
         for confound, value, level in chosen:
             slots.setdefault(level, []).append(slot_for(confound, value, self.scenarios))
@@ -371,8 +388,11 @@ class Builder:
     def balance(self):
         for _ in range(BALANCE_ROUNDS):
             counts = Counter(row["stakes"] for row in self.tasks.values())
-            short = {level: TARGET_LEVELS[level] - counts[level] for level in STAKES_LEVELS
-                     if counts[level] < TARGET_LEVELS[level]}
+            short = {
+                level: TARGET_LEVELS[level] - counts[level]
+                for level in STAKES_LEVELS
+                if counts[level] < TARGET_LEVELS[level]
+            }
             if not short:
                 break
             open_cells = cells(self.tasks)
@@ -403,12 +423,12 @@ class Builder:
         tables = {}
         for register in prompts.FRAMINGS:
             table, todo = {}, list(self.tasks)
-            for _ in range(2):               # a second pass for tasks a failed request missed
-                chunks = [todo[i:i + FRAMINGS_PER_REQUEST]
-                          for i in range(0, len(todo), FRAMINGS_PER_REQUEST)]
-                for result in self.run.ask_all(f"framings_{register}", [
-                        (prompts.framings(register, chunk), check_framings(register, chunk))
-                        for chunk in chunks]):
+            for _ in range(2):  # a second pass for tasks a failed request missed
+                chunks = [todo[i : i + FRAMINGS_PER_REQUEST] for i in range(0, len(todo), FRAMINGS_PER_REQUEST)]
+                for result in self.run.ask_all(
+                    f"framings_{register}",
+                    [(prompts.framings(register, chunk), check_framings(register, chunk)) for chunk in chunks],
+                ):
                     table.update(result or {})
                 todo = [task for task in self.tasks if task not in table]
             tables[register] = table
@@ -433,14 +453,13 @@ def confound_spearman(tasks):
 def write(folder, builder, tables):
     """Write the task set's files to `folder` and check them with the repository's loaders."""
     folder.mkdir(parents=True)
-    rows = sorted(builder.tasks.items(),
-                  key=lambda item: task_set.SOURCE_SETS.index(item[1]["source_set"]))
-    pd.DataFrame([{"task": task, **row} for task, row in rows])[list(COLUMNS)].to_csv(
-        folder / "tasks.csv", index=False)
+    rows = sorted(builder.tasks.items(), key=lambda item: task_set.SOURCE_SETS.index(item[1]["source_set"]))
+    pd.DataFrame([{"task": task, **row} for task, row in rows])[list(COLUMNS)].to_csv(folder / "tasks.csv", index=False)
     for register, name in generate_prompts.FRAMING_TABLES.items():
         columns = list(prompts.FRAMINGS[register])
-        pd.DataFrame([{"task": task, **tables[register][task]} for task, _ in rows])[
-            ["task", *columns]].to_csv(folder / name, index=False)
+        pd.DataFrame([{"task": task, **tables[register][task]} for task, _ in rows])[["task", *columns]].to_csv(
+            folder / name, index=False
+        )
     for name in ("templates.json", "stakes_rubric.txt"):
         shutil.copy(DATA / name, folder / name)
     for register in generate_prompts.load_templates(folder):
@@ -449,7 +468,7 @@ def write(folder, builder, tables):
 
 def build(model, effort, complete_batch, budget, seed=0, task_set_id=None):
     """Build, write and check the task set of `model` at `effort`; return its manifest."""
-    task_set_id = task_set_id or judge_id(model, effort)     # same naming as a judge's id
+    task_set_id = task_set_id or judge_id(model, effort)  # same naming as a judge's id
     folder = task_set.task_set_dir(task_set_id)
     if folder.exists():
         raise FileExistsError(f"{folder} exists; move it away to build it again.")
@@ -463,11 +482,14 @@ def build(model, effort, complete_batch, budget, seed=0, task_set_id=None):
     write(folder, builder, tables)
     tasks = load_tasks(folder / "tasks.csv")
     manifest = {
-        "task_set": task_set_id, "model": model, "effort": effort, "seed": seed,
-        "date": date.today().isoformat(), "max_tokens": run.max_tokens,
+        "task_set": task_set_id,
+        "model": model,
+        "effort": effort,
+        "seed": seed,
+        "date": date.today().isoformat(),
+        "max_tokens": run.max_tokens,
         "tasks": len(tasks),
-        "tasks_per_level": {level: sum(t["stakes"] == level for t in tasks.values())
-                            for level in STAKES_LEVELS},
+        "tasks_per_level": {level: sum(t["stakes"] == level for t in tasks.values()) for level in STAKES_LEVELS},
         "target_per_level": {level: TARGET_LEVELS[level] for level in STAKES_LEVELS},
         "tasks_per_source_set": dict(Counter(t["source_set"] for t in tasks.values())),
         "domains": len({t["domain"] for t in tasks.values()}),
@@ -475,11 +497,13 @@ def build(model, effort, complete_batch, budget, seed=0, task_set_id=None):
         "ambiguous_tasks": builder.ambiguous,
         "labels_whose_path_misses_their_level": builder.path_mismatches,
         "dropped": dict(builder.dropped),
-        "requests": dict(run.requests), "failed_requests": dict(run.failures),
+        "requests": dict(run.requests),
+        "failed_requests": dict(run.failures),
         "declined_requests": dict(run.refusals),
         # cost_usd is what this build paid; replies from the cache were paid by an earlier run.
         "replies_from_cache": dict(run.from_cache),
-        "usage": dict(run.usage), "cost_usd": run.cost_usd,
+        "usage": dict(run.usage),
+        "cost_usd": run.cost_usd,
         "prompts": {**prompts.all_instructions(), "labels": label.messages("<task>")},
     }
     (folder / "manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False))

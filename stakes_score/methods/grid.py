@@ -22,6 +22,7 @@ Written under --output (default out/ablations):
     table.csv               every entry, rebuilt from the entries
 An entry whose file exists is skipped unless --force.
 """
+
 import json
 import time
 import traceback
@@ -40,8 +41,7 @@ OUTPUT_DIR = runs.ROOT / 'out' / 'ablations'
 
 def scored(scorer, evaluation):
     """(metrics, errors) of evaluation.corpora on every evaluation set scored by `scorer`."""
-    frames = {name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
-              for name, (rows, X) in evaluation.items()}
+    frames = {name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)}) for name, (rows, X) in evaluation.items()}
     return score_corpora(frames)
 
 
@@ -56,14 +56,18 @@ def method_entry(spec, rows, X, evaluation, fit_config, task_table, results_dir)
     scorer = METHODS[spec.method](X, rows, fit_config)
     fit_seconds = time.perf_counter() - start
     metrics, errors = scored(scorer, evaluation)
-    row = results.make_row(spec, metrics, errors, len(rows), rows['task'].nunique(),
-                           {name: len(r) for name, (r, _) in evaluation.items()})
+    row = results.make_row(
+        spec, metrics, errors, len(rows), rows['task'].nunique(), {name: len(r) for name, (r, _) in evaluation.items()}
+    )
     results.write_row(results_dir, row)
-    return dict(row, kind='method', fit_seconds=fit_seconds,
-                evaluate_seconds=time.perf_counter() - start - fit_seconds,
-                **_prefixed('info_', getattr(scorer, 'info', {})),
-                **_prefixed('train_', confounds.selectivity(np.asarray(scorer(X)), rows,
-                                                            task_table)))
+    return dict(
+        row,
+        kind='method',
+        fit_seconds=fit_seconds,
+        evaluate_seconds=time.perf_counter() - start - fit_seconds,
+        **_prefixed('info_', getattr(scorer, 'info', {})),
+        **_prefixed('train_', confounds.selectivity(np.asarray(scorer(X)), rows, task_table)),
+    )
 
 
 def runner_entry(spec, rows, X, evaluation, fit_config, task_table):
@@ -71,12 +75,13 @@ def runner_entry(spec, rows, X, evaluation, fit_config, task_table):
     results rows with the held-out numbers."""
     start = time.perf_counter()
     splits = RUNNERS[spec.method](rows, task_table)
-    score, records, scorers = generalization.held_out(METHODS['paper'], X, rows, fit_config,
-                                                      splits)
-    extra = dict(splits=len(splits),
-                 split_test_rho=summary(r['test_rho'] for r in records),
-                 **generalization.heldout_stats(score, rows),
-                 **_prefixed('heldout_', confounds.selectivity(score, rows, task_table)))
+    score, records, scorers = generalization.held_out(METHODS['paper'], X, rows, fit_config, splits)
+    extra = dict(
+        splits=len(splits),
+        split_test_rho=summary(r['test_rho'] for r in records),
+        **generalization.heldout_stats(score, rows),
+        **_prefixed('heldout_', confounds.selectivity(score, rows, task_table)),
+    )
     if spec.method == 'nested':
         fixed = generalization.fixed_stages(X, rows, fit_config)
         extra |= _prefixed('fixed_stages_', generalization.heldout_stats(fixed, rows))
@@ -84,13 +89,15 @@ def runner_entry(spec, rows, X, evaluation, fit_config, task_table):
     folds = [scored(scorer, evaluation) for scorer in scorers.values()]
     fold_rows = [results.metrics_row(metrics) for metrics, _ in folds]
     errors = {name: message for _, fold_errors in folds for name, message in fold_errors.items()}
-    row = results.make_row(spec, {}, errors, len(rows), rows['task'].nunique(),
-                           {name: len(r) for name, (r, _) in evaluation.items()})
+    row = results.make_row(
+        spec, {}, errors, len(rows), rows['task'].nunique(), {name: len(r) for name, (r, _) in evaluation.items()}
+    )
     for column in fold_rows[0]:
         values = [r[column] for r in fold_rows if r[column] is not None]
         row[column] = float(np.mean(values)) if values else None
-    return dict(row, kind='runner', fit_seconds=fit_seconds,
-                evaluate_seconds=time.perf_counter() - start - fit_seconds, **extra)
+    return dict(
+        row, kind='runner', fit_seconds=fit_seconds, evaluate_seconds=time.perf_counter() - start - fit_seconds, **extra
+    )
 
 
 def _json(value):
@@ -101,25 +108,33 @@ def _json(value):
 
 def rebuild_table(output_dir):
     """table.csv of every entry under output_dir, sorted by id; returns it."""
-    entries = [json.loads(p.read_text(encoding='utf-8'))
-               for p in sorted((output_dir / 'entries').glob('*.json'))]
+    entries = [json.loads(p.read_text(encoding='utf-8')) for p in sorted((output_dir / 'entries').glob('*.json'))]
     table = pd.json_normalize(entries, sep='_')
     if len(table):
-        first = [c for c in results.SPEC_COLUMNS + ['kind', 'fit_seconds', 'evaluate_seconds']
-                 + results.METRIC_COLUMNS if c in table]
+        first = [
+            c
+            for c in results.SPEC_COLUMNS + ['kind', 'fit_seconds', 'evaluate_seconds'] + results.METRIC_COLUMNS
+            if c in table
+        ]
         table = table[first + [c for c in table.columns if c not in first]].sort_values('id')
     table.to_csv(output_dir / 'table.csv', index=False)
     return table
 
 
-def run(base, names, fit_config, models_dir=runs.MODELS_DIR, results_dir=runs.RESULTS_DIR,
-        output_dir=OUTPUT_DIR, force=False):
+def run(
+    base,
+    names,
+    fit_config,
+    models_dir=runs.MODELS_DIR,
+    results_dir=runs.RESULTS_DIR,
+    output_dir=OUTPUT_DIR,
+    force=False,
+):
     """Run every method or runner in `names` on the configuration `base` (its method field is
     replaced by each name); return {name: outcome}."""
     unknown = sorted(set(names) - set(METHODS) - set(RUNNERS))
     if unknown:
-        raise ValueError(f'Unknown names {unknown}; methods {sorted(METHODS)}, '
-                         f'runners {sorted(RUNNERS)}')
+        raise ValueError(f'Unknown names {unknown}; methods {sorted(METHODS)}, runners {sorted(RUNNERS)}')
     model_dir = models_dir / base.model
     rows, X, fit_config = runs.training_fit(base, fit_config, model_dir)
     evaluation = runs.evaluation_data(base, model_dir)
@@ -134,8 +149,7 @@ def run(base, names, fit_config, models_dir=runs.MODELS_DIR, results_dir=runs.RE
         print(f'== {spec.id} ==', flush=True)
         try:
             if name in METHODS:
-                entry = method_entry(spec, rows, X, evaluation, fit_config, task_table,
-                                     results_dir)
+                entry = method_entry(spec, rows, X, evaluation, fit_config, task_table, results_dir)
             else:
                 entry = runner_entry(spec, rows, X, evaluation, fit_config, task_table)
                 results.write_row(results_dir, {c: entry[c] for c in results.COLUMNS})
@@ -145,7 +159,6 @@ def run(base, names, fit_config, models_dir=runs.MODELS_DIR, results_dir=runs.RE
             continue
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(entry, indent=1, default=_json) + '\n', encoding='utf-8')
-        status[name] = (f'complete ({entry["fit_seconds"]:.1f}s fit, '
-                        f'{entry["evaluate_seconds"]:.1f}s evaluate)')
+        status[name] = f'complete ({entry["fit_seconds"]:.1f}s fit, {entry["evaluate_seconds"]:.1f}s evaluate)'
         rebuild_table(output_dir)
     return status

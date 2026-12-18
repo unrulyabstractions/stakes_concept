@@ -5,6 +5,7 @@ adapters in the main checkout see a box that any worktree rented. STAKES_BOX_DIR
 An entry is written the moment a box's id is known, before anything waits on the box, and is marked destroyed
 only after a teardown confirmed the box gone. Lookups are by provider and id, never by name.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -61,8 +62,11 @@ def load() -> list[dict]:
 
 def live(provider: str, box_id: str) -> dict | None:
     """The one live entry of this provider and id, or None when the registry does not list it as live."""
-    hits = [b for b in load() if b.get('provider') == provider and str(b.get('id')) == str(box_id)
-            and not b.get('destroyed')]
+    hits = [
+        b
+        for b in load()
+        if b.get('provider') == provider and str(b.get('id')) == str(box_id) and not b.get('destroyed')
+    ]
     if len(hits) > 1:
         raise RegistryError(f'{provider} {box_id} has {len(hits)} live entries')
     return hits[0] if hits else None
@@ -97,8 +101,10 @@ def add(entry: dict) -> dict:
     entry = {**entry, 'id': str(entry['id']), 'registered_utc': now_utc(), 'destroyed': False}
     with _locked():
         boxes = load()
-        if any(b.get('provider') == entry['provider'] and str(b.get('id')) == entry['id']
-               and not b.get('destroyed') for b in boxes):
+        if any(
+            b.get('provider') == entry['provider'] and str(b.get('id')) == entry['id'] and not b.get('destroyed')
+            for b in boxes
+        ):
             raise RegistryError(f'{entry["provider"]} {entry["id"]} is already registered')
         _save([*boxes, entry])
     return entry
@@ -108,8 +114,11 @@ def update(provider: str, box_id: str, **fields) -> dict:
     """Set fields of the live entry of this provider and id."""
     with _locked():
         boxes = load()
-        hits = [b for b in boxes if b.get('provider') == provider and str(b.get('id')) == str(box_id)
-                and not b.get('destroyed')]
+        hits = [
+            b
+            for b in boxes
+            if b.get('provider') == provider and str(b.get('id')) == str(box_id) and not b.get('destroyed')
+        ]
         if len(hits) != 1:
             raise RegistryError(f'{provider} {box_id} has {len(hits)} live entries')
         hits[0].update(fields)

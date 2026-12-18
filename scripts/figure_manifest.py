@@ -47,10 +47,14 @@ SESSION_PREFIX = 'out/session_scripts/'
 # Inputs that never leave this machine. A figure that reads one is marked "needs restricted data".
 RESTRICTED = [
     ('*human_ratings*', 'human ratings: never shared'),
-    ('for_paper/cache/*/ordinal/inference/models_under_pressure.parquet',
-     'external dataset text: holds the Models Under Pressure prompts (another group\'s dataset)'),
-    ('out/behavior/agent/*/actions.csv',
-     'external benchmark text: the action column holds tool-call text from SafetyBench, ToolEmu and R-Judge cases'),
+    (
+        'for_paper/cache/*/ordinal/inference/models_under_pressure.parquet',
+        'external dataset text: holds the Models Under Pressure prompts (another group\'s dataset)',
+    ),
+    (
+        'out/behavior/agent/*/actions.csv',
+        'external benchmark text: the action column holds tool-call text from SafetyBench, ToolEmu and R-Judge cases',
+    ),
 ]
 
 
@@ -156,22 +160,33 @@ def check_local(manifest: dict, paths: list[str], root: Path = REPO) -> dict[str
 
 # ---------------------------------------------------------------- build
 
+
 def _source_of(path: str, paper_dir: Path, session_dir: Path | None) -> Path | None:
     """Where to read a manifest path from on this machine: the paper or session original if present, else the repo."""
-    if path.startswith(PAPER_PREFIX) and paper_dir and (paper_dir / path[len(PAPER_PREFIX):]).is_file():
-        return paper_dir / path[len(PAPER_PREFIX):]
-    if path.startswith(SESSION_PREFIX) and session_dir and (session_dir / path[len(SESSION_PREFIX):]).is_file():
-        return session_dir / path[len(SESSION_PREFIX):]
+    if path.startswith(PAPER_PREFIX) and paper_dir and (paper_dir / path[len(PAPER_PREFIX) :]).is_file():
+        return paper_dir / path[len(PAPER_PREFIX) :]
+    if path.startswith(SESSION_PREFIX) and session_dir and (session_dir / path[len(SESSION_PREFIX) :]).is_file():
+        return session_dir / path[len(SESSION_PREFIX) :]
     local = REPO / path
     return local if local.is_file() else None
 
 
 def git_state(paths: list[str]) -> dict[str, str]:
     """tracked, ignored or untracked for each repo path."""
-    tracked = set(subprocess.run(['git', 'ls-files', '-z', '--', *paths], cwd=REPO, capture_output=True,
-                                 text=True).stdout.split('\0'))
-    ignored = set(subprocess.run(['git', 'check-ignore', '--no-index', '-z', '--stdin'], cwd=REPO,
-                                 input='\0'.join(paths), capture_output=True, text=True).stdout.split('\0'))
+    tracked = set(
+        subprocess.run(['git', 'ls-files', '-z', '--', *paths], cwd=REPO, capture_output=True, text=True).stdout.split(
+            '\0'
+        )
+    )
+    ignored = set(
+        subprocess.run(
+            ['git', 'check-ignore', '--no-index', '-z', '--stdin'],
+            cwd=REPO,
+            input='\0'.join(paths),
+            capture_output=True,
+            text=True,
+        ).stdout.split('\0')
+    )
     return {p: 'tracked' if p in tracked else 'ignored' if p in ignored else 'untracked' for p in paths}
 
 
@@ -202,10 +217,12 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
         if body is not None:
             # A clone holds the committed file, so the manifest describes that one, not an edit in progress here.
             uncommitted.append(p)
-        files[p] = {'bytes': len(body) if body is not None else where.stat().st_size,
-                    'sha256': hashlib.sha256(body).hexdigest() if body is not None else sha256_file(where),
-                    'kind': 'code' if p in code else 'paper_input' if p.startswith(PAPER_PREFIX) else 'data',
-                    'git': 'outside_repo' if p.startswith((PAPER_PREFIX, SESSION_PREFIX)) else state[p]}
+        files[p] = {
+            'bytes': len(body) if body is not None else where.stat().st_size,
+            'sha256': hashlib.sha256(body).hexdigest() if body is not None else sha256_file(where),
+            'kind': 'code' if p in code else 'paper_input' if p.startswith(PAPER_PREFIX) else 'data',
+            'git': 'outside_repo' if p.startswith((PAPER_PREFIX, SESSION_PREFIX)) else state[p],
+        }
         if stage:
             dest = stage / p
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -226,11 +243,16 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
         'version': 1,
         'hf_dataset': HF_REPO,
         'about': 'Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the '
-                 'stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; '
-                 'out/session_scripts/<p> is a script kept only on the Hub so far.',
-        'totals': {'entries': len(entries), 'files': len(files), 'bytes': sum(f['bytes'] for f in files.values()),
-                   'restricted': len(restricted), 'missing': len(missing),
-                   'entries_needing_restricted_data': sum(bool(e['needs_restricted_data']) for e in entries)},
+        'stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; '
+        'out/session_scripts/<p> is a script kept only on the Hub so far.',
+        'totals': {
+            'entries': len(entries),
+            'files': len(files),
+            'bytes': sum(f['bytes'] for f in files.values()),
+            'restricted': len(restricted),
+            'missing': len(missing),
+            'entries_needing_restricted_data': sum(bool(e['needs_restricted_data']) for e in entries),
+        },
         'rewrite': src.get('rewrite', []),
         'restricted': restricted,
         'missing': missing,
@@ -238,7 +260,7 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
         'files': dict(sorted(files.items())),
     }
     MANIFEST.write_text(json.dumps(manifest, indent=1) + '\n')
-    manifest['_uncommitted'] = uncommitted     # reported by main(), never written
+    manifest['_uncommitted'] = uncommitted  # reported by main(), never written
     return manifest
 
 
@@ -257,9 +279,20 @@ FP_PKG = ['for_paper/__init__.py', 'for_paper/style.py', 'for_paper/grid.py', 'f
 def _paper_figs_run(module_root: str, fn: str, pythonpath: str) -> dict:
     # -P keeps the working folder off sys.path, so `import for_paper` finds the copy named in PYTHONPATH (a session
     # or nine-model package) and not the repository's own for_paper/.
-    return {'steps': [{'argv': [PY, '-P', '-c', f'import pathlib; from {module_root} import {fn}; '
-                                          f'print({fn}(out_dir=pathlib.Path("{{paper}}/figures")))'],
-                       'env': {'PYTHONPATH': pythonpath}}]}
+    return {
+        'steps': [
+            {
+                'argv': [
+                    PY,
+                    '-P',
+                    '-c',
+                    f'import pathlib; from {module_root} import {fn}; '
+                    f'print({fn}(out_dir=pathlib.Path("{{paper}}/figures")))',
+                ],
+                'env': {'PYTHONPATH': pythonpath},
+            }
+        ]
+    }
 
 
 def _paper_arg(script: str, *extra: str) -> dict:
@@ -273,71 +306,117 @@ def _paper_arg(script: str, *extra: str) -> dict:
 RUNS = {
     'for_paper/cross_model_headline/make_fig.py': {
         'relocate': ['for_paper/cross_model_headline'],
-        'steps': [{'argv': [PY, '{mirror}/for_paper/cross_model_headline/make_fig.py'],
-                   'env': {'PYTHONPATH': '{repo}'}}],
-        'code': ['out/cross_model_registration/shape_correspondence_free/common.py']},
+        'steps': [
+            {'argv': [PY, '{mirror}/for_paper/cross_model_headline/make_fig.py'], 'env': {'PYTHONPATH': '{repo}'}}
+        ],
+        'code': ['out/cross_model_registration/shape_correspondence_free/common.py'],
+    },
     SESSION_PREFIX + 'olmo_fig/make_olmo_fig.py': {
         'relocate': [SESSION_PREFIX + 'olmo_fig'],
-        'steps': [{'argv': [PY, '{mirror}/' + SESSION_PREFIX + 'olmo_fig/make_olmo_fig.py',
-                            '{repo}/out/olmo_stages/table.csv', '{paper}/figures/olmo_stages/olmo_stages.pdf',
-                            '{out}/olmo_stages.png']}]},
+        'steps': [
+            {
+                'argv': [
+                    PY,
+                    '{mirror}/' + SESSION_PREFIX + 'olmo_fig/make_olmo_fig.py',
+                    '{repo}/out/olmo_stages/table.csv',
+                    '{paper}/figures/olmo_stages/olmo_stages.pdf',
+                    '{out}/olmo_stages.png',
+                ]
+            }
+        ],
+    },
     'out/ask_model/paper/make.py': _paper_arg('out/ask_model/paper/make.py', '{paper}'),
-    'out/behavior/paper/behavior_agent.py': _paper_arg('out/behavior/paper/behavior_agent.py',
-                                                       '{paper}/figures/results'),
+    'out/behavior/paper/behavior_agent.py': _paper_arg(
+        'out/behavior/paper/behavior_agent.py', '{paper}/figures/results'
+    ),
     'out/behavior/paper/behavior_chat.py': {
         'relocate': ['out/behavior/paper', SESSION_PREFIX + 'behavior_steer/chat'],
-        'steps': [{'argv': [PY, '{mirror}/' + SESSION_PREFIX + 'behavior_steer/chat/compute.py',
-                            '{out}/behavior_chat_rho.csv']},
-                  {'argv': [PY, '{mirror}/out/behavior/paper/behavior_chat.py', '{out}/behavior_chat_rho.csv',
-                            '{paper}/figures/results/behavior_chat']}],
-        'code': [SESSION_PREFIX + 'behavior_steer/chat/compute.py']},
-    'out/behavior/paper/steering_dose.py': _paper_arg('out/behavior/paper/steering_dose.py',
-                                                      '{paper}/figures/results/steering_dose'),
+        'steps': [
+            {
+                'argv': [
+                    PY,
+                    '{mirror}/' + SESSION_PREFIX + 'behavior_steer/chat/compute.py',
+                    '{out}/behavior_chat_rho.csv',
+                ]
+            },
+            {
+                'argv': [
+                    PY,
+                    '{mirror}/out/behavior/paper/behavior_chat.py',
+                    '{out}/behavior_chat_rho.csv',
+                    '{paper}/figures/results/behavior_chat',
+                ]
+            },
+        ],
+        'code': [SESSION_PREFIX + 'behavior_steer/chat/compute.py'],
+    },
+    'out/behavior/paper/steering_dose.py': _paper_arg(
+        'out/behavior/paper/steering_dose.py', '{paper}/figures/results/steering_dose'
+    ),
     'out/cross_model_paper/make.py': {
         'relocate': ['out/cross_model_paper'],
-        'steps': [{'argv': [PY, '{mirror}/out/cross_model_paper/make.py'], 'env': {'PAPER': '{paper}'}}]},
+        'steps': [{'argv': [PY, '{mirror}/out/cross_model_paper/make.py'], 'env': {'PAPER': '{paper}'}}],
+    },
     'out/curve_geometry_paper/make.py': _paper_arg('out/curve_geometry_paper/make.py', '{paper}'),
     'out/curve_probes/paper/make.py': _paper_arg('out/curve_probes/paper/make.py', '{paper}'),
     'out/curve_vs_score_evals/paper/make.py': _paper_arg('out/curve_vs_score_evals/paper/make.py', '{paper}'),
-    'out/interval_scale/paper/make.py': _paper_arg('out/interval_scale/paper/make.py', '{paper}',
-                                                   '{out}/interval_scale_numbers.json'),
-    'out/interval_transform/paper/make.py': _paper_arg('out/interval_transform/paper/make.py', '{paper}',
-                                                       '{out}/interval_transform_numbers.json'),
+    'out/interval_scale/paper/make.py': _paper_arg(
+        'out/interval_scale/paper/make.py', '{paper}', '{out}/interval_scale_numbers.json'
+    ),
+    'out/interval_transform/paper/make.py': _paper_arg(
+        'out/interval_transform/paper/make.py', '{paper}', '{out}/interval_transform_numbers.json'
+    ),
     'out/labeler_agreement/paper/make.py': _paper_arg('out/labeler_agreement/paper/make.py', '{paper}'),
     'out/layer_sweep/paper/make_layer_sweep.py': _paper_arg('out/layer_sweep/paper/make_layer_sweep.py', '{paper}'),
     'out/mup_probes/paper/make.py': _paper_arg('out/mup_probes/paper/make.py', '{paper}'),
     'out/multi_turn_extra/paper/make.py': _paper_arg('out/multi_turn_extra/paper/make.py', '{paper}'),
-    'out/random_init/paper/make_table.py': _paper_arg('out/random_init/paper/make_table.py',
-                                                      '{paper}/tables/random_init/random_init.tex'),
+    'out/random_init/paper/make_table.py': _paper_arg(
+        'out/random_init/paper/make_table.py', '{paper}/tables/random_init/random_init.tex'
+    ),
     'out/results_draft/make_tables.py': _paper_arg('out/results_draft/make_tables.py', '{paper}/tables/results'),
     'out/severity_people/paper/make.py': _paper_arg('out/severity_people/paper/make.py', '{paper}'),
     'out/text_baselines/paper/make.py': _paper_arg('out/text_baselines/paper/make.py', '{paper}'),
     'out/token_positions/paper/make_token_positions.py': _paper_arg(
-        'out/token_positions/paper/make_token_positions.py'),
+        'out/token_positions/paper/make_token_positions.py'
+    ),
     # These two write into out/<their folder>/ relative to the working folder, so they run inside the mirror.
     'out/curve_vs_readout/plot.py': {
         'relocate': ['out/curve_vs_readout'],
-        'steps': [{'argv': [PY, 'out/curve_vs_readout/plot.py'], 'cwd': '{mirror}',
-                   'env': {'PYTHONPATH': '{repo}', 'PAPER_FIG_DIR': '{paper}/figures'}}],
-        'code': ['for_paper/__init__.py', 'for_paper/style.py']},
+        'steps': [
+            {
+                'argv': [PY, 'out/curve_vs_readout/plot.py'],
+                'cwd': '{mirror}',
+                'env': {'PYTHONPATH': '{repo}', 'PAPER_FIG_DIR': '{paper}/figures'},
+            }
+        ],
+        'code': ['for_paper/__init__.py', 'for_paper/style.py'],
+    },
     'out/score_curve_agreement/agreement.py': {
         'relocate': ['out/score_curve_agreement'],
-        'steps': [{'argv': [PY, 'out/score_curve_agreement/agreement.py'], 'cwd': '{mirror}',
-                   'env': {'PYTHONPATH': '{repo}', 'PAPER_FIG_DIR': '{paper}/figures'}}],
-        'code': ['for_paper/__init__.py', 'for_paper/style.py']},
+        'steps': [
+            {
+                'argv': [PY, 'out/score_curve_agreement/agreement.py'],
+                'cwd': '{mirror}',
+                'env': {'PYTHONPATH': '{repo}', 'PAPER_FIG_DIR': '{paper}/figures'},
+            }
+        ],
+        'code': ['for_paper/__init__.py', 'for_paper/style.py'],
+    },
     SESSION_PREFIX + 'tablestyle/ctrlfig/labeler.py': {
         'relocate': [SESSION_PREFIX + 'tablestyle/ctrlfig'],
-        'steps': [{'argv': [PY, '{mirror}/' + SESSION_PREFIX + 'tablestyle/ctrlfig/labeler.py', '{paper}']}]},
+        'steps': [{'argv': [PY, '{mirror}/' + SESSION_PREFIX + 'tablestyle/ctrlfig/labeler.py', '{paper}']}],
+    },
     SESSION_PREFIX + 'tablestyle/ctrlfig/layer.py': {
         'relocate': [SESSION_PREFIX + 'tablestyle/ctrlfig'],
-        'steps': [{'argv': [PY, '{mirror}/' + SESSION_PREFIX + 'tablestyle/ctrlfig/layer.py', '{paper}']}]},
+        'steps': [{'argv': [PY, '{mirror}/' + SESSION_PREFIX + 'tablestyle/ctrlfig/layer.py', '{paper}']}],
+    },
 }
 MANUAL = {
-    SESSION_PREFIX + 'w/tables.py':
-        'tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` '
-        'mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run '
-        'automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, '
-        'then run `tables.py write` and `tables.py check`.',
+    SESSION_PREFIX
+    + 'w/tables.py': 'tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` '
+    'mode compares every cell with values.json). It writes into a hard-coded paper worktree, so it is not run '
+    'automatically: copy out/session_scripts/w and the paper tables somewhere safe, point its WT path there, '
+    'then run `tables.py write` and `tables.py check`.',
 }
 # Absolute paths the scripts hard-code, matched by shape rather than by anyone's home folder, and what a relocated
 # copy uses instead. rebuild_figures.py applies them in one pass, first match wins.
@@ -353,8 +432,11 @@ REWRITE = [
 def _scrub(text: str) -> str:
     """Notes keep no absolute path of this machine."""
     for pattern, repl in REWRITE:
-        text = re.sub(pattern, repl.replace('{out}/scratch', '<session folder>').replace('{paper}', '<paper>')
-                      .replace('{repo}', '<repo>'), text)
+        text = re.sub(
+            pattern,
+            repl.replace('{out}/scratch', '<session folder>').replace('{paper}', '<paper>').replace('{repo}', '<repo>'),
+            text,
+        )
     return re.sub(r'(?:/private)?/tmp(?=[)\s,.])', 'a temporary folder', text)
 
 
@@ -364,11 +446,11 @@ SVG_NOTE = 'Drawn by hand: the source is the SVG beside the PDF in the paper rep
 def _rel(p: str) -> str:
     p = p.split(' (')[0].strip()
     if p.startswith(HOME_REPO):
-        return p[len(HOME_REPO):]
+        return p[len(HOME_REPO) :]
     if p.startswith(HOME_PAPER):
-        return PAPER_PREFIX + p[len(HOME_PAPER):]
+        return PAPER_PREFIX + p[len(HOME_PAPER) :]
     if p.startswith(HOME_SESSION):
-        return SESSION_PREFIX + p[len(HOME_SESSION):]
+        return SESSION_PREFIX + p[len(HOME_SESSION) :]
     return p
 
 
@@ -378,17 +460,19 @@ def _paper_file(raw: str) -> tuple[str, str | None]:
     if ' -> ' in raw:
         inc, raw = (s.strip() for s in raw.split(' -> ', 1))
     if raw.startswith(HOME_PAPER):
-        raw = raw[len(HOME_PAPER):]
+        raw = raw[len(HOME_PAPER) :]
     return raw, inc
 
 
 def _code_for(script: str) -> list[str]:
     """The .py files a producer needs: its own folder, plus the package it imports from."""
+
     def pys(folder: str, recursive: bool = False) -> list[str]:
-        base = HOME_SESSION + folder[len(SESSION_PREFIX):] if folder.startswith(SESSION_PREFIX) else str(REPO / folder)
+        base = HOME_SESSION + folder[len(SESSION_PREFIX) :] if folder.startswith(SESSION_PREFIX) else str(REPO / folder)
         globber = Path(base).rglob if recursive else Path(base).glob
         root = Path(base)
         return sorted(f'{folder}/{q.relative_to(root)}' for q in globber('*.py') if '__pycache__' not in q.parts)
+
     if script.startswith(SESSION_PREFIX + 'tablestyle/design/results_src'):
         base = SESSION_PREFIX + 'tablestyle/design/results_src'
         return pys(base + '/for_paper', True) + [base + '/run.sh']
@@ -419,28 +503,49 @@ def import_inventories(paths: list[Path]) -> dict:
             inputs = []
             for i in row.get('inputs', []) + row.get('upstream_inputs', []):
                 inputs.append(_rel(i['path']))
-            e = {'label': row.get('label'), 'paper_file': pf,
-                 'included_from': row.get('included_from') or inc, 'part': part,
-                 'script': None if (orphan and not fn) else script, 'function': fn,
-                 'status': 'script', 'inputs': inputs, 'code': [], 'run': None,
-                 'side_writes': [], 'notes': (row.get('notes') or '').replace(HOME_SESSION, SESSION_PREFIX)
-                                                                   .replace(HOME_REPO, '').replace(HOME_PAPER, '<paper>/')}
-            if pf.endswith('.pdf') and (Path(HOME_PAPER) / pf).with_suffix('.svg').is_file() and (
-                    orphan or 'diagrams/dataset_structure' in raw_script):
+            e = {
+                'label': row.get('label'),
+                'paper_file': pf,
+                'included_from': row.get('included_from') or inc,
+                'part': part,
+                'script': None if (orphan and not fn) else script,
+                'function': fn,
+                'status': 'script',
+                'inputs': inputs,
+                'code': [],
+                'run': None,
+                'side_writes': [],
+                'notes': (row.get('notes') or '')
+                .replace(HOME_SESSION, SESSION_PREFIX)
+                .replace(HOME_REPO, '')
+                .replace(HOME_PAPER, '<paper>/'),
+            }
+            if (
+                pf.endswith('.pdf')
+                and (Path(HOME_PAPER) / pf).with_suffix('.svg').is_file()
+                and (orphan or 'diagrams/dataset_structure' in raw_script)
+            ):
                 svg = PAPER_PREFIX + str(Path(pf).with_suffix('.svg'))
-                e.update(status='drawn', script=None, inputs=[svg] + inputs,
-                         run={'steps': [{'argv': ['rsvg-convert', '-f', 'pdf', '{repo}/' + svg, '-o',
-                                                  '{paper}/' + pf]}]})
+                e.update(
+                    status='drawn',
+                    script=None,
+                    inputs=[svg] + inputs,
+                    run={'steps': [{'argv': ['rsvg-convert', '-f', 'pdf', '{repo}/' + svg, '-o', '{paper}/' + pf]}]},
+                )
                 e['notes'] = (SVG_NOTE + ' ' + e['notes']).strip()
             elif fn and script and script.startswith(SESSION_PREFIX + 'tablestyle/design/results_src'):
                 pkg = SESSION_PREFIX + 'tablestyle/design/results_src'
                 e['code'] = _code_for(script)
-                e['run'] = {'relocate': [pkg + '/for_paper'],
-                            **_paper_figs_run('for_paper.paper_figs', fn, '{mirror}/' + pkg + ':{repo}')}
+                e['run'] = {
+                    'relocate': [pkg + '/for_paper'],
+                    **_paper_figs_run('for_paper.paper_figs', fn, '{mirror}/' + pkg + ':{repo}'),
+                }
             elif fn and script and script.startswith('out/for_paper_nine_models'):
                 e['code'] = _code_for(script)
-                e['run'] = {'relocate': ['out/for_paper_nine_models'],
-                            **_paper_figs_run('for_paper_nine_models.paper_figs', fn, '{mirror}/out:{repo}')}
+                e['run'] = {
+                    'relocate': ['out/for_paper_nine_models'],
+                    **_paper_figs_run('for_paper_nine_models.paper_figs', fn, '{mirror}/out:{repo}'),
+                }
             elif fn and script and script.startswith('for_paper/paper_figs'):
                 e['code'] = _code_for(script)
                 e['run'] = _paper_figs_run('for_paper.paper_figs', fn, '{repo}')
@@ -455,9 +560,17 @@ def import_inventories(paths: list[Path]) -> dict:
                 e['run'] = spec
             elif script and script.startswith('for_paper/main_plots/'):
                 e['code'] = _code_for(script)
-                e['run'] = {'relocate': ['for_paper/main_plots'], 'seed_paper': True,
-                            'steps': [{'argv': [PY, Path(script).name], 'cwd': '{mirror}/for_paper/main_plots',
-                                       'env': {'STAKES_PAPER': '{paper}', 'STAKES_PNG_DIR': '{out}/png'}}]}
+                e['run'] = {
+                    'relocate': ['for_paper/main_plots'],
+                    'seed_paper': True,
+                    'steps': [
+                        {
+                            'argv': [PY, Path(script).name],
+                            'cwd': '{mirror}/for_paper/main_plots',
+                            'env': {'STAKES_PAPER': '{paper}', 'STAKES_PNG_DIR': '{out}/png'},
+                        }
+                    ],
+                }
             elif script and script.startswith('for_paper/diagrams/'):
                 e['code'] = _code_for(script)
             elif orphan:
@@ -473,29 +586,41 @@ def import_inventories(paths: list[Path]) -> dict:
             else:
                 e['inputs'] = sorted(set(e['inputs']))
                 merged[key] = e
-    entries = sorted(merged.values(), key=lambda e: ({'main': 0, 'app1': 1, 'app2': 2}.get(e['part'], 3),
-                                                     e['paper_file'], e['label'] or ''))
+    entries = sorted(
+        merged.values(),
+        key=lambda e: ({'main': 0, 'app1': 1, 'app2': 2}.get(e['part'], 3), e['paper_file'], e['label'] or ''),
+    )
     for e in entries:
         # Seed the paper copy with every paper file the entry reads (main plots parse tables/results/*.tex).
         if any(p.startswith(PAPER_PREFIX) and p.endswith('.tex') for p in e['inputs']) and e['run']:
             e['run']['seed_paper'] = True
     for e in entries:
         e['notes'] = _scrub(e['notes'])
-    return {'version': 1,
-            'about': 'Hand-maintained source of paper_data/MANIFEST.json. Edit an entry when its figure changes, '
-                     'then run scripts/figure_manifest.py build.',
-            'rewrite': REWRITE,
-            'entries': entries}
+    return {
+        'version': 1,
+        'about': 'Hand-maintained source of paper_data/MANIFEST.json. Edit an entry when its figure changes, '
+        'then run scripts/figure_manifest.py build.',
+        'rewrite': REWRITE,
+        'entries': entries,
+    }
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='cmd', required=True)
     b = sub.add_parser('build', help='write paper_data/MANIFEST.json from sources.json and the files on disk')
-    b.add_argument('--paper-dir', type=Path, default=REPO.parent / 'papers' / 'stakes',
-                   help='the paper checkout (default: ../papers/stakes beside this repo)')
-    b.add_argument('--session-dir', type=Path, default=os.environ.get('FIGURE_SESSION_DIR'),
-                   help='folder of the session scripts (default: $FIGURE_SESSION_DIR)')
+    b.add_argument(
+        '--paper-dir',
+        type=Path,
+        default=REPO.parent / 'papers' / 'stakes',
+        help='the paper checkout (default: ../papers/stakes beside this repo)',
+    )
+    b.add_argument(
+        '--session-dir',
+        type=Path,
+        default=os.environ.get('FIGURE_SESSION_DIR'),
+        help='folder of the session scripts (default: $FIGURE_SESSION_DIR)',
+    )
     b.add_argument('--stage', type=Path, help='also copy every shareable file here, at its manifest path')
     i = sub.add_parser('import', help='rebuild paper_data/sources.json from inventory JSONs')
     i.add_argument('inventories', nargs='+', type=Path, help='inventory JSON files to merge')
@@ -511,9 +636,11 @@ def main(argv=None) -> int:
         return 0
     m = build(a.paper_dir, a.session_dir and Path(a.session_dir), a.stage)
     t = m['totals']
-    print(f'wrote {MANIFEST.relative_to(REPO)}: {t["entries"]} entries, {t["files"]} shareable files, '
-          f'{t["bytes"]:,} bytes, {t["restricted"]} restricted, {t["missing"]} missing, '
-          f'{t["entries_needing_restricted_data"]} entries need restricted data')
+    print(
+        f'wrote {MANIFEST.relative_to(REPO)}: {t["entries"]} entries, {t["files"]} shareable files, '
+        f'{t["bytes"]:,} bytes, {t["restricted"]} restricted, {t["missing"]} missing, '
+        f'{t["entries_needing_restricted_data"]} entries need restricted data'
+    )
     for p in m['missing']:
         print('MISSING', p)
     for p in m['_uncommitted']:

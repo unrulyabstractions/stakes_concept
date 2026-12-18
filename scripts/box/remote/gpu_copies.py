@@ -1,5 +1,6 @@
 """Exits 1 if a copy from one GPU of the box to another changes its values: a model split over the GPUs would
 read garbage. On 2026-12-16 a rented box corrupted every such copy while nvidia-smi reported its link as OK."""
+
 import itertools
 import sys
 
@@ -15,9 +16,15 @@ def wrong(source, target, size, dtype):
 
 def main():
     gpus = [f'cuda:{i}' for i in range(torch.cuda.device_count())]
-    bad = {(a, b): count for a, b in itertools.permutations(gpus, 2)
-           if (count := sum(wrong(a, b, size, dtype) for size in (4096, 8_000_000)
-                            for dtype in (torch.int64, torch.float16)))}
+    bad = {
+        (a, b): count
+        for a, b in itertools.permutations(gpus, 2)
+        if (
+            count := sum(
+                wrong(a, b, size, dtype) for size in (4096, 8_000_000) for dtype in (torch.int64, torch.float16)
+            )
+        )
+    }
     for (a, b), count in bad.items():
         print(f'copies from {a} to {b} changed {count} values')
     return 1 if bad else 0

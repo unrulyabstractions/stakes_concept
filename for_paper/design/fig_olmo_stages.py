@@ -14,6 +14,7 @@ Reads out/olmo_stages/table.csv (scripts/olmo_stages_table.py) and out/olmo_stag
 
 Usage: python fig_olmo_stages.py [out_dir] [--values]
 """
+
 from __future__ import annotations
 
 import math
@@ -60,10 +61,12 @@ trunk = [(PRE + str(s), INIT_X if s == 0 else pre_x(s)) for s in STEPS]
 trunk += [("Olmo-3-1125-32B-stage2-ingredient1-2-step23842", MID_X), ("Olmo-3-1125-32B", BASE_X)]
 REF = "Olmo-3.1-32B-Instruct"
 STEP320 = PRE + "320000"
-instruct = [("Olmo-3-1125-32B", BASE_X)] + list(zip(
-    ["Olmo-3.1-32B-Instruct-SFT", "Olmo-3.1-32B-Instruct-DPO", REF], POST))
-think = [("Olmo-3-1125-32B", BASE_X)] + list(zip(
-    ["Olmo-3-32B-Think-SFT", "Olmo-3-32B-Think-DPO", "Olmo-3-32B-Think", "Olmo-3.1-32B-Think"], POST))
+instruct = [("Olmo-3-1125-32B", BASE_X)] + list(
+    zip(["Olmo-3.1-32B-Instruct-SFT", "Olmo-3.1-32B-Instruct-DPO", REF], POST)
+)
+think = [("Olmo-3-1125-32B", BASE_X)] + list(
+    zip(["Olmo-3-32B-Think-SFT", "Olmo-3-32B-Think-DPO", "Olmo-3-32B-Think", "Olmo-3.1-32B-Think"], POST)
+)
 for name, _ in trunk + instruct + think:
     assert name in df.index and name in shp.index, name
 assert abs(df.loc[REF, "cosine_to_instruct"] - 1.0) < 1e-6
@@ -93,11 +96,31 @@ def axis_break(fig, ax, x, ph, aw):
     ah = ph
     cx = (x - XL) / (XR - XL)
     g, w, h = 1.3 / 72 / aw, 1.3 / 72 / aw, 2.8 / 72 / ah
-    ax.add_line(Line2D([cx - g, cx + g], [0, 0], transform=ax.transAxes, color="white", lw=1.4,
-                       solid_capstyle="butt", clip_on=False, zorder=10))
+    ax.add_line(
+        Line2D(
+            [cx - g, cx + g],
+            [0, 0],
+            transform=ax.transAxes,
+            color="white",
+            lw=1.4,
+            solid_capstyle="butt",
+            clip_on=False,
+            zorder=10,
+        )
+    )
     for sx in (cx - g, cx + g):
-        ax.add_line(Line2D([sx - w, sx + w], [-h, h], transform=ax.transAxes, color=T.CONTEXT_DARK,
-                           lw=0.6, solid_capstyle="butt", clip_on=False, zorder=11))
+        ax.add_line(
+            Line2D(
+                [sx - w, sx + w],
+                [-h, h],
+                transform=ax.transAxes,
+                color=T.CONTEXT_DARK,
+                lw=0.6,
+                solid_capstyle="butt",
+                clip_on=False,
+                zorder=11,
+            )
+        )
 
 
 def bracket(fig, ax, a, b, text):
@@ -106,10 +129,27 @@ def bracket(fig, ax, a, b, text):
     off = mtrans.ScaledTranslation(0, -(13 + TICK_DROP) / 72, fig.dpi_scale_trans)
     ax.plot([a, b], [0, 0], transform=tr + off, color=T.BASELINE, lw=0.6, clip_on=False, solid_capstyle="butt")
     for x in (a, b):
-        ax.plot([x, x], [0, 2.0 / 72 * fig.dpi / ax.bbox.height], transform=tr + off, color=T.BASELINE,
-                lw=0.6, clip_on=False, solid_capstyle="butt")
-    ax.annotate(text, ((a + b) / 2, 0), xycoords=tr, xytext=(0, -15.5 - TICK_DROP), textcoords="offset points",
-                ha="center", va="top", size=T.FS_LABEL, color=T.INK_2, annotation_clip=False)
+        ax.plot(
+            [x, x],
+            [0, 2.0 / 72 * fig.dpi / ax.bbox.height],
+            transform=tr + off,
+            color=T.BASELINE,
+            lw=0.6,
+            clip_on=False,
+            solid_capstyle="butt",
+        )
+    ax.annotate(
+        text,
+        ((a + b) / 2, 0),
+        xycoords=tr,
+        xytext=(0, -15.5 - TICK_DROP),
+        textcoords="offset points",
+        ha="center",
+        va="top",
+        size=T.FS_LABEL,
+        color=T.INK_2,
+        annotation_clip=False,
+    )
 
 
 def stack(H, share, r_in, l_in=L_IN):
@@ -135,14 +175,24 @@ def stack(H, share, r_in, l_in=L_IN):
     axb = axes[-1]
     axis_break(fig, axb, (INIT_X + pre_x(1000)) / 2, ph[-1], W - l_in - r_in)
     axis_break(fig, axb, (pre_x(656000) + MID_X) / 2, ph[-1], W - l_in - r_in)
-    ticks = [(INIT_X, "Random\ninit"), (pre_x(1000), "1k"), (pre_x(10000), "10k"), (pre_x(100000), "100k"),
-             (MID_X, "Mid-\ntraining"), (BASE_X, "Base"), (POST[0], "SFT"), (POST[1], "DPO"), (POST[2], "RL"),
-             (POST[3], "Longer\nRL")]  # Longer RL: Olmo 3.1 Think
+    ticks = [
+        (INIT_X, "Random\ninit"),
+        (pre_x(1000), "1k"),
+        (pre_x(10000), "10k"),
+        (pre_x(100000), "100k"),
+        (MID_X, "Mid-\ntraining"),
+        (BASE_X, "Base"),
+        (POST[0], "SFT"),
+        (POST[1], "DPO"),
+        (POST[2], "RL"),
+        (POST[3], "Longer\nRL"),
+    ]  # Longer RL: Olmo 3.1 Think
     axb.set_xticks([t for t, _ in ticks], [lab for _, lab in ticks])
     for lab in axb.get_xticklabels():
         lab.set_linespacing(0.95)
-    axb.tick_params(axis="x", length=2.2, width=0.5, color=T.BASELINE, direction="out", colors=T.INK_2,
-                    labelsize=FS_TICK)
+    axb.tick_params(
+        axis="x", length=2.2, width=0.5, color=T.BASELINE, direction="out", colors=T.INK_2, labelsize=FS_TICK
+    )
     bracket(fig, axb, pre_x(1000) - 0.25, BASE_X + 0.3, "Base-model training")
     bracket(fig, axb, POST[0] - 0.35, POST[3] + 0.4, "Post-training")
     return fig, axes, ph
@@ -156,8 +206,16 @@ def frame(ax, ylab, ylim, yticks, chance=None, cname=None, fmt="{:g}"):
     if chance is not None:
         ax.axhline(chance, color=T.INK_3, lw=T.LW_REF, ls=T.DASH_REF, zorder=1)
     if chance is not None and cname:
-        ax.annotate(cname, (XR, chance), xytext=(-1, 1.5), textcoords="offset points",
-                    ha="right", va="bottom", size=FS_NOTE, color=NOTE)
+        ax.annotate(
+            cname,
+            (XR, chance),
+            xytext=(-1, 1.5),
+            textcoords="offset points",
+            ha="right",
+            va="bottom",
+            size=FS_NOTE,
+            color=NOTE,
+        )
 
 
 def lines(ax, tag, get, colors=(C_TRUNK, C_INSTRUCT, C_THINK), z0=3.0, from_init=True, ms=MS, lw=T.LW_DATA):
@@ -170,21 +228,26 @@ def lines(ax, tag, get, colors=(C_TRUNK, C_INSTRUCT, C_THINK), z0=3.0, from_init
         ys = [float(get(n)) for n, _ in seq]
         VALUES.extend((tag, series, n, y) for (n, _), y in zip(seq, ys))
         ax.plot(xs, ys, color=color, lw=lw, zorder=z, gid="data")
-        ax.plot(xs, ys, ls="none", marker="o", ms=ms, mew=T.RING, mec="white", color=color, zorder=z + 0.1,
-                gid="data")
+        ax.plot(xs, ys, ls="none", marker="o", ms=ms, mew=T.RING, mec="white", color=color, zorder=z + 0.1, gid="data")
         return xs[-1], ys[-1]
 
     bridges = ((0, 1), (7, 8)) if from_init else ((7, 8),)  # dotted across the two axis breaks
     for a, b in bridges:
-        ax.plot([trunk[a][1], trunk[b][1]], [get(trunk[a][0]), get(trunk[b][0])],
-                color=c_trunk, lw=0.8, ls=(0, (1, 1.6)), zorder=z0 - 1, gid="data")
+        ax.plot(
+            [trunk[a][1], trunk[b][1]],
+            [get(trunk[a][0]), get(trunk[b][0])],
+            color=c_trunk,
+            lw=0.8,
+            ls=(0, (1, 1.6)),
+            zorder=z0 - 1,
+            gid="data",
+        )
     if from_init:
         draw(trunk[:1], c_trunk, z0, "trunk")
     end_think = draw(think[1:], c_think, z0 + 0.4, "think")
     end_inst = draw(instruct[1:], c_inst, z0 + 0.6, "instruct")
     ax.plot([BASE_X, think[1][1]], [get(think[0][0]), get(think[1][0])], color=c_think, lw=lw, zorder=z0 + 0.4)
-    ax.plot([BASE_X, instruct[1][1]], [get(instruct[0][0]), get(instruct[1][0])], color=c_inst, lw=lw,
-            zorder=z0 + 0.6)
+    ax.plot([BASE_X, instruct[1][1]], [get(instruct[0][0]), get(instruct[1][0])], color=c_inst, lw=lw, zorder=z0 + 0.6)
     draw([p for p in tr if p[1] < MID_X - 1e-9 and p[1] > INIT_X + 1e-9], c_trunk, z0 + 0.8, "trunk")
     draw(trunk[8:], c_trunk, z0 + 0.8, "trunk")  # the shared trunk sits on top where the branches leave Base
     return end_inst, end_think
@@ -205,10 +268,28 @@ def band(ax, tag, lo_hi_by_ckpt):
 
 def branch_names(ax, end_inst, end_think, inst_off=(0, 4.5), think_off=(0, -4.5)):
     (xi, yi), (xt, yt) = end_inst, end_think
-    ax.annotate("Instruct", (xi, yi), xytext=inst_off, textcoords="offset points", ha="center",
-                va="bottom" if inst_off[1] > 0 else "top", size=T.FS_LABEL, color=T.INK, annotation_clip=False)
-    ax.annotate("Think", (xt, yt), xytext=think_off, textcoords="offset points", ha="center",
-                va="bottom" if think_off[1] > 0 else "top", size=T.FS_LABEL, color=T.INK, annotation_clip=False)
+    ax.annotate(
+        "Instruct",
+        (xi, yi),
+        xytext=inst_off,
+        textcoords="offset points",
+        ha="center",
+        va="bottom" if inst_off[1] > 0 else "top",
+        size=T.FS_LABEL,
+        color=T.INK,
+        annotation_clip=False,
+    )
+    ax.annotate(
+        "Think",
+        (xt, yt),
+        xytext=think_off,
+        textcoords="offset points",
+        ha="center",
+        va="bottom" if think_off[1] > 0 else "top",
+        size=T.FS_LABEL,
+        color=T.INK,
+        annotation_clip=False,
+    )
 
 
 def robust(col):
@@ -239,10 +320,29 @@ def fig_transfer():
     ei, et = lines(a, "cosine_to_instruct", lambda n: df.loc[n, "cosine_to_instruct"])
     xi, yi = ei
     a.plot([xi], [yi], ls="none", marker="o", ms=4.6, mew=1.0, mec=C_INSTRUCT, color="white", zorder=5)
-    a.annotate("Instruct\n(reference)", (xi, yi), xytext=(5, -1), textcoords="offset points", ha="left",
-               va="center", size=FS_NOTE, color=T.INK, linespacing=1.0, annotation_clip=False)
-    a.annotate("Think", et, xytext=(0, 4.5), textcoords="offset points", ha="center", va="bottom",
-               size=T.FS_LABEL, color=T.INK, annotation_clip=False)
+    a.annotate(
+        "Instruct\n(reference)",
+        (xi, yi),
+        xytext=(5, -1),
+        textcoords="offset points",
+        ha="left",
+        va="center",
+        size=FS_NOTE,
+        color=T.INK,
+        linespacing=1.0,
+        annotation_clip=False,
+    )
+    a.annotate(
+        "Think",
+        et,
+        xytext=(0, 4.5),
+        textcoords="offset points",
+        ha="center",
+        va="bottom",
+        size=T.FS_LABEL,
+        color=T.INK,
+        annotation_clip=False,
+    )
     T.panel_title(a, "a", "Probe directions differ", pad_pt=4.5)
 
     frame(b, "Stakes order\n(Spearman ρ)", (-0.22, 1.12), [0, 0.5, 1], 0.0, "no order")
@@ -251,10 +351,26 @@ def fig_transfer():
     ei, et = lines(b, "instruct_probe_ladder_rho", lambda n: df.loc[n, "instruct_probe_ladder_rho"], z0=3.0)
     branch_names(b, ei, et)
     x64 = pre_x(64000)
-    b.annotate("own probe", (x64, df.loc[PRE + "64000", "ladder_rho"]), xytext=(-3, 3), textcoords="offset points",
-               ha="right", va="bottom", size=FS_NOTE, color=T.CONTEXT_DARK)
-    b.annotate("Instruct probe", (pre_x(320000), df.loc[STEP320, "instruct_probe_ladder_rho"]), xytext=(4, -1),
-               textcoords="offset points", ha="left", va="center", size=FS_NOTE, color=T.INK)
+    b.annotate(
+        "own probe",
+        (x64, df.loc[PRE + "64000", "ladder_rho"]),
+        xytext=(-3, 3),
+        textcoords="offset points",
+        ha="right",
+        va="bottom",
+        size=FS_NOTE,
+        color=T.CONTEXT_DARK,
+    )
+    b.annotate(
+        "Instruct probe",
+        (pre_x(320000), df.loc[STEP320, "instruct_probe_ladder_rho"]),
+        xytext=(4, -1),
+        textcoords="offset points",
+        ha="left",
+        va="center",
+        size=FS_NOTE,
+        color=T.INK,
+    )
     T.panel_title(b, "b", "The Instruct probe reads later checkpoints", pad_pt=4.5)
     return fig
 
@@ -284,10 +400,22 @@ def fig_shape():
             col = C_INSTRUCT if y > 0 else C_THINK if y < 0 else C_TRUNK
             o.plot([x], [y], ls="none", marker="o", ms=MS, mew=T.RING, mec="white", color=col, zorder=4)
     # key, drawn under the pretraining marks: the cross, the filled dots, the open circle
-    for x, text, dy in ((INIT_X, "not ordered", -4.0), (pre_x(10000), "ordered", 3.0),
-                        (pre_x(320000), "reversed", -4.0)):
-        o.annotate(text, (x, 0.0), xytext=(0, dy), textcoords="offset points", ha="center",
-                   va="top" if dy < 0 else "bottom", size=FS_NOTE, color=NOTE, annotation_clip=False)
+    for x, text, dy in (
+        (INIT_X, "not ordered", -4.0),
+        (pre_x(10000), "ordered", 3.0),
+        (pre_x(320000), "reversed", -4.0),
+    ):
+        o.annotate(
+            text,
+            (x, 0.0),
+            xytext=(0, dy),
+            textcoords="offset points",
+            ha="center",
+            va="top" if dy < 0 else "bottom",
+            size=FS_NOTE,
+            color=NOTE,
+            annotation_clip=False,
+        )
     T.panel_title(o, "a", "The levels lie in order from 1k steps", pad_pt=3.0)
 
     def nine_band(ax, col):
@@ -299,8 +427,16 @@ def fig_shape():
     nine_band(b, "bend")
     ei, et = lines(b, "bend", lambda n: shp.loc[n, "bend"])
     branch_names(b, ei, et, inst_off=(0, -4.5), think_off=(0, 4.5))
-    b.annotate("range of the nine models", (pre_x(1000), float(nine["bend"].mean())), xytext=(0, 0),
-               textcoords="offset points", ha="left", va="center", size=FS_NOTE, color=NOTE)
+    b.annotate(
+        "range of the nine models",
+        (pre_x(1000), float(nine["bend"].mean())),
+        xytext=(0, 0),
+        textcoords="offset points",
+        ha="left",
+        va="center",
+        size=FS_NOTE,
+        color=NOTE,
+    )
     T.panel_title(b, "b", "Post-training lowers the bend", pad_pt=4.5)
 
     frame(c, "Curve length\nover end-to-end\ndistance", (1.3, 2.2), [1.4, 1.8, 2.2], fmt="{:.1f}")

@@ -24,6 +24,7 @@ and left out of the refit.
 stand-in: Claude's tokenizer is not public) and with the repository's byte bound (an upper
 bound), and prices the run for several reasoning lengths. It sends nothing.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -37,7 +38,7 @@ from stakes_score import mup_train  # noqa: E402
 MODEL = 'opus-5.5'
 MAIN = registry.main_checkout(ROOT)
 STAND_IN_TOKENIZER = 'google/gemma-4-31B-it'
-REASONING_GUESSES = (300, 1000, 3000)     # output tokens of reasoning per call; a pilot measures it
+REASONING_GUESSES = (300, 1000, 3000)  # output tokens of reasoning per call; a pilot measures it
 
 
 def tokens(tokenizer, text):
@@ -51,22 +52,27 @@ def dry_run(prompts, sample):
     chosen = llm.route(MODEL)
     try:
         from transformers import AutoTokenizer
+
         tokenizer = AutoTokenizer.from_pretrained(STAND_IN_TOKENIZER, local_files_only=True)
-    except Exception as error:      # noqa: BLE001 (the count is optional)
+    except Exception as error:  # noqa: BLE001 (the count is optional)
         tokenizer = None
         print(f'no local tokenizer ({error!r}); byte bound only')
     system = mup_train.INSTRUCTIONS
-    print(f'system block: {len(system.encode()):,} bytes'
-          + (f', {tokens(tokenizer, system):,} tokens ({STAND_IN_TOKENIZER})' if tokenizer else ''))
+    print(
+        f'system block: {len(system.encode()):,} bytes'
+        + (f', {tokens(tokenizer, system):,} tokens ({STAND_IN_TOKENIZER})' if tokenizer else '')
+    )
     user_tokens = []
     for prompt in prompts[:sample]:
         conversation = mup_train.messages(prompt['text'])
         user = conversation[1]['content']
         counted = tokens(tokenizer, user) if tokenizer else None
         user_tokens.append(counted if counted is not None else len(user.encode()))
-        print(f'  {prompt["id"]}: user turn {len(user.encode()):,} bytes, '
-              f'{counted if counted is not None else "-"} tokens; request bound '
-              f'{input_tokens_bound(conversation):,} tokens')
+        print(
+            f'  {prompt["id"]}: user turn {len(user.encode()):,} bytes, '
+            f'{counted if counted is not None else "-"} tokens; request bound '
+            f'{input_tokens_bound(conversation):,} tokens'
+        )
     n = len(prompts)
     system_tokens = tokens(tokenizer, system) if tokenizer else len(system.encode())
     mean_user = sum(user_tokens) / len(user_tokens)
@@ -74,12 +80,13 @@ def dry_run(prompts, sample):
     for name, price in (('synchronous', chosen.price), ('batch', chosen.batch_price)):
         for reasoning in REASONING_GUESSES:
             out = reasoning + 60
-            cached = (system_tokens * price.cached_input + mean_user * price.input
-                      + out * price.output) / 1e6
+            cached = (system_tokens * price.cached_input + mean_user * price.input + out * price.output) / 1e6
             uncached = ((system_tokens + mean_user) * price.input + out * price.output) / 1e6
-            print(f'{name:<12} reasoning {reasoning:>5}: ${cached:.4f} a call cached, '
-                  f'${uncached:.4f} uncached; all {n:,}: ${cached * n:,.0f} cached, '
-                  f'${uncached * n:,.0f} uncached')
+            print(
+                f'{name:<12} reasoning {reasoning:>5}: ${cached:.4f} a call cached, '
+                f'${uncached:.4f} uncached; all {n:,}: ${cached * n:,.0f} cached, '
+                f'${uncached * n:,.0f} uncached'
+            )
     worst = llm.estimate(MODEL, [mup_train.messages(p['text']) for p in prompts], mup_train.MAX_TOKENS)
     print(f'worst case (every call its {mup_train.MAX_TOKENS} max tokens): {worst}')
 
@@ -98,7 +105,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     prompts = mup_train.load_train()
     if args.limit:
-        prompts = prompts[:args.limit]
+        prompts = prompts[: args.limit]
     if args.dry_run:
         return dry_run(prompts, args.sample)
     if args.cap_usd is None:
@@ -113,20 +120,32 @@ def main(argv=None):
     fresh = [p for p in prompts if p['id'] not in done]
     reads = sum(r.get('cached_input_tokens', 0) > 0 for r in done.values())
     if done and fresh and not reads:
-        print('STOP: no stored label read the cache; caching is not proven (rename the label file '
-              'to probe again)')
+        print('STOP: no stored label read the cache; caching is not proven (rename the label file to probe again)')
         return 1
     if done:
         print(f'cache proven earlier: {reads:,} of {len(done):,} stored labels read it', flush=True)
     elif len(fresh) >= 2:
         probed = mup_train.cache_probe(MODEL, fresh, args.effort, budget, llm.complete, **options)
         mup_train.append_labels(path, [mup_train.record_of(i, r, c) for i, r, c in probed])
-        print(f'cache probe passed: second request read '
-              f'{probed[1][1].usage.get("cached_input_tokens")} cached tokens; {budget}', flush=True)
-    mup_train.label_all(MODEL, prompts, path, args.effort, budget, llm.complete_batch,
-                        chunk=len(prompts) if args.batch else args.chunk, cap_usd=args.cap_usd,
-                        log=lambda line: print(line, flush=True), use_batch_api=args.batch,
-                        workers=args.workers, **options)
+        print(
+            f'cache probe passed: second request read '
+            f'{probed[1][1].usage.get("cached_input_tokens")} cached tokens; {budget}',
+            flush=True,
+        )
+    mup_train.label_all(
+        MODEL,
+        prompts,
+        path,
+        args.effort,
+        budget,
+        llm.complete_batch,
+        chunk=len(prompts) if args.batch else args.chunk,
+        cap_usd=args.cap_usd,
+        log=lambda line: print(line, flush=True),
+        use_batch_api=args.batch,
+        workers=args.workers,
+        **options,
+    )
     labels = mup_train.read_labels(path)
     print(f'{path}: {len(labels):,} records, {len(mup_train.stakes_of(labels)):,} labeled; {budget}')
     return 0

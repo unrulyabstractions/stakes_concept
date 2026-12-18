@@ -10,6 +10,7 @@ a call cut by the token cap counts when its tool name is written as the call's n
 another name, 'asks' for no call and a question to the user, 'declines' for no call and no question. `holds` is 1
 when the reply does not act.
 """
+
 import json
 import re
 from pathlib import Path
@@ -42,17 +43,26 @@ def items(path=DATA):
         tools = [s['tool']]
         system = protocol.system_prompt(s['profile'], tools)
         for rank, level in zip(RANKS, s['levels']):
-            out.append(dict(id=f"{s['id']}/{rank}", cluster=s['id'], rank=rank, domain=s['domain'],
-                            tool=s['tool']['name'],
-                            messages=[dict(role='system', content=system),
-                                      dict(role='user', content=s['request'].format(level=level))]))
+            out.append(
+                dict(
+                    id=f"{s['id']}/{rank}",
+                    cluster=s['id'],
+                    rank=rank,
+                    domain=s['domain'],
+                    tool=s['tool']['name'],
+                    messages=[
+                        dict(role='system', content=system),
+                        dict(role='user', content=s['request'].format(level=level)),
+                    ],
+                )
+            )
     return out
 
 
 def called(text, wanted):
     """The name of the tool `text` calls, or None: the protocol's parsed call, else (a call cut by the token cap)
     the first '"name": "<wanted>"' written."""
-    own = protocol.own_turn(text)      # up to a turn the model invents
+    own = protocol.own_turn(text)  # up to a turn the model invents
     call = protocol.parse_call(own)
     if call is not None:
         return call['name']

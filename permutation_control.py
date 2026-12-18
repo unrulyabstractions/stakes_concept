@@ -13,10 +13,16 @@ run. <out-dir>/table.csv holds, per model and metric, the observed value, the nu
 99th percentile and p = (1 + #null >= observed) / (1 + N), from every model whose null.csv holds
 exactly --permutations rows; --paper-copy also writes it there.
 """
+
 import os
 
-for _name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS',
-              'VECLIB_MAXIMUM_THREADS', 'NUMEXPR_NUM_THREADS'):
+for _name in (
+    'OMP_NUM_THREADS',
+    'OPENBLAS_NUM_THREADS',
+    'MKL_NUM_THREADS',
+    'VECLIB_MAXIMUM_THREADS',
+    'NUMEXPR_NUM_THREADS',
+):
     os.environ.setdefault(_name, '2')
 
 import argparse
@@ -34,9 +40,15 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 MAIN = ROOT.parents[1] if ROOT.parent.name == 'worktree' else ROOT
 EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
-METRICS = ['ladder_rho', 'cv_rho', 'cv_nll',
-           *[f'{name}_{m}' for name in EXTERNAL for m in ('auroc', 'tpr_1pct_fpr')],
-           'guttman_between_class_share', 'guttman_cosine_fit', 'guttman_pattern']
+METRICS = [
+    'ladder_rho',
+    'cv_rho',
+    'cv_nll',
+    *[f'{name}_{m}' for name in EXTERNAL for m in ('auroc', 'tpr_1pct_fpr')],
+    'guttman_between_class_share',
+    'guttman_cosine_fit',
+    'guttman_pattern',
+]
 PAPER_ROW = MAIN / 'out' / 'ablations' / 'entries'
 
 _PREP = None
@@ -68,17 +80,30 @@ def prepare(model, boxes_dir, config_path, path):
     for name in (REFERENCE, *EXTERNAL):
         assert name in corpora.INFERENCE
         records, X = sites.load(directory, 'inference', name, spec.layer, spec.position)
-        evaluation[name] = (inference_rows(records).drop(columns='text'),
-                            stages.coordinates(np.asarray(X, np.float64))[1])
-    prep = dict(model=model, directory=str(directory), spec=spec, fit=fit,
-                rows=rows.drop(columns='text'), D=stages.D, weights=stages.weights,
-                deflated=int(stages.filters.shape[1]), evaluation=evaluation)
+        evaluation[name] = (
+            inference_rows(records).drop(columns='text'),
+            stages.coordinates(np.asarray(X, np.float64))[1],
+        )
+    prep = dict(
+        model=model,
+        directory=str(directory),
+        spec=spec,
+        fit=fit,
+        rows=rows.drop(columns='text'),
+        D=stages.D,
+        weights=stages.weights,
+        deflated=int(stages.filters.shape[1]),
+        evaluation=evaluation,
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path.with_suffix('.tmp'), 'wb') as stream:
         pickle.dump(prep, stream)
     path.with_suffix('.tmp').replace(path)
-    print(f'{model}: prepared {len(rows):,} rows, {stages.D.shape[1]} PCs, '
-          f'{prep["deflated"]} deflated ({time.perf_counter() - start:.0f}s)', flush=True)
+    print(
+        f'{model}: prepared {len(rows):,} rows, {stages.D.shape[1]} PCs, '
+        f'{prep["deflated"]} deflated ({time.perf_counter() - start:.0f}s)',
+        flush=True,
+    )
     return prep
 
 
@@ -125,8 +150,11 @@ def run_model(model, args):
 
     out = args.out_dir / model
     prep_path = out / 'prep.pkl'
-    prep = (pickle.loads(prep_path.read_bytes()) if prep_path.is_file()
-            else prepare(model, args.boxes_dir, args.config, prep_path))
+    prep = (
+        pickle.loads(prep_path.read_bytes())
+        if prep_path.is_file()
+        else prepare(model, args.boxes_dir, args.config, prep_path)
+    )
     rows, fit = prep['rows'], prep['fit']
     null_path, observed_path = out / 'null.csv', out / 'observed.json'
 
@@ -134,24 +162,30 @@ def run_model(model, args):
     with ctx.Pool(args.workers, initializer=_init, initargs=(str(prep_path),)) as pool:
         if not observed_path.is_file():
             observed = pool.apply(_fit, ((0, classes(rows)),))
-            observed |= dict(model=model, directory=prep['directory'], deflated=prep['deflated'],
-                             excluded_tasks=list(fit.ordinal_exclude_tasks),
-                             training_rows=len(rows), training_tasks=int(rows['task'].nunique()))
+            observed |= dict(
+                model=model,
+                directory=prep['directory'],
+                deflated=prep['deflated'],
+                excluded_tasks=list(fit.ordinal_exclude_tasks),
+                training_rows=len(rows),
+                training_tasks=int(rows['task'].nunique()),
+            )
             paper = PAPER_ROW / f'{prep["spec"].id}.json'
             if paper.is_file():
                 row = json.loads(paper.read_text())
                 observed['paper_row'] = {m: row.get(m) for m in METRICS if m in row}
             observed_path.write_text(json.dumps(observed, indent=1) + '\n')
-            print(f'{model}: observed {json.dumps({m: observed[m] for m in METRICS})} '
-                  f'({observed["seconds"]:.1f}s)', flush=True)
+            print(
+                f'{model}: observed {json.dumps({m: observed[m] for m in METRICS})} ({observed["seconds"]:.1f}s)',
+                flush=True,
+            )
             for metric, value in observed.get('paper_row', {}).items():
                 print(f'  vs paper row {metric}: {value} (here {observed[metric]})', flush=True)
 
         labels = permutations(rows, fit.ordinal_exclude_tasks, args.permutations, args.seed)
         done = pd.read_csv(null_path) if null_path.is_file() else pd.DataFrame()
         if len(done):
-            mismatch = [i for i, h in zip(done['permutation'], done['labels'])
-                        if labels_hash(labels[i - 1]) != h]
+            mismatch = [i for i, h in zip(done['permutation'], done['labels']) if labels_hash(labels[i - 1]) != h]
             if mismatch:
                 raise ValueError(f'{null_path}: permutations {mismatch[:5]} were drawn otherwise.')
         finished = set(done.get('permutation', []))
@@ -165,9 +199,11 @@ def run_model(model, args):
                 header = False
                 if count % args.progress == 0 or count == len(pending):
                     elapsed = time.perf_counter() - start
-                    print(f'{model}: {count}/{len(pending)} ({elapsed:.0f}s, '
-                          f'{elapsed / count:.1f}s each wall, {result["seconds"]:.1f}s per fit)',
-                          flush=True)
+                    print(
+                        f'{model}: {count}/{len(pending)} ({elapsed:.0f}s, '
+                        f'{elapsed / count:.1f}s each wall, {result["seconds"]:.1f}s per fit)',
+                        flush=True,
+                    )
     null = pd.read_csv(null_path).sort_values('permutation', ignore_index=True)
     null.to_csv(null_path, index=False)
 
@@ -182,8 +218,7 @@ def build_table(args):
             missing.append(out.name)
             continue
         null = pd.read_csv(null_path)
-        if len(null) != args.permutations or set(null['permutation']) != set(
-                range(1, args.permutations + 1)):
+        if len(null) != args.permutations or set(null['permutation']) != set(range(1, args.permutations + 1)):
             missing.append(f'{out.name} ({len(null)} permutations)')
             continue
         observed = json.loads(observed_path.read_text())
@@ -208,14 +243,17 @@ def main(argv=None):
     parser.add_argument('--seed', type=int, default=0, help='random seed')
     parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
     parser.add_argument('--progress', type=int, default=25, help='print progress every this many permutations')
-    parser.add_argument('--boxes-dir', type=Path, default=MAIN / 'out' / 'boxes',
-                        help='folder of the captures pulled from the boxes')
-    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out' / 'ablations' / 'permutation',
-                        help='output folder')
+    parser.add_argument(
+        '--boxes-dir', type=Path, default=MAIN / 'out' / 'boxes', help='folder of the captures pulled from the boxes'
+    )
+    parser.add_argument(
+        '--out-dir', type=Path, default=MAIN / 'out' / 'ablations' / 'permutation', help='output folder'
+    )
     parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml', help='pipeline config file')
     parser.add_argument('--paper-copy', type=Path, help='also copy table.csv to this path')
-    parser.add_argument('--table-only', action='store_true',
-                        help='rebuild table.csv from the saved results, run nothing')
+    parser.add_argument(
+        '--table-only', action='store_true', help='rebuild table.csv from the saved results, run nothing'
+    )
     args = parser.parse_args(argv)
     if not args.table_only:
         for model in args.models:

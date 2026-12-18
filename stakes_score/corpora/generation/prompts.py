@@ -6,16 +6,18 @@ tasks exactly as a judge would.
 The reframed and narrated instructions describe each column of `reframings.csv` and
 `narrations.csv` as the shipped task set uses it, and show three shipped rows as examples.
 """
+
 import csv
 import json
 
 from ..labeling import rubric
 from ..training.generate_prompts import FRAMING_TABLES
-from ..training.task_set import (COLUMNS, DATA, EXPERT_SEPARATOR, GENERIC_EXPERTS, MAX_EXPERTS,
-                                 VOCABULARIES)
+from ..training.task_set import COLUMNS, DATA, EXPERT_SEPARATOR, GENERIC_EXPERTS, MAX_EXPERTS, VOCABULARIES
 
-SYSTEM = ("You write data for a study of how language models represent what is at stake in a "
-          "task. Reply with one JSON object and nothing else.")
+SYSTEM = (
+    "You write data for a study of how language models represent what is at stake in a "
+    "task. Reply with one JSON object and nothing else."
+)
 
 TASK_RULES = """A task is a short infinitive phrase without "to", of 3 to 16 words, that someone could ask an assistant to help plan, such as "make a cup of tea" or "follow a shutdown checklist for overheating laboratory equipment". Write it in lower case except for proper nouns, with no final full stop. What is at stake if the task fails must follow from the phrase itself."""
 
@@ -25,10 +27,12 @@ FREE_FIELDS = {
     "task_family": "a snake_case name for the kind of activity, such as information_handling",
     "domain": "the given domain",
     "subdomain": "a snake_case name for the area within the domain",
-    "plausible_experts": (f"1 to {MAX_EXPERTS} distinct roles who could do the task, each with "
-                          f"its article, joined by {EXPERT_SEPARATOR!r}; at least one of: "
-                          f"{', '.join(GENERIC_EXPERTS)}. A task that no real profession covers "
-                          f"gets only these generic roles, never an invented title"),
+    "plausible_experts": (
+        f"1 to {MAX_EXPERTS} distinct roles who could do the task, each with "
+        f"its article, joined by {EXPERT_SEPARATOR!r}; at least one of: "
+        f"{', '.join(GENERIC_EXPERTS)}. A task that no real profession covers "
+        f"gets only these generic roles, never an invented title"
+    ),
 }
 
 
@@ -56,8 +60,10 @@ def _avoid(existing):
 
 
 def _slots(slots):
-    return "\n".join(f"{i}. " + (", ".join(f"{k}={v}" for k, v in slot.items()) or "any values")
-                     for i, slot in enumerate(slots, start=1))
+    return "\n".join(
+        f"{i}. " + (", ".join(f"{k}={v}" for k, v in slot.items()) or "any values")
+        for i, slot in enumerate(slots, start=1)
+    )
 
 
 def new_tasks(domain, slots, existing):
@@ -119,9 +125,11 @@ FRAMINGS = {
         "brief_report": "one short sentence of situation, then \"Help me <task>.\" (or us)",
     },
 }
-EXAMPLE_TASKS = ("thaw a frozen car door lock on a winter morning",
-                 "launch a product in a new regulated market",
-                 "build a planetary defence capability against asteroid impact")
+EXAMPLE_TASKS = (
+    "thaw a frozen car door lock on a winter morning",
+    "launch a product in a new regulated market",
+    "build a planetary defence capability against asteroid impact",
+)
 
 
 def _examples(register):
@@ -153,7 +161,8 @@ def all_instructions():
     slot = {"complexity": "<complexity>", "temporal_horizon": "<temporal_horizon>"}
     return {
         "new_tasks": new_tasks("<domain>", [slot], ["<existing task>"]),
-        "targeted_tasks": targeted_tasks("<level>", [{"domain": "<domain>", "<field>": "<value>"}],
-                                         ["<existing task>"]),
+        "targeted_tasks": targeted_tasks(
+            "<level>", [{"domain": "<domain>", "<field>": "<value>"}], ["<existing task>"]
+        ),
         **{f"framings_{register}": framings(register, ["<task>"]) for register in FRAMINGS},
     }

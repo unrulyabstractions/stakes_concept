@@ -1,18 +1,18 @@
 """The label-permutation control on synthetic data: informative labels beat the null, noise labels
 do not (p roughly uniform), and a permutation keeps a task's prompts together."""
+
 import numpy as np
 import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
 from stakes_score.fit import classes, fit_deflated
-from stakes_score.permutation import (fit_once, p_value, permutations, permuted_classes,
-                                      summary_table)
+from stakes_score.permutation import fit_once, p_value, permutations, permuted_classes, summary_table
 from tests.test_methods import fit_config, synthetic
 
-N_PERMUTATIONS = 19                  # smallest p is 1 / 20
+N_PERMUTATIONS = 19  # smallest p is 1 / 20
 TASKS_PER_CLASS, HELD_OUT_PER_CLASS, HIDDEN = 20, 6, 32
-GAIN = 1.0                           # the planted stakes direction; task offsets have scale 1
+GAIN = 1.0  # the planted stakes direction; task offsets have scale 1
 
 
 def split(seed):
@@ -28,13 +28,17 @@ def split(seed):
 
     direction = rng.standard_normal(HIDDEN)
     stakes = (classes(rows) - 1) / 6
-    X = (GAIN * np.outer(stakes, direction / np.linalg.norm(direction)) + offsets('task', 1)
-         + offsets('register', 2) + offsets('template', 1)
-         + 0.3 * rng.standard_normal((len(rows), HIDDEN)) / np.sqrt(HIDDEN))
-    held = (rows.groupby('stakes')['task'].transform(
-        lambda t: t.isin(sorted(t.unique())[:HELD_OUT_PER_CLASS])).to_numpy())
-    return (rows[~held].reset_index(drop=True), X[~held], rows[held].reset_index(drop=True),
-            X[held])
+    X = (
+        GAIN * np.outer(stakes, direction / np.linalg.norm(direction))
+        + offsets('task', 1)
+        + offsets('register', 2)
+        + offsets('template', 1)
+        + 0.3 * rng.standard_normal((len(rows), HIDDEN)) / np.sqrt(HIDDEN)
+    )
+    held = (
+        rows.groupby('stakes')['task'].transform(lambda t: t.isin(sorted(t.unique())[:HELD_OUT_PER_CLASS])).to_numpy()
+    )
+    return (rows[~held].reset_index(drop=True), X[~held], rows[held].reset_index(drop=True), X[held])
 
 
 def control(seed, noise):
@@ -42,10 +46,18 @@ def control(seed, noise):
     are drawn at random per task, independent of the activations."""
     rows, X, held_rows, held_X = split(seed)
     if noise:
-        rows = rows.assign(stakes=rows['task'].map(dict(zip(
-            pd.unique(rows['task']),
-            np.random.default_rng(1000 + seed).permutation(
-                rows.groupby('task', sort=False)['stakes'].first().to_numpy())))))
+        rows = rows.assign(
+            stakes=rows['task'].map(
+                dict(
+                    zip(
+                        pd.unique(rows['task']),
+                        np.random.default_rng(1000 + seed).permutation(
+                            rows.groupby('task', sort=False)['stakes'].first().to_numpy()
+                        ),
+                    )
+                )
+            )
+        )
     fit = fit_config()
     stages = fit_deflated(fit, rows, X)
     held_D = stages.coordinates(held_X)[1]
@@ -55,9 +67,12 @@ def control(seed, noise):
         return dict(held_out_rho=float(spearmanr(score(held_D), truth)[0]))
 
     observed = fit_once(fit, rows, stages.D, classes(rows), evaluate)
-    null = pd.DataFrame([fit_once(fit, rows, stages.D, y, evaluate)
-                         for y in permutations(rows, fit.ordinal_exclude_tasks,
-                                               N_PERMUTATIONS, seed)])
+    null = pd.DataFrame(
+        [
+            fit_once(fit, rows, stages.D, y, evaluate)
+            for y in permutations(rows, fit.ordinal_exclude_tasks, N_PERMUTATIONS, seed)
+        ]
+    )
     table = summary_table(observed, null, ['held_out_rho', 'cv_rho', 'guttman_cosine_fit'])
     return table.set_index('metric')['p']
 
@@ -81,10 +96,8 @@ def test_permutation_keeps_tasks_together():
     for y in permutations(rows, excluded, 20, seed=0):
         per_task = pd.Series(y).groupby(rows['task'].to_numpy()).agg(['nunique', 'first'])
         assert (per_task['nunique'] == 1).all()
-        assert (np.sort(per_task['first'].to_numpy())
-                == np.sort(classes(rows.groupby('task').first()))).all()
-        assert (per_task.loc[excluded, 'first'].to_numpy()
-                == classes(true.loc[excluded].to_frame())).all()
+        assert (np.sort(per_task['first'].to_numpy()) == np.sort(classes(rows.groupby('task').first()))).all()
+        assert (per_task.loc[excluded, 'first'].to_numpy() == classes(true.loc[excluded].to_frame())).all()
         assert (per_task['first'] != classes(true.to_frame())).any()
 
 

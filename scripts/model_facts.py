@@ -8,6 +8,7 @@ safetensors headers and from the model built on the meta device. "Fits" compares
 that load_model puts on the GPU, plus a fixed headroom for the CUDA context and one batch's
 activations, with the GPU's nominal memory.
 """
+
 import argparse
 import json
 import re
@@ -20,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from stakes_score import models  # noqa: E402
 
 GiB = 2**30
-HEADROOM_GIB = 8          # CUDA context and one batch of max_batch_tokens (config.yaml) tokens
+HEADROOM_GIB = 8  # CUDA context and one batch of max_batch_tokens (config.yaml) tokens
 GPUS_GIB = (80, 96)
 DTYPE_BYTES = {'BF16': 2, 'F16': 2, 'F32': 4, 'I64': 8, 'I32': 4, 'F8_E4M3': 1, 'U8': 1}
 THINKING_SWITCHES = ('enable_thinking', 'reasoning_effort', 'reasoning_strength')
@@ -35,11 +36,13 @@ def _hub(spec):
     license_ = card.get('license_name') or card.get('license')
     metadata = get_safetensors_metadata(spec.name)
     counts = metadata.parameter_count
-    return dict(gated=info.gated or 'no', license=license_,
-                checkpoint_params=sum(counts.values()),
-                checkpoint_bytes=sum(n * DTYPE_BYTES[dtype] for dtype, n in counts.items()),
-                separate_lm_head=any(name.endswith('lm_head.weight')
-                                     for name in metadata.weight_map))
+    return dict(
+        gated=info.gated or 'no',
+        license=license_,
+        checkpoint_params=sum(counts.values()),
+        checkpoint_bytes=sum(n * DTYPE_BYTES[dtype] for dtype, n in counts.items()),
+        separate_lm_head=any(name.endswith('lm_head.weight') for name in metadata.weight_map),
+    )
 
 
 def _structure(config, separate_lm_head):
@@ -59,8 +62,11 @@ def _structure(config, separate_lm_head):
     output = model.get_output_embeddings().weight
     tied = output is model.get_input_embeddings().weight
     untied = output.numel() if separate_lm_head and tied else 0
-    return dict(model_class=model_class.__name__,
-                loaded_params=sum(p.numel() for p in params.values()) + untied, host_params=host)
+    return dict(
+        model_class=model_class.__name__,
+        loaded_params=sum(p.numel() for p in params.values()) + untied,
+        host_params=host,
+    )
 
 
 def _remote_code(spec, config):
@@ -68,9 +74,14 @@ def _remote_code(spec, config):
     from huggingface_hub import hf_hub_download
 
     path = hf_hub_download(spec.tokenizer or spec.name, 'tokenizer_config.json')
-    needs = [part for part, auto_map in (('config', getattr(config, 'auto_map', None)),
-                                         ('tokenizer', json.loads(Path(path).read_text())
-                                          .get('auto_map'))) if auto_map]
+    needs = [
+        part
+        for part, auto_map in (
+            ('config', getattr(config, 'auto_map', None)),
+            ('tokenizer', json.loads(Path(path).read_text()).get('auto_map')),
+        )
+        if auto_map
+    ]
     if not needs:
         return 'no'
     if spec.tokenizer_subfolder and needs == ['tokenizer']:
@@ -84,10 +95,12 @@ def _template(spec, config):
     ids = tokenizer.tokenizer(tokenizer.format([models.SENTINEL])[0], add_special_tokens=False)
     n_suffix = len(tokenizer.tokenizer(suffix, add_special_tokens=False)['input_ids'])
     tail = [repr(tokenizer.tokenizer.decode([i])) for i in ids['input_ids'][-n_suffix:]]
-    switches = [name for name in THINKING_SWITCHES
-                if re.search(rf'\b{name}\b', tokenizer.tokenizer.chat_template or '')]
-    return dict(prefix=prefix, suffix=suffix, tail=tail, switches=switches,
-                empty_system=tokenizer.send_empty_system_prompt)
+    switches = [
+        name for name in THINKING_SWITCHES if re.search(rf'\b{name}\b', tokenizer.tokenizer.chat_template or '')
+    ]
+    return dict(
+        prefix=prefix, suffix=suffix, tail=tail, switches=switches, empty_system=tokenizer.send_empty_system_prompt
+    )
 
 
 def _experts(text):
@@ -122,8 +135,7 @@ def facts(spec):
         'loaded bf16 weights (GiB)': f"{structure['loaded_params'] * 2 / GiB:.1f}",
         'of which in host memory (GiB)': f"{structure['host_params'] * 2 / GiB:.1f}",
         'on the GPU (GiB)': f'{gpu_gib:.1f}',
-        **{f'fits one {gpu} GB GPU': 'yes' if gpu_gib + HEADROOM_GIB <= gpu else 'no'
-           for gpu in GPUS_GIB},
+        **{f'fits one {gpu} GB GPU': 'yes' if gpu_gib + HEADROOM_GIB <= gpu else 'no' for gpu in GPUS_GIB},
         'experts': _experts(text),
         'decoder blocks L': blocks,
         'read block floor(0.7 L)': layer,
@@ -141,8 +153,12 @@ def facts(spec):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--models', nargs='+', default=['paper', 'extended'],
-                        help='names, slugs, labels or groups (default: paper extended)')
+    parser.add_argument(
+        '--models',
+        nargs='+',
+        default=['paper', 'extended'],
+        help='names, slugs, labels or groups (default: paper extended)',
+    )
     specs = models.select(parser.parse_args(argv).models)
     columns = [facts(spec) for spec in specs]
     cell = lambda value: str(value).replace('|', '\\|').replace('\n', ' ')  # noqa: E731

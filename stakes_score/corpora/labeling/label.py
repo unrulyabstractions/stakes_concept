@@ -14,6 +14,7 @@ reason, in the sidecar label_sets.declined_path. More than MAX_DECLINED of the t
 stops the run. Every reply is kept in the llm response cache, so a rerun pays only for the
 requests that have no reply yet.
 """
+
 import json
 
 import pandas as pd
@@ -22,9 +23,9 @@ from ..training.task_set import STAKES_LEVELS, load_tasks, task_set_dir
 from . import rubric
 from .label_sets import LABELS, declined_path, judge_id, label_path
 
-MAX_TOKENS = 8000      # room for reasoning; the reply itself is about 50 tokens
-REPAIRS = 2            # follow-ups to a reply that cannot be read, before the task is declined
-MAX_DECLINED = 0.05    # share of a task set's tasks a judge may decline before the run stops
+MAX_TOKENS = 8000  # room for reasoning; the reply itself is about 50 tokens
+REPAIRS = 2  # follow-ups to a reply that cannot be read, before the task is declined
+MAX_DECLINED = 0.05  # share of a task set's tasks a judge may decline before the run stops
 INSTRUCTIONS = f"""You assign a stakes level to a task by applying a rubric as a decision \
 procedure. The task is something a person asks an assistant to help with. Start at question 1 \
 and follow the branches until a level is reached.
@@ -53,7 +54,7 @@ def read_reply(text):
     """(path, stated level, ambiguous) from a reply, or ValueError."""
     start, end = text.find("{"), text.rfind("}")
     try:
-        reply = json.loads(text[start:end + 1]) if 0 <= start < end else None
+        reply = json.loads(text[start : end + 1]) if 0 <= start < end else None
         path = [(int(question), str(answer)) for question, answer in reply["path"]]
         stakes, ambiguous = reply["stakes"], reply["ambiguous"]
     except (TypeError, KeyError, ValueError):
@@ -84,16 +85,32 @@ def label(task_set, model, effort=None, budget=None, complete_batch=None):
     judge = judge_id(model, effort)
     tasks = sorted(load_tasks(task_set_dir(task_set) / "tasks.csv"))
     replies, calls = llm.complete_readable(
-        model, [messages(task) for task in tasks], readable, REPAIR, REPAIRS, complete_batch,
-        effort=effort, max_tokens=MAX_TOKENS, budget=budget)
-    print(f"{task_set} x {judge}: {len(calls)} replies "
-          f"({sum(bool(getattr(c, 'cached', False)) for c in calls)} from the cache), "
-          f"${sum(c.cost_usd for c in calls):.4f}", flush=True)
-    declined = [dict(task=task, reason=getattr(reply, "finish_reason", None) or "unreadable")
-                for task, reply in zip(tasks, replies) if not readable(reply.text)]
+        model,
+        [messages(task) for task in tasks],
+        readable,
+        REPAIR,
+        REPAIRS,
+        complete_batch,
+        effort=effort,
+        max_tokens=MAX_TOKENS,
+        budget=budget,
+    )
+    print(
+        f"{task_set} x {judge}: {len(calls)} replies "
+        f"({sum(bool(getattr(c, 'cached', False)) for c in calls)} from the cache), "
+        f"${sum(c.cost_usd for c in calls):.4f}",
+        flush=True,
+    )
+    declined = [
+        dict(task=task, reason=getattr(reply, "finish_reason", None) or "unreadable")
+        for task, reply in zip(tasks, replies)
+        if not readable(reply.text)
+    ]
     if len(declined) > MAX_DECLINED * len(tasks):
-        raise ValueError(f"{judge} gave no readable label for {len(declined)} tasks of {task_set}: "
-                         f"{[d['task'] for d in declined[:3]]}")
+        raise ValueError(
+            f"{judge} gave no readable label for {len(declined)} tasks of {task_set}: "
+            f"{[d['task'] for d in declined[:3]]}"
+        )
     print(f"{task_set} x {judge}: {len(declined)} tasks declined", flush=True)
 
     rows = []
@@ -101,14 +118,19 @@ def label(task_set, model, effort=None, budget=None, complete_batch=None):
         if not readable(reply.text):
             continue
         path, stated, ambiguous = read_reply(reply.text)
-        rows.append(dict(task=task, stakes=stated, ambiguous=ambiguous,
-                         path=" > ".join(f"{q}:{a}" for q, a in path),
-                         path_ok=rubric.walk(path) == stated))
+        rows.append(
+            dict(
+                task=task,
+                stakes=stated,
+                ambiguous=ambiguous,
+                path=" > ".join(f"{q}:{a}" for q, a in path),
+                path_ok=rubric.walk(path) == stated,
+            )
+        )
     labels = pd.DataFrame(rows)
     LABELS.mkdir(parents=True, exist_ok=True)
     if declined:
-        pd.DataFrame(declined, columns=["task", "reason"]).to_csv(
-            declined_path(task_set, judge), index=False)
+        pd.DataFrame(declined, columns=["task", "reason"]).to_csv(declined_path(task_set, judge), index=False)
     else:
         declined_path(task_set, judge).unlink(missing_ok=True)
     labels.to_csv(label_path(task_set, judge), index=False)

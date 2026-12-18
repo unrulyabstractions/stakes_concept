@@ -6,6 +6,7 @@ Fixes EVERY flaw identified in the adversarial audit:
   - Unified MUP_10 Parchment-to-Oxblood ramp with contrast-verified medians.
   - Open axes, print-scale sans-serif typography, US spelling, bold AUROC & ρ callout badges.
 """
+
 from __future__ import annotations
 
 import json
@@ -77,10 +78,7 @@ def build_mup_stakes_rating_box(
                 float(spearmanr(rating.to_numpy(), vals).statistic),
             ),
         )
-        stats[lbl] = {
-            r: box_stats(vals[rating == r], np.ones(int((rating == r).sum())))
-            for r in sorted(X_POS)
-        }
+        stats[lbl] = {r: box_stats(vals[rating == r], np.ones(int((rating == r).sum()))) for r in sorted(X_POS)}
 
     lo_all = min(s["lower"] for d in stats.values() for s in d.values())
     hi_all = max(s["upper"] for d in stats.values() for s in d.values())
@@ -88,7 +86,15 @@ def build_mup_stakes_rating_box(
     y_band_top = max(1.08, hi_all + 0.05)
     y_max = y_band_top + 0.24
 
-    g = Grid(len(labels), 3, [168], block_gap=66, hgap=16, margin=dict(l=54, r=12, t=30, b=62), theme=dict(show_grid_x=False, show_grid_y=True))
+    g = Grid(
+        len(labels),
+        3,
+        [168],
+        block_gap=66,
+        hgap=16,
+        margin=dict(l=54, r=12, t=30, b=62),
+        theme=dict(show_grid_x=False, show_grid_y=True),
+    )
     fig = g.fig
     g.titles(labels)
 
@@ -99,16 +105,25 @@ def build_mup_stakes_rating_box(
         # Shaded High-stakes zone & dashed divider extend cleanly past every upper whisker (e.g., Gemma rating 9 at 1.02)
         fig.add_shape(
             type="rect",
-            x0=SPLIT_X, x1=6.35, y0=y_min, y1=y_band_top,
-            fillcolor=PANEL_HIGHLIGHT, opacity=0.92, line_width=0, layer="below",
-            **g.at(i)
+            x0=SPLIT_X,
+            x1=6.35,
+            y0=y_min,
+            y1=y_band_top,
+            fillcolor=PANEL_HIGHLIGHT,
+            opacity=0.92,
+            line_width=0,
+            layer="below",
+            **g.at(i),
         )
         fig.add_shape(
             type="line",
-            x0=SPLIT_X, x1=SPLIT_X, y0=y_min, y1=y_band_top,
+            x0=SPLIT_X,
+            x1=SPLIT_X,
+            y0=y_min,
+            y1=y_band_top,
             line=dict(color=DIVIDER_DASHED, width=1.2, dash="dash"),
             layer="below",
-            **g.at(i)
+            **g.at(i),
         )
 
         for r in ratings:
@@ -127,7 +142,7 @@ def build_mup_stakes_rating_box(
                     line=dict(color=INK_CHARCOAL, width=1.0),
                     width=BOX_WIDTH,
                 ),
-                **g.at(i)
+                **g.at(i),
             )
             fig.add_trace(
                 go.Scatter(
@@ -137,7 +152,7 @@ def build_mup_stakes_rating_box(
                     showlegend=False,
                     line=dict(color=MUP_MEDIAN_INK[r], width=2.2),
                 ),
-                **g.at(i)
+                **g.at(i),
             )
 
         # Clean AUROC & rho pill STRICTLY ABOVE the extended High band (zero whisker escape!)
@@ -152,19 +167,27 @@ def build_mup_stakes_rating_box(
             bgcolor=PANEL_HIGHLIGHT,
             borderpad=2.8,
             font=dict(family=FONT_SANS, size=9.1, color=INK),
-            **g.at(i)
+            **g.at(i),
         )
         # Clean Low / High tier labels BELOW x-ticks (peer_pressure.pdf/headline.png style!)
         ax_x, ax_y = g.ax(i)
         fig.add_annotation(
-            x=1.0, y=0.0, yref=f"{ax_y} domain", yshift=-26,
-            text="Low", showarrow=False,
+            x=1.0,
+            y=0.0,
+            yref=f"{ax_y} domain",
+            yshift=-26,
+            text="Low",
+            showarrow=False,
             font=dict(family=FONT_SANS, size=10.2, color=INK_MUTED),
             xref=ax_x,
         )
         fig.add_annotation(
-            x=4.75, y=0.0, yref=f"{ax_y} domain", yshift=-26,
-            text="High", showarrow=False,
+            x=4.75,
+            y=0.0,
+            yref=f"{ax_y} domain",
+            yshift=-26,
+            text="High",
+            showarrow=False,
             font=dict(family=FONT_SANS, size=10.2, color=INK_MUTED),
             xref=ax_x,
         )
@@ -174,7 +197,7 @@ def build_mup_stakes_rating_box(
             tickvals=tick_xs,
             ticktext=[str(r) for r in ratings],
             tickfont=dict(family=FONT_SANS, size=10.0, color=INK_BODY),
-            **g.at(i)
+            **g.at(i),
         )
 
     fig.update_yaxes(
@@ -187,6 +210,11 @@ def build_mup_stakes_rating_box(
             fig.update_yaxes(title_text="<b>Stakes score</b>", **g.at(i))
         else:
             fig.update_yaxes(ticktext=[""] * 5, **g.at(i))
-    g.below("Models Under Pressure stakes rating (1–3 low-stakes · borderline 4–7 excluded · 8–10 high-stakes)", 50, size=10.0, color=INK_MUTED)
+    g.below(
+        "Models Under Pressure stakes rating (1–3 low-stakes · borderline 4–7 excluded · 8–10 high-stakes)",
+        50,
+        size=10.0,
+        color=INK_MUTED,
+    )
 
     return save_plotly_pdf(fig, out_dir / "external" / "mup_stakes_rating_box.pdf")

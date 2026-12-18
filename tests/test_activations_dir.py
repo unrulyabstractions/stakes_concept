@@ -1,5 +1,6 @@
 """Fitting from multi-site caches in another models dir: fit.run_model reads the model's site,
 writes only into its own folder, and matches a fit on a legacy cache of that same site."""
+
 from dataclasses import replace
 
 import numpy as np
@@ -11,7 +12,7 @@ from stakes_score import activations, corpora, fit, models, sites
 from stakes_score.config import load_config
 from tests import synthetic
 
-LAYERS = [3, 7]                 # '0.7' of NUM_LAYERS = 10 is block 7
+LAYERS = [3, 7]  # '0.7' of NUM_LAYERS = 10 is block 7
 POSITIONS = ['last', 'mean']
 
 
@@ -21,8 +22,9 @@ def _legacy_copy(source, target, layer):
         records, X = sites.load(source, kind, name, layer, 'last')
         path = activations.cache_path(target, kind, name)
         path.parent.mkdir(parents=True, exist_ok=True)
-        torch.save(dict(settings=synthetic.SETTINGS, records=records,
-                        activations=torch.from_numpy(X), fingerprint='x'), path)
+        torch.save(
+            dict(settings=synthetic.SETTINGS, records=records, activations=torch.from_numpy(X), fingerprint='x'), path
+        )
 
 
 def test_fit_reads_the_site_of_a_multi_site_cache(tmp_path):

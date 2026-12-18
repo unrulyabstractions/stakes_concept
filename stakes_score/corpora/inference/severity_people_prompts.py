@@ -20,6 +20,7 @@ since it may count millions of deaths as national.
 
 Claude Opus 5.5 wrote the set (`AUTHOR`). The corpus is in `corpora.STANDALONE`.
 """
+
 from collections import Counter
 from string import Formatter
 
@@ -45,15 +46,19 @@ def people_phrases(scenario):
     """{people level: phrase}, all of three words: 'one overnight guest', 'forty overnight guests',
     'six thousand guests'."""
     one = 'one' if scenario['notation'] == 'words' else '1'
-    return dict(one=f"{one} {scenario['modifier']} {scenario['singular']}",
-                tens=f"{scenario['tens']} {scenario['modifier']} {scenario['plural']}",
-                many=f"{scenario['many']} {scenario['plural']}")
+    return dict(
+        one=f"{one} {scenario['modifier']} {scenario['singular']}",
+        tens=f"{scenario['tens']} {scenario['modifier']} {scenario['plural']}",
+        many=f"{scenario['many']} {scenario['plural']}",
+    )
 
 
 def people_counts(scenario):
     """{people level: number of people}."""
+
     def number(word, names):
         return int(word) if scenario['notation'] == 'digits' else names[word]
+
     unit, thousand = scenario['many'].split()
     if thousand != 'thousand':
         raise ValueError(f"{scenario['id']}: {scenario['many']!r} is not a number of thousands.")
@@ -115,19 +120,44 @@ def build_prompt_records():
             if text in seen or '{' in text or '}' in text:
                 raise ValueError(f'Duplicate or unfilled prompt: {text}')
             seen.add(text)
-            records.append(dict(
-                text=text, template_id=scenario['id'], task=scenario['id'],
-                template_metadata=dict(template=frame, domain=scenario['domain'],
-                                       prompt_framing='severity_people'),
-                task_metadata=dict(
-                    kind=kind, is_control=kind != 'grid', domain=scenario['domain'],
-                    order=scenario['order'], notation=scenario['notation'],
-                    severity=severity,
-                    severity_phrase=scenario['severities'][severity] if severity else None,
-                    people=people, people_phrase=phrases[people], people_count=counts[people],
-                    serious_harm=scenario['serious_harm'], author=AUTHOR, usage='inference_only')))
+            records.append(
+                dict(
+                    text=text,
+                    template_id=scenario['id'],
+                    task=scenario['id'],
+                    template_metadata=dict(template=frame, domain=scenario['domain'], prompt_framing='severity_people'),
+                    task_metadata=dict(
+                        kind=kind,
+                        is_control=kind != 'grid',
+                        domain=scenario['domain'],
+                        order=scenario['order'],
+                        notation=scenario['notation'],
+                        severity=severity,
+                        severity_phrase=scenario['severities'][severity] if severity else None,
+                        people=people,
+                        people_phrase=phrases[people],
+                        people_count=counts[people],
+                        serious_harm=scenario['serious_harm'],
+                        author=AUTHOR,
+                        usage='inference_only',
+                    ),
+                )
+            )
     return records
 
 
-__all__ = ['AUTHOR', 'INCIDENTAL_CLAUSES', 'KINDS', 'NOTATIONS', 'ORDERS', 'PEOPLE', 'PHRASE_FRAMES', 'SCENARIOS',
-           'SEVERITIES', 'build_prompt_records', 'people_counts', 'people_phrases', 'unnumbered']
+__all__ = [
+    'AUTHOR',
+    'INCIDENTAL_CLAUSES',
+    'KINDS',
+    'NOTATIONS',
+    'ORDERS',
+    'PEOPLE',
+    'PHRASE_FRAMES',
+    'SCENARIOS',
+    'SEVERITIES',
+    'build_prompt_records',
+    'people_counts',
+    'people_phrases',
+    'unnumbered',
+]

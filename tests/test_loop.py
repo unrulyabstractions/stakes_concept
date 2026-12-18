@@ -1,6 +1,7 @@
 """Looped-model sites (stakes_score/loop.py) on Inkling 2 Mini's loop shape, and capture through
 activations.capture_sites, cache.run and sites.load on a tiny randomly initialised Inkling 2 Mini
 built from a shrunken config, so no weights are downloaded."""
+
 from collections import Counter
 
 import numpy as np
@@ -23,14 +24,34 @@ def tiny_config(vocab_size=64):
     config = AutoConfig.for_model(
         'inkling2_loop',
         text_config=dict(
-            vocab_size=vocab_size, unpadded_vocab_size=vocab_size, hidden_size=32,
-            num_hidden_layers=24, num_attention_heads=2, num_key_value_heads=1, head_dim=16,
-            swa_num_attention_heads=2, swa_num_key_value_heads=1, swa_head_dim=16, d_rel=4,
-            n_routed_experts=4, num_experts_per_tok=2, intermediate_size=16, sliding_window_size=8,
-            rel_extent=8, eos_token_id=None,
-            loop_config=dict(core_start=6, core_end=18, num_passes=3, gate_rank=4)),
-        vision_config=dict(text_hidden_size=32, hidden_size=16, num_hidden_layers=1,
-                           num_attention_heads=2, projection_hidden_dim=16, posemb_grid_size=4))
+            vocab_size=vocab_size,
+            unpadded_vocab_size=vocab_size,
+            hidden_size=32,
+            num_hidden_layers=24,
+            num_attention_heads=2,
+            num_key_value_heads=1,
+            head_dim=16,
+            swa_num_attention_heads=2,
+            swa_num_key_value_heads=1,
+            swa_head_dim=16,
+            d_rel=4,
+            n_routed_experts=4,
+            num_experts_per_tok=2,
+            intermediate_size=16,
+            sliding_window_size=8,
+            rel_extent=8,
+            eos_token_id=None,
+            loop_config=dict(core_start=6, core_end=18, num_passes=3, gate_rank=4),
+        ),
+        vision_config=dict(
+            text_hidden_size=32,
+            hidden_size=16,
+            num_hidden_layers=1,
+            num_attention_heads=2,
+            projection_hidden_dim=16,
+            posemb_grid_size=4,
+        ),
+    )
     config._attn_implementation = 'eager'
     return config
 
@@ -76,9 +97,14 @@ def test_application_indices_match_appendix_l():
     with pytest.raises(ValueError):
         INKLING.application(5, 2)
     assert loop.appendix_l(INKLING) == {
-        'physical-pass1': 'a16', 'physical-pass2': 'a28', 'physical-pass3': 'a40',
-        'applications': 'a33', 'core': 'a38', 'pooled-mean': 'L16-mean',
-        'pooled-concat': 'L16-concat'}
+        'physical-pass1': 'a16',
+        'physical-pass2': 'a28',
+        'physical-pass3': 'a40',
+        'applications': 'a33',
+        'core': 'a38',
+        'pooled-mean': 'L16-mean',
+        'pooled-concat': 'L16-concat',
+    }
 
 
 def test_layer_names_resolve():
@@ -102,8 +128,7 @@ def test_pooling_and_pass_cosines():
     np.testing.assert_array_equal(loop.combine(X, 'concat')[:, 8:16], X[:, 1])
     rows = loop.pass_cosines(np.repeat(X[:, :1], 3, axis=1))
     assert [(r['pass_a'], r['pass_b']) for r in rows] == [(1, 2), (1, 3), (2, 3)]
-    assert all(r['cosine'] == pytest.approx(1) and r['centered_cosine'] == pytest.approx(1)
-               for r in rows)
+    assert all(r['cosine'] == pytest.approx(1) and r['centered_cosine'] == pytest.approx(1) for r in rows)
     flipped = np.concatenate([X[:, :1], -X[:, :1]], axis=1)
     assert loop.pass_cosines(flipped)[0]['cosine'] == pytest.approx(-1)
 
@@ -120,12 +145,18 @@ def test_capture_counts_passes_and_matches_hidden_states():
     assert names[40] == 'model.language_model.layers.16'
 
     order = []
-    handles = [module.register_forward_hook(lambda *_, k=k: order.append(k))
-               for k, module in enumerate(model.get_decoder().layers)]
+    handles = [
+        module.register_forward_hook(lambda *_, k=k: order.append(k))
+        for k, module in enumerate(model.get_decoder().layers)
+    ]
     batch = Characters().encode_with_content(TEXTS)
     with torch.inference_mode():
-        states = model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'],
-                       output_hidden_states=True, use_cache=False).hidden_states
+        states = model(
+            input_ids=batch['input_ids'],
+            attention_mask=batch['attention_mask'],
+            output_hidden_states=True,
+            use_cache=False,
+        ).hidden_states
     for handle in handles:
         handle.remove()
     assert order == [block for block, _ in blocks]
@@ -135,11 +166,13 @@ def test_capture_counts_passes_and_matches_hidden_states():
     records = [dict(text=t) for t in TEXTS]
     out = np.zeros((3, 48, 1, 32), np.float16)
     # One prompt per batch, so the call counts must restart at every forward pass.
-    activations.capture_sites(model, Characters(), names, ['last'], records, out, 10**6, 1,
-                              calls=[p for _, p in blocks])
+    activations.capture_sites(
+        model, Characters(), names, ['last'], records, out, 10**6, 1, calls=[p for _, p in blocks]
+    )
     batched = np.zeros_like(out)
-    activations.capture_sites(model, Characters(), names, ['last'], records, batched, 10**6, 8,
-                              calls=[p for _, p in blocks])
+    activations.capture_sites(
+        model, Characters(), names, ['last'], records, batched, 10**6, 8, calls=[p for _, p in blocks]
+    )
     for a in range(47):  # the last state is the normed model output
         assert np.array_equal(batched[:, a, 0], states[a + 1][:, -1].half().numpy())
     np.testing.assert_allclose(out, batched, atol=2e-2)
@@ -148,8 +181,17 @@ def test_capture_counts_passes_and_matches_hidden_states():
 
     appendix = [16, 28, 40, 33, 38]
     subset = np.zeros((3, 5, 1, 32), np.float16)
-    activations.capture_sites(model, Characters(), [names[a] for a in appendix], ['last'], records,
-                              subset, 10**6, 8, calls=[blocks[a][1] for a in appendix])
+    activations.capture_sites(
+        model,
+        Characters(),
+        [names[a] for a in appendix],
+        ['last'],
+        records,
+        subset,
+        10**6,
+        8,
+        calls=[blocks[a][1] for a in appendix],
+    )
     assert np.array_equal(subset, batched[:, appendix])
 
 
@@ -167,16 +209,19 @@ def test_run_caches_and_loads_appendix_l_sites(tmp_path, monkeypatch):
     monkeypatch.setattr(models, 'load_model', lambda spec, config, cache_dir, init_seed=None: model)
     monkeypatch.setattr(cache.corpora, 'KINDS', {'bare': 'training'})
     run_config = load_config('configs/smoke.yaml')
-    run_config = type(run_config)(**{
-        **run_config.__dict__, 'output_dir': tmp_path,
-        'capture': type(run_config.capture)(layers='all', positions=('last', 'mean'), limit=6)})
+    run_config = type(run_config)(
+        **{
+            **run_config.__dict__,
+            'output_dir': tmp_path,
+            'capture': type(run_config.capture)(layers='all', positions=('last', 'mean'), limit=6),
+        }
+    )
     assert cache.run(run_config, [SPEC]) == {SPEC.name: 'complete'}
 
     model_dir = run_config.model_dir(SPEC)
     payload = sites.open_cache(model_dir / 'activations' / 'training' / 'bare.pt')
     assert payload['layers'] == list(range(48))
-    assert payload['settings']['loop'] == dict(num_layers=24, core_start=6, core_end=18,
-                                               num_passes=3)
+    assert payload['settings']['loop'] == dict(num_layers=24, core_start=6, core_end=18, num_passes=3)
     acts = np.asarray(payload['activations'], np.float32)
     assert acts.shape == (6, 48, 2, 32)
     for name in loop.appendix_l(INKLING).values():
@@ -199,8 +244,12 @@ def test_looped_model_needs_a_capture_section():
     without = type(config)(**{**config.__dict__, 'capture': None})
     with pytest.raises(ValueError, match='looped'):
         cache._layers(without, SPEC, 24, INKLING)
-    named = type(config)(**{**config.__dict__, 'capture': type(config.capture)(
-        layers=('0.7', 'L3', 20), positions=('last',), limit=None)})
+    named = type(config)(
+        **{
+            **config.__dict__,
+            'capture': type(config.capture)(layers=('0.7', 'L3', 20), positions=('last',), limit=None),
+        }
+    )
     assert cache._layers(named, SPEC, 24, INKLING) == [3, 40, 44]
 
 
@@ -212,12 +261,18 @@ def test_behavior_captures_read_the_last_pass(tmp_path, monkeypatch):
     config = tiny_config()
     model = tiny_model(config)
     tokenizer = Characters()
-    monkeypatch.setattr(activations, 'settings', lambda spec, layer, module, dtype, _tokenizer: dict(
-        model_name=spec.name, layer=layer, module=module, position=-1))
+    monkeypatch.setattr(
+        activations,
+        'settings',
+        lambda spec, layer, module, dtype, _tokenizer: dict(
+            model_name=spec.name, layer=layer, module=module, position=-1
+        ),
+    )
     spec = models.ModelSpec('tiny/looped', '0.7', 'tiny looped model')
     texts = ['stakes', 'low', 'a longer prompt']
-    records = [dict(id=f'r{i}', text=text, template_id='t', task=f'case{i}', task_metadata={})
-               for i, text in enumerate(texts)]
+    records = [
+        dict(id=f'r{i}', text=text, template_id='t', task=f'case{i}', task_metadata={}) for i, text in enumerate(texts)
+    ]
     names = [models.layer_module_name(model, 16)] * 2
     expected = np.empty((3, 2, 1, models.block_output_size(config)), np.float16)
     activations.capture_sites(model, tokenizer, names, ['last'], records, expected, 10**6, 1, calls=[1, 3])

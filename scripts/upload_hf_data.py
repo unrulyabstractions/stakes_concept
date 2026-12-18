@@ -30,9 +30,16 @@ from pathlib import Path
 from huggingface_hub import HfApi
 
 # The main checkout, which holds out/ and data/, also when this runs from a worktree.
-MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-                           cwd=Path(__file__).parent, capture_output=True, text=True, check=True).stdout.strip()).parent
-STAGE = Path(os.environ.get('HF_STAGE', MAIN / 'out' / 'hf_stage'))    # set HF_STAGE to resume an upload staged elsewhere
+MAIN = Path(
+    subprocess.run(
+        ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+        cwd=Path(__file__).parent,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+).parent
+STAGE = Path(os.environ.get('HF_STAGE', MAIN / 'out' / 'hf_stage'))  # set HF_STAGE to resume an upload staged elsewhere
 HF_OWNER = os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions')  # the account that holds the datasets
 SMALL_REPO = f'{HF_OWNER}/stakes-score'
 ACT_REPO = f'{HF_OWNER}/stakes-score-activations'
@@ -46,23 +53,48 @@ CHECKOUTS = [
     ('agent-llm', MAIN / 'worktree/agent-llm'),
     ('antigravity', MAIN / 'worktree/antigravity'),
 ]
-JOINED = ('out/behavior/chat', 'out/behavior/agent', 'out/cot', 'out/multi_turn_9', 'out/multi_turn',
-          'out/mup_baseline', 'out/mup_baseline_llama', 'out/interval_scale', 'out/interval_scale_doubling',
-          'out/interval_scale_llama', 'out/figures_check', 'out/results_summary', 'out/text_baselines', 'out/ask_model',
-          'out/severity_people', 'out/behavior/steering', 'for_paper')
+JOINED = (
+    'out/behavior/chat',
+    'out/behavior/agent',
+    'out/cot',
+    'out/multi_turn_9',
+    'out/multi_turn',
+    'out/mup_baseline',
+    'out/mup_baseline_llama',
+    'out/interval_scale',
+    'out/interval_scale_doubling',
+    'out/interval_scale_llama',
+    'out/figures_check',
+    'out/results_summary',
+    'out/text_baselines',
+    'out/ask_model',
+    'out/severity_people',
+    'out/behavior/steering',
+    'for_paper',
+)
 # Folders whose arrays and tables are results too: the paper's fits, probes, baselines, run rows.
 # Source folder: its name on the Hub (under PREFIX). Paths with a part named 'broken' stay off the Hub.
-WHOLE = {'out/paper_tables': 'paper_tables', 'for_paper/cache': 'for_paper/cache',
-         'out/text_baselines': 'text_baselines', 'out/multi_turn': 'multi_turn', 'out/multi_turn_9': 'multi_turn_9',
-         'out/multi_turn_rerun': 'multi_turn_rerun', 'out/multi_turn_mistral': 'multi_turn_mistral',
-         'out/labels': 'label_agreement', 'out/results': 'run_rows/results', 'out/ablations': 'run_rows/ablations'}
+WHOLE = {
+    'out/paper_tables': 'paper_tables',
+    'for_paper/cache': 'for_paper/cache',
+    'out/text_baselines': 'text_baselines',
+    'out/multi_turn': 'multi_turn',
+    'out/multi_turn_9': 'multi_turn_9',
+    'out/multi_turn_rerun': 'multi_turn_rerun',
+    'out/multi_turn_mistral': 'multi_turn_mistral',
+    'out/labels': 'label_agreement',
+    'out/results': 'run_rows/results',
+    'out/ablations': 'run_rows/ablations',
+}
 WHOLE_SUFFIXES = ('.csv', '.json', '.jsonl', '.md', '.parquet', '.npz', '.npy', '.pt', '.pkl', '.tsv')
 TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 
 # Never upload these. Checked against every planned source path.
 BANNED_NAMES = re.compile(
     r'(^\.env|^entry\.json$|^destroyed\.json$|proof|^registry\.json$|^id_(rsa|ed25519|ecdsa)'
-    r'|\.pem$|\.key$|^VERIFICATION_LOG\.md$)', re.I)
+    r'|\.pem$|\.key$|^VERIFICATION_LOG\.md$)',
+    re.I,
+)
 BANNED_PARTS = ('out/logs', 'out/llm_cache', 'out/agent_requests', '/notes/', '/.ssh/')
 
 skipped: list[tuple[str, str]] = []
@@ -154,8 +186,9 @@ def plan_activations(now: float) -> dict[str, Path]:
     plan: dict[str, Path] = {}
     for (sites, model), dirs in sorted(by_key.items()):
         # RunPod first, then the largest: the first uploads followed this order.
-        main = max(dirs, key=lambda d: (box_name(d).startswith('runpod-'),
-                                        sum(f.stat().st_size for f in visible_files(d))))
+        main = max(
+            dirs, key=lambda d: (box_name(d).startswith('runpod-'), sum(f.stat().st_size for f in visible_files(d)))
+        )
         for d in dirs:
             top = '' if d == main else f'other_captures/{box_name(d)}/'
             for f in visible_files(d):
@@ -186,8 +219,7 @@ def plan_activations(now: float) -> dict[str, Path]:
 
 
 def check_banned(plan: dict[str, Path]) -> None:
-    bad = [str(p) for p in plan.values()
-           if BANNED_NAMES.search(p.name) or any(b in str(p) for b in BANNED_PARTS)]
+    bad = [str(p) for p in plan.values() if BANNED_NAMES.search(p.name) or any(b in str(p) for b in BANNED_PARTS)]
     if bad:
         sys.exit(f'refusing: banned files in plan: {bad}')
 
@@ -215,8 +247,18 @@ def stage(plan: dict[str, Path], folder: Path) -> int:
 
 
 def upload(repo: str, folder: Path) -> bool:
-    cmd = ['hf', 'upload-large-folder', repo, str(folder), '--repo-type', 'dataset',
-           '--private', '--num-workers', '8', '--no-bars']
+    cmd = [
+        'hf',
+        'upload-large-folder',
+        repo,
+        str(folder),
+        '--repo-type',
+        'dataset',
+        '--private',
+        '--num-workers',
+        '8',
+        '--no-bars',
+    ]
     print('+', ' '.join(cmd), flush=True)
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     quota = None
@@ -243,8 +285,9 @@ def verify(repo: str, plan: dict[str, Path], prefixes: list[str]) -> bool:
             if hasattr(e, 'size') and e.__class__.__name__ == 'RepoFile':
                 remote[e.path] = e.size
     missing = [r for r in plan if r not in remote]
-    mismatch = [(r, plan[r].stat().st_size, remote[r]) for r in plan
-                if r in remote and remote[r] != plan[r].stat().st_size]
+    mismatch = [
+        (r, plan[r].stat().st_size, remote[r]) for r in plan if r in remote and remote[r] != plan[r].stat().st_size
+    ]
     extra = [r for r in remote if r not in plan]
     by_top: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     for r in plan:
@@ -255,8 +298,10 @@ def verify(repo: str, plan: dict[str, Path], prefixes: list[str]) -> bool:
     print(f'VERIFY {repo}: local {len(plan)} files, remote {len(remote)} files under {prefixes}')
     for top, (n, b) in sorted(by_top.items()):
         print(f'  {top}: {n} files, {b} bytes ({b / 1e9:.2f} GB)')
-    print(f'  missing on Hub: {len(missing)}  size mismatches: {len(mismatch)}  '
-          f'remote-only (older uploads, kept): {len(extra)}')
+    print(
+        f'  missing on Hub: {len(missing)}  size mismatches: {len(mismatch)}  '
+        f'remote-only (older uploads, kept): {len(extra)}'
+    )
     for m in missing[:20]:
         print('  MISSING', m)
     for m in mismatch[:20]:

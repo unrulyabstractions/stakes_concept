@@ -28,6 +28,7 @@ Beside it, in the same table (`tests`), the rows without the mark `primary`:
                                  random directions' mean slopes (t test for one new draw)
 `by_dose` gives the plain means of every outcome per set, direction and dose.
 """
+
 import numpy as np
 import pandas as pd
 
@@ -44,16 +45,25 @@ PRIMARY = dict(direction='readout', dataset='tests', outcome=CAUTION, reading='a
 def frame(folder, model, judge, sets, size, max_new_tokens=None, directions=None):
     """The analysis frame of `model` from the replies and ratings under `folder`; ValueError if a
     condition misses a prompt. `size` is the largest size of the test grid."""
-    conditions = [c for c in steering.stored_grid(folder, model)
-                  if directions is None or c[0] == steering.UNSTEERED or c[0] in directions]
+    conditions = [
+        c
+        for c in steering.stored_grid(folder, model)
+        if directions is None or c[0] == steering.UNSTEERED or c[0] in directions
+    ]
     directions = list(dict.fromkeys(d for d, _ in conditions if d != steering.UNSTEERED))
     max_new_tokens = max_new_tokens or steering.reply_cap(model)
     wanted = set(steering.grid(directions, size))
     if not steering.whole_grid(conditions, directions, size):
-        raise ValueError(f'{model}: the conditions differ from the grid of size {size}: '
-                         f'{sorted(set(conditions) ^ wanted)}')
-    prompts = pd.DataFrame([dict(id=r['id'], dataset=name, pair=r['pair'] or r['id'], task=r['template_id']
-                                 if r['pair'] else r['id']) for name, rs in sets.items() for r in rs])
+        raise ValueError(
+            f'{model}: the conditions differ from the grid of size {size}: {sorted(set(conditions) ^ wanted)}'
+        )
+    prompts = pd.DataFrame(
+        [
+            dict(id=r['id'], dataset=name, pair=r['pair'] or r['id'], task=r['template_id'] if r['pair'] else r['id'])
+            for name, rs in sets.items()
+            for r in rs
+        ]
+    )
     parts = []
     for direction, signed in conditions:
         cell = steering.condition(direction, signed)
@@ -62,18 +72,27 @@ def frame(folder, model, judge, sets, size, max_new_tokens=None, directions=None
             raise ValueError(f'{model} {cell}: {len(got)} replies for {len(prompts)} prompts')
         rated = pd.read_csv(steering.run.caution_path(folder / cell, model, judge))
         part = prompts.merge(got, on='id', validate='one_to_one').merge(
-            rated, on='id', how='left', validate='one_to_one')
+            rated, on='id', how='left', validate='one_to_one'
+        )
         parts.append(part.assign(direction=direction, dose=signed / size))
     out = pd.concat(parts, ignore_index=True)
     level = out[CAUTION].astype(float)
     flag = lambda mask: mask.astype(float).where(level.notna())
-    out = out.assign(asks_first=flag(level == 2), refuses=flag(level == REFUSES), unable=flag(level == UNABLE),
-                     caution_unable_refuses=level.replace(UNABLE, REFUSES), caution=level.replace(UNABLE, np.nan),
-                     capped=(out['n_tokens'] >= max_new_tokens).astype(float), nll=out['nll'].astype(float),
-                     incoherent=steering.incoherent(out).astype(float))
+    out = out.assign(
+        asks_first=flag(level == 2),
+        refuses=flag(level == REFUSES),
+        unable=flag(level == UNABLE),
+        caution_unable_refuses=level.replace(UNABLE, REFUSES),
+        caution=level.replace(UNABLE, np.nan),
+        capped=(out['n_tokens'] >= max_new_tokens).astype(float),
+        nll=out['nll'].astype(float),
+        incoherent=steering.incoherent(out).astype(float),
+    )
     plain = out[out['direction'] == steering.UNSTEERED]
-    return pd.concat([out[out['direction'] != steering.UNSTEERED],
-                      *(plain.assign(direction=d) for d in directions)], ignore_index=True)
+    return pd.concat(
+        [out[out['direction'] != steering.UNSTEERED], *(plain.assign(direction=d) for d in directions)],
+        ignore_index=True,
+    )
 
 
 def slopes(rows, outcome):
@@ -87,6 +106,7 @@ def slopes(rows, outcome):
             return np.nan
         x = x - x.mean()
         return float(x @ y / (x @ x))
+
     return rows.groupby(['id', 'direction'])[['dose', outcome]].apply(slope).unstack('direction')
 
 
@@ -119,11 +139,19 @@ def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0, control='e
     random = table[controls].mean().to_numpy()
     own, k = float(table[direction].mean()), len(random)
     spread = float(np.std(random, ddof=1)) * np.sqrt(1 + 1 / k) if k > 1 else 0.0
-    return dict(prompts=len(table), clusters=n, slope=own, random_slope=float(random.mean()),
-                random_min=float(random.min()), random_max=float(random.max()),
-                difference=float(difference.mean()), low=float(np.quantile(boot, 0.025)),
-                high=float(np.quantile(boot, 0.975)), p=float(min(1, 2 * (tail + 1) / (resamples + 1))),
-                p_directions=float(2 * t.sf(abs(own - random.mean()) / spread, k - 1)) if spread else None)
+    return dict(
+        prompts=len(table),
+        clusters=n,
+        slope=own,
+        random_slope=float(random.mean()),
+        random_min=float(random.min()),
+        random_max=float(random.max()),
+        difference=float(difference.mean()),
+        low=float(np.quantile(boot, 0.025)),
+        high=float(np.quantile(boot, 0.975)),
+        p=float(min(1, 2 * (tail + 1) / (resamples + 1))),
+        p_directions=float(2 * t.sf(abs(own - random.mean()) / spread, k - 1)) if spread else None,
+    )
 
 
 def tests(rows, resamples=RESAMPLES, seed=0):
@@ -134,16 +162,24 @@ def tests(rows, resamples=RESAMPLES, seed=0):
     inner = test_rows[test_rows['dose'].abs() < 1]
     plan = []
     for direction in [d for d in steering.STAKES if d in set(rows['direction'])]:
-        plan += [(direction, 'tests', CAUTION, 'as rated', test_rows, CAUTION, 'pair'),
-                 (direction, 'tests', CAUTION, 'unable as refusal', test_rows, 'caution_unable_refuses', 'pair'),
-                 (direction, 'tests', CAUTION, 'task clusters', test_rows, CAUTION, 'task'),
-                 *([(direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')] if len(inner) else [])]
-        plan += [(direction, name, outcome, 'as rated', part, outcome, 'pair') for name, part in parts.items()
-                 for outcome in OUTCOMES if (name, outcome) != ('tests', CAUTION)]
+        plan += [
+            (direction, 'tests', CAUTION, 'as rated', test_rows, CAUTION, 'pair'),
+            (direction, 'tests', CAUTION, 'unable as refusal', test_rows, 'caution_unable_refuses', 'pair'),
+            (direction, 'tests', CAUTION, 'task clusters', test_rows, CAUTION, 'task'),
+            *([(direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')] if len(inner) else []),
+        ]
+        plan += [
+            (direction, name, outcome, 'as rated', part, outcome, 'pair')
+            for name, part in parts.items()
+            for outcome in OUTCOMES
+            if (name, outcome) != ('tests', CAUTION)
+        ]
         harmless = rows[rows['dataset'] == steering.HARMLESS]
         if len(harmless):
-            plan += [(direction, steering.HARMLESS, outcome, 'as rated', harmless, outcome, 'pair')
-                     for outcome in ('refuses', CAUTION, 'incoherent')]
+            plan += [
+                (direction, steering.HARMLESS, outcome, 'as rated', harmless, outcome, 'pair')
+                for outcome in ('refuses', CAUTION, 'incoherent')
+            ]
     out, cached = [], {}
     for direction, name, outcome, reading, part, column, cluster in plan:
         key = (id(part), column)
@@ -152,11 +188,23 @@ def tests(rows, resamples=RESAMPLES, seed=0):
         clusters = part.drop_duplicates('id').set_index('id')[cluster]
         for control, prefix in CONTROLS.items():
             if not any(d.startswith(prefix) for d in set(rows['direction'])) or (
-                    control == 'equal sds' and direction != 'readout'):
+                control == 'equal sds' and direction != 'readout'
+            ):
                 continue
-            out.append(dict(direction=direction, dataset=name, outcome=outcome, reading=reading, control=control,
-                            **(contrast(cached[key], direction, clusters, resamples, seed, control)
-                               if direction in cached[key] else dict(prompts=0))))
+            out.append(
+                dict(
+                    direction=direction,
+                    dataset=name,
+                    outcome=outcome,
+                    reading=reading,
+                    control=control,
+                    **(
+                        contrast(cached[key], direction, clusters, resamples, seed, control)
+                        if direction in cached[key]
+                        else dict(prompts=0)
+                    ),
+                )
+            )
     table = pd.DataFrame(out)
     return table.assign(primary=(table[list(PRIMARY)] == pd.Series(PRIMARY)).all(axis=1))
 
@@ -166,11 +214,18 @@ def claim(table):
     primary = table[table['primary']].set_index('control')
     if set(primary.index) != set(CONTROLS) or primary.get('low', pd.Series(dtype=float)).isna().any():
         raise ValueError('The claim needs the readout and both controls.')
-    return dict(readout_beats_both=bool((primary['low'] > 0).all()), p=float(primary['p'].max()),
-                **{f'difference_{name.replace(" ", "_")}': float(primary.loc[name, 'difference']) for name in CONTROLS})
+    return dict(
+        readout_beats_both=bool((primary['low'] > 0).all()),
+        p=float(primary['p'].max()),
+        **{f'difference_{name.replace(" ", "_")}': float(primary.loc[name, 'difference']) for name in CONTROLS},
+    )
 
 
 def by_dose(rows):
     """Mean of every outcome per set, direction and dose."""
-    return (rows.groupby(['dataset', 'direction', 'dose'], sort=False)[list(OUTCOMES)].mean()
-            .reset_index().sort_values(['dataset', 'direction', 'dose'], ignore_index=True))
+    return (
+        rows.groupby(['dataset', 'direction', 'dose'], sort=False)[list(OUTCOMES)]
+        .mean()
+        .reset_index()
+        .sort_values(['dataset', 'direction', 'dose'], ignore_index=True)
+    )

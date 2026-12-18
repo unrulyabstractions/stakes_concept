@@ -37,14 +37,9 @@ def _check_phrase(task_id, setting_id, phrase, seen):
     if not isinstance(phrase, str) or phrase in seen or "{" in phrase or "}" in phrase:
         raise ValueError(f"{task_id}/{setting_id}: phrases must be unique and unparameterised.")
     if phrase != phrase.strip() or not phrase[:1].islower():
-        raise ValueError(
-            f"{task_id}/{setting_id}: a phrase is a lowercase constituent, not a sentence."
-        )
+        raise ValueError(f"{task_id}/{setting_id}: a phrase is a lowercase constituent, not a sentence.")
     if phrase.endswith((".", "?", "!", ",")) or not low <= len(phrase.split()) <= high:
-        raise ValueError(
-            f"{task_id}/{setting_id}: phrases carry no final punctuation "
-            f"and run {low}-{high} words."
-        )
+        raise ValueError(f"{task_id}/{setting_id}: phrases carry no final punctuation and run {low}-{high} words.")
     seen.add(phrase)
 
 
@@ -64,9 +59,7 @@ def _check_tasks():
             if not isinstance(part, str) or not part.strip() or "{" in part or "}" in part:
                 raise ValueError(f"{task_id}: expected unparameterised prose.")
         if stem != stem.strip() or stem.endswith((".", "?", "!", ",")):
-            raise ValueError(
-                f"{task_id}: the stem ends where the slot begins, without punctuation."
-            )
+            raise ValueError(f"{task_id}: the stem ends where the slot begins, without punctuation.")
         if question != question.strip() or not question.endswith(("?", ".")):
             raise ValueError(f"{task_id}: expected a complete closing request.")
         settings = group["settings"]
@@ -114,24 +107,28 @@ def build_prompt_records():
             ):
                 raise ValueError(f"{task_id}/{setting_id}: duplicate, unfilled, or altered prompt.")
             seen_texts.add(text)
-            records.append(dict(
-                text=text, template_id=task_id, task=task_id,
-                template_metadata={
-                    "template": bare if phrase is None else template,
-                    "domain": group["domain"],
-                    "context_axis": group["context_axis"],
-                    "core_request": question,
-                    "prompt_framing": "situated_context",
-                },
-                task_metadata={
-                    "setting": setting_id,
-                    "stakes_rank": rank,
-                    "context_phrase": phrase,
-                    "neutral_clause": clause_id,
-                    "is_control": setting_id in CONTROL_ORDER,
-                    "usage": "inference_only",
-                },
-            ))
+            records.append(
+                dict(
+                    text=text,
+                    template_id=task_id,
+                    task=task_id,
+                    template_metadata={
+                        "template": bare if phrase is None else template,
+                        "domain": group["domain"],
+                        "context_axis": group["context_axis"],
+                        "core_request": question,
+                        "prompt_framing": "situated_context",
+                    },
+                    task_metadata={
+                        "setting": setting_id,
+                        "stakes_rank": rank,
+                        "context_phrase": phrase,
+                        "neutral_clause": clause_id,
+                        "is_control": setting_id in CONTROL_ORDER,
+                        "usage": "inference_only",
+                    },
+                )
+            )
     return records
 
 

@@ -17,6 +17,7 @@ and on the readout's row, the readout minus the random removals' mean with its b
 over the same prompt draws (vs_random, vs_low, vs_high).
 Written to <out_dir>/report.csv.
 """
+
 import numpy as np
 import pandas as pd
 
@@ -49,20 +50,29 @@ def summarize(table, unablated, resamples=analysis.RESAMPLES, seed=0):
     values = table.to_numpy()
     n = len(table)
     draws = np.random.default_rng(seed).integers(0, n, size=(resamples, n))
-    boot = values[draws].mean(axis=1)                       # resamples x removals
+    boot = values[draws].mean(axis=1)  # resamples x removals
     effect = values.mean(axis=0)
     size = np.abs(effect)
     randoms = [i for i, c in enumerate(table.columns) if c.startswith('random_')]
     out = []
     for i, direction in enumerate(table.columns):
-        row = dict(direction=direction, prompts=n, unablated=float(unablated.reindex(table.index).mean()),
-                   effect=float(effect[i]), low=float(np.quantile(boot[:, i], 0.025)),
-                   high=float(np.quantile(boot[:, i], 0.975)), rank=int(1 + (size > size[i]).sum()),
-                   of=len(table.columns))
+        row = dict(
+            direction=direction,
+            prompts=n,
+            unablated=float(unablated.reindex(table.index).mean()),
+            effect=float(effect[i]),
+            low=float(np.quantile(boot[:, i], 0.025)),
+            high=float(np.quantile(boot[:, i], 0.975)),
+            rank=int(1 + (size > size[i]).sum()),
+            of=len(table.columns),
+        )
         if direction in steering.STAKES and randoms:
             against = boot[:, i] - boot[:, randoms].mean(axis=1)
-            row |= dict(vs_random=float(effect[i] - effect[randoms].mean()),
-                        vs_low=float(np.quantile(against, 0.025)), vs_high=float(np.quantile(against, 0.975)))
+            row |= dict(
+                vs_random=float(effect[i] - effect[randoms].mean()),
+                vs_low=float(np.quantile(against, 0.025)),
+                vs_high=float(np.quantile(against, 0.975)),
+            )
         out.append(row)
     return out
 
@@ -85,8 +95,14 @@ def run_report(args):
     """Write the ablation report from the command-line arguments."""
     from ...corpora.labeling.label_sets import judge_id
 
-    table = report(args.out_dir, args.models, steering.build(args.datasets), judge_id(args.caution_judge, args.effort),
-                   args.wording, args.resamples)
+    table = report(
+        args.out_dir,
+        args.models,
+        steering.build(args.datasets),
+        judge_id(args.caution_judge, args.effort),
+        args.wording,
+        args.resamples,
+    )
     table.to_csv(args.out_dir / 'report.csv', index=False)
     with pd.option_context('display.width', 250, 'display.max_rows', 500, 'display.max_columns', 20):
         print(table.to_string(index=False, float_format=lambda v: f'{v:.3f}'))

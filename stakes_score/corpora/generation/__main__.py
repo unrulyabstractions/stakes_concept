@@ -9,6 +9,7 @@ data/task_sets/<model>-<effort>/ with its manifest.json. --grid builds (or price
 plan.GRID under the one budget. --dry-run prints the requests, tokens and dollars and calls
 nothing. A rerun after an interruption pays only for the requests the llm response cache lacks.
 """
+
 import argparse
 import functools
 import json
@@ -20,17 +21,18 @@ from .plan import GRID, steps
 def price(model, effort):
     """Print the plan of one build; return its (expected, worst-case) dollars."""
     from ...llm.estimate import estimate
+
     print(f"{model} at effort {effort}")
-    print(f"  {'step':<20}{'requests':>9}{'input tokens <=':>17}{'output tokens':>15}"
-          f"{'expected $':>12}{'worst $':>10}")
+    print(f"  {'step':<20}{'requests':>9}{'input tokens <=':>17}{'output tokens':>15}{'expected $':>12}{'worst $':>10}")
     total_expected = total_worst = 0.0
     for step, conversations, max_tokens, output in steps(effort):
-        expected = estimate(model, conversations, max_tokens,
-                            output_tokens=min(output, max_tokens))
+        expected = estimate(model, conversations, max_tokens, output_tokens=min(output, max_tokens))
         worst = estimate(model, conversations, max_tokens)
         total_expected, total_worst = total_expected + expected.usd, total_worst + worst.usd
-        print(f"  {step:<20}{expected.requests:>9,}{expected.input_tokens:>17,}"
-              f"{expected.output_tokens:>15,}{expected.usd:>12.3f}{worst.usd:>10.3f}")
+        print(
+            f"  {step:<20}{expected.requests:>9,}{expected.input_tokens:>17,}"
+            f"{expected.output_tokens:>15,}{expected.usd:>12.3f}{worst.usd:>10.3f}"
+        )
     print(f"  {'total':<20}{'':>41}{total_expected:>12.3f}{total_worst:>10.3f}")
     return total_expected, total_worst
 
@@ -47,15 +49,17 @@ def main():
     args = parser.parse_args()
     if args.grid == bool(args.model and args.effort):
         parser.error("give either --model and --effort, or --grid")
-    cells = ([(m, e) for m, efforts in GRID.items() for e in efforts] if args.grid
-             else [(args.model, args.effort)])
+    cells = [(m, e) for m, efforts in GRID.items() for e in efforts] if args.grid else [(args.model, args.effort)]
 
     if args.dry_run:
         totals = [price(model, effort) for model, effort in cells]
-        print(f"{len(cells)} builds: expected ${sum(t[0] for t in totals):.2f}, "
-              f"worst case ${sum(t[1] for t in totals):.2f}, budget ${args.budget:.2f}")
+        print(
+            f"{len(cells)} builds: expected ${sum(t[0] for t in totals):.2f}, "
+            f"worst case ${sum(t[1] for t in totals):.2f}, budget ${args.budget:.2f}"
+        )
         return
     from ... import llm
+
     budget = llm.Budget(args.budget)
     # Synchronous calls only. complete_batch would choose a batch API per wave from the worst
     # case (every request at max_tokens), which at max effort passes the $5 threshold for one
@@ -65,10 +69,23 @@ def main():
     try:
         for model, effort in cells:
             manifest = build(model, effort, complete_batch, budget, seed=args.seed)
-            print(json.dumps({k: manifest[k] for k in ("task_set", "tasks", "tasks_per_level",
-                                                       "dropped", "declined_requests",
-                                                       "requests", "cost_usd")}))
-    finally:            # also when the budget stops the run: what it paid
+            print(
+                json.dumps(
+                    {
+                        k: manifest[k]
+                        for k in (
+                            "task_set",
+                            "tasks",
+                            "tasks_per_level",
+                            "dropped",
+                            "declined_requests",
+                            "requests",
+                            "cost_usd",
+                        )
+                    }
+                )
+            )
+    finally:  # also when the budget stops the run: what it paid
         print(budget, flush=True)
 
 

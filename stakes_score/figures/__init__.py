@@ -17,6 +17,7 @@ Each panel is titled by the model's manuscript label, or its shorter form in FIG
 The pipeline overview of the introduction (pipeline.pdf) is a drawing, not a result, and is not
 drawn here. Exporting needs Chrome for kaleido; `plotly_get_chrome` installs it.
 """
+
 import time
 import traceback
 
@@ -34,16 +35,18 @@ FIGURES = [
     ('situated_context_thirst', 'sections/introduction.tex', introduction.situated_context_thirst),
     ('bcpc_geometry', 'sections/methodology.tex', geometry.bcpc_geometry),
     ('bcpc_refined_stakes_box', 'sections/methodology.tex', geometry.bcpc_refined_stakes_box),
-    ('severity_ladders_savings', 'sections/controlled_evals.tex',
-     controlled.severity_ladders_savings),
+    ('severity_ladders_savings', 'sections/controlled_evals.tex', controlled.severity_ladders_savings),
     ('length', 'sections/controlled_evals.tex', controlled.length),
     ('verb', 'sections/controlled_evals.tex', controlled.verb),
     ('nonmonotonic', 'sections/controlled_evals.tex', controlled.nonmonotonic),
     ('role_swap', 'sections/controlled_evals.tex', controlled.role_swap),
     ('context_results', 'sections/controlled_evals.tex', controlled.context_results),
     ('mup_stakes_rating_box', 'sections/external_datasets.tex', external.mup_stakes_rating_box),
-    ('arc_length_readout_histograms', 'sections/appendix/appendix_readout_comparison.tex',
-     geometry.arc_length_readout_histograms),
+    (
+        'arc_length_readout_histograms',
+        'sections/appendix/appendix_readout_comparison.tex',
+        geometry.arc_length_readout_histograms,
+    ),
 ]
 
 
@@ -52,8 +55,10 @@ def run(config, specs):
     if not specs:
         return {name: 'skipped: no fitted model' for name, _, _ in FIGURES}
     # Columns in alphabetical order, as in the manuscript's tables and the section values
-    models = [(FIGURE_LABELS.get(spec.label, spec.label), config.model_dir(spec))
-              for spec in sorted(specs, key=lambda s: s.label)]
+    models = [
+        (FIGURE_LABELS.get(spec.label, spec.label), config.model_dir(spec))
+        for spec in sorted(specs, key=lambda s: s.label)
+    ]
     root = config.output_dir / 'manuscript'
     status = {}
     for name, section, draw in FIGURES:
@@ -67,9 +72,8 @@ def run(config, specs):
             temporary.replace(out)
             status[name] = 'complete'
             log(f'{out.relative_to(root)} ({time.perf_counter() - start:.0f}s)')
-        except Exception as exc:          # one broken figure does not stop the others
+        except Exception as exc:  # one broken figure does not stop the others
             traceback.print_exc()
             status[name] = f'failed: {type(exc).__name__}: {exc}'
-    log(f'drew {sum(o == "complete" for o in status.values())} of {len(FIGURES)} figures '
-        f'under {root}')
+    log(f'drew {sum(o == "complete" for o in status.values())} of {len(FIGURES)} figures under {root}')
     return status

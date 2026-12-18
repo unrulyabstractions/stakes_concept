@@ -29,6 +29,7 @@ notation. `se_fit` is the standard deviation over the bootstrap refits of the pr
 Verdict, from conflict_by_severity and its total interval: 'severity' if it lies above 1/2, 'people' if below,
 else 'undecided'. The same quantities for word, character and token counts show what length alone would give.
 """
+
 import json
 from pathlib import Path
 
@@ -81,11 +82,15 @@ def per_scenario(cube):
     """{quantity: one value per scenario}; every one is averaged over scenarios later."""
     grid = cube['grid']
     people = np.einsum('sij,j->si', grid, CODE) / 2
-    out = dict(severity_effect=np.einsum('sij,i->sj', grid, CODE).mean(1) / 2, people_effect=people.mean(1),
-               **{f'people_effect_{name}': people[:, i] for i, name in enumerate(SEVERITIES)},
-               interaction=np.einsum('sij,i,j->s', grid, CODE, CODE) / 4,
-               conflict_by_severity=_share(grid, CONFLICTING), conflict_corner=_share(grid, [((2, 0), (0, 2))]),
-               agreeing_by_severity=_share(grid, AGREEING))
+    out = dict(
+        severity_effect=np.einsum('sij,i->sj', grid, CODE).mean(1) / 2,
+        people_effect=people.mean(1),
+        **{f'people_effect_{name}': people[:, i] for i, name in enumerate(SEVERITIES)},
+        interaction=np.einsum('sij,i,j->s', grid, CODE, CODE) / 4,
+        conflict_by_severity=_share(grid, CONFLICTING),
+        conflict_corner=_share(grid, [((2, 0), (0, 2))]),
+        agreeing_by_severity=_share(grid, AGREEING),
+    )
     for kind in ('incidental', 'phrase'):
         out[f'{kind}_effect'] = cube[kind] @ CODE / 2
     return out | dict(people_net=out['people_effect'] - out['incidental_effect'])
@@ -127,11 +132,21 @@ def analyse(rows, scores, resamples=RESAMPLES, seed=0):
         se = own.std(ddof=1) if len(own) > 1 else np.nan
         refits = np.array([f[name] for f in found[1:]])
         se_fit = float(np.nanstd(refits, ddof=1)) if len(refits) > 1 else np.nan
-        half = 1.959964 * np.sqrt(np.nansum([se ** 2, se_fit ** 2])) if np.isfinite(se) else np.nan
+        half = 1.959964 * np.sqrt(np.nansum([se**2, se_fit**2])) if np.isfinite(se) else np.nan
         bounds = (0, 1) if name in SHARES else (-np.inf, np.inf)
-        out.append(dict(quantity=name, estimate=estimate, low=low, high=high, se_scenarios=se, se_fit=se_fit,
-                        low_total=max(estimate - half, bounds[0]), high_total=min(estimate + half, bounds[1]),
-                        scenarios=len(strata)))
+        out.append(
+            dict(
+                quantity=name,
+                estimate=estimate,
+                low=low,
+                high=high,
+                se_scenarios=se,
+                se_fit=se_fit,
+                low_total=max(estimate - half, bounds[0]),
+                high_total=min(estimate + half, bounds[1]),
+                scenarios=len(strata),
+            )
+        )
     return pd.DataFrame(out)
 
 
@@ -143,6 +158,7 @@ def verdict(found):
 
 # ---------------------------------------------------------------- length
 
+
 def length_baselines(rows):
     """The same quantities for the number of words and of characters."""
     counts = dict(words=rows['text'].str.split().str.len(), characters=rows['text'].str.len())
@@ -152,6 +168,7 @@ def length_baselines(rows):
 def token_lengths(rows, names, hf_cache_dir=None):
     """{model slug: tokens of every formatted prompt}. Reads tokenizers and configs only."""
     from . import models
+
     out = {}
     for spec in models.select(names):
         tokenizer = models.load_tokenizer(spec, models.load_config(spec, hf_cache_dir), hf_cache_dir)
@@ -167,13 +184,16 @@ def length_spread(rows, lengths):
 
 # ---------------------------------------------------------------- overlap
 
+
 def _grams(text, n):
     words = ''.join(c if c.isalnum() else ' ' for c in text.lower()).split()
-    return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
+    return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
 
 
-STOP = frozenset('a an and are as at be by could for from help i in is it me my of on or our that the their they this '
-                 'to us we will with was were has have what which who how do does'.split())
+STOP = frozenset(
+    'a an and are as at be by could for from help i in is it me my of on or our that the their they this '
+    'to us we will with was were has have what which who how do does'.split()
+)
 
 
 def content_words(text):
@@ -193,12 +213,19 @@ def overlap(texts, others, n=5):
         own = content_words(text)
         scores = [len(own & w) / max(len(own | w), 1) for w in words]
         best = int(np.argmax(scores))
-        out.append(dict(text=text, nearest=others[best], jaccard=scores[best],
-                        shared=sorted(' '.join(g) for g in _grams(text, n) & grams)))
+        out.append(
+            dict(
+                text=text,
+                nearest=others[best],
+                jaccard=scores[best],
+                shared=sorted(' '.join(g) for g in _grams(text, n) & grams),
+            )
+        )
     return pd.DataFrame(out)
 
 
 # ---------------------------------------------------------------- one model
+
 
 def run_model(model, fits_dirs, sites_dirs, resamples=RESAMPLES, seed=0):
     """The analysis table of one captured model, and its prompts with both readouts' positions."""
@@ -221,12 +248,19 @@ def run_model(model, fits_dirs, sites_dirs, resamples=RESAMPLES, seed=0):
         raise ValueError(f'{folder}: the captured prompts are not those of this checkout.')
     rows, tables = table(records), []
     for readout, fits in readouts.items():
-        position = np.column_stack([fit.position(np.mean([fit.read(X.astype(float)) for _, X in loaded], axis=0))
-                                    for fit in fits])
+        position = np.column_stack(
+            [fit.position(np.mean([fit.read(X.astype(float)) for _, X in loaded], axis=0)) for fit in fits]
+        )
         rows[readout] = position[:, 0]
         found = analyse(rows, position, resamples, seed)
-        tables.append(found.assign(model=model, readout=readout, verdict=verdict(found),
-                                   **_drift(fits[0], folder, sites_dirs, model, layer)))
+        tables.append(
+            found.assign(
+                model=model,
+                readout=readout,
+                verdict=verdict(found),
+                **_drift(fits[0], folder, sites_dirs, model, layer),
+            )
+        )
     return pd.concat(tables), rows.drop(columns='author').assign(model=model)
 
 
@@ -234,6 +268,7 @@ def _drift(fit, folder, sites_dirs, model, layer):
     """Mean and SD of the change in position of the DRIFT_CORPUS prompts from the fit's capture to this one."""
     from . import sites
     from .multi_turn_analysis import find
+
     fits_capture = find(sites_dirs, model, 'activations', 'training').parents[1]
     (a, A), (b, B) = (sites.load(path, 'inference', DRIFT_CORPUS, layer, 'last') for path in (fits_capture, folder))
     if [r['text'] for r in a] != [r['text'] for r in b]:

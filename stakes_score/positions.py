@@ -13,25 +13,27 @@ With '-normed' after any of these, every position it expands to gets it (see sit
 
     python -m stakes_score.positions [model ...]   # positions, checked on every corpus prompt
 """
+
 from dataclasses import dataclass
 
 from .sites import NORMED, split_normed
 
 SENTINEL = 'Is this the user content?'
-TURN_CHANGE = 'turn-change'            # capture config: every turn-change position of the model
-TURN_END, TURN_MEAN = 'turn-end', 'turn-mean'   # capture config: see above
+TURN_CHANGE = 'turn-change'  # capture config: every turn-change position of the model
+TURN_END, TURN_MEAN = 'turn-end', 'turn-mean'  # capture config: see above
 MODEL_NAMES = (TURN_CHANGE, TURN_END, TURN_MEAN)
-CONTENT_LABEL = 'prompt last'          # the last token of the user content
+CONTENT_LABEL = 'prompt last'  # the last token of the user content
 OPEN_DELIMITERS = ('<think>',)
 
 
 @dataclass(frozen=True)
 class Position:
     """A token position the readout is taken at."""
-    name: str                # 'last', 'end-<k>', 'think-open', 'think-open-<k>'
-    label: str               # the token as readable text
-    offset: int              # tokens before the final token of its prompt
-    thinking: bool = False   # read from the prompt formatted with thinking switched on
+
+    name: str  # 'last', 'end-<k>', 'think-open', 'think-open-<k>'
+    label: str  # the token as readable text
+    offset: int  # tokens before the final token of its prompt
+    thinking: bool = False  # read from the prompt formatted with thinking switched on
 
 
 def end_name(offset):
@@ -75,9 +77,12 @@ def turn_change(chat_tokenizer):
 def generation_length(chat_tokenizer):
     """The number of tokens the chat template adds as the generation prompt (0 for some)."""
     with_prompt, without = (
-        chat_tokenizer.tokenizer(chat_tokenizer.format([SENTINEL], generation_prompt=flag)[0],
-                                 add_special_tokens=False)['input_ids'] for flag in (True, False))
-    if with_prompt[:len(without)] != without:
+        chat_tokenizer.tokenizer(
+            chat_tokenizer.format([SENTINEL], generation_prompt=flag)[0], add_special_tokens=False
+        )['input_ids']
+        for flag in (True, False)
+    )
+    if with_prompt[: len(without)] != without:
         raise ValueError('The generation prompt changes the tokens before it.')
     return len(with_prompt) - len(without)
 
@@ -111,19 +116,20 @@ def open_delimiter(chat_tokenizer):
     if delimiter is None:
         return []
     ids = tokenizer(formatted, add_special_tokens=False)['input_ids']
-    before = tokenizer(formatted[:len(tail) - len(delimiter)], add_special_tokens=False)['input_ids']
-    if ids[:len(before)] != before:
+    before = tokenizer(formatted[: len(tail) - len(delimiter)], add_special_tokens=False)['input_ids']
+    if ids[: len(before)] != before:
         raise ValueError(f'The open delimiter merges with the token before it: {formatted!r}')
-    return ids[len(before):]
+    return ids[len(before) :]
 
 
 def think_open(chat_tokenizer):
     """'think-open' (the final token of the thinking prompt), then 'think-open-<k>' back to the
     start of the CoT open delimiter; none if the template has no such delimiter."""
     tokenizer, ids = chat_tokenizer.tokenizer, open_delimiter(chat_tokenizer)
-    return [Position('think-open' if k == 0 else f'think-open-{k}', _label(tokenizer, token), k,
-                     thinking=True)
-            for k, token in enumerate(ids[::-1])]
+    return [
+        Position('think-open' if k == 0 else f'think-open-{k}', _label(tokenizer, token), k, thinking=True)
+        for k, token in enumerate(ids[::-1])
+    ]
 
 
 def named(chat_tokenizer):
@@ -147,12 +153,11 @@ def check(chat_tokenizer, texts):
     if opening:
         for text, formatted in zip(texts, chat_tokenizer.format(texts, thinking=True)):
             ids, first = _split(tokenizer, formatted, text)
-            if ids[len(ids) - len(opening):] != opening:
+            if ids[len(ids) - len(opening) :] != opening:
                 raise ValueError(f'Different CoT open delimiter in {formatted!r}')
     for start in range(0, len(texts), 64):
-        batch = chat_tokenizer.encode(texts[start:start + 64])
-        if not ((batch['input_ids'][:, -1] == expected[-1]).all()
-                and batch['attention_mask'][:, -1].all()):
+        batch = chat_tokenizer.encode(texts[start : start + 64])
+        if not ((batch['input_ids'][:, -1] == expected[-1]).all() and batch['attention_mask'][:, -1].all()):
             raise ValueError('The last column of a padded batch is not the final prompt token.')
 
 
@@ -168,8 +173,7 @@ def main(names):
         check(chat_tokenizer, texts)
         print(f'\n{spec.name}: checked on {len(texts):,} prompts')
         for position in named(chat_tokenizer):
-            print(f'  {position.name:<14} {position.label}'
-                  + ('  (thinking prompt)' if position.thinking else ''))
+            print(f'  {position.name:<14} {position.label}' + ('  (thinking prompt)' if position.thinking else ''))
 
 
 if __name__ == '__main__':

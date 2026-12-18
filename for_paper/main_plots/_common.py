@@ -4,6 +4,7 @@ Each plot script parses its numbers from the table .tex it summarizes (parse_tab
 cross-checks them against the out/ data the table came from, and writes a PDF to
 <paper>/figures/main_plots/, where <paper> is $STAKES_PAPER (default: ../papers/stakes beside this repo).
 """
+
 import os
 import re
 
@@ -20,12 +21,28 @@ OUTDIR = f'{PAPER}/figures/main_plots'
 PNGDIR = os.environ.get('STAKES_PNG_DIR', os.path.join(ROOT, 'out', 'main_plots_png'))
 
 ORDER = ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
-COLOR = {'Gemma': '#1D5CA8', 'Inkling': '#52687C', 'Llama': '#C75B8E', 'Mistral': '#B2293F',
-         'Muse': '#247A4C', 'Nemotron': '#2A8682', 'Olmo': '#9B5828', 'Qwen3.8': '#D98722', 'Qwen4': '#7A4988'}
-LONG = {'Gemma': 'gemma-4-31B-it', 'Inkling': 'Inkling-2-Mini', 'Llama': 'Llama-3.3-70B-Instruct',
-        'Mistral': 'Mistral-Small-3.2-24B-Instruct-2506', 'Muse': 'Muse-Glimmer-30B',
-        'Nemotron': 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Olmo': 'Olmo-3.1-32B-Instruct',
-        'Qwen3.8': 'Qwen3.8-27B', 'Qwen4': 'Qwen4-35B-A3B'}
+COLOR = {
+    'Gemma': '#1D5CA8',
+    'Inkling': '#52687C',
+    'Llama': '#C75B8E',
+    'Mistral': '#B2293F',
+    'Muse': '#247A4C',
+    'Nemotron': '#2A8682',
+    'Olmo': '#9B5828',
+    'Qwen3.8': '#D98722',
+    'Qwen4': '#7A4988',
+}
+LONG = {
+    'Gemma': 'gemma-4-31B-it',
+    'Inkling': 'Inkling-2-Mini',
+    'Llama': 'Llama-3.3-70B-Instruct',
+    'Mistral': 'Mistral-Small-3.2-24B-Instruct-2506',
+    'Muse': 'Muse-Glimmer-30B',
+    'Nemotron': 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo': 'Olmo-3.1-32B-Instruct',
+    'Qwen3.8': 'Qwen3.8-27B',
+    'Qwen4': 'Qwen4-35B-A3B',
+}
 SLATE, INK, GREY, GRID, SPINE, BAND = '#3B5B85', '#2D2C28', '#8E8D86', '#E6E6E0', '#B8B8B0', '#F1F1EF'
 CRIMSON, COBALT, CONTROL = '#B2293F', '#1D5CA8', '#748A9E'
 
@@ -34,10 +51,20 @@ FS = 6.5  # smallest text in every plot, in points
 for p in ['/System/Library/Fonts/HelveticaNeue.ttc']:
     if os.path.exists(p):
         fm.fontManager.addfont(p)
-plt.rcParams.update({'font.family': ['Helvetica Neue', 'Arial Unicode MS'],  # fallback only for arrows
-                     'font.size': 7, 'axes.titlesize': 7, 'axes.labelsize': FS, 'xtick.labelsize': FS,
-                     'ytick.labelsize': FS, 'legend.fontsize': FS, 'pdf.fonttype': 42,
-                     'axes.edgecolor': SPINE, 'axes.linewidth': 0.6})
+plt.rcParams.update(
+    {
+        'font.family': ['Helvetica Neue', 'Arial Unicode MS'],  # fallback only for arrows
+        'font.size': 7,
+        'axes.titlesize': 7,
+        'axes.labelsize': FS,
+        'xtick.labelsize': FS,
+        'ytick.labelsize': FS,
+        'legend.fontsize': FS,
+        'pdf.fonttype': 42,
+        'axes.edgecolor': SPINE,
+        'axes.linewidth': 0.6,
+    }
+)
 
 
 def _cell(s):

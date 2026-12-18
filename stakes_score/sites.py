@@ -30,6 +30,7 @@ Cache layouts that `load` reads (see activations.py):
                 one block at 'last'
 A depth fraction is resolved with settings['num_layers'], else activations/model.json.
 """
+
 import json
 import math
 import re
@@ -64,9 +65,11 @@ def layer_index(layer, num_layers):
 
 def position(pattern):
     """Register a reader factory for the position names that fully match `pattern`."""
+
     def register(factory):
         READERS[re.compile(pattern)] = factory
         return factory
+
     return register
 
 
@@ -105,6 +108,7 @@ def _from_end(match):
         if k >= hidden.shape[1] or not batch['attention_mask'][:, -1 - k].all():
             raise ValueError(f'A prompt has at most {k} tokens, so end-{k} would read padding.')
         return hidden[:, -1 - k]
+
     return read
 
 
@@ -113,6 +117,7 @@ def _mean(_match):
     def read(hidden, batch):
         mask = batch['content_mask'].to(hidden.device).unsqueeze(-1)
         return (hidden.float() * mask).sum(1) / mask.sum(1)
+
     return read
 
 
@@ -122,11 +127,12 @@ def _mean_to_end(match):
 
     def read(hidden, batch):
         mask = batch['attention_mask'].to(hidden.device).bool().clone()
-        mask[:, mask.shape[1] - k:] = False
+        mask[:, mask.shape[1] - k :] = False
         if not mask.any(1).all():
             raise ValueError(f'A prompt has at most {k} tokens, so mean-end-{k} has none to read.')
         mask = mask.unsqueeze(-1)
         return (hidden.float() * mask).sum(1) / mask.sum(1)
+
     return read
 
 
@@ -135,6 +141,7 @@ def _max(_match):
     def read(hidden, batch):
         mask = batch['content_mask'].to(hidden.device).unsqueeze(-1)
         return hidden.masked_fill(~mask, float('-inf')).amax(1)
+
     return read
 
 
@@ -167,21 +174,24 @@ def load(model_dir, corpus_kind, corpus, layer, position):
     """
     payload = open_cache(Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt')
     if 'loop' in payload['settings']:
-        if 'layers' not in payload:    # one application at 'last': an agent capture
-            payload = payload | dict(layers=[payload['settings']['layer']], positions=['last'],
-                                     activations=payload['activations'][:, None, None])
+        if 'layers' not in payload:  # one application at 'last': an agent capture
+            payload = payload | dict(
+                layers=[payload['settings']['layer']],
+                positions=['last'],
+                activations=payload['activations'][:, None, None],
+            )
         return payload['records'], _load_looped(payload, corpus, layer, position)
     index = layer_index(layer, _num_layers(model_dir, payload['settings']))
     if 'layers' in payload:
         if index not in payload['layers'] or position not in payload['positions']:
-            raise KeyError(f'{corpus}: site (block {index}, {position}) is not cached; cached are '
-                           f"blocks {payload['layers']} at {payload['positions']}.")
-        acts = payload['activations'][:, payload['layers'].index(index),
-                                      payload['positions'].index(position)]
+            raise KeyError(
+                f'{corpus}: site (block {index}, {position}) is not cached; cached are '
+                f"blocks {payload['layers']} at {payload['positions']}."
+            )
+        acts = payload['activations'][:, payload['layers'].index(index), payload['positions'].index(position)]
     else:
         if index != payload['settings']['layer'] or position != 'last':
-            raise KeyError(f"{corpus}: a legacy cache holds only block "
-                           f"{payload['settings']['layer']} at 'last'.")
+            raise KeyError(f"{corpus}: a legacy cache holds only block {payload['settings']['layer']} at 'last'.")
         acts = payload['activations']
     return payload['records'], _float32(acts)
 
@@ -195,8 +205,10 @@ def _load_looped(payload, corpus, layer, position):
     over passes if the name asks for it."""
     applications, pool = loop.resolve(loop.Loop(**payload['settings']['loop']), layer)
     if not set(applications) <= set(payload['layers']) or position not in payload['positions']:
-        raise KeyError(f'{corpus}: site (applications {applications}, {position}) is not cached; '
-                       f"cached are applications {payload['layers']} at {payload['positions']}.")
+        raise KeyError(
+            f'{corpus}: site (applications {applications}, {position}) is not cached; '
+            f"cached are applications {payload['layers']} at {payload['positions']}."
+        )
     columns = [payload['layers'].index(a) for a in applications]
     acts = payload['activations'][:, columns, payload['positions'].index(position)]
     return loop.combine(_float32(acts), pool)

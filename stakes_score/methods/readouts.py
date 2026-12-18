@@ -8,6 +8,7 @@ linear         ridge regression of the level index (1 .. K), lambda chosen by th
                cross-validation of the ordinal probe, on held-out weighted squared error
 arc-length     the BCPC curve's arc length of each row (the paper's geometry, used as a score)
 """
+
 import numpy as np
 from scipy.linalg import eigh
 
@@ -16,7 +17,7 @@ from ..fitting import ordinal
 from ..fitting.weights import register_weights
 from .paper import Linear, Scorer, linear_scorer, select_probe
 
-LDA_RIDGE = 1e-6    # added to the within-class scatter, in units of its trace / dimension
+LDA_RIDGE = 1e-6  # added to the within-class scatter, in units of its trace / dimension
 
 
 def ordinal_bcpc(X, rows, fit):
@@ -50,8 +51,7 @@ def lda(X, rows, fit):
     """The leading discriminant of the stakes classes on the deflated coordinates."""
     stages = fit_deflated(fit, rows, X)
     direction = discriminant(stages.D, classes(rows), ordinal_weights(fit, rows))
-    return linear_scorer(stages, Linear(direction, 0.0),
-                         dict(deflated=int(stages.filters.shape[1])))
+    return linear_scorer(stages, Linear(direction, 0.0), dict(deflated=int(stages.filters.shape[1])))
 
 
 def ridge(D, y, weights, lam):
@@ -62,8 +62,7 @@ def ridge(D, y, weights, lam):
     centred = D - mean
     covariance = (centred * w[:, None]).T @ centred
     unit = np.trace(covariance) / len(covariance)
-    coef = np.linalg.solve(covariance + lam * unit * np.eye(len(covariance)),
-                           (centred * w[:, None]).T @ (y - w @ y))
+    coef = np.linalg.solve(covariance + lam * unit * np.eye(len(covariance)), (centred * w[:, None]).T @ (y - w @ y))
     return Linear(coef, float(w @ y - mean @ coef))
 
 
@@ -81,8 +80,9 @@ def linear(X, rows, fit):
             model = ridge(D, y, ordinal_weights(fit, rows, mask=~test), lam)
             loss[j] += w @ (model.score(D[test]) - y[test]) ** 2
     lam = float(ordinal.COARSE_GRID[np.argmin(loss)])
-    return linear_scorer(stages, ridge(D, y, ordinal_weights(fit, rows), lam),
-                         dict(lam=lam, deflated=int(stages.filters.shape[1])))
+    return linear_scorer(
+        stages, ridge(D, y, ordinal_weights(fit, rows), lam), dict(lam=lam, deflated=int(stages.filters.shape[1]))
+    )
 
 
 def arc_length(X, rows, fit):

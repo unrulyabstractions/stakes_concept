@@ -18,6 +18,7 @@ Every grid row is at --layer (default 0.7) and --position (default last). The ta
 row.json files evaluate.py wrote under --results-dir, at any depth. generator-table puts the
 rows of --reference-dir first: the reference generator and judge, fitted on the same capture.
 """
+
 import argparse
 import json
 import sys
@@ -43,9 +44,11 @@ def method_names():
 
 def judges(labels_dir=LABELS, generator=GENERATOR):
     """The reference judge, then every judge with a label file of `generator`, by name."""
-    found = sorted(p.stem.removeprefix(f'{generator}__')
-                   for p in Path(labels_dir).glob(f'{generator}__*.csv')
-                   if not p.name.endswith('.declined.csv'))
+    found = sorted(
+        p.stem.removeprefix(f'{generator}__')
+        for p in Path(labels_dir).glob(f'{generator}__*.csv')
+        if not p.name.endswith('.declined.csv')
+    )
     return [label_sets.REFERENCE_JUDGE] + [j for j in found if j != label_sets.REFERENCE_JUDGE]
 
 
@@ -59,26 +62,48 @@ def model_loop(model_dir):
 
 
 def methods_grid(model, layer='0.7', position='last'):
-    return [dict(model=model, generator=GENERATOR, judge=label_sets.REFERENCE_JUDGE,
-                 layer=layer, position=position, method=method_names())]
+    return [
+        dict(
+            model=model,
+            generator=GENERATOR,
+            judge=label_sets.REFERENCE_JUDGE,
+            layer=layer,
+            position=position,
+            method=method_names(),
+        )
+    ]
 
 
 def appendix_l_grid(model_dir, layer='0.7', position='last'):
     options = loop.appendix_l(model_loop(model_dir), layer)
-    return [dict(model=Path(model_dir).name, generator=GENERATOR,
-                 judge=label_sets.REFERENCE_JUDGE, layer=list(options.values()),
-                 position=position, method='paper')]
+    return [
+        dict(
+            model=Path(model_dir).name,
+            generator=GENERATOR,
+            judge=label_sets.REFERENCE_JUDGE,
+            layer=list(options.values()),
+            position=position,
+            method='paper',
+        )
+    ]
 
 
 def judges_grid(models, layer='0.7', position='last', labels_dir=LABELS):
-    return [dict(model=list(models), generator=GENERATOR, judge=judges(labels_dir),
-                 layer=layer, position=position, method='paper')]
+    return [
+        dict(
+            model=list(models),
+            generator=GENERATOR,
+            judge=judges(labels_dir),
+            layer=layer,
+            position=position,
+            method='paper',
+        )
+    ]
 
 
 def read_rows(results_dir):
     """Every row.json under `results_dir`, as a DataFrame of results.COLUMNS."""
-    rows = [json.loads(p.read_text(encoding='utf-8'))
-            for p in sorted(Path(results_dir).rglob('row.json'))]
+    rows = [json.loads(p.read_text(encoding='utf-8')) for p in sorted(Path(results_dir).rglob('row.json'))]
     return pd.DataFrame(rows, columns=results.COLUMNS)
 
 
@@ -87,15 +112,23 @@ def appendix_l_table(model_dir, results_dir, layer='0.7', position='last'):
     rows = read_rows(results_dir)
     out = []
     for option, name in loop.appendix_l(model_loop(model_dir), layer).items():
-        hit = rows[(rows['model'] == Path(model_dir).name) & (rows['layer'] == name)
-                   & (rows['position'] == position) & (rows['method'] == 'paper')
-                   & (rows['judge'] == label_sets.REFERENCE_JUDGE)]
+        hit = rows[
+            (rows['model'] == Path(model_dir).name)
+            & (rows['layer'] == name)
+            & (rows['position'] == position)
+            & (rows['method'] == 'paper')
+            & (rows['judge'] == label_sets.REFERENCE_JUDGE)
+        ]
         if len(hit) > 1:
             raise ValueError(f'{len(hit)} rows for layer {name}.')
         values = hit.iloc[0] if len(hit) else pd.Series(dtype=object)
-        out.append(dict(option=option, layer=name,
-                        **{c: values.get(c) for c in results.METRIC_COLUMNS
-                           + ['n_train_rows', 'n_train_tasks', 'errors']}))
+        out.append(
+            dict(
+                option=option,
+                layer=name,
+                **{c: values.get(c) for c in results.METRIC_COLUMNS + ['n_train_rows', 'n_train_tasks', 'errors']},
+            )
+        )
     return pd.DataFrame(out)
 
 
@@ -107,8 +140,11 @@ def wide_table(rows, keys, order, metrics=tuple(results.METRIC_COLUMNS)):
     wide = wide[[(m, c) for m in sorted(rows['model'].unique()) for c in metrics]]
     wide.columns = [f'{m}__{c}' for m, c in wide.columns]
     declined = rows.groupby(keys)['n_declined'].first()
-    return wide.loc[sorted(wide.index, key=order)].assign(n_declined=declined).reset_index()[
-        keys + ['n_declined'] + list(wide.columns)]
+    return (
+        wide.loc[sorted(wide.index, key=order)]
+        .assign(n_declined=declined)
+        .reset_index()[keys + ['n_declined'] + list(wide.columns)]
+    )
 
 
 def judge_table(results_dir):
@@ -121,8 +157,11 @@ def judge_table(results_dir):
 def generator_table(results_dir, reference_dir):
     """Rows = (generator, judge), the reference pair of `reference_dir` first."""
     reference = read_rows(reference_dir)
-    reference = reference[(reference['generator'] == GENERATOR) & (reference['method'] == 'paper')
-                          & (reference['judge'] == label_sets.REFERENCE_JUDGE)]
+    reference = reference[
+        (reference['generator'] == GENERATOR)
+        & (reference['method'] == 'paper')
+        & (reference['judge'] == label_sets.REFERENCE_JUDGE)
+    ]
     rows = read_rows(results_dir)
     rows = pd.concat([reference, rows[rows['method'] == 'paper']], ignore_index=True)
     return wide_table(rows, ['generator', 'judge'], lambda k: (k[0] != GENERATOR, *k))
@@ -143,14 +182,23 @@ def write_yaml(grid, path):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('kind', choices=['methods', 'appendix-l', 'judges', 'appendix-l-table',
-                                         'judge-table', 'generator-table', 'method-table'],
-                        help='grid to run, or table to write')
+    parser.add_argument(
+        'kind',
+        choices=[
+            'methods',
+            'appendix-l',
+            'judges',
+            'appendix-l-table',
+            'judge-table',
+            'generator-table',
+            'method-table',
+        ],
+        help='grid to run, or table to write',
+    )
     parser.add_argument('--model', action='append', default=[], help='model name (repeatable)')
     parser.add_argument('--model-dir', type=Path, help="a looped model's folder (appendix-l)")
     parser.add_argument('--results-dir', type=Path, help='folder of the grid results')
-    parser.add_argument('--reference-dir', type=Path,
-                        help="the reference pair's rows (generator-table)")
+    parser.add_argument('--reference-dir', type=Path, help="the reference pair's rows (generator-table)")
     parser.add_argument('--layer', default='0.7', help='layer, as a fraction of depth (0.7) or an index')
     parser.add_argument('--position', default='last', help='token position of the readout')
     parser.add_argument('--out', type=Path, required=True, help='output path')
