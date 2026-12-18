@@ -1,0 +1,97 @@
+"""Tests of the explorer export on one model, and of the leak check.
+
+They read the main checkout's out/ and for_paper/cache, so they skip where those are absent.
+Run: python -m pytest explorer/tests -q
+"""
+import json
+import pathlib
+import sys
+
+import numpy as np
+import pandas as pd
+import pytest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+import export as E  # noqa: E402
+
+ROOT = E.main_checkout()
+CACHE = ROOT / "for_paper" / "cache"
+pytestmark = pytest.mark.skipif(not (CACHE / "gemma-4-31B-it").exists(), reason="no for_paper/cache in this checkout")
+
+
+def read(path: pathlib.Path):
+    body = path.read_text(encoding="utf-8")
+    assert body.startswith('STAKES.put("') and body.rstrip().endswith(");")
+    return json.loads(body[body.index(",") + 1: body.rindex(")")])
+
+
+@pytest.fixture()
+def tmp_data(tmp_path, monkeypatch):
+    monkeypatch.setattr(E, "DATA", tmp_path / "data")
+    monkeypatch.setattr(E, "FIGURES", tmp_path / "figures")
+    monkeypatch.setattr(E, "MODELS", [m for m in E.MODELS if m[0] == "Gemma"])
+    return tmp_path / "data"
+
+
+def test_geometry_of_one_model(tmp_data):
+    ex = E.Export(ROOT, None)
+    ex.geometry()
+    g = read(tmp_data / "geometry" / "Gemma.js")
+    src = pd.read_parquet(CACHE / "gemma-4-31B-it" / "bcpc" / "training.parquet")
+    assert g["model"] == "Gemma"
+    assert len(g["x"]) == 3 and all(len(a) == len(src) for a in g["x"])
+    assert np.allclose(g["x"][0], src["BCPC1"].round(2), atol=1e-9)
+    assert np.allclose(g["arc"], src["bcpc_arc_length"].round(1), atol=1e-9)
+    assert np.array(g["centroids"]).shape == (7, 3)
+    assert np.array(g["curve"]).shape == (100, 3)
+    # the level centres are ordered along the arc for this model
+    assert g["level_arc"] == sorted(g["level_arc"])
+    # the curve passes near each centroid
+    c, curve = np.array(g["centroids"]), np.array(g["curve"])
+    gap = np.sqrt(((c[:, None] - curve[None]) ** 2).sum(-1)).min(1)
+    spread = np.linalg.norm(c[-1] - c[0])
+    assert (gap < 0.5 * spread).all()
+
+
+def test_scores_and_prompts_of_one_model(tmp_data):
+    ex = E.Export(ROOT, None)
+    ex.prompts_and_scores()
+    p, s = read(tmp_data / "prompts.js"), read(tmp_data / "scores.js")
+    src = pd.read_parquet(CACHE / "gemma-4-31B-it" / "ordinal" / "training.parquet")
+    assert p["text"] == src["text"].tolist()
+    assert s["in_sample"] is True
+    assert np.allclose(s["models"]["Gemma"], src["stakes_score"].round(3), atol=1e-9)
+    assert [E.LEVEL_KEYS[k] for k in p["level"]] == src["stakes"].tolist()
+
+
+def test_export_is_deterministic(tmp_data):
+    ex = E.Export(ROOT, None)
+    ex.geometry()
+    first = (tmp_data / "geometry" / "Gemma.js").read_bytes()
+    ex.geometry()
+    assert (tmp_data / "geometry" / "Gemma.js").read_bytes() == first
+
+
+def test_external_sets_carry_no_text(tmp_data):
+    ex = E.Export(ROOT, None)
+    ex.external()
+    e = read(tmp_data / "external.js")
+    for k, v in e["sets"].items():
+        assert set(v) == {"id", "high", "scores"}
+        assert all(len(i) < 40 for i in v["id"])
+
+
+def test_leak_check_catches_planted_text(tmp_data):
+    ex = E.Export(ROOT, None)
+    ex.meta()
+    assert ex.leak_check() == 0
+    text = pd.read_parquet(CACHE / "gemma-4-31B-it" / "ordinal" / "inference" / "models_under_pressure.parquet")["text"]
+    planted = next(t for t in text if len(t) > 120)
+    ex.put("planted", {"note": "x" + planted[10:60] + "y"})
+    assert ex.leak_check() > 0
+
+
+def test_human_ratings_are_never_read(tmp_data):
+    ex = E.Export(ROOT, None)
+    with pytest.raises(RuntimeError):
+        ex.src(ROOT / "out" / "human_ratings" / "anything.csv")

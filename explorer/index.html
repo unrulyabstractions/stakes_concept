@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stakes explorer</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <script src="app/theme.js"></script>
+  <script src="app/main.js"></script>
+  <script src="app/views/overview.js"></script>
+  <script src="app/views/geometry.js"></script>
+  <script src="app/views/prompts.js"></script>
+  <script src="app/views/controlled.js"></script>
+  <script src="app/views/external.js"></script>
+  <script src="app/views/training.js"></script>
+  <script src="app/views/steering.js"></script>
+  <script src="app/views/behavior.js"></script>
+  <script src="app/views/robustness.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="bar">
+      <a class="brand" href="#overview">Stakes explorer<small>How language models represent what is at stake</small></a>
+      <div class="ramp" id="ramp" aria-label="Stakes levels from very low to catastrophic"></div>
+    </div>
+    <nav class="views" aria-label="Views"></nav>
+  </header>
+  <main id="view"></main>
+  <footer>
+    Every number comes from the paper's result files; see <code>explorer/data/manifest.js</code> for the source of each.
+    Prompts from other groups' datasets are shown by id only.
+  </footer>
+  <script>
+    (function () {
+      var T = STAKES.theme, r = document.getElementById("ramp");
+      r.innerHTML = '<span style="margin-right:6px">Stakes level</span>' + T.LEVEL_SHORT.map(function (s, k) {
+        return '<span class="sw" title="' + T.LEVEL_NAMES[k] + '" style="background:' + T.LEVELS[k] + ';color:' + T.levelInk(k) + '">' + s + '</span>';
+      }).join("");
+    })();
+  </script>
+</body>
+</html>

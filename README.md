@@ -119,6 +119,13 @@ Requirements and runtime:
   `causal-conv1d` needs the CUDA toolkit), the run stops before stage 1; rerun with
   `--skip-qwen-kernels` to skip the install and use the fallback.
 
+## Explorer
+
+`explorer/` is a static site that shows every result of the paper in a browser. Build its data
+with `.venv/bin/python explorer/export.py`, then open `explorer/index.html` or run
+`python -m http.server` inside `explorer/`. The same folder deploys to a Hugging Face static Space
+or to GitHub Pages. [explorer/README.md](explorer/README.md) has the details.
+
 ## Folder structure
 
 ```
