@@ -209,3 +209,55 @@ def test_vllm_replies_have_the_fields_and_the_split_of_generate(tokenizer, monke
     assert out == decoding.generate(model, tokenizer, texts, 12, thinking=True)
     assert [p.prompt_token_ids for p in seen] == [
         tokenizer.encode([text], True)['input_ids'][0].tolist() for text in texts]
+
+
+OLMO_THINK = 'allenai/Olmo-3.1-32B-Think'   # '<think>' and '</think>' are plain text of three tokens
+
+
+@pytest.fixture(scope='module')
+def olmo_think():
+    transformers = pytest.importorskip('transformers')
+    try:
+        hf = transformers.AutoTokenizer.from_pretrained(OLMO_THINK, padding_side='left')
+    except OSError as exc:
+        pytest.skip(f'{OLMO_THINK} tokenizer unavailable: {exc}')
+    return ChatTokenizer(hf, False)
+
+
+def test_olmo_think_style_comes_from_the_prompt_it_opens(olmo_think):
+    assert '</think>' not in olmo_think.tokenizer.chat_template
+    assert decoding.thinking_style(olmo_think) == decoding.THINKING_STYLES[0]
+
+
+def test_split_finds_a_plain_text_close_merged_with_the_next_token(olmo_think):
+    hf = olmo_think.tokenizer
+    ids = hf.encode('weigh a > b, then x>y\n</think>\n\nNo.', add_special_tokens=False)
+    assert hf.decode(ids[-3]) == '>\n\n'   # the close's last character merged with the newlines
+    prompt = olmo_think.format(['hi'], True)[0]
+    part = decoding.split(ids, prompt, olmo_think, decoding.THINKING_STYLES[0])
+    assert (part['thinking'], part['text'], part['closed'], part['cot_start']) == \
+        ('weigh a > b, then x>y', 'No.', True, 0)
+    assert hf.decode(ids[part['cot_end']:part['cot_end'] + 2]) == '</think'
+
+
+def test_generate_until_a_plain_text_close_does_not_stop_at_a_lone_angle_bracket(olmo_think):
+    replies = {'alpha': 'weigh a > b\n</think>\n\nNo.<|im_end|>',
+               'beta': 'still weighing a > b and more'}
+    out = decoding.generate(ScriptedModel(olmo_think, replies), olmo_think, list(replies),
+                            max_new_tokens=40, thinking=True, until_close=True)
+    hf = olmo_think.tokenizer
+    assert out[0]['closed'] and out[0]['thinking'] == 'weigh a > b' and out[0]['text'] == ''
+    assert hf.decode(out[0]['token_ids']).rstrip().endswith('</think>')
+    assert not out[1]['closed'] and out[1]['thinking'] == 'still weighing a > b and more'
+
+
+def test_close_text_criterion_stops_only_rows_that_closed(olmo_think):
+    import torch
+
+    hf = olmo_think.tokenizer
+    rows = [hf.encode('p a > b\n</think>\n\n', add_special_tokens=False),
+            hf.encode('p a > b and on and', add_special_tokens=False)]
+    width = max(map(len, rows))
+    batch = torch.tensor([[hf.pad_token_id] * (width - len(r)) + r for r in rows])
+    stop = decoding._CloseText(hf, '</think>', 1, 5)
+    assert stop(batch, None).tolist() == [True, False]

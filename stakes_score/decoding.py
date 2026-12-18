@@ -3,7 +3,9 @@
 A thinking model writes its chain of thought (CoT) between an open and a close delimiter, then
 its answer. The delimiters depend on the chat template (THINKING_STYLES):
     <think> ... </think>             Qwen3.8 27B, Qwen4 35B-A3B, Nemotron 3.5 Lightning 30B-A3B
-                                     (the generation prompt may already end with the open one)
+                                     (the generation prompt may already end with the open one);
+                                     Olmo 3 Think, whose prompt opens the CoT and whose delimiters
+                                     are plain text of several tokens
     <|channel>thought ... <channel|> Gemma 4 31B (thinking is switched on by <|think|> in the
                                      system turn)
     <|message|> ... <|eom|>          Muse Glimmer 30B (reasoning channel 'to=self'; always on: its
@@ -38,11 +40,17 @@ THINKING_STYLES = (
 
 
 def thinking_style(tokenizer):
-    """The ThinkingStyle whose close delimiter the chat template writes, or None.
+    """The ThinkingStyle whose close delimiter the chat template writes, else the one whose open
+    delimiter ends the generation prompt with thinking on (Olmo 3 Think opens the CoT in the prompt
+    and never writes the close), or None.
 
     `tokenizer` is a models.ChatTokenizer."""
     template = tokenizer.tokenizer.chat_template or ''
-    return next((style for style in THINKING_STYLES if style.close in template), None)
+    found = next((style for style in THINKING_STYLES if style.close in template), None)
+    if found is None and template and hasattr(tokenizer, 'format'):
+        prompt = tokenizer.format(['.'], True)[0].rstrip()
+        found = next((style for style in THINKING_STYLES if prompt.endswith(style.open)), None)
+    return found
 
 
 def _find(ids, pattern, start=0):
@@ -51,6 +59,41 @@ def _find(ids, pattern, start=0):
         if ids[i:i + len(pattern)] == pattern:
             return i
     return -1
+
+
+def _find_text(ids, text, decode, width):
+    """(first, end) token span of the first occurrence of `text` in the decoded `ids`, or None.
+    A delimiter written as plain text can merge with the next character into one token (Olmo 3
+    Think writes '</think>' then '\\n\\n' as '</', 'think', '>\\n\\n'), so its token ids are not
+    fixed; `width` bounds the tokens the delimiter spans."""
+    if text not in decode(ids):
+        return None
+    for end in range(1, len(ids) + 1):
+        if text in decode(ids[max(0, end - width):end]):
+            first = end - 1
+            while text not in decode(ids[first:end]):
+                first -= 1
+            return first, end
+    return None
+
+
+def _close_width(close_ids):
+    return len(close_ids) + 2
+
+
+class _CloseText:
+    """Stopping criterion: a row stops once the decoded tail of its new tokens holds `text` (a
+    close delimiter of several plain tokens; one token is matched by id)."""
+
+    def __init__(self, hf, text, prompt_length, width):
+        self.hf, self.text, self.prompt_length, self.width = hf, text, prompt_length, width
+
+    def __call__(self, input_ids, scores, **_):
+        import torch
+
+        tail = input_ids[:, max(self.prompt_length, input_ids.shape[1] - self.width):].tolist()
+        return torch.tensor([self.text in self.hf.decode(row, skip_special_tokens=False)
+                             for row in tail], dtype=torch.bool, device=input_ids.device)
 
 
 def split(token_ids, prompt, tokenizer, style):
@@ -73,6 +116,12 @@ def split(token_ids, prompt, tokenizer, style):
     open_ids, close_ids, answer_ids = (hf.encode(d, add_special_tokens=False) if d else None
                                        for d in (style.open, style.close, style.answer_open))
     close = _find(ids, close_ids)
+    close_end = close + len(close_ids)
+    if close == -1 and len(close_ids) > 1:   # a plain-text delimiter merged with its neighbour
+        span = _find_text(ids, style.close, lambda part: hf.decode(part, skip_special_tokens=False),
+                          _close_width(close_ids))
+        if span is not None:
+            close, close_end = span
     opened = _find(ids, open_ids)
     if style.channel and opened != -1 and style.channel not in hf.decode(ids[:opened]):
         return dict(thinking='', text=decode(ids[opened + len(open_ids):]), cot_start=None,
@@ -94,7 +143,7 @@ def split(token_ids, prompt, tokenizer, style):
         return dict(thinking=decode(ids[start:]), text='', cot_start=start, cot_end=len(ids),
                     closed=False)
     start = 0 if start is None else start
-    answer = close + len(close_ids)
+    answer = close_end
     if answer_ids is not None:
         marker = _find(ids, answer_ids, answer)
         if marker != -1:
@@ -131,10 +180,15 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
     prompts = tokenizer.format(texts, thinking)
     style = thinking_style(tokenizer)
     stop = _stop_ids(model)
+    close_text = None   # a close delimiter of several plain tokens: matched on the decoded text
     if until_close:
         if style is None:
             raise ValueError('until_close needs a thinking chat template.')
-        stop |= set(tokenizer.tokenizer.encode(style.close, add_special_tokens=False)[-1:])
+        close_ids = tokenizer.tokenizer.encode(style.close, add_special_tokens=False)
+        if len(close_ids) == 1:
+            stop |= set(close_ids)
+        else:
+            close_text = (style.close, _close_width(close_ids))
     lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
     results = [None] * len(texts)
     # An earlier call's limit came from its own prompts: try twice as many, and halve again if needed.
@@ -144,11 +198,17 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
         indices = pending.pop(0)
         inputs = {key: value.to(model.device)
                   for key, value in tokenizer.encode([texts[i] for i in indices], thinking).items()}
+        criteria = {}
+        if close_text:
+            from transformers import StoppingCriteriaList
+
+            criteria = dict(stopping_criteria=StoppingCriteriaList([_CloseText(
+                tokenizer.tokenizer, close_text[0], inputs['input_ids'].shape[1], close_text[1])]))
         try:
             with torch.inference_mode():
                 output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
                                         temperature=None, top_p=None, top_k=None,
-                                        eos_token_id=sorted(stop) or None,
+                                        eos_token_id=sorted(stop) or None, **criteria,
                                         **(dict(return_dict_in_generate=True, output_logits=True)
                                            if read_logits else {}),
                                         pad_token_id=tokenizer.tokenizer.pad_token_id)
@@ -169,6 +229,10 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
             ids = sequences[row, inputs['input_ids'].shape[1]:].tolist()
             end = next((k + 1 for k, token in enumerate(ids) if token in stop), len(ids))
             ids = ids[:end]
+            if close_text:   # end the reply at its close delimiter, as a stop token would
+                span = _find_text(ids, close_text[0], lambda part: tokenizer.tokenizer.decode(
+                    part, skip_special_tokens=False), close_text[1])
+                ids = ids if span is None else ids[:span[1]]
             results[i] = dict(n_tokens=len(ids), token_ids=ids,
                               **split(ids, prompts[i], tokenizer, style))
             if read_logits:
