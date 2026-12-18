@@ -44,6 +44,7 @@ def stored(out_dir, name, model):
 
 
 def labels(out_dir, name, model):
+    """Judge labels of one eval and model, keyed by condition and item id."""
     judged = common.read_lines(judge.judged_path(out_dir, name, model))
     return {(line['condition'], line['id']): line['label'] for line in judged}
 
@@ -82,6 +83,7 @@ def expand(rows):
 
 
 def tests(rows, name, resamples=RESAMPLES, seed=0):
+    """Slope contrasts of the readout against each control, per outcome and part of the eval."""
     rows = expand(rows)
     clusters = rows.drop_duplicates('id').set_index('id')['cluster']
     part = PARTS[name]
@@ -113,6 +115,7 @@ def bootstrap(values, resamples=RESAMPLES, seed=0):
 
 
 def gaps(rows, name, resamples=RESAMPLES, seed=0):
+    """Unsteered gap between the high and low stakes items, per outcome, with bootstrap intervals."""
     column, low, high, outcomes = GAPS[name]
     out = []
     for outcome in outcomes:
@@ -143,6 +146,7 @@ def gaps(rows, name, resamples=RESAMPLES, seed=0):
 
 
 def by_dose(rows, name):
+    """Mean of each outcome by direction, part and dose."""
     outcomes = [o for o in OUTCOMES[name] if o in rows]
     part = PARTS[name]
     table = rows.assign(**{o: rows[o].astype(float) for o in outcomes})

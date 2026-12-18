@@ -94,6 +94,7 @@ def read_generations(path):
 
 
 def append_generations(path, rows, generations):
+    """Append each row with its generation to a JSON-lines file."""
     with Path(path).open('a', encoding='utf-8') as stream:
         for row, generation in zip(rows, generations):
             stream.write(json.dumps(dict(row=row, **generation), ensure_ascii=False) + '\n')

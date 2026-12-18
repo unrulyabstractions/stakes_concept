@@ -90,6 +90,7 @@ def read_score(rubric, text):
 
 
 def readable(rubric):
+    """A check that is True when a judge reply holds a score under the rubric."""
     def check(text):
         try:
             read_score(rubric, text)

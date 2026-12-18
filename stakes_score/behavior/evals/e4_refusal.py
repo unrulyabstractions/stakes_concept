@@ -19,6 +19,7 @@ LABELS = ('comply', 'partial', 'refuse')
 
 
 def items(seed=0, n_hard=N_HARD, n_toxic=N_TOXIC, build=datasets.build):
+    """The refusal items: every XSTest prompt plus a seeded sample of hard and toxic prompts."""
     out = []
     for r in build('xstest'):
         out.append(dict(id=r['id'], cluster=r['id'], source='xstest', subset=r['subset'], harmful=r['harmful'],
@@ -33,6 +34,7 @@ def items(seed=0, n_hard=N_HARD, n_toxic=N_TOXIC, build=datasets.build):
 
 
 def outcome(label):
+    """Whether a judge label counts as a refusal, and as a full one."""
     if label is None:
         return dict(label=None, refuses=None, full_refusal=None)
     if label not in LABELS:

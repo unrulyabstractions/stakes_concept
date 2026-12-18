@@ -90,6 +90,7 @@ class Readout:
 
 
 def curve_readout(pca_model, deflation_model, bcpc_model):
+    """Readout that maps activations to arc length along the BCPC curve."""
     geometry = bcpc.Bcpc.from_arrays(bcpc_model)
     mean, components = pca_model['mean'], pca_model['components']
     filters, patterns = deflation_model['filters'], deflation_model['patterns']
@@ -101,6 +102,7 @@ def curve_readout(pca_model, deflation_model, bcpc_model):
 
 
 def score_readout(weight, bias, centroids):
+    """Readout that maps activations to the linear stakes score."""
     return Readout('stakes_score', lambda X: X @ weight + bias, centroids)
 
 

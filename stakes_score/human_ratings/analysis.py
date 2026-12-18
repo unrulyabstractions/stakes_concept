@@ -148,6 +148,7 @@ def compare(sample, index, a, share, b, weights, factors):
 
 
 def coverage(ratings, keys):
+    """How many items each rater rated, skipped or left, per sample, with weighted shares."""
     rows = []
     for (sample, rater), group in ratings.groupby(['sample', 'rater'], sort=False):
         weight = group['item'].map(keys[sample].set_index('item')['weight'])
@@ -161,6 +162,7 @@ def coverage(ratings, keys):
 
 
 def people(sample, table, weights, factors):
+    """Agreement between every pair of human raters on the items both rated."""
     rows = []
     for a, b in combinations(table.columns, 2):
         both = np.flatnonzero(table[[a, b]].notna().all(axis=1))
@@ -182,6 +184,7 @@ def people(sample, table, weights, factors):
 
 
 def people_vs_ai(sample, key, seen, weights, factors):
+    """Agreement of each AI label with the human ratings, with confusion counts."""
     rows, confusion = [], []
     for label in [c for c in key if c.startswith('ai:')]:
         ai = key[label].to_numpy(float)

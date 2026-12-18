@@ -41,6 +41,7 @@ def _rank(values, vocabulary):
 # Training data
 
 def dataset():
+    """Counts of the training task set: tasks, domains, registers, templates and prompts."""
     table = pd.DataFrame.from_dict(tasks, orient='index')
     stakes = table['stakes'].map(STAKES_SCORES)
     registers = {}
@@ -159,6 +160,7 @@ def _order(values):
 
 
 def fit(config, spec):
+    """Summary of one model's saved fit: layer, PCA, ordinal readout and BCPC."""
     root = config.model_dir(spec)
     out = dict(layer=spec.layer)
     info = config.activations_dir(spec) / 'activations' / 'model.json'

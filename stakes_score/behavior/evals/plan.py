@@ -34,6 +34,7 @@ def counts(n_e4=None, n_e7=e7_mask.N_ITEMS):
 
 
 def price(models=common.MODELS, usd_h=None):
+    """Replies, box hours and dollars of the behavior evals, per model."""
     conditions = len(common.cells(1.0))
     per = counts()
     rows = []

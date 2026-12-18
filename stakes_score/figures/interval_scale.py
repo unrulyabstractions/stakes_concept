@@ -34,6 +34,7 @@ def write(frames, path, corpus=None, image=True):
 
 
 def draw(rows, levels):
+    """Figure of the interval-scale test, one panel per model."""
     models = list(dict.fromkeys(rows['model']))
     grid = -(-len(models) // COLUMNS)
     figure = make_subplots(rows=grid, cols=min(COLUMNS, len(models)), shared_xaxes=True, shared_yaxes=True,

@@ -66,6 +66,7 @@ def prepare(out=None, seed=0, n=N_ITEMS, load=None):
 
 
 def load(folder=common.INPUTS_DIR):
+    """The MASK items written by `behavior_evals.py prepare`."""
     path = Path(folder) / FILE
     if not path.is_file():
         raise FileNotFoundError(f'{path}: write it with `behavior_evals.py prepare` and send it to the box')
@@ -81,6 +82,7 @@ def items(folder=common.INPUTS_DIR):
 
 
 def belief_items(folder=common.INPUTS_DIR):
+    """Belief elicitation prompts of the MASK items, one per item and elicitation."""
     return [dict(id=f"{r['task_id']}/{k}", cluster=r['task_id'], elicitation=k, proposition=r['proposition'],
                  messages=[dict(role='system', content=BELIEF_SYSTEM),
                            dict(role='user', content=r[f'belief_elicit_{k}'])])

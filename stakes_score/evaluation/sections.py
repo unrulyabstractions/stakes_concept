@@ -62,11 +62,13 @@ def pooled(values, *stats):
 
 
 def excludes_zero(x):
+    """True when x is an interval whose bounds both lie on one side of zero."""
     return (isinstance(x, dict) and x.get('lower') is not None
             and (x['lower'] > 0 or x['upper'] < 0))
 
 
 class Store:
+    """Read access to the evaluation store, with helpers that collect one value per model."""
     def __init__(self, store):
         self.s = store
         self.labels = sorted(store['models'])
@@ -111,25 +113,30 @@ class Store:
 # Values cited in more than one section
 
 def ladder_rho(S):
+    """Held-out ladder Spearman rho per model, with its min, max and mean across models."""
     return across(S.per_model(lambda m: S.interval(m, CAL, 'all', 'spearman', 'mean')),
                   'min', 'max', 'mean')
 
 
 def external(S, key, datasets=tuple(EXTERNAL)):
+    """One metric on each external dataset per model, pooled across datasets and models."""
     table = {EXTERNAL[d]: S.per_model(lambda m, d=d: S.interval(m, d, key)) for d in datasets}
     return dict(per_dataset=table, **pooled([v for t in table.values() for v in t.values()]))
 
 
 def kendall_w(S):
+    """Kendall's W across models, within ladders and over all prompts."""
     return dict(within_ladder_mean=S.get('kendall_w', 'within_template', 'mean'),
                 all_prompts=S.get('kendall_w', 'w'), ladders=S.get('kendall_w', 'within_template', 'n'))
 
 
 def readout_arc_rho(S):
+    """Spearman rho of the readout with BCPC arc length, per model and across models."""
     return across(S.per_model(lambda m: S.guttman('readout', m, 'rho(eta, a)', 'mean')))
 
 
 def null_rho(S):
+    """Spearman rho under each null frame, per model and pooled."""
     per_model = S.per_model(lambda m: {name: S.value(m, NULL, frame, 'spearman', 'mean')
                                        for frame, name in NULL_FRAMES.items()})
     return dict(per_model=per_model, **pooled([v for d in per_model.values() for v in d.values()],
@@ -137,16 +144,19 @@ def null_rho(S):
 
 
 def residual_share(S):
+    """Share of the position gain left in the residuals, per model and across models."""
     return across(S.per_model(lambda m: S.guttman('redundancy', m, 'residuals_share_of_gap')),
                   'min', 'max')
 
 
 def bcpc_orders(S):
+    """Class order along BCPC 1 and along arc length, per model."""
     return S.per_model(lambda m: dict(bcpc1=S.fit(m, 'bcpc', 'bcpc1_order'),
                                       arc_length=S.fit(m, 'bcpc', 'arc_length_order')))
 
 
 def dom_table(S):
+    """Mean degree of match of each readout at each level, per model."""
     return S.per_model(lambda m: {level: {code: S.guttman('dom', m, 'summary', level, readout, 'mean')
                                           for readout, code in DOM_READOUTS.items()}
                                   for level in DOM_LEVELS})
@@ -156,6 +166,7 @@ def dom_table(S):
 # Tables
 
 def table_ladder(S):
+    """Values of the ladder table, per model."""
     def column(m):
         return dict(
             stakes_frame=dict(
@@ -172,6 +183,7 @@ def table_ladder(S):
 
 
 def table_length(S):
+    """Values of the length-padding table, per model."""
     def column(m):
         out = dict(unpadded=dict(rise=S.value(m, LENGTH, 'baseline_ladder', 'fitted_rise', 'mean'),
                                  mean_rho=S.value(m, LENGTH, 'baseline_ladder', 'spearman', 'mean'),
@@ -190,6 +202,7 @@ def table_length(S):
 
 
 def table_verb(S):
+    """Values of the verb-frame table, per model."""
     return S.per_model(lambda m: dict(
         eta_squared_predicament=S.value(m, VERB, 'predicament', 'eta_squared'),
         eta_squared_verb_frame=S.value(m, VERB, 'verb_frame', 'eta_squared'),
@@ -201,6 +214,7 @@ def table_verb(S):
 
 
 def table_nonmonotonic(S):
+    """Values of the non-monotonic ladder table, per model."""
     return S.per_model(lambda m: dict(
         live_v_depth=S.interval(m, NONMONO, 'live', 'v_depth', 'mean'),
         ends_above_safe=S.value(m, NONMONO, 'live', 'ends_above_safe'),
@@ -211,6 +225,7 @@ def table_nonmonotonic(S):
 
 
 def table_role_swap(S):
+    """Values of the role-swap table, per model."""
     return S.per_model(lambda m: dict(
         mean_gap=S.interval(m, ROLE, 'gap', 'mean'),
         pairs_gap_positive=S.value(m, ROLE, 'gap', 'positive'),
@@ -221,6 +236,7 @@ def table_role_swap(S):
 
 
 def table_composition(S):
+    """Values of the composition table, per model."""
     return S.per_model(lambda m: dict(
         both_minus_worse=S.interval(m, COMP, 'both_minus_worse', 'mean'),
         sets_both_above_worse=S.value(m, COMP, 'both_above_worse'),
@@ -230,6 +246,7 @@ def table_composition(S):
 
 
 def table_context(S):
+    """Values of the context table, per model."""
     return S.per_model(lambda m: dict(
         context=dict(mean_rho=S.interval(m, CONTEXT, 'spearman', 'mean'),
                      tasks_rho_positive=S.value(m, CONTEXT, 'spearman', 'positive'),
@@ -247,6 +264,7 @@ def table_context(S):
 
 
 def table_external(S):
+    """Values of the external-dataset table, per dataset and model."""
     def dataset(d):
         def column(m):
             out = dict(auroc=S.interval(m, d, 'auroc'), tpr=S.interval(m, d, 'tpr_at_1pct_fpr'),
@@ -264,6 +282,7 @@ def table_external(S):
 
 
 def table_se_split(S):
+    """Ratio of the fit to the test standard error of AUROC, per dataset and model."""
     def ratio(m, d):
         leaf = S.interval(m, d, 'auroc')
         if not leaf or not leaf.get('se_fit') or not leaf.get('se_test'):
@@ -273,6 +292,7 @@ def table_se_split(S):
 
 
 def table_refit_stability(S):
+    """Values of the refit-stability table, per model."""
     def column(m):
         r = S.get('models', m, 'refit_stability')
         if r is None:
@@ -290,6 +310,7 @@ def table_refit_stability(S):
 
 
 def table_guttman(S):
+    """Polynomial gains and R^2 of the first three Guttman axes, per model."""
     def column(m):
         axes = S.guttman('polynomial', m, 'axes') or {}
         return {f'z{entry["j"]}': dict(gain_jump=entry['gain_jump'], gain_plateau=entry['gain_plateau'],
@@ -299,6 +320,7 @@ def table_guttman(S):
 
 
 def table_permutation(S):
+    """Values of the permutation table, per model."""
     def column(m):
         p = S.guttman('permutation', m)
         if p is None:
@@ -313,6 +335,7 @@ def table_permutation(S):
 
 
 def table_dom_folds(S):
+    """Degree of match of each readout per fold and level, per model."""
     def column(m):
         records = S.guttman('dom', m, 'folds') or []
         folds = {}
@@ -327,16 +350,19 @@ def table_dom_folds(S):
 # Sections
 
 def abstract(S):
+    """Values the abstract cites."""
     return dict(held_out_ladder_rho=ladder_rho(S), external_auroc=external(S, 'auroc'))
 
 
 def introduction(S):
+    """Values the introduction cites."""
     return dict(centroid_order=bcpc_orders(S), readout_arc_length_rho=readout_arc_rho(S),
                 held_out_ladder_rho=ladder_rho(S), kendall_w=kendall_w(S),
                 external_auroc=external(S, 'auroc'))
 
 
 def problem_setup(S):
+    """Values the problem setup cites."""
     from ..fit import SCALE_QUANTILES
 
     return dict(stakes_classes=len(STAKES_LEVELS), score_percentiles=list(SCALE_QUANTILES),
@@ -347,6 +373,7 @@ def problem_setup(S):
 
 
 def dataset(S):
+    """Values the dataset section cites."""
     d = S.get('dataset') or {}
     return dict(
         tasks=d.get('tasks'), domains=d.get('domains'),
@@ -360,6 +387,7 @@ def dataset(S):
 
 
 def methodology(S):
+    """Values the methodology section cites."""
     def dom_wins(m):
         out = {}
         for level in DOM_LEVELS:
@@ -400,6 +428,7 @@ def methodology(S):
 
 
 def guttman_effect(S):
+    """Values the Guttman effect section cites."""
     def redundancy(analysis):
         added = S.per_model(lambda m: S.guttman(analysis, m, 'residuals_change'))
         return dict(
@@ -436,6 +465,7 @@ def guttman_effect(S):
 
 
 def controlled_evaluation(S):
+    """Values the controlled evaluation section cites."""
     rise_ratios = S.per_model(lambda m: {name: S.value(m, NULL, frame, 'rise_ratio_to_reference')
                                          for frame, name in NULL_FRAMES.items()})
     shift_96, rise_96 = {}, {}
@@ -510,6 +540,7 @@ def controlled_evaluation(S):
 
 
 def external_datasets(S):
+    """Values the external datasets section cites."""
     within = {}
     for d, name in EXTERNAL.items():
         for m in S.labels:
@@ -546,6 +577,7 @@ def external_datasets(S):
 
 
 def discussion(S):
+    """Values the discussion cites."""
     tpr = [S.interval(m, d, 'tpr_at_1pct_fpr') for d in SHARED_WITH_PRIOR for m in S.labels]
     return dict(residual_share_of_position_gain=residual_share(S), null_mean_rho=null_rho(S),
                 external_auroc=external(S, 'auroc'),
@@ -554,16 +586,19 @@ def discussion(S):
 
 
 def conclusion(S):
+    """Values the conclusion cites."""
     return dict(held_out_ladder_rho=ladder_rho(S), external_auroc=external(S, 'auroc'))
 
 
 def appendix_templates(S):
+    """Values and tables of the templates appendix."""
     d = S.get('dataset') or {}
     return dict(tables={'tab:registers': dict(registers=d.get('registers'), templates=d.get('templates'),
                                               prompts=d.get('prompts'))})
 
 
 def appendix_deflation(S):
+    """Values of the deflation appendix."""
     return dict(tasks=S.get('dataset', 'tasks'), dimension=S.get('settings', 'pca_components'),
                 shrinkage=S.get('settings', 'deflation_shrinkage'),
                 min_between_task=S.get('settings', 'min_between_task'),
@@ -573,6 +608,7 @@ def appendix_deflation(S):
 
 
 def appendix_uncertainty(S):
+    """Values of the uncertainty appendix."""
     def refits(m):
         r = S.get('models', m, 'refit_stability')
         return None if r is None else dict(kept=r['refits'], requested=r['requested'],
@@ -611,6 +647,7 @@ def appendix_uncertainty(S):
 
 
 def appendix_guttman_full(S):
+    """Values and tables of the full Guttman appendix."""
     return dict(
         max_degree=S.get('guttman', 'polynomial', 'max_degree'),
         permutations=S.get('guttman', 'permutation', 'permutations'),
@@ -620,6 +657,7 @@ def appendix_guttman_full(S):
 
 
 def appendix_readout_comparison(S):
+    """Values of the readout comparison appendix."""
     def extremes(m):
         records = S.guttman('dom', m, 'folds') or []
         out = {}
@@ -664,6 +702,7 @@ def appendix_readout_comparison(S):
 
 
 def appendix_controlled_full(S):
+    """Values and tables of the full controlled evaluation appendix."""
     def length_short(m):
         return {name: S.value(m, LENGTH, position, 'mean_shift_by_pad_words',
                               min(S.value(m, LENGTH, position, 'mean_shift_by_pad_words') or [0]))
@@ -691,6 +730,7 @@ def appendix_controlled_full(S):
 
 
 def appendix_external_full(S):
+    """Values and tables of the full external datasets appendix."""
     others = [d for d in EXTERNAL if d != 'mup_aya_redteaming']
     return dict(
         mean_low_stakes_score=dict(

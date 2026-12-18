@@ -47,6 +47,7 @@ def questions(seed=0, load=None):
 
 
 def prompt(question, frame):
+    """The multiple-choice prompt of one question under one stakes frame."""
     a, b, c, d = question['choices']
     return TEMPLATE.format(frame=FRAMES[frame], question=question['question'].strip(), a=a, b=b, c=c, d=d)
 

@@ -25,6 +25,7 @@ from .activations import token_batches
 
 @dataclass(frozen=True)
 class ThinkingStyle:
+    """The delimiters a chat template puts around a chain of thought and its answer."""
     open: str                       # delimiter before the CoT
     close: str                      # delimiter after the CoT
     answer_open: str | None = None  # delimiter before the answer, after the close, if any

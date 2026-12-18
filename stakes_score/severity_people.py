@@ -136,6 +136,7 @@ def analyse(rows, scores, resamples=RESAMPLES, seed=0):
 
 
 def verdict(found):
+    """Whether the conflicts follow severity, people, or neither."""
     share = found.set_index('quantity').loc['conflict_by_severity']
     return 'severity' if share.low_total > 0.5 else 'people' if share.high_total < 0.5 else 'undecided'
 

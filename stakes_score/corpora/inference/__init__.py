@@ -9,4 +9,5 @@ DATA = Path(__file__).with_name('data')
 
 
 def load_json(name):
+    """Read one of the package's JSON data files."""
     return json.loads((DATA / f'{name}.json').read_text(encoding='utf-8'))

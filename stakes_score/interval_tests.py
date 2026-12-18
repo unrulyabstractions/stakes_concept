@@ -38,6 +38,7 @@ def ratio(delta):
 
 
 def delta_of(ratio_):
+    """The contrast delta that gives an upper-to-lower distance ratio."""
     return (ratio_ - 1) / (ratio_ + 1)
 
 
@@ -45,6 +46,7 @@ def delta_of(ratio_):
 
 @dataclass
 class Lines:
+    """Least-squares lines of every family, with their pooled noise and random-effects mean slope."""
     slope: np.ndarray       # (F,) least-squares slopes
     intercept: np.ndarray
     se: np.ndarray          # (F,) from the pooled residual variance
@@ -60,6 +62,7 @@ def _sums(x, y, family, F):
 
 
 def lines(x, y, family):
+    """Fit one line y = a + b x per family."""
     F = family.max() + 1
     n, sx, sy, sxx, sxy, syy = _sums(x, y, family, F)
     Sxx, Sxy, Syy = sxx - sx ** 2 / n, sxy - sx * sy / n, syy - sy ** 2 / n
@@ -97,6 +100,7 @@ def level_edges(centroids):
 
 
 def level_of(t, edges):
+    """Index of the level each position t falls in, given the level edges."""
     return np.clip(np.searchsorted(edges, t, side='right') - 1, 0, len(edges) - 2)
 
 
@@ -152,6 +156,7 @@ def departure(basis, x, y, family, draws=None):
 
 
 def family_draws(F, resamples, seed=0):
+    """Bootstrap weights over families: how often each family is drawn in each resample."""
     return np.random.default_rng(seed).multinomial(F, np.full(F, 1 / F), size=resamples)
 
 

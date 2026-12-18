@@ -38,6 +38,7 @@ class Route:
 
 @dataclass(frozen=True)
 class Model:
+    """A model of the LLM catalog and its routes by provider."""
     name: str
     routes: dict                        # provider -> Route; the first is the default
 

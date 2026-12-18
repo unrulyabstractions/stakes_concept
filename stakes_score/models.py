@@ -37,6 +37,7 @@ QWEN_KERNELS = (
 
 @dataclass(frozen=True)
 class ModelSpec:
+    """One model of configs/models.yaml: its repo, layer, label and loading options."""
     name: str                         # Hugging Face repo
     layer: int | str                  # cached block: 0-based index, or a layer name like '0.7'
     label: str                        # the model's name in the manuscript
@@ -324,6 +325,7 @@ def load_tokenizer(spec, config, hf_cache_dir):
 # Model
 
 def activation_dtype():
+    """The dtype activations are kept in on this device."""
     import torch
 
     if torch.cuda.is_available():
@@ -332,6 +334,7 @@ def activation_dtype():
 
 
 def load_config(spec, hf_cache_dir):
+    """The Hugging Face config of a model."""
     from transformers import AutoConfig
 
     return AutoConfig.from_pretrained(spec.name, revision=spec.revision,
@@ -559,6 +562,7 @@ def report_placement(model):
 
 
 def free_memory():
+    """Release unused Python and accelerator memory."""
     import torch
 
     gc.collect()

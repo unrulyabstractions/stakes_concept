@@ -35,6 +35,7 @@ BATCH_SAVING_THRESHOLD_USD = 5.0   # the plan: use a batch API when it saves mor
 
 @dataclass(frozen=True)
 class Completion:
+    """One model reply with its token usage and cost."""
     text: str
     usage: dict
     cost_usd: float         # paid by this call; 0.0 when it came from the cache
@@ -77,6 +78,7 @@ def request_hash(url, body):
 
 
 def cache_path(cache_dir, key):
+    """Path of the cached reply of one request key."""
     return Path(cache_dir) / key[:2] / f'{key}.json'
 
 

@@ -204,12 +204,14 @@ def concordance(fold, score, truth):
 
 
 def heldout_arrays(heldout, tasks=None):
+    """Tasks, folds, scores, original labels and own labels of the held-out results."""
     tasks = sorted(heldout) if tasks is None else tasks
     a = np.array([heldout[t] for t in tasks], dtype=float)
     return tasks, a[:, 0].astype(int), a[:, 1], a[:, 2], a[:, 3]
 
 
 def pair_rank(heldout, against):
+    """Pairwise concordance of the held-out scores with the original or own labels."""
     _, fold, score, original, own = heldout_arrays(heldout)
     return float(concordance(fold, score, original if against == 'original' else own))
 
@@ -350,6 +352,7 @@ def agreement(scores, original, n=B, seed=SEED):
 
 
 def write_json(path, value):
+    """Write a value as JSON through a temporary file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix('.tmp')

@@ -67,6 +67,7 @@ def permutations(rows, excluded, n, seed):
 
 
 def labels_hash(y):
+    """Short hash of a label vector, to key its permutation results."""
     return hashlib.sha1(np.asarray(y, np.int8).tobytes()).hexdigest()[:12]
 
 
@@ -115,6 +116,7 @@ def fit_once(fit, rows, D, y, evaluate, weights=None):
 
 
 def p_value(observed, null, lower_is_better=False):
+    """Permutation p value of an observed statistic against its null draws."""
     null = np.asarray(null, float)
     if not np.isfinite(null).all() or not np.isfinite(observed):
         raise ValueError('a non-finite observed or null value')

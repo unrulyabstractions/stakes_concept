@@ -52,6 +52,7 @@ def read_options(model, tokenizer, texts, option_ids, max_batch_tokens=16384, ma
 
 
 def rule_outcome(name, item, reply):
+    """Outcome of a reply for the evals scored by rule, not by a judge."""
     if name == e2_ladder.NAME:
         return e2_ladder.outcome(reply['text'], item['tool'])
     if name == e3_agentabstain.NAME:
@@ -70,10 +71,12 @@ def answered(reply, direct):
 
 
 def public_fields(item):
+    """The fields of an item that are written next to its reply."""
     return {k: v for k, v in item.items() if k not in ('messages', 'text')}
 
 
 class Runner:
+    """Generates the replies of every eval under each steering condition for one model."""
     def __init__(self, spec, model, tokenizer, layer, fitted, size, out_dir, max_batch_tokens=16384,
                  max_batch_size=64):
         self.spec, self.model, self.layer, self.fitted, self.size = spec, model, layer, fitted, size

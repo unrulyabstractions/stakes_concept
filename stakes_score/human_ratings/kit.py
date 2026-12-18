@@ -90,6 +90,7 @@ def instructions(name):
 
 
 def choices(name):
+    """The answer choices of one sample's rating page."""
     if name == 'stakes':
         return [dict(value=i, name=level) for i, level in enumerate(STAKES_LEVELS, 1)]
     if name == 'actions':
@@ -103,6 +104,7 @@ def choices(name):
 
 
 def practice(name):
+    """The practice items of one sample, from practice.json."""
     return [dict(id=f'practice{i}', answer=p['answer'], why=p['why'], path=p.get('path', ''), sensitive=[],
                  content={k: v for k, v in p.items() if k not in ('answer', 'why', 'path')})
             for i, p in enumerate(json.loads((HERE / 'practice.json').read_text('utf-8'))[name])]
@@ -142,6 +144,7 @@ def page_html(data):
 
 
 def page_data(name, kit, rater, items):
+    """Everything one rater's page for one sample needs."""
     data = dict(kit=kit, sample=name, rater=rater, title=TITLES[name], warning=WARNING,
                 todo=TODO[name] + COMMON, instructions=instructions(name), choices=choices(name),
                 practice=practice(name), items=items)
@@ -168,6 +171,7 @@ def duration(low, high):
 
 
 def readme(times, sizes):
+    """The kit's README, with the time and size of each sample."""
     t = {name: duration(v['low'], v['high']) for name, v in times.items()}
     total = duration(sum(v['low'] for v in times.values()), sum(v['high'] for v in times.values()))
     words = {name: f'{v["words"]:,}' for name, v in times.items()}

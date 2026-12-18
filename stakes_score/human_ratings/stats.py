@@ -20,6 +20,7 @@ def same(a, b, w):
 
 
 def within_one(a, b, w):
+    """Weighted share of items where the two ratings differ by at most one level."""
     a, b, w = _arrays(a, b, w)
     return float(w @ (abs(a - b) <= 1) / w.sum()) if w.sum() > 0 else np.nan
 

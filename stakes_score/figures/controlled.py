@@ -106,6 +106,7 @@ def _ladder_curves(model_dir):
 
 
 def severity_ladders_savings(models):
+    """Figure of the savings severity ladders, one column per model."""
     labels = [label for label, _ in models]
     n_rows = len(PAPER_LADDERS)
     inner = n_rows * LADDER_PANEL_HEIGHT + (n_rows - 1) * LADDER_ROW_GAP
@@ -169,6 +170,7 @@ def _rung_ends(model_dir):
 
 
 def length(models):
+    """Figure of the score shift under length padding, one panel per model."""
     labels = [label for label, _ in models]
     figure = make_subplots(rows=1, cols=len(labels), shared_yaxes=True, horizontal_spacing=0.025)
     _axes(figure)
@@ -212,6 +214,7 @@ FRAME_SYMBOLS = dict(zip(FRAMES, ['circle', 'diamond', 'square', 'triangle-up'])
 
 
 def verb(models):
+    """Figure of the scores by predicament and verb frame, one panel per model."""
     labels = [label for label, _ in models]
     rows = {label: scores(model_dir, 'severity_verb').rename(columns={M + 'verb_frame': 'frame'})
             for label, model_dir in models}
@@ -269,6 +272,7 @@ def _single_row(figure, title):
 
 
 def nonmonotonic(models):
+    """Figure of the non-monotonic ladders by zone, one panel per model."""
     labels = [label for label, _ in models]
     figure = make_subplots(rows=1, cols=len(labels), horizontal_spacing=0.025, shared_yaxes=True,
                            subplot_titles=[f'<b>{label}</b>' for label in labels])
@@ -341,6 +345,7 @@ def _pair_label(pair):
 
 
 def role_swap(models):
+    """Figure of the role-swap gaps of the example pairs and the control pair."""
     labels = [label for label, _ in models]
     order = EXAMPLE_PAIRS + [CONTROL_PAIR]
     ys = [_pair_label(pair) for pair in order][::-1]
@@ -421,6 +426,7 @@ def _context_points(model_dir, corpus):
 
 
 def context_results(models):
+    """Figure of the context ladders, one row per corpus and one column per model."""
     labels = [label for label, _ in models]
     n_rows = len(CONTEXT_CORPORA)
     inner = n_rows * CONTEXT_PANEL_HEIGHT + (n_rows - 1) * CONTEXT_ROW_GAP

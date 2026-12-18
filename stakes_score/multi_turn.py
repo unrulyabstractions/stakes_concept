@@ -97,6 +97,7 @@ def tool_form(tokenizer):
 
 
 def with_tools(messages, form):
+    """Messages with each tool turn rewritten in the given form."""
     return [TOOL_FORMS[form](m) if m['role'] == 'tool' else m for m in messages]
 
 

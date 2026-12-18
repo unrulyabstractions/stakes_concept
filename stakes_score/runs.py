@@ -33,6 +33,7 @@ RESULTS_DIR = ROOT / 'out' / 'results'
 
 @dataclass(frozen=True)
 class RunSpec:
+    """One evaluation run: model, task set, judge, layer, token position and method."""
     model: str
     generator: str = DEFAULT_TASK_SET
     judge: str = label_sets.REFERENCE_JUDGE
@@ -95,6 +96,7 @@ def training_fit(spec, fit_config, model_dir):
 
 
 def check_method(name):
+    """Raise ValueError when a method name is unknown."""
     if name not in methods.METHODS and name not in methods.RUNNERS:
         raise ValueError(f'Unknown method {name!r}; methods {sorted(methods.METHODS)}, '
                          f'runners {sorted(methods.RUNNERS)}')

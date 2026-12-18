@@ -12,6 +12,7 @@ MEMORY_FRACTION = 0.9
 
 
 def load(spec, hf_cache_dir=None, max_context=32768):
+    """Load a model into vLLM for fast generation."""
     from vllm import LLM
 
     return LLM(model=spec.name, dtype='bfloat16', max_model_len=max_context, seed=0,

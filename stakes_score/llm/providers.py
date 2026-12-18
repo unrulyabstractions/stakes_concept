@@ -12,6 +12,7 @@ from .catalog import effort_fields
 
 @dataclass(frozen=True)
 class Provider:
+    """An API provider: its request format, base URL, key variable and field names."""
     api: str                # 'chat' or 'messages'
     base_url: str
     key_env: str            # the NAME of the environment variable that holds the key

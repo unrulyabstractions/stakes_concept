@@ -74,12 +74,14 @@ ANSWER_HEADERS = {'<|eom|>': ' to=user<|message|>',                             
 
 
 def question(wording, text):
+    """The stakes question for one wording, with the prompt quoted inside it."""
     if OPEN in text or CLOSE in text:
         raise ValueError('The prompt holds the tag that quotes it.')
     return _QUOTED.format(scale=WORDINGS[wording], text=text)
 
 
 def digest(asked):
+    """Short SHA-256 of an asked question, to key its reply."""
     return hashlib.sha256(asked.encode()).hexdigest()[:16]
 
 
@@ -92,6 +94,7 @@ def texts(name):
 
 
 def answer_header(tokenizer):
+    """Text that opens the answer after a thinking block, for tokenizers that think."""
     style = decoding.thinking_style(tokenizer)
     return ANSWER_HEADERS.get(style.close, '') if style else ''
 
@@ -158,6 +161,7 @@ def outcome(reply):
 
 
 def replies_path(out_dir, model, mode, wording):
+    """Path of one model's replies for one mode and wording."""
     return Path(out_dir) / model / mode / f'{wording}.jsonl'
 
 

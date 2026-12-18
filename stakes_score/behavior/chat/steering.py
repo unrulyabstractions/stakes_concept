@@ -146,6 +146,7 @@ def vector(fitted, direction, size):
 
 
 def condition(direction, size):
+    """Name of a steering condition: the direction and signed size, or unsteered at size 0."""
     return UNSTEERED if size == 0 else f'{direction}_{size:+g}'
 
 

@@ -211,6 +211,7 @@ BOX_ROW_TITLES = {'normalized': 'normalized arc length', SCORE: 'stakes score'}
 
 
 def bcpc_refined_stakes_box(models):
+    """Box plots of both readouts at each class centroid, one panel per model."""
     labels = [label for label, _ in models]
     stats, ladders = {}, {}
     steps = np.arange(len(LEVELS)) / (len(LEVELS) - 1)
@@ -295,6 +296,7 @@ HISTOGRAM_ROW_TITLES = {'normalized': 'arc length<br>(geometric)',
 
 
 def arc_length_readout_histograms(models):
+    """Histograms of arc length and the stakes score by stakes level, one panel per model."""
     labels = [label for label, _ in models]
     rows, centre = {}, {}
     for label, model_dir in models:

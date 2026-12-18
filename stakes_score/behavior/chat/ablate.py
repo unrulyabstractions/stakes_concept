@@ -171,6 +171,7 @@ def projection_table(model, tokenizer, layer, fitted, texts):
 # Replies
 
 def respond_folder(folder):
+    """Folder of the replies under ablation."""
     return Path(folder) / 'respond'
 
 
@@ -206,6 +207,7 @@ def replies(folder, model, direction, name):
 # Asking
 
 def ask_path(folder, model, direction, dataset):
+    """Path of the asked ratings of one model, direction and dataset."""
     return Path(folder) / 'ask' / condition(direction) / model / f'{dataset}.jsonl'
 
 
@@ -246,6 +248,7 @@ class Asker:
 # The probe on the replies
 
 def probe_path(folder, model, direction, dataset):
+    """Path of the probe readings of one model, direction and dataset."""
     return Path(folder) / 'probe' / condition(direction) / model / f'{dataset}.jsonl'
 
 
@@ -298,6 +301,7 @@ def run_respond(args):
 
 
 def run_ask(args):
+    """Ask the model to rate the stakes under each ablation condition."""
     spec, fitted, model, tokenizer, layer = _load(args)
     asker = Asker(model, tokenizer, layer, fitted, args.wording, max_batch_tokens=args.max_batch_tokens,
                   max_batch_size=args.max_batch_size)
@@ -308,6 +312,7 @@ def run_ask(args):
 
 
 def run_probe(args):
+    """Read the stakes probe on the prompts under each ablation condition."""
     spec, fitted, model, tokenizer, layer = _load(args)
     probe = steer_probe.load_probe(spec.slug, steering.load_directions(
         spec.slug, args.directions_dir, steering.STAKES, 0), args.readout)
@@ -378,6 +383,7 @@ def stored_conditions(folder, model):
 
 
 def run_judge(args):
+    """Rate the caution of the ablated replies with the judge model (paid)."""
     from ... import llm
     from ...corpora.labeling.label_sets import judge_id
     from . import caution, steering_plan
@@ -485,6 +491,7 @@ def means(rows):
 
 
 def run_analyze(args):
+    """Write the ablation tests for each model."""
     from ...corpora.labeling.label_sets import judge_id
 
     sets, results, averages = steering.build(args.datasets), [], []
@@ -504,6 +511,7 @@ def run_analyze(args):
 # Command line (behavior_ablate.py)
 
 def parser():
+    """The command-line parser of the ablation steps."""
     import argparse
 
     from . import steering_plan
@@ -561,6 +569,7 @@ def parser():
 
 
 def run_plan(args):
+    """Print the replies, GPU hours and dollars of the ablation run."""
     table = plan(args.models, steering.build(args.datasets), args.directions, args.usd_per_hour)
     with pd.option_context('display.width', 200, 'display.max_columns', 20):
         print(table.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
@@ -575,12 +584,14 @@ def run_plan(args):
 
 
 def main(argv=None):
+    """Run one ablation step from the command line."""
     args = parser().parse_args(argv)
     return {'respond': run_respond, 'ask': run_ask, 'probe': run_probe, 'plan': run_plan, 'judge': run_judge,
             'analyze': run_analyze, 'report': run_report}[args.step](args)
 
 
 def run_report(args):
+    """Write the ablation report."""
     from . import ablate_report
 
     return ablate_report.run_report(args)

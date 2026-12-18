@@ -37,6 +37,7 @@ def send(transport, method, url, request_headers, body=None, retries=6, ok=(200,
 
 
 def jsonl(text):
+    """Rows of JSON-lines text."""
     return [json.loads(line) for line in text.splitlines() if line.strip()]
 
 
@@ -70,12 +71,14 @@ def collect_openrouter(batch_id, base, h, transport, poll_seconds):
 
 
 def submit_anthropic(chosen, items, base, h, transport):
+    """Submit requests as one Anthropic message batch and return its id."""
     batch = {'requests': [{'custom_id': k, 'params': body} for k, body in items]}
     _, text = send(transport, 'POST', f'{base}/messages/batches', h, json.dumps(batch).encode())
     return json.loads(text)['id']
 
 
 def collect_anthropic(batch_id, base, h, transport, poll_seconds):
+    """Wait for an Anthropic batch to end and return its results."""
     while True:
         _, text = send(transport, 'GET', f'{base}/messages/batches/{batch_id}', h)
         batch = json.loads(text)
@@ -104,6 +107,7 @@ def submit_openai(chosen, items, base, h, transport):
 
 
 def collect_openai(batch_id, base, h, transport, poll_seconds):
+    """Wait for an OpenAI batch to end and return its results."""
     while True:
         _, text = send(transport, 'GET', f'{base}/batches/{batch_id}', h)
         batch = json.loads(text)

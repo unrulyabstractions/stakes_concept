@@ -9,6 +9,7 @@ RANDOM_INIT_SUFFIX = '-random-init'    # model folder of a capture of randomly i
 
 @dataclass(frozen=True)
 class CacheConfig:
+    """Settings of the activation cache stage."""
     max_batch_tokens: int
     max_batch_size: int
     delete_weights: bool
@@ -28,6 +29,7 @@ class CaptureConfig:
 
 @dataclass(frozen=True)
 class FitConfig:
+    """Settings of the fit stage."""
     pca_components: int
     min_between_task: float
     deflation_shrinkage: float
@@ -44,6 +46,7 @@ class FitConfig:
 
 @dataclass(frozen=True)
 class EvaluateConfig:
+    """Settings of the evaluation stage."""
     test_resamples: int                 # 0: no test resamples
     level: float                        # confidence level of the intervals
     seed: int                           # seed of the test resamples and the permutations
@@ -54,6 +57,7 @@ class EvaluateConfig:
 
 @dataclass(frozen=True)
 class Config:
+    """The pipeline config, read from config.yaml."""
     output_dir: Path
     hf_cache_dir: Path | None
     cache: CacheConfig

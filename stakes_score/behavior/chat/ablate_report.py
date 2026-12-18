@@ -68,6 +68,7 @@ def summarize(table, unablated, resamples=analysis.RESAMPLES, seed=0):
 
 
 def report(folder, models, sets, rater, wording, resamples=analysis.RESAMPLES):
+    """Table of the ablation tests, per model and part of the sets."""
     rows_out = []
     for model in models:
         rows = ablate.frame(folder, model, sets, rater, wording)
@@ -81,6 +82,7 @@ def report(folder, models, sets, rater, wording, resamples=analysis.RESAMPLES):
 
 
 def run_report(args):
+    """Write the ablation report from the command-line arguments."""
     from ...corpora.labeling.label_sets import judge_id
 
     table = report(args.out_dir, args.models, steering.build(args.datasets), judge_id(args.caution_judge, args.effort),

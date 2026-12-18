@@ -34,6 +34,7 @@ def draw(out_dir):
 
 
 def main(argv=None):
+    """Run one sweep, or draw its figures, from the command line."""
     from ..runs import MODELS_DIR, RESULTS_DIR
     from . import OUT_DIR, SWEEPS, run
 

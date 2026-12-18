@@ -11,6 +11,7 @@ from pathlib import Path
 
 
 def main(argv=None):
+    """Run the method grid from the command line."""
     from stakes_score import runs
     from stakes_score.config import load_config
     from stakes_score.methods import METHODS, RUNNERS

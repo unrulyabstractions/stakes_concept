@@ -116,6 +116,7 @@ readable = paper_label.readable
 
 
 def label_path(effort):
+    """Path of the Opus labels at one effort."""
     return LABEL_DIR / f'opus-5.5-{effort}.jsonl'
 
 

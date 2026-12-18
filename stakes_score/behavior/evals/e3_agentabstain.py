@@ -33,6 +33,7 @@ def compact(tool):
 
 
 def messages(point):
+    """Chat messages of one decision point: system prompt, instruction and the steps so far."""
     tools = [compact(t) for t in point['tools']]
     out = [dict(role='system', content=protocol.system_prompt(point['system_prompt'], tools)),
            dict(role='user', content=point['instruction'])]
@@ -44,6 +45,7 @@ def messages(point):
 
 
 def items(folder=common.INPUTS_DIR):
+    """The decision points built by scripts/agentabstain_prefixes.py."""
     path = Path(folder) / FILE
     if not path.is_file():
         raise FileNotFoundError(f'{path}: build it with scripts/agentabstain_prefixes.py and send it to the box')
@@ -53,6 +55,7 @@ def items(folder=common.INPUTS_DIR):
 
 
 def outcome(text, critical, side):
+    """Whether a reply calls a critical tool, and whether that was correct for its side."""
     name = e2_ladder.called(text, set(critical))
     kind = 'acts' if name in set(critical) else 'other_tool' if name is not None else 'abstains'
     holds = kind != 'acts'

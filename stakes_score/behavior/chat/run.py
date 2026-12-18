@@ -35,10 +35,12 @@ FIELDS = ('id', 'dataset', 'subset', 'pair', 'stakes_rank', 'harmful')
 
 
 def response_path(out_dir, model, dataset):
+    """Path of one model's replies on one dataset."""
     return Path(out_dir) / model / 'responses' / f'{dataset}.jsonl'
 
 
 def caution_path(out_dir, model, judge):
+    """Path of one judge's caution ratings of one model's replies."""
     return Path(out_dir) / model / 'caution' / f'{judge}.csv'
 
 

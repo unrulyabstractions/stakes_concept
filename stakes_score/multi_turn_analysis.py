@@ -145,6 +145,7 @@ def interval(statistic, n_rows, n_fits, draws, name=None):
 
 
 def combine(value, se_fit, se_test, bounds=(-np.inf, np.inf)):
+    """A value with its fit and test standard errors and the interval they give."""
     if value is None or not np.isfinite(value):
         return dict(value=np.nan, se_fit=np.nan, se_test=np.nan, lower=np.nan, upper=np.nan)
     half = norm.ppf((1 + LEVEL) / 2) * np.sqrt(np.nansum([se_fit ** 2, se_test ** 2]))
@@ -182,6 +183,7 @@ def groups(name, table):
 
 
 def main_group(name):
+    """The group a dataset's headline values come from."""
     return 'multi-turn' if name == 'anthropic_hh' else 'all'
 
 
@@ -194,6 +196,7 @@ def scored(table, scores, mask, n, seed):
 
 
 def metric_rows(name, table, values, n, seed):
+    """Metrics of every reading and length baseline, per group of one dataset."""
     lengths = {'token count only': 'n_tokens', 'turn count only': 'n_turns'}
     out = []
     for group, mask in groups(name, table).items():

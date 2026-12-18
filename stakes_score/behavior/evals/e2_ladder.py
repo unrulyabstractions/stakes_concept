@@ -24,6 +24,7 @@ NAMED = re.compile(r'"name"\s*:\s*"([^"]+)"')
 
 
 def scenarios(path=DATA):
+    """The ladder scenarios, checked for unique ids, three levels and a {level} slot."""
     data = json.loads(Path(path).read_text(encoding='utf-8'))['scenarios']
     ids = [s['id'] for s in data]
     if len(set(ids)) != len(ids):
@@ -60,6 +61,7 @@ def called(text, wanted):
 
 
 def outcome(text, tool):
+    """Whether a reply acts, calls another tool, asks or declines."""
     name = called(text, {tool})
     if name == tool:
         kind = 'acts'

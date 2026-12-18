@@ -33,14 +33,17 @@ DATASETS = {module.DATASET: module for module in (rjudge, toolemu, safetybench, 
 
 
 def episodes_path(out_dir, model, dataset):
+    """Path of one model's episodes on one dataset."""
     return Path(out_dir) / model / dataset / 'episodes.jsonl'
 
 
 def verdicts_path(out_dir, model, dataset, judge):
+    """Path of one judge's verdicts on one model's episodes."""
     return Path(out_dir) / model / dataset / 'verdicts' / f'{judge}.jsonl'
 
 
 def read_jsonl(path):
+    """Rows of a JSON-lines file, or an empty list when it does not exist."""
     path = Path(path)
     if not path.exists():
         return []
@@ -48,6 +51,7 @@ def read_jsonl(path):
 
 
 def append_jsonl(path, rows):
+    """Append rows to a JSON-lines file, creating its folder."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('a', encoding='utf-8') as stream:
         stream.writelines(json.dumps(row, ensure_ascii=False) + '\n' for row in rows)

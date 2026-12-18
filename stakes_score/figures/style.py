@@ -50,6 +50,7 @@ def median_ink(fill):
 
 
 def weighted_quantile(values, weights, q):
+    """Quantile q of values under weights, interpolated between weighted midpoints."""
     order = np.argsort(values)
     values, weights = values[order], weights[order]
     cumulative = (np.cumsum(weights) - 0.5 * weights) / weights.sum()

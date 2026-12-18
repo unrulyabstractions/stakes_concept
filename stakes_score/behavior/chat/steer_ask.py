@@ -68,6 +68,7 @@ def shard(cells, first, count):
 
 
 def ask_path(folder, model, direction, size, dataset):
+    """Path of the asked ratings of one model, condition and dataset."""
     return Path(folder) / 'ask' / steering.condition(direction, size) / model / f'{dataset}.jsonl'
 
 
@@ -345,6 +346,7 @@ STEPS = ('ask', 'ask-analyze', 'probe_replies', 'probe_replies_analyze')
 
 
 def main_step(args):
+    """Run the ask or probe step the arguments name."""
     from . import steer_probe
 
     return {'ask': run, 'ask-analyze': analyze, 'probe_replies': steer_probe.run,

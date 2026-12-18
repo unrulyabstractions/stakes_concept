@@ -59,12 +59,14 @@ CV_MATCH = 1e-4                     # tolerance on reproducing the saved cv_nll 
 
 
 def sign_changes(profile):
+    """Number of sign changes along a profile, ignoring zeros."""
     signs = np.sign(profile)
     signs = signs[signs != 0]
     return int(np.sum(signs[1:] != signs[:-1]))
 
 
 def rho(x, y):
+    """Spearman rho of x and y as a float."""
     return float(spearmanr(x, y)[0])
 
 
@@ -73,6 +75,7 @@ def rho(x, y):
 
 @dataclass
 class ModelData:
+    """One model's fit: BCPC coordinates, arc length, deflated coordinates and its readout."""
     spec: object
     Z: np.ndarray                   # (n, K) BCPC coordinates of the full fit
     a: np.ndarray                   # (n,) arc length of the full fit
@@ -84,6 +87,7 @@ class ModelData:
 
 @dataclass
 class Data:
+    """The training rows shared by every model, with each model's fit, folds and weights."""
     fit: object                     # FitConfig
     rows: pd.DataFrame              # KEYS, template, y (1 .. 7), shared by every model
     models: dict                    # label -> ModelData
@@ -99,6 +103,7 @@ def same_rows(first, second):
 
 
 def load(config, specs):
+    """Load the saved BCPC and readout fits of the given models into one Data."""
     rows, models = None, {}
     axes = [f'BCPC{j}' for j in range(1, config.fit.bcpc_components + 1)]
     for spec in specs:
@@ -205,6 +210,7 @@ def heldout_r2(z, a_by_fold, w, fold):
 
 
 def polynomial(data):
+    """Held-out R^2 of each BCPC axis against polynomials in arc length, per model."""
     y, w = data.rows['y'].to_numpy(), data.weights
     out = dict(max_degree=MAX_DEGREE, models={})
     gains = []
@@ -262,6 +268,7 @@ def between_class(D, task_class, task_code, weights):
 
 
 def statistics(profiles, share):
+    """Sign changes, cosine fit to the predicted template and between-class share of one profile set."""
     changes = [sign_changes(profiles[:, j]) for j in range(CLAIMED_AXES)]
     cosine = np.mean([abs(np.corrcoef(profiles[:, j], TEMPLATE[:, j])[0, 1])
                       for j in range(CLAIMED_AXES)])
@@ -270,6 +277,7 @@ def statistics(profiles, share):
 
 
 def permutation(data, n_permutations, seed):
+    """Permutation control: the Guttman statistics under shuffled task labels against the real ones."""
     rows, w = data.rows, data.weights
     task_code, _ = pd.factorize(rows['task'])
     task_labels = rows.groupby(task_code)['stakes'].agg(['nunique', 'first'])
@@ -339,6 +347,7 @@ def fold_losses(data, m, refit_axes):
 
 
 def redundancy(data, refit_axes):
+    """Cross-validated loss of the feature models, to test what the residuals add to arc length."""
     out = dict(axes_refitted_per_fold=refit_axes, models={})
     for name, m in data.models.items():
         loss, converged = fold_losses(data, m, refit_axes)
@@ -360,6 +369,7 @@ def redundancy(data, refit_axes):
 # The readout against the arc length
 
 def readout(data):
+    """How closely the readout follows arc length, fold by fold, per model."""
     y = data.rows['y'].to_numpy()
     out = dict(models={})
     for name, m in data.models.items():
@@ -421,6 +431,7 @@ def _arc_agreement(score, a, y, task):
 
 
 def dom(data, config):
+    """Degree of match of the difference-of-means and ordinal readouts, per level and model."""
     y, task = data.rows['y'].to_numpy(), data.rows['task'].to_numpy()
     out = dict(models={})
     for name, m in data.models.items():

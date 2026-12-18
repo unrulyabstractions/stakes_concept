@@ -31,6 +31,7 @@ MIN_RECOVERY = 0.2      # below this the design cannot see a departure at all
 
 @dataclass
 class Design:
+    """A simulated design: amounts, families, level edges and the noiseless positions."""
     x: np.ndarray
     family: np.ndarray
     edges: np.ndarray
@@ -87,6 +88,7 @@ def calibrate(design, runs=CALIBRATION_RUNS, seed=1):
 
 
 def corrected(value, calibration):
+    """An estimate corrected for its calibrated bias and recovery, NaN when recovery is too low."""
     bias, recovery, _ = calibration
     return (np.asarray(value) - bias) / recovery if recovery >= MIN_RECOVERY else np.asarray(value) * np.nan
 

@@ -39,6 +39,7 @@ _NAME = re.compile(r'(?:a(?P<application>\d+)|(?:L(?P<block>\d+)|(?P<depth>\d*\.
 
 @dataclass(frozen=True)
 class Loop:
+    """The layout of a looped model: its distinct blocks, looped core and number of passes."""
     num_layers: int  # distinct decoder blocks
     core_start: int  # first looped block
     core_end: int    # one past the last looped block

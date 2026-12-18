@@ -36,6 +36,7 @@ def price(model, effort):
 
 
 def main():
+    """Generate task sets from the command line."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", help="a model of the llm catalog")
     parser.add_argument("--effort", help="none, low, medium, default or max")

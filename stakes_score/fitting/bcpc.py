@@ -20,6 +20,7 @@ LOW, HIGH = STAKES_LEVELS.index('very_low'), STAKES_LEVELS.index('catastrophic')
 
 @dataclass
 class Bcpc:
+    """A fitted BCPC basis: the mean, signed components, class centroids and their curve."""
     mean: np.ndarray            # (d,) equally weighted mean of the class means
     components: np.ndarray      # (d, n_components), each signed so catastrophic scores positive
     centroids: np.ndarray       # (N_CLASSES, n_components) class centroids in BCPC scores

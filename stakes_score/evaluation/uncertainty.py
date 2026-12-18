@@ -23,6 +23,7 @@ from .corpora import LABEL, METRICS, ROW_RESAMPLED, TEST_STRATA, score_corpora
 
 
 def log(message):
+    """Print a timestamped message to stderr."""
     print(f'[{time.strftime("%H:%M:%S")}] {message}', file=sys.stderr, flush=True)
 
 

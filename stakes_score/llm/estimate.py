@@ -15,6 +15,7 @@ TEMPLATE_TOKENS_PER_REQUEST = 16
 
 @dataclass(frozen=True)
 class Estimate:
+    """Expected requests, tokens and dollars of a set of calls."""
     requests: int
     input_tokens: int
     output_tokens: int

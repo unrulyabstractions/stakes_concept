@@ -24,6 +24,7 @@ REFINE_STEPS = 10.0 ** np.arange(-1, 1.01, 0.25)    # times the coarse minimum
 
 @dataclass
 class Ordinal:
+    """A fitted cumulative-logit model: weights, intercept and ordered thresholds."""
     coef: np.ndarray            # (p,)
     intercept: float
     thresholds: np.ndarray      # (K - 1,) theta_1 < ... < theta_{K-1}

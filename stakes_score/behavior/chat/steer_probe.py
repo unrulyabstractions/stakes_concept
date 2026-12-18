@@ -185,6 +185,7 @@ def summary(scores, etas, push_score, push_eta):
 # Cells and files
 
 def probe_path(folder, model, direction, size, dataset):
+    """Path of the probe readings of one model, condition and dataset."""
     return Path(folder) / SUBDIR / steering.condition(direction, size) / model / f'{dataset}.jsonl'
 
 
@@ -310,6 +311,7 @@ def analyze(args):
 # Command line (behavior_steer.py, through steer_ask.add_steps)
 
 def add_steps(steps):
+    """Add the probe_replies steps to a subcommand parser."""
     probed = steps.add_parser('probe_replies', help="the stakes probe on the model's own steered replies")
     analyzed = steps.add_parser('probe_replies_analyze', help='slopes of the reply readings on dose, and the ranks')
     probed.add_argument('--model', required=True, help='model name, as in configs/models.yaml')

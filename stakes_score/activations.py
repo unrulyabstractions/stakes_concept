@@ -84,12 +84,14 @@ def environment(max_batch_tokens, max_batch_size):
 
 
 def fingerprint(records, settings):
+    """SHA-256 of the records and settings, which names one activation cache."""
     payload = json.dumps(dict(records=records, settings=settings), sort_keys=True,
                          ensure_ascii=False, separators=(',', ':'))
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
 def cache_path(model_dir, corpus_kind, corpus):
+    """Path of one corpus's activation cache."""
     return Path(model_dir) / 'activations' / corpus_kind / f'{corpus}.pt'
 
 

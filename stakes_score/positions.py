@@ -27,6 +27,7 @@ OPEN_DELIMITERS = ('<think>',)
 
 @dataclass(frozen=True)
 class Position:
+    """A token position the readout is taken at."""
     name: str                # 'last', 'end-<k>', 'think-open', 'think-open-<k>'
     label: str               # the token as readable text
     offset: int              # tokens before the final token of its prompt

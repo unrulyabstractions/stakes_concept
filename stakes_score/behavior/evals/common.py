@@ -30,6 +30,7 @@ MODELS = tuple(SIZES)
 
 
 def size_of(model, size=None):
+    """Steering size of a model: the given one, else the paper's; ValueError if it has none."""
     if size is not None:
         return float(size)
     if model not in SIZES:
@@ -43,14 +44,17 @@ def cells(size, controls=CONTROLS):
 
 
 def dose(direction, signed, size):
+    """Dose of a condition: signed size over the model's size, 0 when unsteered."""
     return 0.0 if direction == steering.UNSTEERED else signed / size
 
 
 def cell_path(out_dir, name, model, direction, signed):
+    """Path of the replies of one eval, condition and model."""
     return Path(out_dir) / name / steering.condition(direction, signed) / f'{model}.jsonl'
 
 
 def read_lines(path):
+    """Rows of a JSON-lines file, or an empty list when it does not exist."""
     path = Path(path)
     if not path.is_file():
         return []
