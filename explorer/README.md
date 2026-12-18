@@ -27,10 +27,12 @@ headline figures.
 .venv/bin/python -m pytest explorer/tests -q            # tests of the export
 ```
 
-The export ends with two checks. It fails if any 40-character run of text from other groups'
+The export ends with three checks. It fails if any 40-character run of text from other groups'
 datasets appears in a written file (model replies are checked at 80 characters, because replies to
-our own prompts share stock phrases with those sets). It fails if the output passes 50 MB.
-`data/manifest.js` lists every source file with its size and modification time.
+our own prompts share stock phrases with those sets). It fails if a written file names a path of
+the machine that built it. It fails if the output passes 50 MB. `data/manifest.js` lists every
+source file by its path in the repository (paper figures as `paper/figures/...`), with its size
+and modification time.
 
 `data/`, `figures/` and `screenshots/` are generated and not committed.
 

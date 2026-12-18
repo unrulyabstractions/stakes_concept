@@ -19,6 +19,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -30,6 +31,8 @@ HERE = pathlib.Path(__file__).resolve().parent
 DATA = HERE / "data"
 FIGURES = HERE / "figures"
 MAX_TOTAL_MB = 50
+# Paths of this machine or of a session scratch folder must never reach the site.
+LOCAL_PATH = re.compile(re.escape(str(pathlib.Path.home())) + r"|/private/(?:tmp|var)/[^\s\"']*")
 REPLY_CHARS = 2500
 CHAT_REPLY_CHARS = 1200
 LEAK_WINDOW = 40
@@ -105,7 +108,7 @@ class Export:
         self.root = root
         self.out = root / "out"
         self.cache = root / "for_paper" / "cache"
-        self.paper = paper
+        self.paper = pathlib.Path(paper).resolve() if paper is not None else None
         self.sources: dict[str, dict] = {}
         self.written: dict[str, int] = {}
 
@@ -115,9 +118,16 @@ class Export:
         if "human_ratings" in path.parts:
             raise RuntimeError(f"out/human_ratings is never read: {path}")
         st = path.stat()
-        rel = str(path.relative_to(self.root)) if path.is_relative_to(self.root) else str(path)
-        self.sources[rel] = {"bytes": st.st_size, "modified": int(st.st_mtime)}
+        self.sources[self.source_name(path)] = {"bytes": st.st_size, "modified": int(st.st_mtime)}
         return path
+
+    def source_name(self, path: pathlib.Path) -> str:
+        """Name a source by its path inside the checkout or the paper's figures, never absolutely."""
+        if path.is_relative_to(self.root):
+            return str(path.relative_to(self.root))
+        if self.paper is not None and path.is_relative_to(self.paper):
+            return "paper/figures/" + str(path.relative_to(self.paper))
+        return path.name
 
     def csv(self, path, **kw) -> pd.DataFrame:
         return pd.read_csv(self.src(path), **kw)
@@ -654,6 +664,11 @@ class Export:
             payload = json.loads(body[body.index(",") + 1: body.rindex(")")])
             if set(payload) - set(OUR_CHAT_SETS):
                 raise RuntimeError(f"chat replies hold other sets: {set(payload) - set(OUR_CHAT_SETS)}")
+        for p in sorted(DATA.rglob("*.js")):
+            local = sorted(set(LOCAL_PATH.findall(p.read_text(encoding="utf-8"))))
+            if local:
+                hits += len(local)
+                print(f"LEAK: {p.relative_to(DATA)} names local paths {local[:3]}", file=sys.stderr)
         print(f"leak check: {len(texts)} source texts, {len(strict)} windows of {LEAK_WINDOW} "
               f"characters, {hits} hits")
         return hits

@@ -95,3 +95,20 @@ def test_human_ratings_are_never_read(tmp_data):
     ex = E.Export(ROOT, None)
     with pytest.raises(RuntimeError):
         ex.src(ROOT / "out" / "human_ratings" / "anything.csv")
+
+
+def test_sources_and_data_name_no_local_paths(tmp_data, tmp_path):
+    paper = tmp_path / "paper_figures"
+    (paper / "main_plots").mkdir(parents=True)
+    pdf = paper / "main_plots" / "x.pdf"
+    pdf.write_bytes(b"%PDF")
+    ex = E.Export(ROOT, paper)
+    ex.src(pdf)
+    ex.src(CACHE / "gemma-4-31B-it" / "ordinal" / "training.parquet")
+    assert set(ex.sources) == {"paper/figures/main_plots/x.pdf",
+                               "for_paper/cache/gemma-4-31B-it/ordinal/training.parquet"}
+    ex.meta()
+    ex.manifest()
+    assert ex.leak_check() == 0
+    ex.put("planted", {"note": str(pathlib.Path.home() / "work" / "x.csv")})
+    assert ex.leak_check() > 0
