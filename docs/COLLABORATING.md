@@ -38,11 +38,8 @@ To pull data you also need a Hugging Face login with read access to our private 
 
 Run the tests with `.venv/bin/python -m pytest -q`.
 They need no GPU and make no paid calls.
-Two tests failed on 2026-12-18 and are not fixed yet.
-`tests/test_box_kit.py::test_the_exemptions_and_the_rsync_excludes_agree` fails because the box kit's rsync excludes
-name `/ports.log`, which its capture exemptions do not.
-`tests/test_token_probes.py::test_a_seed_repeats_exactly_and_does_not_depend_on_the_others[attention]` can miss its
-`1e-4` tolerance by a few ten-thousandths on some machines.
+`tests/test_token_probes.py::test_a_seed_repeats_exactly_and_does_not_depend_on_the_others[attention]` is not
+stable: in one run on 2026-12-18 it missed its `1e-4` tolerance by a few ten-thousandths, and it passed on a rerun.
 
 ## Layout
 
