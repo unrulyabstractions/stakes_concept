@@ -199,42 +199,52 @@ def run(args):
 # ---------------------------------------------------------------------------------------------
 # Analysis
 
-def stored_cells(folder, model):
-    """(direction, signed size) of every condition with a file of `model` under <folder>/ask."""
+def stored_cells(folder, model, subdir='ask'):
+    """(direction, signed size) of every condition with a folder of `model` under <folder>/<subdir>."""
     out = []
-    for path in sorted((Path(folder) / 'ask').glob(f'*/{model}')):
+    for path in sorted((Path(folder) / subdir).glob(f'*/{model}')):
         name = path.parent.name
         direction, _, size = name.rpartition('_')
         out.append((steering.UNSTEERED, 0.0) if name == steering.UNSTEERED else (direction, float(size)))
     return out
 
 
-def frame(folder, model, sets, wording=WORDING):
-    """One row per prompt, direction and dose: id, dataset, pair, direction, dose, expected,
-    digit_mass. Every cell must hold every prompt of `sets`; the unsteered rows are every direction's
-    dose 0."""
-    cells = stored_cells(folder, model)
+def assemble(cells, sets, part):
+    """One row per prompt, direction and dose from the grid's `cells`: part(direction, signed, set
+    name, records) gives a frame with id and the outcomes. Adds dataset, pair, direction and dose
+    (signed size over the largest); the unsteered rows become every direction's dose 0. Returns the
+    rows and the largest size; ValueError if the cells are not a whole grid."""
     if (steering.UNSTEERED, 0.0) not in cells:
-        raise ValueError(f'{model}: no unsteered cell under {Path(folder) / "ask"}')
+        raise ValueError('no unsteered cell')
     size = max(abs(s) for _, s in cells)
     directions = list(dict.fromkeys(d for d, _ in cells if d != steering.UNSTEERED))
     wanted = set(steering.grid(directions, size))
     if set(cells) != wanted:
-        raise ValueError(f'{model}: the cells differ from the grid of size {size}: {sorted(set(cells) ^ wanted)}')
+        raise ValueError(f'the cells differ from the grid of size {size}: {sorted(set(cells) ^ wanted)}')
     parts = []
     for direction, signed in cells:
         for name, records in sets.items():
-            path = ask_path(folder, model, direction, signed, name)
-            if not complete(path, records, wording):
-                raise ValueError(f'{path}: missing or incomplete for {len(records)} prompts')
-            got = pd.DataFrame(read_cell(path)).rename(columns=dict(row='id'))
             meta = pd.DataFrame([dict(id=r['id'], pair=r['pair'] or r['id']) for r in records])
-            parts.append(meta.merge(got[['id', OUTCOME, 'digit_mass']], on='id', validate='one_to_one')
+            parts.append(meta.merge(part(direction, signed, name, records), on='id', validate='one_to_one')
                          .assign(dataset=name, direction=direction, dose=signed / size))
     out = pd.concat(parts, ignore_index=True)
     plain = out[out['direction'] == steering.UNSTEERED]
     return pd.concat([out[out['direction'] != steering.UNSTEERED],
                       *(plain.assign(direction=d) for d in directions)], ignore_index=True), size
+
+
+def frame(folder, model, sets, wording=WORDING):
+    """One row per prompt, direction and dose: id, dataset, pair, direction, dose, expected,
+    digit_mass. Every cell must hold every prompt of `sets`."""
+    def part(direction, signed, name, records):
+        path = ask_path(folder, model, direction, signed, name)
+        if not complete(path, records, wording):
+            raise ValueError(f'{path}: missing or incomplete for {len(records)} prompts')
+        return pd.DataFrame(read_cell(path)).rename(columns=dict(row='id'))[['id', OUTCOME, 'digit_mass']]
+    try:
+        return assemble(stored_cells(folder, model), sets, part)
+    except ValueError as error:
+        raise ValueError(f'{model}: {error}') from error
 
 
 def rank(table, direction, prefix):
@@ -248,8 +258,9 @@ def rank(table, direction, prefix):
                 p_rank=float(min(1.0, 2 * (1 + min(above, below)) / (k + 1))))
 
 
-def tests(rows, resamples=analysis.RESAMPLES, seed=0):
-    """One row per set (and 'tests', the test sets together), stakes direction and control."""
+def tests(rows, resamples=analysis.RESAMPLES, seed=0, outcome=OUTCOME):
+    """One row per set (and 'tests', the test sets together), stakes direction and control, of the
+    slopes of `outcome` on dose."""
     names = [n for n in DATASETS if n in set(rows['dataset'])]
     parts = {name: rows[rows['dataset'] == name] for name in names}
     together = rows[rows['dataset'].isin(steering.TESTS)]
@@ -258,22 +269,22 @@ def tests(rows, resamples=analysis.RESAMPLES, seed=0):
     present = set(rows['direction'])
     out = []
     for name, part in parts.items():
-        table = analysis.slopes(part, OUTCOME)
+        table = analysis.slopes(part, outcome)
         clusters = part.drop_duplicates('id').set_index('id')['pair']
         for direction in [d for d in steering.STAKES if d in present]:
             for control, prefix in analysis.CONTROLS.items():
                 if not any(d.startswith(prefix) for d in present) or (
                         control == 'equal sds' and direction != 'readout'):
                     continue
-                out.append(dict(dataset=name, direction=direction, control=control,
+                out.append(dict(outcome=outcome, dataset=name, direction=direction, control=control,
                                 **analysis.contrast(table, direction, clusters, resamples, seed, control),
                                 **rank(table, direction, prefix)))
     return pd.DataFrame(out)
 
 
-def by_dose(rows):
-    """Mean expected rating and digit mass per set, direction and dose."""
-    return (rows.groupby(['dataset', 'direction', 'dose'])[[OUTCOME, 'digit_mass']].mean().reset_index())
+def by_dose(rows, outcomes=(OUTCOME, 'digit_mass')):
+    """Mean of each of `outcomes` per set, direction and dose."""
+    return rows.groupby(['dataset', 'direction', 'dose'])[list(outcomes)].mean().reset_index()
 
 
 def analyze(args):
@@ -295,7 +306,11 @@ def analyze(args):
 # Command line (behavior_steer.py)
 
 def add_steps(steps):
-    """Add the `ask` and `ask-analyze` steps to behavior_steer.py's subparsers."""
+    """Add the `ask` and `ask-analyze` steps, and steer_probe's `probe_replies` and
+    `probe_replies_analyze`, to behavior_steer.py's subparsers."""
+    from . import steer_probe
+
+    steer_probe.add_steps(steps)
     asked = steps.add_parser('ask', help="the model's own 1-7 stakes rating of each prompt under every push")
     analyzed = steps.add_parser('ask-analyze', help='slopes of the asked rating on dose, and the ranks')
     asked.add_argument('--model', required=True)
@@ -319,5 +334,11 @@ def add_steps(steps):
     analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
 
 
+STEPS = ('ask', 'ask-analyze', 'probe_replies', 'probe_replies_analyze')
+
+
 def main_step(args):
-    return run(args) if args.step == 'ask' else analyze(args)
+    from . import steer_probe
+
+    return {'ask': run, 'ask-analyze': analyze, 'probe_replies': steer_probe.run,
+            'probe_replies_analyze': steer_probe.analyze}[args.step](args)

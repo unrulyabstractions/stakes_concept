@@ -25,7 +25,7 @@ def main(argv=None):
     respond = steps.add_parser('respond', help='pilot the doses, then reply under every condition')
     judge = steps.add_parser('judge', help='rate the caution of every test reply')
     analyze = steps.add_parser('analyze', help='write the tests and the means by dose')
-    steer_ask.add_steps(steps)     # ask, ask-analyze: the model's own rating under a push
+    steer_ask.add_steps(steps)     # ask, probe_replies and their analyses: steer_ask.STEPS
     for step in (fitted, respond, judge):
         step.add_argument('--model', required=True)
     fitted.add_argument('--models-dir', type=Path, required=True,
@@ -56,7 +56,7 @@ def main(argv=None):
     judge.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls')
     judge.add_argument('--estimate', action='store_true', help='print the worst-case cost only')
     args = parser.parse_args(argv)
-    if args.step in ('ask', 'ask-analyze'):
+    if args.step in steer_ask.STEPS:
         return steer_ask.main_step(args)
 
     import numpy as np
