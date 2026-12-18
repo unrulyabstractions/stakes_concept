@@ -19,6 +19,8 @@ Steps:
   steer      behavior_steer.py respond                          steering: pilot of the doses, then every condition's
                                                                 replies (data/steering must hold the model's directions)
   cot        chain_of_thought.py generate                       CoT replies and their sites (thinking models)
+  cot_full   scripts/box/cot_full.sh                            the CoT end to end: vLLM replies, stores, sites, the
+                                                                paper's site, analyze --fit-at-sites (needs /workspace/vllm)
   agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
   random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
@@ -202,6 +204,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             'ask_natural': [RESPOND_PYTHON, 'ask_model.py', 'ask', '--model', model, '--mode', 'natural',
                             '--corpora', *ASK_NATURAL_SETS, *RESPOND_EXTRA],
             'cot': COT + ['--model', model],
+            'cot_full': ['bash', 'scripts/box/cot_full.sh', model],
             **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
             **{f'agent_{name}': [RESPOND_PYTHON, 'behavior_agent.py', 'respond', '--dataset', name,
                                  '--root', f'{AGENT_ROOT}/{name}', '--model', model,
