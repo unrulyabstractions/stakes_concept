@@ -37,7 +37,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figure_manifest import (MANIFEST, PAPER_PREFIX, REPO, check_local, load_manifest,  # noqa: E402
+from figure_manifest import (MANIFEST, PAPER_PREFIX, REPO, check_local, files_for, load_manifest,  # noqa: E402
                              select_entries)
 
 TEXT_SUFFIXES = {'.py', '.sh'}
@@ -200,8 +200,7 @@ def main(argv=None) -> int:
             print(f'SKIP {head}: also writes into this repo ({"; ".join(e["side_writes"])}); '
                   'pass --allow-side-writes to run it')
             continue
-        shareable = [p for p in e['inputs'] + e.get('code', []) if p in m['files']]
-        r = check_local(m, shareable)
+        r = check_local(m, files_for(m, [e]))  # with the inputs of entries drawn by the same run
         if (r['missing'] or r['differs']) and not a.ignore_input_check:
             print(f'SKIP {head}: {len(r["missing"])} inputs missing, {len(r["differs"])} differ from the manifest '
                   f'(first: {(r["missing"] + r["differs"])[0]}); pull them or pass --ignore-input-check')

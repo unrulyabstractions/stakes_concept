@@ -115,9 +115,26 @@ def select_entries(manifest: dict, labels=(), paper_files=()) -> list[dict]:
     return out
 
 
+def _steps_key(entry: dict) -> str | None:
+    run = entry.get('run') or {}
+    return json.dumps(run.get('steps'), sort_keys=True) if run.get('steps') else None
+
+
+def run_siblings(manifest: dict, entry: dict) -> list[dict]:
+    """The entry and every entry with the same run steps: one run of the script draws all of them,
+    so it reads the inputs of all of them."""
+    key = _steps_key(entry)
+    if key is None:
+        return [entry]
+    return [e for e in manifest['entries'] if _steps_key(e) == key] or [entry]
+
+
 def files_for(manifest: dict, entries: list[dict]) -> list[str]:
-    """Shareable files (inputs and code) the entries need, sorted, without duplicates."""
-    need = {p for e in entries for p in e.get('inputs', []) + e.get('code', []) if p in manifest['files']}
+    """Shareable files (inputs and code) the entries need, sorted, without duplicates.
+
+    Includes the inputs of entries that share an entry's run steps, because the script reads them all."""
+    wide = [s for e in entries for s in run_siblings(manifest, e)]
+    need = {p for e in wide for p in e.get('inputs', []) + e.get('code', []) if p in manifest['files']}
     return sorted(need)
 
 

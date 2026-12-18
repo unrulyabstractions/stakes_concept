@@ -87,6 +87,17 @@ def test_select_and_files(tiny):
     assert fm.files_for(m, fm.select_entries(m)) == ['out/a/make.py', 'out/a/table.csv']
 
 
+def test_files_for_includes_entries_drawn_by_the_same_run(tiny):
+    """One run of a shared script draws several entries and reads all their inputs."""
+    _, _, m = tiny
+    step = {'run': {'relocate': [], 'steps': [{'argv': ['{py}', '{repo}/out/a/make.py'], 'env': {}}]}}
+    m['entries'][0].update(step, inputs=[], code=[])
+    m['entries'][1].update(step)
+    assert fm.files_for(m, fm.select_entries(m, ['fig:a'])) == ['out/a/table.csv']
+    m['entries'][1]['run'] = {'relocate': [], 'steps': [{'argv': ['{py}', 'other.py'], 'env': {}}]}
+    assert fm.files_for(m, fm.select_entries(m, ['fig:a'])) == []
+
+
 def test_check_local(tiny):
     root, _, m = tiny
     assert fm.check_local(m, ['out/a/table.csv'], root)['ok'] == ['out/a/table.csv']
