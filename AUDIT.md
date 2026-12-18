@@ -180,4 +180,11 @@ run it before landing.
 - Item 30: `testpaths = ["tests"]`.
 
 Open: items 2, 6, 7, 8 (manifest entries for the five new figures), 9, 12 (merge), 19, 21, 23 outside `stakes_score/`,
-25, 28 and 29.
+25, 28, 29 and 31.
+
+31. **The manifest's code hashes are stale.** `paper_data/MANIFEST.json` records the sha256 of every figure script.
+    `rebuild_figures.py` skips an entry whose code differs from it unless `--ignore-input-check` is passed. On
+    `ian-plan`, 35 of the 87 code files already differ, so 88 of the 136 runnable entries are skipped. This branch
+    edits 44 more, so 121 are skipped. After the merge and the final `ruff format`, rebuild the manifest and
+    `docs/FIGURES.md` with `scripts/figure_manifest.py build --stage DIR` and upload the stage, so the README's rebuild
+    runs every entry again.

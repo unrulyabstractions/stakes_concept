@@ -179,4 +179,7 @@ def main(names):
 if __name__ == '__main__':
     import sys
 
-    main(sys.argv[1:])
+    if {'-h', '--help'} & set(sys.argv[1:]):
+        print(__doc__)
+    else:
+        main(sys.argv[1:])
