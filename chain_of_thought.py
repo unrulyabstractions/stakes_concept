@@ -23,6 +23,11 @@ config's output_dir (the paper's site), reads it at every step and writes <out>/
                                   fitted at 'last' read there, on the prompts whose CoT closed
     results_fit_at_site/table.csv (--fit-at-sites) the same with the readout fitted at each site
                                   on the sampled training prompts (generate --all-registers)
+
+generate --sites-only-extra keeps the trajectory store only for the corpora of cot.SAMPLE: the
+training registers that --all-registers adds get their sites (for --fit-at-sites), and their store
+is written to <out>/<slug>/trajectories_scratch/ and removed once the sites are written, since a
+store of every step of every reply is too large to keep (about 10 KB per step and layer).
 """
 import argparse
 import json
@@ -35,7 +40,7 @@ CHUNK = 256   # prompts generated between appends to the .jsonl
 
 
 def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_registers,
-             with_answers, generate_batch_tokens, only=None, from_end=False):
+             with_answers, generate_batch_tokens, only=None, from_end=False, sites_only_extra=False):
     from stakes_score import corpora, cot, decoding, loop, models, sites
 
     model_config = models.load_config(spec, config.hf_cache_dir)
@@ -97,13 +102,17 @@ def generate(config, spec, out, layer_names, max_new_tokens, limit, seed, all_re
         texts = [records[row]['text'] for row in rows]
         prompt_ids = tokenizer.tokenizer(tokenizer.format(texts, thinking=True),
                                          add_special_tokens=False)['input_ids']
-        path = root / 'trajectories' / f'{corpus}.pt'
+        keep = not sites_only_extra or corpus in cot.SAMPLE
+        path = root / ('trajectories' if keep else 'trajectories_scratch') / f'{corpus}.pt'
         if not (path.is_file() and cot.open_store(path)['rows'] == rows
                 and cot.open_store(path)['settings'] == settings):
             cot.write_store(path, [records[r] for r in rows], rows, replies, prompt_ids, layers,
                             module_names, settings, model, **batch)
         sites_path = cot.write_sites(cot.open_store(path), root / 'sites' / spec.slug,
                                      corpora.KINDS[corpus], corpus, num_layers)
+        if not keep:   # by design (--sites-only-extra): the sites hold what this corpus is for
+            for scratch in (path, path.with_suffix('.npy')):
+                scratch.unlink()
         closed = sum(reply['closed'] for reply in replies)
         print(f'{corpus}: {len(rows)} prompts, {closed} closed CoTs; {path}, '
               f'{sites_path or "no sites (no closed CoT)"}', flush=True)
@@ -182,6 +191,9 @@ def main(argv=None):
                         help='generate: keep decoding after the CoT closes, through the answer')
     parser.add_argument('--all-registers', action='store_true',
                         help='generate: one prompt per task from every training register')
+    parser.add_argument('--sites-only-extra', action='store_true',
+                        help='generate: keep no trajectory store for the training registers '
+                             'that --all-registers adds, only their sites')
     parser.add_argument('--fit-at-sites', action='store_true',
                         help='analyze: also fit the readout at each CoT site (needs generate '
                              '--all-registers) and write results_fit_at_site/')
@@ -199,7 +211,7 @@ def main(argv=None):
             models.ensure_kernels([spec])
         generate(config, spec, args.out, args.layers, args.max_new_tokens, args.limit, args.seed,
                  args.all_registers, args.with_answers, args.generate_batch_tokens, args.corpora,
-                 args.from_end)
+                 args.from_end, args.sites_only_extra)
     else:
         analyze(config, spec, args.out, args.layer, args.method, args.fit_at_sites)
     return 0
