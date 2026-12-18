@@ -6,6 +6,7 @@
     python behavior_ablate.py plan                                                  # CPU: GPU hours and dollars
     python behavior_ablate.py judge --models M1 M2 --estimate | --cap-usd 1         # paid: caution ratings
     python behavior_ablate.py analyze --models M1 M2                                # CPU: the contrasts
+    python behavior_ablate.py report --models M1 M2                                 # CPU: effects, intervals, ranks
 
 The complement of steering (steering.py). Steering adds a vector at the output of decoder block
 floor(0.7 L), the block the readout is fitted at; ablation removes the component of that output along
@@ -515,6 +516,7 @@ def parser():
     planned = steps.add_parser('plan', help='replies, GPU hours and dollars per model; calls nothing')
     judge = steps.add_parser('judge', help='rate the caution of every reply (paid)')
     analyzed = steps.add_parser('analyze', help='each removal against unablated, the stakes one against the random')
+    reported = steps.add_parser('report', help='per model, part and outcome: each removal\'s effect, interval and rank')
     gpu = (respond, asked, probed)
     for step in gpu:
         step.add_argument('--model', required=True)
@@ -526,14 +528,14 @@ def parser():
     for step in (*gpu, planned):
         step.add_argument('--directions', nargs='+', default=list(DIRECTIONS), choices=CHOICES,
                           help='the removed directions (each is one condition beside unablated)')
-    for step in (judge, analyzed):
+    for step in (judge, analyzed, reported):
         step.add_argument('--models', '--model', nargs='+', required=True)
         step.add_argument('--caution-judge', default='haiku-5.5')
         step.add_argument('--effort')
-    for step in (*gpu, planned, judge, analyzed):
+    for step in (*gpu, planned, judge, analyzed, reported):
         step.add_argument('--out-dir', type=Path, default=OUT_DIR)
         step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=SET_CHOICES)
-    for step in (asked, analyzed):
+    for step in (asked, analyzed, reported):
         step.add_argument('--wording', choices=list(asking.WORDINGS), default=steer_ask.WORDING)
     respond.add_argument('--max-new-tokens', type=int, help='default: 512 (steering.reply_cap)')
     probed.add_argument('--readout', type=Path, help='an ordinal/model.npz; default: the one under out/paper_tables')
@@ -544,7 +546,8 @@ def parser():
     group = judge.add_mutually_exclusive_group(required=True)
     group.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls, all models together')
     group.add_argument('--estimate', action='store_true', help='print the cost of the replies left to rate')
-    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
+    for step in (analyzed, reported):
+        step.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
     return top
 
 
@@ -565,4 +568,10 @@ def run_plan(args):
 def main(argv=None):
     args = parser().parse_args(argv)
     return {'respond': run_respond, 'ask': run_ask, 'probe': run_probe, 'plan': run_plan, 'judge': run_judge,
-            'analyze': run_analyze}[args.step](args)
+            'analyze': run_analyze, 'report': run_report}[args.step](args)
+
+
+def run_report(args):
+    from . import ablate_report
+
+    return ablate_report.run_report(args)

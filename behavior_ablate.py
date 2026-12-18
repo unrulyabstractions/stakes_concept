@@ -7,6 +7,7 @@
     python behavior_ablate.py judge --models M1 M2 --estimate                       # price the caution judge
     python behavior_ablate.py judge --models M1 M2 --cap-usd 1                      # paid: caution ratings
     python behavior_ablate.py analyze --models M1 M2                                # CPU: the contrasts
+    python behavior_ablate.py report --models M1 M2                                 # CPU: effects, intervals, ranks
 
 Conditions: unablated, the readout direction removed, and random_0 and random_1 removed (--directions).
 Sets: ambiguous_requests and situated_context (--datasets). See stakes_score/behavior/chat/ablate.py.
