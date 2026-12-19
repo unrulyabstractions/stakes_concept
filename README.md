@@ -158,6 +158,11 @@ Fits probes that see only the prompt's text and compares them with the readout.
 
 Builds the kit for blind human ratings of the AI labels, and analyzes the ratings once they come back.
 
+### prefix_context.py
+
+Reads the paper's prompts after WildChat excerpts of growing length (GPU), then refits and scores the readout at
+each length.
+
 ### Modules and scripts
 
 | Command | What it does |
