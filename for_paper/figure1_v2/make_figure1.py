@@ -324,7 +324,7 @@ thread((CARD_R, MIS_Y), (gx0 - 0.012, mis_row_y), CAT)
 
 # =========================================================================== stage 3
 L3, R3x = inner(3)
-txt(L3, 2.80, "Store activations", size=FS_LAB, color=S.INK, weight="bold", stage=3)
+txt(L3, 2.80, "Last token at 0.7L", size=FS_LAB, color=S.INK, weight="bold", stage=3)
 
 # the model as layers left to right; each thread runs through the layers to the cached one
 sx0, sgap, sw, NL, HL = L3 + 0.06, 0.052, 0.028, 8, 5
