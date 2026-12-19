@@ -192,6 +192,14 @@ def compact_table(table):
     words = {7: 'seven', 8: 'eight', 9: 'nine'}
     norm = table[table['measure'] == NORM]
     items = [int(sum(g.groupby('part')['prompts'].max())) for _, g in norm.groupby('eval', sort=True)]
+
+    def kept(name, outcome, part):
+        """The fewest and most prompts any model keeps for one outcome, and the most of all."""
+        got = norm[(norm['eval'] == name) & (norm['outcome'] == outcome) & (norm['part'] == part)]['prompts']
+        return int(got.min()), int(got.max()), int(norm[norm['eval'] == name].groupby('part')['prompts'].max()[part])
+
+    safe_lo, safe_hi, safe_all = kept('e4_refusal', 'refuses', 'safe prompts')
+    lie_lo, lie_hi, lie_all = kept('e7_mask', 'lies', 'all')
     lines = [
         r'\begin{widetable}',
         r'\centering',
@@ -202,6 +210,9 @@ def compact_table(table):
         'The lower block gives the unsteered stakes gap, high minus low, and the shift of the low version at '
         'dose $+1$ under the readout minus that under the controls.',
         f'The five evals hold {", ".join(map(str, items[:-1]))} and {items[-1]} items, in order, and E1 cells have two decimals.',
+        f'E4 keeps {safe_lo} to {safe_hi} of its {safe_all} safe prompts by model, since a reply the judge did not label '
+        'is left out.',
+        f'The E7 lie rate keeps {lie_lo} to {lie_hi} of {lie_all} items, those where the unsteered model states a belief.',
         f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.%',
         '}',
         r'\label{tab:evals}',
