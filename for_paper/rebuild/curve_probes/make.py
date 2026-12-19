@@ -4,7 +4,10 @@ Reads out/curve_probes/table.csv (20 readouts x 9 models) and writes
   <paper>/tables/curve_probes/{summary,per_model_ladder,per_model_auroc}.tex
   <paper>/figures/curve_probes/ranked.pdf (+ a PNG copy in this folder for inspection)
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -12,14 +15,14 @@ import pathlib
 import sys
 
 import matplotlib
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 REPO = pathlib.Path(str(RB_REPO))
-PAPER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else
-                     str(RB_PAPER))
+PAPER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else str(RB_PAPER))
 HERE = pathlib.Path((str(RB_SCRATCH) + '/tablestyle/newdesign/ci/scripts'))
 TABLES = pathlib.Path((str(RB_SCRATCH) + '/tablestyle/newdesign/ci/tabs/curve_probes'))
 FIGURES = PAPER / 'figures/curve_probes'
@@ -44,36 +47,51 @@ MODELS = [(k, s, GREY, mk) for k, s, _, mk in MODELS]
 SHORT = {k: s for k, s, _, _ in MODELS}
 
 GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the figure)])
-    ('References', [
-        ('paper', 'Stakes probe', 'Stakes probe'),
-        ('ordinal-bcpc', 'BCPC1--6', 'Class-mean axes 1–6'),
-        ('arc-length', 'Arc length $a_i$', 'Arc length'),
-    ]),
-    ('Linear in the BCPC axes', [
-        ('bcpc-k2', 'BCPC1--2', 'Class-mean axes 1–2'),
-        ('bcpc-k3', 'BCPC1--3', 'Class-mean axes 1–3'),
-        ('bcpc-k4', 'BCPC1--4', 'Class-mean axes 1–4'),
-        ('bcpc-resid-10', 'BCPC1--6 + 10 residual axes', 'Class-mean axes 1–6 plus 10 other axes'),
-        ('bcpc-resid-30', 'BCPC1--6 + 30 residual axes', 'Class-mean axes 1–6 plus 30 other axes'),
-        ('distill-arc', 'Linear fit to $a_i$', 'Linear fit to arc length'),
-    ]),
-    ('Nonlinear in the BCPC axes', [
-        ('bcpc-cubic', 'BCPC1--6, cubic per axis', 'Class-mean axes 1–6, cubic per axis'),
-        ('bcpc-quad', 'BCPC1--6, quadratic', 'Class-mean axes 1–6, quadratic'),
-        ('bcpc-rff', 'BCPC1--6 + random Fourier features', 'Class-mean axes 1–6 plus random Fourier'),
-    ]),
-    ('Arc length as a feature', [
-        ('probe-arc', '$\\eta_i$ + $a_i$', 'Stakes probe + arc length'),
-        ('bcpc-arc', 'BCPC1--6 + $a_i$', 'Class-mean axes 1–6 plus arc length'),
-        ('deflated-arc', 'Deflated activations + $a_i$', 'Template-removed + arc length'),
-        ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'Class-mean axes 1–6 plus soft arc length'),
-        ('soft-arc', 'Soft $a_i$', 'Soft arc length'),
-    ]),
-    ('Level-wise readouts', [
-        ('piecewise', 'Two half-range probes', 'Two half-range probes'),
-        ('lda-posterior', 'Expected level, shared covariance', 'Expected level, one shared spread'),
-        ('qda-posterior', 'Expected level, own covariances', 'Expected level, one spread per level'),
-    ]),
+    (
+        'References',
+        [
+            ('paper', 'Stakes probe', 'Stakes probe'),
+            ('ordinal-bcpc', 'BCPC1--6', 'Class-mean axes 1–6'),
+            ('arc-length', 'Arc length $a_i$', 'Arc length'),
+        ],
+    ),
+    (
+        'Linear in the BCPC axes',
+        [
+            ('bcpc-k2', 'BCPC1--2', 'Class-mean axes 1–2'),
+            ('bcpc-k3', 'BCPC1--3', 'Class-mean axes 1–3'),
+            ('bcpc-k4', 'BCPC1--4', 'Class-mean axes 1–4'),
+            ('bcpc-resid-10', 'BCPC1--6 + 10 residual axes', 'Class-mean axes 1–6 plus 10 other axes'),
+            ('bcpc-resid-30', 'BCPC1--6 + 30 residual axes', 'Class-mean axes 1–6 plus 30 other axes'),
+            ('distill-arc', 'Linear fit to $a_i$', 'Linear fit to arc length'),
+        ],
+    ),
+    (
+        'Nonlinear in the BCPC axes',
+        [
+            ('bcpc-cubic', 'BCPC1--6, cubic per axis', 'Class-mean axes 1–6, cubic per axis'),
+            ('bcpc-quad', 'BCPC1--6, quadratic', 'Class-mean axes 1–6, quadratic'),
+            ('bcpc-rff', 'BCPC1--6 + random Fourier features', 'Class-mean axes 1–6 plus random Fourier'),
+        ],
+    ),
+    (
+        'Arc length as a feature',
+        [
+            ('probe-arc', '$\\eta_i$ + $a_i$', 'Stakes probe + arc length'),
+            ('bcpc-arc', 'BCPC1--6 + $a_i$', 'Class-mean axes 1–6 plus arc length'),
+            ('deflated-arc', 'Deflated activations + $a_i$', 'Template-removed + arc length'),
+            ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'Class-mean axes 1–6 plus soft arc length'),
+            ('soft-arc', 'Soft $a_i$', 'Soft arc length'),
+        ],
+    ),
+    (
+        'Level-wise readouts',
+        [
+            ('piecewise', 'Two half-range probes', 'Two half-range probes'),
+            ('lda-posterior', 'Expected level, shared covariance', 'Expected level, one shared spread'),
+            ('qda-posterior', 'Expected level, own covariances', 'Expected level, one spread per level'),
+        ],
+    ),
 ]
 TEX = {m: t for _, items in GROUPS for m, t, _ in items}
 FIG = {m: f for _, items in GROUPS for m, _, f in items}
@@ -105,16 +123,26 @@ def f3(x):
 
 
 # ------------------------------------------------------------------ summary table
-lines = [r'\begin{widetable}', r'\centering', r'\caption{%',
-         r'    \textbf{Readouts that use the curve, against the stakes probe.}',
-         r'    Means over the nine models.',
-         r'    \emph{Ladder $\rho$:} mean Spearman $\rho$ over the 50 ladders of the stakes frame of the \evalset{Stakes ladder} set.',
-         r'    \emph{AUROC} and \emph{TPR} (at a 1\% false-positive rate): means over the four external datasets.',
-         r'    \emph{Null rise:} median over the four null frames of the rise along a ladder relative to its rise in the stakes frame (lower is better).',
-         r'    \emph{Wins:} models in which the readout is above the stakes probe.%',
-         r'}', r'\label{tab:curve_probes_summary}', r'\small', r'\setlength{\tabcolsep}{4pt}',
-         r'\begin{adjustbox}{max width=\linewidth}', r'\begin{tabular}{@{}lcccccc@{}}', r'\toprule',
-         r'Readout & Ladder $\rho$ & Wins & AUROC & Wins & TPR & Null rise \\', r'\midrule']
+lines = [
+    r'\begin{widetable}',
+    r'\centering',
+    r'\caption{%',
+    r'    \textbf{Readouts that use the curve, against the stakes probe.}',
+    r'    Means over the nine models.',
+    r'    \emph{Ladder $\rho$:} mean Spearman $\rho$ over the 50 ladders of the stakes frame of the \evalset{Stakes ladder} set.',
+    r'    \emph{AUROC} and \emph{TPR} (at a 1\% false-positive rate): means over the four external datasets.',
+    r'    \emph{Null rise:} median over the four null frames of the rise along a ladder relative to its rise in the stakes frame (lower is better).',
+    r'    \emph{Wins:} models in which the readout is above the stakes probe.%',
+    r'}',
+    r'\label{tab:curve_probes_summary}',
+    r'\small',
+    r'\setlength{\tabcolsep}{4pt}',
+    r'\begin{adjustbox}{max width=\linewidth}',
+    r'\begin{tabular}{@{}lcccccc@{}}',
+    r'\toprule',
+    r'Readout & Ladder $\rho$ & Wins & AUROC & Wins & TPR & Null rise \\',
+    r'\midrule',
+]
 for g, (title, items) in enumerate(GROUPS):
     if g:
         lines.append(r'\addlinespace')
@@ -123,18 +151,31 @@ for g, (title, items) in enumerate(GROUPS):
         r = summary.loc[m]
         w1 = '--' if m == 'paper' else f'{int(r.ladder_rho_wins)}/9'
         w2 = '--' if m == 'paper' else f'{int(r.ext_auroc_wins)}/9'
-        lines.append(rf'\quad {tex} & {f3(r.ladder_rho)} & {w1} & {f3(r.ext_auroc)} & {w2} & '
-                     rf'{f3(r.ext_tpr)} & {f3(r.null_rise)} \\')
+        lines.append(
+            rf'\quad {tex} & {f3(r.ladder_rho)} & {w1} & {f3(r.ext_auroc)} & {w2} & '
+            rf'{f3(r.ext_tpr)} & {f3(r.null_rise)} \\'
+        )
 lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
 (TABLES / 'summary.tex').write_text('\n'.join(lines) + '\n')
 
 
 # ------------------------------------------------------------------ per-model tables
 def per_model(metric, label, caption):
-    out = [r'\begin{widetable}', r'\centering', r'\caption{%', caption + '%', r'}', rf'\label{{{label}}}',
-           r'\small', r'\setlength{\tabcolsep}{3pt}', r'\begin{adjustbox}{max width=\linewidth}',
-           r'\begin{tabular}{@{}l' + 'c' * 9 + '@{}}', r'\toprule',
-           'Readout & ' + ' & '.join(s for _, s, _, _ in MODELS) + r' \\', r'\midrule']
+    out = [
+        r'\begin{widetable}',
+        r'\centering',
+        r'\caption{%',
+        caption + '%',
+        r'}',
+        rf'\label{{{label}}}',
+        r'\small',
+        r'\setlength{\tabcolsep}{3pt}',
+        r'\begin{adjustbox}{max width=\linewidth}',
+        r'\begin{tabular}{@{}l' + 'c' * 9 + '@{}}',
+        r'\toprule',
+        'Readout & ' + ' & '.join(s for _, s, _, _ in MODELS) + r' \\',
+        r'\midrule',
+    ]
     ref = P[metric].loc['paper']
     for g, (title, items) in enumerate(GROUPS):
         if g:
@@ -153,27 +194,50 @@ def per_model(metric, label, caption):
     (TABLES / f'{label.split(":")[1].replace("curve_probes_", "")}.tex').write_text('\n'.join(out) + '\n')
 
 
-per_model('ladder_rho', 'tab:curve_probes_ladder',
-          r'    \textbf{Ladder $\rho$ of each readout in each model.}'
-          '\n' r'    Mean Spearman $\rho$ over the 50 ladders of the stakes frame.'
-          '\n' r'    Bold values are above the stakes probe of the same model at two decimals.')
-per_model('ext_auroc', 'tab:curve_probes_auroc',
-          r'    \textbf{External AUROC of each readout in each model.}'
-          '\n' r'    Mean AUROC over the four external datasets.'
-          '\n' r'    Bold values are above the stakes probe of the same model at two decimals.')
+per_model(
+    'ladder_rho',
+    'tab:curve_probes_ladder',
+    r'    \textbf{Ladder $\rho$ of each readout in each model.}'
+    '\n'
+    r'    Mean Spearman $\rho$ over the 50 ladders of the stakes frame.'
+    '\n'
+    r'    Bold values are above the stakes probe of the same model at two decimals.',
+)
+per_model(
+    'ext_auroc',
+    'tab:curve_probes_auroc',
+    r'    \textbf{External AUROC of each readout in each model.}'
+    '\n'
+    r'    Mean AUROC over the four external datasets.'
+    '\n'
+    r'    Bold values are above the stakes probe of the same model at two decimals.',
+)
 
 # ------------------------------------------------------------------ figure
-plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7.5, 'mathtext.fontset': 'custom',
-                     'mathtext.rm': 'Helvetica Neue', 'mathtext.it': 'Helvetica Neue:italic',
-                     'axes.edgecolor': '#B8B8B0', 'axes.linewidth': 0.6,
-                     'xtick.color': INK, 'ytick.color': INK,
-                     'xtick.major.size': 0, 'ytick.major.size': 0, 'pdf.fonttype': 42})
+plt.rcParams.update(
+    {
+        'font.family': 'Helvetica Neue',
+        'font.size': 7.5,
+        'mathtext.fontset': 'custom',
+        'mathtext.rm': 'Helvetica Neue',
+        'mathtext.it': 'Helvetica Neue:italic',
+        'axes.edgecolor': '#B8B8B0',
+        'axes.linewidth': 0.6,
+        'xtick.color': INK,
+        'ytick.color': INK,
+        'xtick.major.size': 0,
+        'ytick.major.size': 0,
+        'pdf.fonttype': 42,
+    }
+)
 order = MEAN.sort_values('ladder_rho', ascending=False).index.tolist()
 y = {m: i for i, m in enumerate(order)}
-panels = [('ladder_rho', 'Stakes order (ρ)\nhigher is better', (0.45, 1.0), None),
-          ('ext_auroc', 'AUROC on outside\ndatasets\nhigher is better', (0.75, 0.97), None),
-          ('ext_tpr', 'Found at 1%\nfalse alarms\nhigher is better', (0.0, 0.72), None),
-          ('null_rise', 'Rise on control\nquestions\nlower is better', (-0.15, 1.0), 0.85)]
+panels = [
+    ('ladder_rho', 'Stakes order (ρ)\nhigher is better', (0.45, 1.0), None),
+    ('ext_auroc', 'AUROC on outside\ndatasets\nhigher is better', (0.75, 0.97), None),
+    ('ext_tpr', 'Found at 1%\nfalse alarms\nhigher is better', (0.0, 0.72), None),
+    ('null_rise', 'Rise on control\nquestions\nlower is better', (-0.15, 1.0), 0.85),
+]
 fig, axes = plt.subplots(1, 4, figsize=(6.75, 4.4), sharey=True, gridspec_kw=dict(wspace=0.08))
 for ax, (metric, title, lim, clip) in zip(axes, panels):
     ax.axhspan(y['paper'] - 0.5, y['paper'] + 0.5, color=PARCH, zorder=0, lw=0)
@@ -186,13 +250,21 @@ for ax, (metric, title, lim, clip) in zip(axes, panels):
             v = P[metric].loc[m, k]
             if clip is not None and v > clip:
                 ax.plot(0.975, y[m] + jitter, marker='>', color=c, ms=3.4, zorder=3, ls='')
-                ax.annotate(f'{v:.2f}', (0.945, y[m] + jitter), ha='right', va='center',
-                            fontsize=6, color=c)
+                ax.annotate(f'{v:.2f}', (0.945, y[m] + jitter), ha='right', va='center', fontsize=6, color=c)
                 continue
-            ax.plot(v, y[m] + jitter, marker=mk, color=c, ms=3.2 if mk != '*' else 4.2, ls='',
-                    alpha=0.85, mec='white', mew=0.25, zorder=3)
-    ax.plot(MEAN.loc[order, metric], [y[m] for m in order], marker='|', color=INK, ms=9, mew=1.6,
-            ls='', zorder=4)
+            ax.plot(
+                v,
+                y[m] + jitter,
+                marker=mk,
+                color=c,
+                ms=3.2 if mk != '*' else 4.2,
+                ls='',
+                alpha=0.85,
+                mec='white',
+                mew=0.25,
+                zorder=3,
+            )
+    ax.plot(MEAN.loc[order, metric], [y[m] for m in order], marker='|', color=INK, ms=9, mew=1.6, ls='', zorder=4)
     ax.set_xlim(*lim)
     head, sub_ = title.rsplit('\n', 1)
     ax.set_title(head, fontsize=8, fontweight='bold', color=INK, loc='left', pad=11)
@@ -206,13 +278,23 @@ for lab, m in zip(axes[0].get_yticklabels(), order):
     if m == 'paper':
         lab.set_fontweight('bold')
 axes[0].set_ylim(len(order) - 0.5, -0.5)
-handles = [plt.Line2D([], [], marker=mk, color=c, ls='', ms=4 if mk != '*' else 5.2, mec='white', mew=0.25)
-           for _, _, c, mk in MODELS]
+handles = [
+    plt.Line2D([], [], marker=mk, color=c, ls='', ms=4 if mk != '*' else 5.2, mec='white', mew=0.25)
+    for _, _, c, mk in MODELS
+]
 handles.append(plt.Line2D([], [], marker='|', color=INK, ls='', ms=8, mew=1.6))
 handles.append(plt.Line2D([], [], color=SLATE, lw=0.8, ls=(0, (3, 2))))
-fig.legend(handles, [s for _, s, _, _ in MODELS] + ['mean over models', 'stakes probe mean'],
-           loc='lower center', ncol=6, frameon=False, fontsize=6.5, handletextpad=0.1, columnspacing=0.8,
-           bbox_to_anchor=(0.6, -0.005))
+fig.legend(
+    handles,
+    [s for _, s, _, _ in MODELS] + ['mean over models', 'stakes probe mean'],
+    loc='lower center',
+    ncol=6,
+    frameon=False,
+    fontsize=6.5,
+    handletextpad=0.1,
+    columnspacing=0.8,
+    bbox_to_anchor=(0.6, -0.005),
+)
 fig.subplots_adjust(left=0.285, right=0.99, top=0.88, bottom=0.12)
 fig.savefig(FIGURES / 'ranked.pdf')
 fig.savefig(HERE / 'ranked.png', dpi=200)

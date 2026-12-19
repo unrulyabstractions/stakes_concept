@@ -5,6 +5,7 @@ Usage (from `the repository root`):
     .venv/bin/python -m for_paper.build --only paper diagrams   # rebuild all 13 main/appendix paper figs
     .venv/bin/python -m for_paper.build --only paper diagrams --sync   # also sync into papers/stakes/figures/
 """
+
 from __future__ import annotations
 
 import argparse

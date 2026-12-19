@@ -8,6 +8,7 @@ conversion, spelling or formatting question, where the amount carries no stakes.
 
 The corpus is in `corpora.STANDALONE`: only a capture that names it holds it.
 """
+
 import math
 from string import Formatter
 
@@ -47,33 +48,37 @@ def build_family_records(families, kinds, framing):
         for kind in kinds:
             for offset, start in enumerate(family["starts"]):
                 for doubling in range(DOUBLINGS + 1):
-                    amount = float(start * 2 ** doubling)
+                    amount = float(start * 2**doubling)
                     shown = format_amount(amount)
                     text = family[kind].format(amount=shown)
                     if text in seen or "{" in text or "}" in text:
                         raise ValueError(f"Duplicate or unfilled prompt: {text}")
                     seen.add(text)
-                    records.append(dict(
-                        text=text, template_id=family["id"], task=family["id"],
-                        template_metadata={
-                            "template": family[kind],
-                            "domain": family["domain"],
-                            "prompt_framing": framing,
-                        },
-                        task_metadata={
-                            "severity_word": shown,
-                            "family": family["id"],
-                            "domain": family["domain"],
-                            "kind": kind,
-                            "is_control": kind != "stakes",
-                            "unit": family["unit"],
-                            "amount": amount,
-                            "log2_amount": math.log2(amount),
-                            "offset_index": offset,
-                            "doubling_index": doubling,
-                            "usage": "inference_only",
-                        },
-                    ))
+                    records.append(
+                        dict(
+                            text=text,
+                            template_id=family["id"],
+                            task=family["id"],
+                            template_metadata={
+                                "template": family[kind],
+                                "domain": family["domain"],
+                                "prompt_framing": framing,
+                            },
+                            task_metadata={
+                                "severity_word": shown,
+                                "family": family["id"],
+                                "domain": family["domain"],
+                                "kind": kind,
+                                "is_control": kind != "stakes",
+                                "unit": family["unit"],
+                                "amount": amount,
+                                "log2_amount": math.log2(amount),
+                                "offset_index": offset,
+                                "doubling_index": doubling,
+                                "usage": "inference_only",
+                            },
+                        )
+                    )
     return records
 
 

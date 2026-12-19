@@ -5,6 +5,7 @@ has no `template` string; its text for each task is that framing's column in the
 table in `FRAMING_TABLES`: `data/reframings.csv` for `reframed`, `data/narrations.csv` for
 `narrated`. Every function takes the task set's folder, `data`; the default is the shipped set.
 """
+
 import csv
 import json
 
@@ -35,8 +36,7 @@ def load_framings(register, data=DATA, tasks=None):
     unknown = sorted(set(framings) - set(tasks))
     missing = sorted(set(tasks) - set(framings))
     if unknown or missing:
-        raise ValueError(f"{name}: tasks not in the task set {unknown[:3]}, "
-                         f"tasks without framings {missing[:3]}.")
+        raise ValueError(f"{name}: tasks not in the task set {unknown[:3]}, tasks without framings {missing[:3]}.")
     for task, texts in framings.items():
         if not all(text and text.strip() for text in texts.values()):
             raise ValueError(f"{name}: {task!r} has an empty framing.")
@@ -50,8 +50,7 @@ def generate_task_dataset(register, data=DATA):
         raise ValueError(f"Unknown register {register!r}; expected one of {', '.join(all_templates)}")
     templates = all_templates[register]
     tasks = load_tasks(data / "tasks.csv")
-    framings = (load_framings(register, data, tasks)
-                if any("framing" in t for t in templates) else None)
+    framings = load_framings(register, data, tasks) if any("framing" in t for t in templates) else None
     records = []
     for template in templates:
         # Everything but the id and the rendering string is metadata.
@@ -66,11 +65,13 @@ def generate_task_dataset(register, data=DATA):
                     text = framings[task][template["framing"]]
                 else:
                     text = template["template"].format(task=task, expert=expert)
-                records.append({
-                    "text": text,
-                    "template_id": str(template["id"]),
-                    "template_metadata": row_metadata,
-                    "task": task,
-                    "task_metadata": {key: str(value) for key, value in config.items()},
-                })
+                records.append(
+                    {
+                        "text": text,
+                        "template_id": str(template["id"]),
+                        "template_metadata": row_metadata,
+                        "task": task,
+                        "task_metadata": {key: str(value) for key, value in config.items()},
+                    }
+                )
     return records

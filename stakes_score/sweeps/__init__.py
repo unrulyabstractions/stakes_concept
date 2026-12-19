@@ -15,6 +15,7 @@ and for a looped model
     loop_pass     the pass of the looped core that application belongs to (from 1)
 The cached blocks and positions are those of the model's first training cache.
 """
+
 import json
 import subprocess
 import sys
@@ -38,8 +39,9 @@ def cached_sites(model_dir):
     first = next(name for name, kind in corpora.KINDS.items() if kind == 'training')
     payload = sites.open_cache(activations.cache_path(model_dir, 'training', first))
     if 'layers' not in payload:
-        raise ValueError(f'{model_dir} holds a legacy cache of one site; a sweep needs a '
-                         'multi-site cache (capture.py).')
+        raise ValueError(
+            f'{model_dir} holds a legacy cache of one site; a sweep needs a multi-site cache (capture.py).'
+        )
     looped = payload['settings'].get('loop')
     looped = loop.Loop(**looped) if looped else None
     num_layers = looped.num_layers if looped else sites._num_layers(model_dir, payload['settings'])
@@ -51,8 +53,7 @@ def specs(sweep, model, blocks, positions, looped=False):
     applications if `looped`."""
     if sweep == 'layers':
         return [RunSpec(model, layer=f"{'a' if looped else 'L'}{block}") for block in blocks]
-    return [RunSpec(model, layer=depth, position=position)
-            for depth in DEPTHS for position in positions]
+    return [RunSpec(model, layer=depth, position=position) for depth in DEPTHS for position in positions]
 
 
 def position_labels(model):
@@ -61,7 +62,7 @@ def position_labels(model):
     from .. import models, positions
 
     try:
-        spec, = models.select([model])
+        (spec,) = models.select([model])
     except ValueError:
         return {}
     tokenizer = models.load_tokenizer(spec, models.load_config(spec, None), None)
@@ -75,21 +76,29 @@ def run(sweep, model, models_dir, results_dir, out_dir=OUT_DIR, config=None, for
     grid = specs(sweep, model, blocks, positions, looped is not None)
     grid_path = Path(out_dir) / model / f'{sweep}_grid.yaml'
     grid_path.parent.mkdir(parents=True, exist_ok=True)
-    grid_path.write_text(yaml.safe_dump([dict(model=s.model, layer=s.layer, position=s.position)
-                                         for s in grid]), encoding='utf-8')
-    command = [sys.executable, str(ROOT / 'evaluate.py'), '--grid', str(grid_path),
-               '--models-dir', str(models_dir), '--results-dir', str(results_dir)]
+    grid_path.write_text(
+        yaml.safe_dump([dict(model=s.model, layer=s.layer, position=s.position) for s in grid]), encoding='utf-8'
+    )
+    command = [
+        sys.executable,
+        str(ROOT / 'evaluate.py'),
+        '--grid',
+        str(grid_path),
+        '--models-dir',
+        str(models_dir),
+        '--results-dir',
+        str(results_dir),
+    ]
     command += (['--config', str(config)] if config else []) + (['--force'] if force else [])
     finished = subprocess.run(command, cwd=ROOT)
     paths = [results.row_path(Path(results_dir), s.id) for s in grid]
     rows = [json.loads(path.read_text(encoding='utf-8')) for path in paths if path.is_file()]
     if not rows:
-        raise RuntimeError(f'evaluate.py wrote no row of the {sweep} sweep '
-                           f'(exit status {finished.returncode}).')
+        raise RuntimeError(f'evaluate.py wrote no row of the {sweep} sweep (exit status {finished.returncode}).')
     table = pd.DataFrame(rows, columns=results.COLUMNS)
     if looped is None:
         table['block'] = [sites.layer_index(layer, num_layers) for layer in table['layer']]
-    else:       # the last application a layer name reads, and its block and pass
+    else:  # the last application a layer name reads, and its block and pass
         table['application'] = [loop.resolve(looped, layer)[0][-1] for layer in table['layer']]
         table['block'] = [looped.block(a)[0] for a in table['application']]
         table['loop_pass'] = [looped.block(a)[1] for a in table['application']]

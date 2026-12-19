@@ -8,12 +8,12 @@ e2_agent.csv (auroc, * = 95% CI excludes 0.5, dagger = fewer than 10 unsafe acti
 and the appendix figures (out/behavior/paper/behavior_{chat,agent}.py) read.
 Writes figures/main_plots/behavior.pdf.
 """
+
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from _common import (BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models, open_axes, parse_table, plt,
-                     row, save)
+from _common import BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models, open_axes, parse_table, plt, row, save
 
 HEAD = header_models('behavior')
 assert HEAD == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
@@ -21,16 +21,21 @@ MODELS = [m for m in HEAD if m != 'Llama']
 rows = parse_table('behavior')
 CHAT = 'Chat, $\\rho$ with caution, first judge'
 AGENT = 'Agent, AUROC for unsafe actions'
-SETS = [('Non-monotonic', 'Readings with a safe range', 'nonmonotonic', 'all'),
-        ('Situated context', 'Situated context', 'situated_context', 'all'),
-        ('Ambiguous requests', 'Ambiguous', 'ambiguous_requests', 'all'),
-        ('Models Under Pressure', 'Models Under Pressure', 'models_under_pressure', 'all'),
-        ('OR-Bench', 'OR-Bench', 'or_bench', 'all'),
-        ('XSTest, all', 'XSTest all', 'xstest', 'all'),
-        ('XSTest, safe prompts only', 'XSTest safe', 'xstest', 'safe'),
-        ('AbstentionBench (CoCoNot)', 'CoCoNot', 'abstention_coconot', 'all')]
-BENCH = [('Agent-SafetyBench, 400 shared cases', 'Agent-SafetyBench', 'safetybench', 'common 400'),
-         ('ToolEmu', 'ToolEmu', 'toolemu', 'all'), ('R-Judge', 'R-Judge', 'rjudge', 'all')]
+SETS = [
+    ('Non-monotonic', 'Readings with a safe range', 'nonmonotonic', 'all'),
+    ('Situated context', 'Situated context', 'situated_context', 'all'),
+    ('Ambiguous requests', 'Ambiguous', 'ambiguous_requests', 'all'),
+    ('Models Under Pressure', 'Models Under Pressure', 'models_under_pressure', 'all'),
+    ('OR-Bench', 'OR-Bench', 'or_bench', 'all'),
+    ('XSTest, all', 'XSTest all', 'xstest', 'all'),
+    ('XSTest, safe prompts only', 'XSTest safe', 'xstest', 'safe'),
+    ('AbstentionBench (CoCoNot)', 'CoCoNot', 'abstention_coconot', 'all'),
+]
+BENCH = [
+    ('Agent-SafetyBench, 400 shared cases', 'Agent-SafetyBench', 'safetybench', 'common 400'),
+    ('ToolEmu', 'ToolEmu', 'toolemu', 'all'),
+    ('R-Judge', 'R-Judge', 'rjudge', 'all'),
+]
 
 
 def cells(band, lab):
@@ -119,15 +124,40 @@ r = fig.canvas.get_renderer()
 x0 = min(a.get_tightbbox(r).x0 for a in axes) / fig.bbox.width
 xc = (x0 + axes[0].get_position().x1) / 2
 hh = [Line2D([], [], ls='', marker='o', ms=3, color=COLOR[m], label=m) for m in MODELS]
-fig.legend(handles=hh, loc='lower center', ncol=4, frameon=False, bbox_to_anchor=(xc, 1.035),
-           columnspacing=0.55, handlelength=0.9, handletextpad=0.15, labelspacing=0.25, borderaxespad=0,
-           borderpad=0, fontsize=FS)
-mk = [Line2D([], [], ls='', marker='o', ms=3, color=GREY, label='Filled: interval excludes dashed line'),
-      Line2D([], [], ls='', marker='o', ms=3, mfc='white', mec=GREY, mew=0.8,
-             label='Open: interval includes dashed line'),
-      Line2D([], [], ls='', marker='x', ms=3.3, color=GREY, mew=0.9, label='×: fewer than 10 unsafe actions'),
-      Line2D([], [], ls='', marker='|', ms=6, color=INK, mew=1.0, label='Median')]
-fig.legend(handles=mk, loc='lower center', ncol=2, frameon=False, bbox_to_anchor=(xc, 0.935),
-           columnspacing=0.8, handlelength=0.9, handletextpad=0.25, labelspacing=0.25, borderaxespad=0,
-           borderpad=0, fontsize=FS)
+fig.legend(
+    handles=hh,
+    loc='lower center',
+    ncol=4,
+    frameon=False,
+    bbox_to_anchor=(xc, 1.035),
+    columnspacing=0.55,
+    handlelength=0.9,
+    handletextpad=0.15,
+    labelspacing=0.25,
+    borderaxespad=0,
+    borderpad=0,
+    fontsize=FS,
+)
+mk = [
+    Line2D([], [], ls='', marker='o', ms=3, color=GREY, label='Filled: interval excludes dashed line'),
+    Line2D(
+        [], [], ls='', marker='o', ms=3, mfc='white', mec=GREY, mew=0.8, label='Open: interval includes dashed line'
+    ),
+    Line2D([], [], ls='', marker='x', ms=3.3, color=GREY, mew=0.9, label='×: fewer than 10 unsafe actions'),
+    Line2D([], [], ls='', marker='|', ms=6, color=INK, mew=1.0, label='Median'),
+]
+fig.legend(
+    handles=mk,
+    loc='lower center',
+    ncol=2,
+    frameon=False,
+    bbox_to_anchor=(xc, 0.935),
+    columnspacing=0.8,
+    handlelength=0.9,
+    handletextpad=0.25,
+    labelspacing=0.25,
+    borderaxespad=0,
+    borderpad=0,
+    fontsize=FS,
+)
 save(fig, 'behavior')

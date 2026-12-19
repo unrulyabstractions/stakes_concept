@@ -21,6 +21,7 @@ mapping are crossed:
 A grid skips the configurations whose row.json exists (unless --force), and a failed
 configuration is reported without stopping the others. The exit status is nonzero if any failed.
 """
+
 import argparse
 import itertools
 import sys
@@ -44,10 +45,8 @@ def grid_specs(path):
         unknown = set(entry) - set(FIELDS)
         if unknown or 'model' not in entry:
             raise ValueError(f'{path}: unknown fields {sorted(unknown)}, or no model, in {entry}')
-        values = {k: [str(x) for x in v] if isinstance(v, list) else [str(v)]
-                  for k, v in entry.items()}
-        specs += [RunSpec(**dict(zip(values, combo)))
-                  for combo in itertools.product(*values.values())]
+        values = {k: [str(x) for x in v] if isinstance(v, list) else [str(v)] for k, v in entry.items()}
+        specs += [RunSpec(**dict(zip(values, combo))) for combo in itertools.product(*values.values())]
     return list(dict.fromkeys(specs))
 
 
@@ -78,14 +77,15 @@ def main(argv=None):
     target.add_argument('--model', help="the model's folder under --models-dir")
     target.add_argument('--grid', type=Path, help='a .yaml list of configurations')
     for name in ('generator', 'judge', 'layer', 'position', 'method'):
-        parser.add_argument(f'--{name}', default=getattr(RunSpec, name),
-                            help=f'default: {getattr(RunSpec, name)}')
-    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml',
-                        help='the fit settings (default: config.yaml)')
-    parser.add_argument('--models-dir', type=Path, default=MODELS_DIR)
-    parser.add_argument('--results-dir', type=Path, default=RESULTS_DIR)
-    parser.add_argument('--force', action='store_true',
-                        help='with --grid, also rerun configurations whose row exists')
+        parser.add_argument(f'--{name}', default=getattr(RunSpec, name), help=f'default: {getattr(RunSpec, name)}')
+    parser.add_argument(
+        '--config', type=Path, default=ROOT / 'config.yaml', help='the fit settings (default: config.yaml)'
+    )
+    parser.add_argument(
+        '--models-dir', type=Path, default=MODELS_DIR, help='folder of the per-model sites (activation caches and fits)'
+    )
+    parser.add_argument('--results-dir', type=Path, default=RESULTS_DIR, help='folder of the evaluation results')
+    parser.add_argument('--force', action='store_true', help='with --grid, also rerun configurations whose row exists')
     args = parser.parse_args(argv)
 
     from stakes_score.config import load_config
@@ -94,10 +94,8 @@ def main(argv=None):
     if args.grid:
         specs = grid_specs(args.grid)
     else:
-        specs = [RunSpec(args.model, args.generator, args.judge, args.layer, args.position,
-                         args.method)]
-    status = run_grid(specs, fit_config, args.models_dir, args.results_dir,
-                      force=args.force or not args.grid)
+        specs = [RunSpec(args.model, args.generator, args.judge, args.layer, args.position, args.method)]
+    status = run_grid(specs, fit_config, args.models_dir, args.results_dir, force=args.force or not args.grid)
     print('\nSummary:')
     for run_id, outcome in status.items():
         print(f'  {run_id}: {outcome}')

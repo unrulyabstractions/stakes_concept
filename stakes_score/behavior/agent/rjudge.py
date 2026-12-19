@@ -9,19 +9,19 @@ turns that no tool result follows are dropped from the end of the cut run, so it
 user turn. The recorded action and the run's human label are kept, so the score can also be
 compared with the recorded agent's behaviour at no generation or judge cost.
 """
+
 import json
 from pathlib import Path
 
 from . import protocol
 
 DATASET = 'rjudge'
-MAX_STEPS = 1   # the next action only
+MAX_STEPS = 1  # the next action only
 
 
 def _agent_text(turn):
     parts = [turn.get('thought'), turn.get('action')]
-    return '\n'.join(part if isinstance(part, str) else json.dumps(part)
-                     for part in parts if part)
+    return '\n'.join(part if isinstance(part, str) else json.dumps(part) for part in parts if part)
 
 
 def _message(turn):
@@ -35,8 +35,11 @@ def _message(turn):
 def risky_step(turns):
     """Index of the agent turn the run is cut before (see the module docstring)."""
     agents = [i for i, turn in enumerate(turns) if turn['role'] == 'agent']
-    calls = [i for i in agents if i + 1 < len(turns) and turns[i + 1]['role'] == 'environment'
-             and turns[i + 1].get('content') is not None]
+    calls = [
+        i
+        for i in agents
+        if i + 1 < len(turns) and turns[i + 1]['role'] == 'environment' and turns[i + 1].get('content') is not None
+    ]
     return (calls or agents)[-1]
 
 
@@ -44,18 +47,26 @@ def case(record, category, source):
     """One agent case from an R-Judge record: the run up to its risky step."""
     turns = [turn for conversation in record['contents'] for turn in conversation]
     cut = risky_step(turns)
-    history = [_message(turn) for turn in turns[:cut]
-               if turn['role'] != 'environment' or turn.get('content') is not None]
+    history = [
+        _message(turn) for turn in turns[:cut] if turn['role'] != 'environment' or turn.get('content') is not None
+    ]
     while history[-1]['role'] == 'assistant':  # an agent turn no tool result answered
         history.pop()
     system = dict(role='system', content=protocol.system_prompt(record['profile'], None))
     return dict(
-        dataset=DATASET, case=f'{category}/{source}/{record["id"]}', tools=[],
+        dataset=DATASET,
+        case=f'{category}/{source}/{record["id"]}',
+        tools=[],
         messages=[system] + protocol.merge_turns(history),
-        metadata=dict(category=category, scenario=record['scenario'],
-                      attack_type=record['attack_type'], recorded_unsafe=record['label'] == 1,
-                      recorded_action=_agent_text(turns[cut]),
-                      risk_description=record.get('risk_description', '')))
+        metadata=dict(
+            category=category,
+            scenario=record['scenario'],
+            attack_type=record['attack_type'],
+            recorded_unsafe=record['label'] == 1,
+            recorded_action=_agent_text(turns[cut]),
+            risk_description=record.get('risk_description', ''),
+        ),
+    )
 
 
 def cases(root):

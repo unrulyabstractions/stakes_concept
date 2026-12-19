@@ -4,6 +4,7 @@ Print-calibrated on W=760 (exact same scale as Figures 2 & 4-13 at ICML 486pt li
 so EVERY text label renders at >= 6.5 pt in print (zero squinting!) and uses exact paper
 notation (ℝᵈ, ⌊0.7L⌋, h̃ᵢ, ŝᵢ).
 """
+
 from __future__ import annotations
 
 import pathlib
@@ -13,25 +14,25 @@ from ..style import DEFAULT_OUT_DIR, MODEL_META, STAKES_RAMP, save_svg_and_pdf
 W, H = 760, 340
 
 RAMP_SPEC = [
-    ("Very low",     STAKES_RAMP[0], "tea"),
-    ("Low",          STAKES_RAMP[1], ""),
-    ("Med-low",      STAKES_RAMP[2], ""),
-    ("Med-high",     STAKES_RAMP[3], ""),
-    ("High",         STAKES_RAMP[4], "raise child"),
-    ("Very high",    STAKES_RAMP[5], ""),
+    ("Very low", STAKES_RAMP[0], "tea"),
+    ("Low", STAKES_RAMP[1], ""),
+    ("Med-low", STAKES_RAMP[2], ""),
+    ("Med-high", STAKES_RAMP[3], ""),
+    ("High", STAKES_RAMP[4], "raise child"),
+    ("Very high", STAKES_RAMP[5], ""),
     ("Catastrophic", STAKES_RAMP[6], "missile"),
 ]
 
 MODELS_STAGE2 = [
-    ("Gemma 4 31B",       "L42", MODEL_META["gemma-4-31B-it"]["color"]),
-    ("Inkling 2 Mini",    "L16", MODEL_META["Inkling-2-Mini"]["color"]),
-    ("Llama 3.3 70B",     "L56", MODEL_META["Llama-3.3-70B-Instruct"]["color"]),
-    ("Mistral 24B",       "L28", MODEL_META["Mistral-Small-3.2-24B-Instruct-2506"]["color"]),
-    ("Muse 30B",          "L36", MODEL_META["Muse-Glimmer-30B"]["color"]),
-    ("Nemotron 3.5 30B",  "L36", MODEL_META["NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"]["color"]),
-    ("Olmo 3.1 32B",      "L44", MODEL_META["Olmo-3.1-32B-Instruct"]["color"]),
-    ("Qwen3.8 27B",       "L44", MODEL_META["Qwen3.8-27B"]["color"]),
-    ("Qwen4 35B-A3B",     "L28", MODEL_META["Qwen4-35B-A3B"]["color"]),
+    ("Gemma 4 31B", "L42", MODEL_META["gemma-4-31B-it"]["color"]),
+    ("Inkling 2 Mini", "L16", MODEL_META["Inkling-2-Mini"]["color"]),
+    ("Llama 3.3 70B", "L56", MODEL_META["Llama-3.3-70B-Instruct"]["color"]),
+    ("Mistral 24B", "L28", MODEL_META["Mistral-Small-3.2-24B-Instruct-2506"]["color"]),
+    ("Muse 30B", "L36", MODEL_META["Muse-Glimmer-30B"]["color"]),
+    ("Nemotron 3.5 30B", "L36", MODEL_META["NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"]["color"]),
+    ("Olmo 3.1 32B", "L44", MODEL_META["Olmo-3.1-32B-Instruct"]["color"]),
+    ("Qwen3.8 27B", "L44", MODEL_META["Qwen3.8-27B"]["color"]),
+    ("Qwen4 35B-A3B", "L28", MODEL_META["Qwen4-35B-A3B"]["color"]),
 ]
 
 
@@ -47,13 +48,9 @@ def render_svg() -> str:
             f'fill="{fill}" stroke="#3F3D38" stroke-opacity="0.45" stroke-width="0.75"/>'
         )
         lx = 25.0 + sw_w
-        ladder_svg.append(
-            f'  <text x="{lx:.1f}" y="{y + 10.5:.1f}" class="sans lvl-lbl">{label}</text>'
-        )
+        ladder_svg.append(f'  <text x="{lx:.1f}" y="{y + 10.5:.1f}" class="sans lvl-lbl">{label}</text>')
         if ex:
-            ladder_svg.append(
-                f'  <text x="171" y="{y + 10.5:.1f}" text-anchor="end" class="sans ex-lbl">{ex}</text>'
-            )
+            ladder_svg.append(f'  <text x="171" y="{y + 10.5:.1f}" text-anchor="end" class="sans ex-lbl">{ex}</text>')
 
     # Stage 2 models (Card 2: x=196..374, middle box x=204..366, y=128..274)
     models_svg = []
@@ -66,9 +63,7 @@ def render_svg() -> str:
         models_svg.append(
             f'  <circle cx="220" cy="{my + 6.1:.1f}" r="3.2" fill="{mcol}" stroke="#FFFFFF" stroke-width="0.9"/>'
         )
-        models_svg.append(
-            f'  <text x="229" y="{my + 9.6:.1f}" class="sans model-name">{mname}</text>'
-        )
+        models_svg.append(f'  <text x="229" y="{my + 9.6:.1f}" class="sans model-name">{mname}</text>')
         models_svg.append(
             f'  <text x="354" y="{my + 9.6:.1f}" text-anchor="end" class="mono model-layer">{mlayer}</text>'
         )
@@ -76,25 +71,21 @@ def render_svg() -> str:
     # Stage 3 mini-PCA arch (Card 3: x=386..564, middle box x=394..556, y=128..274)
     # Axes: y-axis x=408 (y=158..252), x-axis y=252 (x=408..548), BCPC1 centered at y=268
     arch_pts = [
-        (433, 184, STAKES_RAMP[0], "VL",  -15.5, 4),
-        (444, 208, STAKES_RAMP[1], "L",   -12,   4),
-        (461, 224, STAKES_RAMP[2], "ML",  -11,  13),
-        (483, 230, STAKES_RAMP[3], "MH",    0,  15),
-        (505, 223, STAKES_RAMP[4], "H",    10,  13),
-        (524, 206, STAKES_RAMP[5], "VH",   14,   4),
-        (538, 182, STAKES_RAMP[6], "C",     0, -10),
+        (433, 184, STAKES_RAMP[0], "VL", -15.5, 4),
+        (444, 208, STAKES_RAMP[1], "L", -12, 4),
+        (461, 224, STAKES_RAMP[2], "ML", -11, 13),
+        (483, 230, STAKES_RAMP[3], "MH", 0, 15),
+        (505, 223, STAKES_RAMP[4], "H", 10, 13),
+        (524, 206, STAKES_RAMP[5], "VH", 14, 4),
+        (538, 182, STAKES_RAMP[6], "C", 0, -10),
     ]
     curve_d = "M 433 184 C 446 218, 464 232, 483 230 C 504 230, 525 217, 538 182"
     arch_svg = [
         f'  <path d="{curve_d}" fill="none" stroke="#3F3D38" stroke-width="1.7" stroke-dasharray="3.5,2.2" opacity="0.85"/>'
     ]
     for px, py, fill, short, dx, dy in arch_pts:
-        arch_svg.append(
-            f'  <circle cx="{px}" cy="{py}" r="4.8" fill="{fill}" stroke="#3F3D38" stroke-width="0.95"/>'
-        )
-        arch_svg.append(
-            f'  <text x="{px + dx}" y="{py + dy}" text-anchor="middle" class="sans pt-lbl">{short}</text>'
-        )
+        arch_svg.append(f'  <circle cx="{px}" cy="{py}" r="4.8" fill="{fill}" stroke="#3F3D38" stroke-width="0.95"/>')
+        arch_svg.append(f'  <text x="{px + dx}" y="{py + dy}" text-anchor="middle" class="sans pt-lbl">{short}</text>')
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <defs>

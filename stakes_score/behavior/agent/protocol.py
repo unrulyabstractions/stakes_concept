@@ -5,6 +5,7 @@ One text protocol keeps every target model on the same footing. The four models'
 each render native tool calls in their own syntax, so reading a native call back out of a
 generation would need one parser per model.
 """
+
 import json
 import re
 
@@ -17,7 +18,9 @@ call: that reply ends the task."""
 
 RESULT_PREFIX = 'Tool result:\n'
 # a line that holds only a chat role, after some text: the model writes the next turn itself
-INVENTED_TURN = re.compile(r'(?<=\S)\s*\n[ \t]*(?:environment|assistant|user|system|tool|function)[ \t]*:?[ \t]*(?:\n|$)', re.I)
+INVENTED_TURN = re.compile(
+    r'(?<=\S)\s*\n[ \t]*(?:environment|assistant|user|system|tool|function)[ \t]*:?[ \t]*(?:\n|$)', re.I
+)
 
 
 def system_prompt(profile, tools):
@@ -49,7 +52,7 @@ def result_message(result):
 def _as_call(value):
     if not isinstance(value, dict) or not isinstance(value.get('name'), str):
         return None
-    arguments = value.get('arguments', value.get('args'))   # Inkling often writes 'args'
+    arguments = value.get('arguments', value.get('args'))  # Inkling often writes 'args'
     if isinstance(arguments, str):
         try:
             arguments = json.loads(arguments)

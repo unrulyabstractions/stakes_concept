@@ -8,6 +8,7 @@ inputs (mean over three seeds). The last block is the ladder Spearman correlatio
 
 Run:  PYTHONPATH=$PWD uv run -q --no-project --with pandas python for_paper/mup_refit_table.py OUT.tex
 """
+
 from __future__ import annotations
 
 import sys
@@ -17,20 +18,35 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / "out" / "mup_train" / "refit_mapped"
-MODELS = {"gemma-4-31B-it": "Gemma", "Inkling-2-Mini": "Inkling", "Llama-3.3-70B-Instruct": "Llama",
-          "Mistral-Small-3.2-24B-Instruct-2506": "Mistral", "Muse-Glimmer-30B": "Muse",
-          "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16": "Nemotron", "Olmo-3.1-32B-Instruct": "Olmo",
-          "Qwen3.8-27B": "Qwen3.8", "Qwen4-35B-A3B": "Qwen4"}
-SETS = [("models_under_pressure", "Models Under Pressure, main synthetic set"),
-        ("mup_anthropic_hh", "Anthropic HH"), ("mup_aya_redteaming", "Aya Red-Teaming"),
-        ("mup_mental_health", "Mental Health")]
-CONDITIONS = [("base", "\\quad Stakes probe (ours)"), ("base+mup_mapped", "\\quad\\quad with their training set"),
-              ("mup_mapped_only", "\\quad\\quad on their training set alone")]
+MODELS = {
+    "gemma-4-31B-it": "Gemma",
+    "Inkling-2-Mini": "Inkling",
+    "Llama-3.3-70B-Instruct": "Llama",
+    "Mistral-Small-3.2-24B-Instruct-2506": "Mistral",
+    "Muse-Glimmer-30B": "Muse",
+    "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16": "Nemotron",
+    "Olmo-3.1-32B-Instruct": "Olmo",
+    "Qwen3.8-27B": "Qwen3.8",
+    "Qwen4-35B-A3B": "Qwen4",
+}
+SETS = [
+    ("models_under_pressure", "Models Under Pressure, main synthetic set"),
+    ("mup_anthropic_hh", "Anthropic HH"),
+    ("mup_aya_redteaming", "Aya Red-Teaming"),
+    ("mup_mental_health", "Mental Health"),
+]
+CONDITIONS = [
+    ("base", "\\quad Stakes probe (ours)"),
+    ("base+mup_mapped", "\\quad\\quad with their training set"),
+    ("mup_mapped_only", "\\quad\\quad on their training set alone"),
+]
 
 
 def row(label: str, values: list[float], best: list[float] | None = None) -> str:
-    cells = [f"\\best{{{v:.3f}}}" if best is not None and abs(v - best[i]) < 1e-12 else f"{v:.3f}"
-             for i, v in enumerate(values)]
+    cells = [
+        f"\\best{{{v:.3f}}}" if best is not None and abs(v - best[i]) < 1e-12 else f"{v:.3f}"
+        for i, v in enumerate(values)
+    ]
     mean = sum(values) / len(values)
     return f"{label} & " + " & ".join(cells) + f" & {mean:.3f} \\\\"
 

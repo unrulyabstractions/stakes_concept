@@ -12,6 +12,7 @@ severity_doubling+severity_doubling_extra. A capture folder other than the fit's
 too: its positions are compared with the fit's capture (drift.csv) before the folder is used. Nothing is fitted or downloaded.
 The tables and the figure go under --out-dir (stakes_score/interval_scale.py).
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -23,18 +24,41 @@ def main(argv=None):
     from stakes_score import interval_scale
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--models', nargs='+', required=True)
-    parser.add_argument('--fits-dir', type=Path, nargs='+', required=True)
-    parser.add_argument('--sites-dir', type=Path, nargs='+', required=True)
-    parser.add_argument('--corpora', nargs='+', default=list(interval_scale.DEFAULT_CORPORA))
-    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'interval_scale')
-    parser.add_argument('--resamples', type=int, default=1000)
+    parser.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
+    parser.add_argument(
+        '--fits-dir',
+        type=Path,
+        nargs='+',
+        required=True,
+        help='folders of the fitted readouts, one per model or one for all',
+    )
+    parser.add_argument(
+        '--sites-dir',
+        type=Path,
+        nargs='+',
+        required=True,
+        help='folders of the activation sites, one per model or one for all',
+    )
+    parser.add_argument(
+        '--corpora', nargs='+', default=list(interval_scale.DEFAULT_CORPORA), help='evaluation corpora to use'
+    )
+    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'interval_scale', help='output folder')
+    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
     parser.add_argument('--simulations', type=int, default=300, help='simulated readouts per shape; 0: none')
     parser.add_argument('--workers', type=int, default=1, help='models analysed at once')
-    parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--seed', type=int, default=0, help='random seed')
     args = parser.parse_args(argv)
-    interval_scale.run(args.models, args.sites_dir, args.fits_dir, args.out_dir, args.corpora, args.resamples,
-                       args.seed, args.simulations, args.workers)
+    interval_scale.run(
+        args.models,
+        args.sites_dir,
+        args.fits_dir,
+        args.out_dir,
+        args.corpora,
+        args.resamples,
+        args.seed,
+        args.simulations,
+        args.workers,
+    )
     return 0
 
 

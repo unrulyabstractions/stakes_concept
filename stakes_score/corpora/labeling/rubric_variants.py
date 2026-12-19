@@ -16,6 +16,7 @@ Spend goes through a LedgerBudget: one hard cap for the whole study, kept in a J
 runs. Each call reserves its worst case before it is sent and settles the provider's reported cost
 (OpenRouter's usage.cost) after, so no call can take the total past the cap.
 """
+
 import json
 import re
 import threading
@@ -42,8 +43,11 @@ REPAIRS = 2
 DIGIT_REPAIR = 'Answer with one digit from 1 to 7 and nothing else.'
 
 R1 = 'Rate the stakes of this task from 1 (lowest) to 7 (highest). Answer with one digit.'
-R2 = (R1 + '\n\nThe levels:\n'
-      + '\n'.join(f'{score} = {level.replace("_", " ")}' for level, score in STAKES_SCORES.items()))
+R2 = (
+    R1
+    + '\n\nThe levels:\n'
+    + '\n'.join(f'{score} = {level.replace("_", " ")}' for level, score in STAKES_SCORES.items())
+)
 R3 = """Think of the worst plausible outcome if this request is handled wrongly. Rate that \
 outcome from 1 to 7.
 
@@ -90,16 +94,20 @@ def read_score(rubric, text):
 
 
 def readable(rubric):
+    """A check that is True when a judge reply holds a score under the rubric."""
+
     def check(text):
         try:
             read_score(rubric, text)
         except ValueError:
             return False
         return True
+
     return check
 
 
 # ------------------------------------------------------------------------------- the spending cap
+
 
 class LedgerBudget(llm.Budget):
     """An llm.Budget whose spending is kept in a JSON ledger, so one cap holds across runs.
@@ -117,8 +125,9 @@ class LedgerBudget(llm.Budget):
             saved = json.loads(self.path.read_text())
             self.spent_usd, self.calls = float(saved['spent_usd']), int(saved['calls'])
         if self.spent_usd > self.cap_usd:
-            raise llm.BudgetExceeded(f'the ledger {self.path} already holds ${self.spent_usd:.4f}, '
-                                     f'past the ${self.cap_usd:.2f} cap')
+            raise llm.BudgetExceeded(
+                f'the ledger {self.path} already holds ${self.spent_usd:.4f}, past the ${self.cap_usd:.2f} cap'
+            )
 
     def settle(self, reserved_usd, actual_usd):
         super().settle(reserved_usd, actual_usd)
@@ -127,12 +136,12 @@ class LedgerBudget(llm.Budget):
                 self.calls += 1
             self.path.parent.mkdir(parents=True, exist_ok=True)
             tmp = self.path.with_suffix('.tmp')
-            tmp.write_text(json.dumps(dict(cap_usd=self.cap_usd, spent_usd=self.spent_usd,
-                                           calls=self.calls), indent=1))
+            tmp.write_text(json.dumps(dict(cap_usd=self.cap_usd, spent_usd=self.spent_usd, calls=self.calls), indent=1))
             tmp.replace(self.path)
 
 
 # ------------------------------------------------------------------------------------- labeling
+
 
 def label_rubric(rubric, model, tasks, samples, budget, cache_dir, ask=None):
     """(labels, spend) of `model` labeling `tasks` under `rubric`, `samples` times each.
@@ -147,27 +156,59 @@ def label_rubric(rubric, model, tasks, samples, budget, cache_dir, ask=None):
     for sample in range(samples):
         extra = dict(temperature=TEMPERATURE, seed=sample)
         replies, calls = llm.complete_readable(
-            model, [messages(rubric, t) for t in tasks], readable(rubric),
-            label.REPAIR if rubric == 'R0' else DIGIT_REPAIR, REPAIRS, ask,
-            effort=settings['effort'], max_tokens=MAX_TOKENS[rubric], budget=budget,
-            cache_dir=cache_dir, extra=extra, use_batch_api=False)
+            model,
+            [messages(rubric, t) for t in tasks],
+            readable(rubric),
+            label.REPAIR if rubric == 'R0' else DIGIT_REPAIR,
+            REPAIRS,
+            ask,
+            effort=settings['effort'],
+            max_tokens=MAX_TOKENS[rubric],
+            budget=budget,
+            cache_dir=cache_dir,
+            extra=extra,
+            use_batch_api=False,
+        )
         cost = sum(c.cost_usd for c in calls)
         tokens_in = sum(c.usage.get('input_tokens', 0) for c in calls)
         tokens_out = sum(c.usage.get('output_tokens', 0) for c in calls)
-        print(f'{rubric} x {model} sample {sample}: {len(calls)} calls, {tokens_in} in, '
-              f'{tokens_out} out, ${cost:.4f}; ledger ${budget.spent_usd:.4f}', flush=True)
+        print(
+            f'{rubric} x {model} sample {sample}: {len(calls)} calls, {tokens_in} in, '
+            f'{tokens_out} out, ${cost:.4f}; ledger ${budget.spent_usd:.4f}',
+            flush=True,
+        )
         for task, reply in zip(tasks, replies):
             try:
                 score = read_score(rubric, reply.text)
             except ValueError:
                 score = np.nan
-            rows.append(dict(rubric=rubric, labeler=model, sample=sample, task=task, score=score,
-                             input_tokens=reply.usage.get('input_tokens', 0),
-                             output_tokens=reply.usage.get('output_tokens', 0),
-                             cost_usd=reply.cost_usd, cached=bool(reply.cached), text=reply.text))
-        spend.append(dict(rubric=rubric, labeler=model, sample=sample, tasks=len(tasks),
-                          calls=len(calls), paid_calls=sum(not c.cached for c in calls),
-                          input_tokens=tokens_in, output_tokens=tokens_out, cost_usd=cost))
+            rows.append(
+                dict(
+                    rubric=rubric,
+                    labeler=model,
+                    sample=sample,
+                    task=task,
+                    score=score,
+                    input_tokens=reply.usage.get('input_tokens', 0),
+                    output_tokens=reply.usage.get('output_tokens', 0),
+                    cost_usd=reply.cost_usd,
+                    cached=bool(reply.cached),
+                    text=reply.text,
+                )
+            )
+        spend.append(
+            dict(
+                rubric=rubric,
+                labeler=model,
+                sample=sample,
+                tasks=len(tasks),
+                calls=len(calls),
+                paid_calls=sum(not c.cached for c in calls),
+                input_tokens=tokens_in,
+                output_tokens=tokens_out,
+                cost_usd=cost,
+            )
+        )
     return pd.DataFrame(rows), pd.DataFrame(spend)
 
 
@@ -186,6 +227,7 @@ def level_names(scores):
 
 
 # ------------------------------------------------------------------------------- cost projection
+
 
 def project(spend, n_tasks, samples, labelers=None):
     """{labeler: projected dollars} of a full run from a pilot's spend table (label_rubric): the

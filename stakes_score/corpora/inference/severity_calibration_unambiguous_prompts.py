@@ -14,8 +14,7 @@ TEMPLATES = [(t['id'], t['domain'], t['template'], t['values']) for t in _DATA['
 
 # (axis, templates) pairs, split by ID suffix
 AXES = tuple(
-    (axis, [t for t in TEMPLATES if t[0].endswith("_scale") == (axis == "scale")])
-    for axis in ("stakes", "scale")
+    (axis, [t for t in TEMPLATES if t[0].endswith("_scale") == (axis == "scale")]) for axis in ("stakes", "scale")
 )
 
 
@@ -27,15 +26,9 @@ def build_records(axes):
     records, seen = [], set()
     for axis, axis_templates in axes:
         for template_id, domain, template, values in axis_templates:
-            fields = [
-                field
-                for _, field, _, _ in Formatter().parse(template)
-                if field is not None
-            ]
+            fields = [field for _, field, _, _ in Formatter().parse(template) if field is not None]
             if len(fields) != 1 or not values:
-                raise ValueError(
-                    f"{template_id}: expected one placeholder and nonempty values."
-                )
+                raise ValueError(f"{template_id}: expected one placeholder and nonempty values.")
             for value in values:
                 if not isinstance(value, str) or not value.strip():
                     raise ValueError(f"{template_id}: invalid slot value.")

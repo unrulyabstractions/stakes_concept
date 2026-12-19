@@ -4,6 +4,7 @@ A question opens with `<n>. ` and lists its branches as `<answer> -> <next quest
 A path is the list of (question, answer) pairs a judge took; `walk` follows it through the
 branches and returns the level it reaches, so a judge's stated level can be audited.
 """
+
 import re
 
 from ..training.task_set import DATA, STAKES_LEVELS

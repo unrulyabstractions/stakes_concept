@@ -1,4 +1,5 @@
 """A task set in any folder loads and renders like the shipped one."""
+
 import shutil
 
 import pytest
@@ -15,8 +16,9 @@ def test_copied_task_set_renders_the_same_prompts(tmp_path):
     for name in ("tasks.csv", "templates.json", "reframings.csv", "narrations.csv"):
         shutil.copy(task_set.DATA / name, tmp_path / name)
     for register in ("expert", "reframed", "narrated"):
-        assert (generate_prompts.generate_task_dataset(register, tmp_path)
-                == generate_prompts.generate_task_dataset(register))
+        assert generate_prompts.generate_task_dataset(register, tmp_path) == generate_prompts.generate_task_dataset(
+            register
+        )
 
 
 def test_check_task_rejects_a_bad_label():

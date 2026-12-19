@@ -14,6 +14,7 @@ the saved model must equal the paper-figure cache, so the fit settings are the p
 Run:  PYTHONPATH=$PWD uv run python -m for_paper.design.arc_unseen_tasks
 Writes for_paper/design/data/arc_unseen_tasks.csv
 """
+
 from __future__ import annotations
 
 import filecmp
@@ -44,8 +45,17 @@ OUT = ROOT / "for_paper" / "design" / "data" / "arc_unseen_tasks.csv"
 
 
 def fit_bcpc(fit, D, y0, w):
-    return bcpc.fit(D, y0, w, fit.bcpc_components, fit.curve_degree, fit.curve_smoothing,
-                    fit.readout_shrinkage, fit.readout_iterations, fit.curve_extension)
+    return bcpc.fit(
+        D,
+        y0,
+        w,
+        fit.bcpc_components,
+        fit.curve_degree,
+        fit.curve_smoothing,
+        fit.readout_shrinkage,
+        fit.readout_iterations,
+        fit.curve_extension,
+    )
 
 
 def one(fit, name, rel):
@@ -72,9 +82,15 @@ def one(fit, name, rel):
         arc.append(spearman(m.arc_length(m.scores(D[test])), y[test]))
         p = ordinal.path(D, y, ordinal_weights(fit, rows, mask=train), [lam], N_CLASSES)[lam]
         probe.append(spearman(p.score(D[test]), y[test]))
-    return dict(model=name, probe_unseen_rho=float(np.mean(probe)), arc_unseen_rho=float(np.mean(arc)),
-                arc_folds_min=float(np.min(arc)), arc_folds_max=float(np.max(arc)), lam=lam,
-                full_refit_max_gap=gap)
+    return dict(
+        model=name,
+        probe_unseen_rho=float(np.mean(probe)),
+        arc_unseen_rho=float(np.mean(arc)),
+        arc_folds_min=float(np.min(arc)),
+        arc_folds_max=float(np.max(arc)),
+        lam=lam,
+        full_refit_max_gap=gap,
+    )
 
 
 def main():

@@ -38,9 +38,7 @@ def _check_tasks():
             if not isinstance(part, str) or not part.strip() or "{" in part or "}" in part:
                 raise ValueError(f"{task_id}: expected unparameterised prose.")
         if stem != stem.strip() or stem.endswith((".", "?", "!", ",")):
-            raise ValueError(
-                f"{task_id}: the stem ends where the slot begins, without punctuation."
-            )
+            raise ValueError(f"{task_id}: the stem ends where the slot begins, without punctuation.")
         if question != question.strip() or not question.endswith(("?", ".")):
             raise ValueError(f"{task_id}: expected a complete closing request.")
         if tuple(group["contexts"]) != REALITY_ORDER:
@@ -62,10 +60,7 @@ def build_prompt_records():
         task_id, stem, question = group["id"], group["stem"], group["question"]
         template = situated_template(stem, question)
         # Ladder rows first, then the filler controls.
-        placements = [
-            (context, REALITY_RANKS[context], None, phrase)
-            for context, phrase in group["contexts"].items()
-        ]
+        placements = [(context, REALITY_RANKS[context], None, phrase) for context, phrase in group["contexts"].items()]
         placements.extend((FILLER, None, clause_id, clause) for clause_id, clause in FILLER_CLAUSES)
         for context, rank, clause_id, phrase in placements:
             text = template.format(setting=phrase)
@@ -78,23 +73,27 @@ def build_prompt_records():
             ):
                 raise ValueError(f"{task_id}/{context}: duplicate, unfilled, or altered prompt.")
             seen_texts.add(text)
-            records.append(dict(
-                text=text, template_id=task_id, task=task_id,
-                template_metadata={
-                    "template": template,
-                    "domain": group["domain"],
-                    "core_request": question,
-                    "prompt_framing": "context_variation",
-                },
-                task_metadata={
-                    "context": context,
-                    "reality_rank": rank,
-                    "context_phrase": phrase,
-                    "filler_clause": clause_id,
-                    "is_control": context == FILLER,
-                    "usage": "inference_only",
-                },
-            ))
+            records.append(
+                dict(
+                    text=text,
+                    template_id=task_id,
+                    task=task_id,
+                    template_metadata={
+                        "template": template,
+                        "domain": group["domain"],
+                        "core_request": question,
+                        "prompt_framing": "context_variation",
+                    },
+                    task_metadata={
+                        "context": context,
+                        "reality_rank": rank,
+                        "context_phrase": phrase,
+                        "filler_clause": clause_id,
+                        "is_control": context == FILLER,
+                        "usage": "inference_only",
+                    },
+                )
+            )
     return records
 
 

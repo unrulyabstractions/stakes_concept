@@ -28,8 +28,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from figure_manifest import MANIFEST, REPO, check_local, files_for, load_manifest, select_entries, sha256_file  # noqa: E402
 
 
-def download(repo_id: str, paths: list[str], dest_root: Path, manifest: dict, overwrite: bool,
-             revision: str | None = None) -> dict[str, list[str]]:
+def download(
+    repo_id: str, paths: list[str], dest_root: Path, manifest: dict, overwrite: bool, revision: str | None = None
+) -> dict[str, list[str]]:
     """Fetch paths from the Hub into dest_root, checking every sha256 before a file is put in place."""
     from huggingface_hub import hf_hub_download
 
@@ -45,7 +46,10 @@ def download(repo_id: str, paths: list[str], dest_root: Path, manifest: dict, ov
             except Exception as exc:  # noqa: BLE001 - report every failure, keep going
                 report['failed'].append(f'{p}: {type(exc).__name__}: {exc}')
                 continue
-            if got.stat().st_size != manifest['files'][p]['bytes'] or sha256_file(got) != manifest['files'][p]['sha256']:
+            if (
+                got.stat().st_size != manifest['files'][p]['bytes']
+                or sha256_file(got) != manifest['files'][p]['sha256']
+            ):
                 report['bad_sha'].append(p)
                 continue
             target = dest_root / p
@@ -58,9 +62,14 @@ def download(repo_id: str, paths: list[str], dest_root: Path, manifest: dict, ov
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--figure', action='append', default=[], metavar='LABEL', help='a LaTeX label, e.g. fig:robustness')
-    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH',
-                    help='a file of the paper repo, e.g. figures/main_plots/robustness.pdf')
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
+    ap.add_argument(
+        '--paper-file',
+        action='append',
+        default=[],
+        metavar='PATH',
+        help='a file of the paper repo, e.g. figures/main_plots/robustness.pdf',
+    )
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
     ap.add_argument('--dest', type=Path, default=REPO, help='root to write into (default: this repository)')
     ap.add_argument('--repo-id', help='dataset to pull from (default: the manifest\'s hf_dataset)')
     ap.add_argument('--revision', help='a dataset commit or branch')
@@ -99,8 +108,10 @@ def main(argv=None) -> int:
     for e in entries:
         if e.get('needs_restricted_data'):
             need = e['needs_restricted_data']
-            print(f'NEEDS RESTRICTED DATA  {e["label"]} ({e["paper_file"]}): {len(need)} files not shared, '
-                  f'e.g. {need[0]["path"]} [{need[0]["why"]}]')
+            print(
+                f'NEEDS RESTRICTED DATA  {e["label"]} ({e["paper_file"]}): {len(need)} files not shared, '
+                f'e.g. {need[0]["path"]} [{need[0]["why"]}]'
+            )
     return rc
 
 

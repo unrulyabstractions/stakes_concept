@@ -13,6 +13,7 @@ Where the data come from:
                  (layer, position); capture.py writes them under out/sites. The training
                  corpora of a generated task set are under the kind training/<generator>.
 """
+
 import re
 from dataclasses import astuple, dataclass, fields, replace
 from pathlib import Path
@@ -33,6 +34,8 @@ RESULTS_DIR = ROOT / 'out' / 'results'
 
 @dataclass(frozen=True)
 class RunSpec:
+    """One evaluation run: model, task set, judge, layer, token position and method."""
+
     model: str
     generator: str = DEFAULT_TASK_SET
     judge: str = label_sets.REFERENCE_JUDGE
@@ -53,14 +56,16 @@ def training_data(spec, model_dir):
     """(rows, X float64) of the configuration's training corpora, stakes from its judge and the
     task set's id in the column task_set. The rows of the tasks the judge declined to label
     (label_sets.declined_tasks) are left out."""
-    loaded = {register: sites.load(model_dir, corpora.training_kind(spec.generator), register, spec.layer,
-                                   spec.position)
-              for register in load_templates(task_set_dir(spec.generator))}
+    loaded = {
+        register: sites.load(model_dir, corpora.training_kind(spec.generator), register, spec.layer, spec.position)
+        for register in load_templates(task_set_dir(spec.generator))
+    }
     rows = fit.training_rows({register: records for register, (records, _) in loaded.items()})
     X = np.concatenate([X for _, X in loaded.values()]).astype(np.float64)
-    rows = label_sets.relabel(rows, label_sets.load_labels(spec.generator, spec.judge),
-                              label_sets.declined_tasks(spec.generator, spec.judge))
-    rows['task_set'] = spec.generator     # where methods find the tasks' metadata
+    rows = label_sets.relabel(
+        rows, label_sets.load_labels(spec.generator, spec.judge), label_sets.declined_tasks(spec.generator, spec.judge)
+    )
+    rows['task_set'] = spec.generator  # where methods find the tasks' metadata
     return rows.reset_index(drop=True), X[rows.index.to_numpy()]
 
 
@@ -87,17 +92,17 @@ def training_fit(spec, fit_config, model_dir):
     asks for it (label_sets.dropped_tasks)."""
     rows, X = training_data(spec, model_dir)
     present = set(rows['task'])
-    excluded = (*fit_config.ordinal_exclude_tasks,
-                *label_sets.dropped_tasks(spec.generator, spec.judge))
-    fit_config = replace(fit_config, ordinal_exclude_tasks=tuple(
-        dict.fromkeys(t for t in excluded if t in present)))
+    excluded = (*fit_config.ordinal_exclude_tasks, *label_sets.dropped_tasks(spec.generator, spec.judge))
+    fit_config = replace(fit_config, ordinal_exclude_tasks=tuple(dict.fromkeys(t for t in excluded if t in present)))
     return rows, X, fit_config
 
 
 def check_method(name):
+    """Raise ValueError when a method name is unknown."""
     if name not in methods.METHODS and name not in methods.RUNNERS:
-        raise ValueError(f'Unknown method {name!r}; methods {sorted(methods.METHODS)}, '
-                         f'runners {sorted(methods.RUNNERS)}')
+        raise ValueError(
+            f'Unknown method {name!r}; methods {sorted(methods.METHODS)}, runners {sorted(methods.RUNNERS)}'
+        )
 
 
 def fit_scorer(spec, fit_config, model_dir):
@@ -120,8 +125,7 @@ def evaluate(spec, fit_config, models_dir=MODELS_DIR, results_dir=RESULTS_DIR):
         from .methods import grid
 
         rows, X, fit_config = training_fit(spec, fit_config, model_dir)
-        entry = grid.runner_entry(spec, rows, X, evaluation_data(spec, model_dir), fit_config,
-                                  task_table(spec))
+        entry = grid.runner_entry(spec, rows, X, evaluation_data(spec, model_dir), fit_config, task_table(spec))
         row = {column: entry[column] for column in results.COLUMNS}
     else:
         scorer, rows = fit_scorer(spec, fit_config, model_dir)
@@ -133,8 +137,16 @@ def evaluate(spec, fit_config, models_dir=MODELS_DIR, results_dir=RESULTS_DIR):
 def scored_row(spec, scorer, train_rows, model_dir):
     """The results row of `scorer`, fitted on `train_rows`, on every evaluation set cached in
     `model_dir` at the site of `spec`."""
-    frames = {name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
-              for name, (rows, X) in evaluation_data(spec, model_dir).items()}
+    frames = {
+        name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
+        for name, (rows, X) in evaluation_data(spec, model_dir).items()
+    }
     scored, errors = score_corpora(frames)
-    return results.make_row(spec, scored, errors, len(train_rows), train_rows['task'].nunique(),
-                            {name: len(frame) for name, frame in frames.items()})
+    return results.make_row(
+        spec,
+        scored,
+        errors,
+        len(train_rows),
+        train_rows['task'].nunique(),
+        {name: len(frame) for name, frame in frames.items()},
+    )

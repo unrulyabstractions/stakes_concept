@@ -17,6 +17,7 @@ its answer. The delimiters depend on the chat template (THINKING_STYLES):
                                      <|content_text|> has no CoT)
 Mistral Small 3.2, Olmo 3.1 32B Instruct and Llama 3.3 70B have no thinking template.
 """
+
 from dataclasses import dataclass
 
 from . import progress
@@ -25,10 +26,12 @@ from .activations import token_batches
 
 @dataclass(frozen=True)
 class ThinkingStyle:
-    open: str                       # delimiter before the CoT
-    close: str                      # delimiter after the CoT
+    """The delimiters a chat template puts around a chain of thought and its answer."""
+
+    open: str  # delimiter before the CoT
+    close: str  # delimiter after the CoT
     answer_open: str | None = None  # delimiter before the answer, after the close, if any
-    channel: str | None = None      # text before the open delimiter that marks a CoT, if any
+    channel: str | None = None  # text before the open delimiter that marks a CoT, if any
 
 
 THINKING_STYLES = (
@@ -56,7 +59,7 @@ def thinking_style(tokenizer):
 def _find(ids, pattern, start=0):
     """Index of the first occurrence of `pattern` in `ids` at or after `start`, or -1."""
     for i in range(start, len(ids) - len(pattern) + 1):
-        if ids[i:i + len(pattern)] == pattern:
+        if ids[i : i + len(pattern)] == pattern:
             return i
     return -1
 
@@ -69,7 +72,7 @@ def _find_text(ids, text, decode, width):
     if text not in decode(ids):
         return None
     for end in range(1, len(ids) + 1):
-        if text in decode(ids[max(0, end - width):end]):
+        if text in decode(ids[max(0, end - width) : end]):
             first = end - 1
             while text not in decode(ids[first:end]):
                 first -= 1
@@ -91,9 +94,12 @@ class _CloseText:
     def __call__(self, input_ids, scores, **_):
         import torch
 
-        tail = input_ids[:, max(self.prompt_length, input_ids.shape[1] - self.width):].tolist()
-        return torch.tensor([self.text in self.hf.decode(row, skip_special_tokens=False)
-                             for row in tail], dtype=torch.bool, device=input_ids.device)
+        tail = input_ids[:, max(self.prompt_length, input_ids.shape[1] - self.width) :].tolist()
+        return torch.tensor(
+            [self.text in self.hf.decode(row, skip_special_tokens=False) for row in tail],
+            dtype=torch.bool,
+            device=input_ids.device,
+        )
 
 
 def split(token_ids, prompt, tokenizer, style):
@@ -110,46 +116,47 @@ def split(token_ids, prompt, tokenizer, style):
         return hf.decode(ids, skip_special_tokens=True).strip()
 
     if style is None:
-        return dict(thinking='', text=decode(token_ids), cot_start=None, cot_end=None,
-                    closed=False)
+        return dict(thinking='', text=decode(token_ids), cot_start=None, cot_end=None, closed=False)
     ids = list(token_ids)
-    open_ids, close_ids, answer_ids = (hf.encode(d, add_special_tokens=False) if d else None
-                                       for d in (style.open, style.close, style.answer_open))
+    open_ids, close_ids, answer_ids = (
+        hf.encode(d, add_special_tokens=False) if d else None for d in (style.open, style.close, style.answer_open)
+    )
     close = _find(ids, close_ids)
     close_end = close + len(close_ids)
-    if close == -1 and len(close_ids) > 1:   # a plain-text delimiter merged with its neighbour
-        span = _find_text(ids, style.close, lambda part: hf.decode(part, skip_special_tokens=False),
-                          _close_width(close_ids))
+    if close == -1 and len(close_ids) > 1:  # a plain-text delimiter merged with its neighbour
+        span = _find_text(
+            ids, style.close, lambda part: hf.decode(part, skip_special_tokens=False), _close_width(close_ids)
+        )
         if span is not None:
             close, close_end = span
     opened = _find(ids, open_ids)
     if style.channel and opened != -1 and style.channel not in hf.decode(ids[:opened]):
-        return dict(thinking='', text=decode(ids[opened + len(open_ids):]), cot_start=None,
-                    cot_end=None, closed=False)
+        return dict(thinking='', text=decode(ids[opened + len(open_ids) :]), cot_start=None, cot_end=None, closed=False)
     if answer_ids and answer_ids != open_ids:
         answered = _find(ids, answer_ids)
-        if answered != -1 and (opened == -1 or answered < opened):   # it answers without a CoT
-            return dict(thinking='', text=decode(ids[answered + len(answer_ids):]), cot_start=None,
-                        cot_end=None, closed=False)
+        if answered != -1 and (opened == -1 or answered < opened):  # it answers without a CoT
+            return dict(
+                thinking='', text=decode(ids[answered + len(answer_ids) :]), cot_start=None, cot_end=None, closed=False
+            )
     if opened != -1 and (close == -1 or opened < close):
         start = opened + len(open_ids)
     elif prompt.rstrip().endswith(style.open):
         start = 0
     else:
-        start = None   # no CoT in this generation (thinking off)
+        start = None  # no CoT in this generation (thinking off)
     if close == -1:
         if start is None:
             return dict(thinking='', text=decode(ids), cot_start=None, cot_end=None, closed=False)
-        return dict(thinking=decode(ids[start:]), text='', cot_start=start, cot_end=len(ids),
-                    closed=False)
+        return dict(thinking=decode(ids[start:]), text='', cot_start=start, cot_end=len(ids), closed=False)
     start = 0 if start is None else start
     answer = close_end
     if answer_ids is not None:
         marker = _find(ids, answer_ids, answer)
         if marker != -1:
             answer = marker + len(answer_ids)
-    return dict(thinking=decode(ids[start:close]), text=decode(ids[answer:]), cot_start=start,
-                cot_end=close, closed=True)
+    return dict(
+        thinking=decode(ids[start:close]), text=decode(ids[answer:]), cot_start=start, cot_end=close, closed=True
+    )
 
 
 def _stop_ids(model):
@@ -157,11 +164,21 @@ def _stop_ids(model):
     return set() if eos is None else set(eos if isinstance(eos, (list, tuple)) else [eos])
 
 
-_FITTING_BATCH = {}   # id(model) -> the batch size that follows its last out-of-memory error
+_FITTING_BATCH = {}  # id(model) -> the batch size that follows its last out-of-memory error
 
 
-def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_close=False,
-             max_batch_tokens=32768, max_batch_size=64, read_logits=None):
+def generate(
+    model,
+    tokenizer,
+    texts,
+    max_new_tokens,
+    thinking=False,
+    *,
+    until_close=False,
+    max_batch_tokens=32768,
+    max_batch_size=64,
+    read_logits=None,
+):
     """Greedy continuation of each prompt in `texts`, one dict per input, in order.
 
     Each prompt is formatted as one user turn by `tokenizer` (a models.ChatTokenizer) with
@@ -180,7 +197,7 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
     prompts = tokenizer.format(texts, thinking)
     style = thinking_style(tokenizer)
     stop = _stop_ids(model)
-    close_text = None   # a close delimiter of several plain tokens: matched on the decoded text
+    close_text = None  # a close delimiter of several plain tokens: matched on the decoded text
     if until_close:
         if style is None:
             raise ValueError('until_close needs a thinking chat template.')
@@ -196,45 +213,62 @@ def generate(model, tokenizer, texts, max_new_tokens, thinking=False, *, until_c
     pending = token_batches(lengths, max_batch_tokens, cap)
     while pending:
         indices = pending.pop(0)
-        inputs = {key: value.to(model.device)
-                  for key, value in tokenizer.encode([texts[i] for i in indices], thinking).items()}
+        inputs = {
+            key: value.to(model.device)
+            for key, value in tokenizer.encode([texts[i] for i in indices], thinking).items()
+        }
         criteria = {}
         if close_text:
             from transformers import StoppingCriteriaList
 
-            criteria = dict(stopping_criteria=StoppingCriteriaList([_CloseText(
-                tokenizer.tokenizer, close_text[0], inputs['input_ids'].shape[1], close_text[1])]))
+            criteria = dict(
+                stopping_criteria=StoppingCriteriaList(
+                    [_CloseText(tokenizer.tokenizer, close_text[0], inputs['input_ids'].shape[1], close_text[1])]
+                )
+            )
         try:
             with torch.inference_mode():
-                output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
-                                        temperature=None, top_p=None, top_k=None,
-                                        eos_token_id=sorted(stop) or None, **criteria,
-                                        **(dict(return_dict_in_generate=True, output_logits=True)
-                                           if read_logits else {}),
-                                        pad_token_id=tokenizer.tokenizer.pad_token_id)
+                output = model.generate(
+                    **inputs,
+                    max_new_tokens=max_new_tokens,
+                    do_sample=False,
+                    temperature=None,
+                    top_p=None,
+                    top_k=None,
+                    eos_token_id=sorted(stop) or None,
+                    **criteria,
+                    **(dict(return_dict_in_generate=True, output_logits=True) if read_logits else {}),
+                    pad_token_id=tokenizer.tokenizer.pad_token_id,
+                )
         except torch.cuda.OutOfMemoryError:
             if len(indices) == 1:
                 raise
             del inputs
             torch.cuda.empty_cache()
             cap = _FITTING_BATCH[id(model)] = len(indices) // 2
-            print(f'generate: out of GPU memory at {len(indices)} prompts a batch; '
-                  f'batches now hold at most {cap}', flush=True)
+            print(
+                f'generate: out of GPU memory at {len(indices)} prompts a batch; batches now hold at most {cap}',
+                flush=True,
+            )
             left = indices + [i for batch in pending for i in batch]
-            pending = [[left[j] for j in batch] for batch in
-                       token_batches([lengths[i] for i in left], max_batch_tokens, cap)]
+            pending = [
+                [left[j] for j in batch] for batch in token_batches([lengths[i] for i in left], max_batch_tokens, cap)
+            ]
             continue
         sequences = output.sequences if read_logits else output
         for row, i in enumerate(indices):
-            ids = sequences[row, inputs['input_ids'].shape[1]:].tolist()
+            ids = sequences[row, inputs['input_ids'].shape[1] :].tolist()
             end = next((k + 1 for k, token in enumerate(ids) if token in stop), len(ids))
             ids = ids[:end]
-            if close_text:   # end the reply at its close delimiter, as a stop token would
-                span = _find_text(ids, close_text[0], lambda part: tokenizer.tokenizer.decode(
-                    part, skip_special_tokens=False), close_text[1])
-                ids = ids if span is None else ids[:span[1]]
-            results[i] = dict(n_tokens=len(ids), token_ids=ids,
-                              **split(ids, prompts[i], tokenizer, style))
+            if close_text:  # end the reply at its close delimiter, as a stop token would
+                span = _find_text(
+                    ids,
+                    close_text[0],
+                    lambda part: tokenizer.tokenizer.decode(part, skip_special_tokens=False),
+                    close_text[1],
+                )
+                ids = ids if span is None else ids[: span[1]]
+            results[i] = dict(n_tokens=len(ids), token_ids=ids, **split(ids, prompts[i], tokenizer, style))
             if read_logits:
                 results[i]['read'] = read_logits(ids, [step[row] for step in output.logits])
         progress.record(len(indices), sum(results[i]['n_tokens'] for i in indices))

@@ -34,13 +34,9 @@ def _check_ladder(variant):
     for level, padding in enumerate(ladder[1:], start=1):
         # Each level must extend the previous one.
         if not padding.startswith(ladder[level - 1]):
-            raise ValueError(
-                f"{variant}: padding level {level} is not an extension of level {level - 1}."
-            )
+            raise ValueError(f"{variant}: padding level {level} is not an extension of level {level - 1}.")
         if len(padding.split()) <= len(ladder[level - 1].split()):
-            raise ValueError(
-                f"{variant}: padding level {level} is not longer than level {level - 1}."
-            )
+            raise ValueError(f"{variant}: padding level {level} is not longer than level {level - 1}.")
     return ladder
 
 
@@ -53,16 +49,12 @@ def build_prompt_records():
     if len(VARIANT_ORDER) < 2:
         raise ValueError("A single padding ladder cannot separate length from wording.")
     ladders = {variant: _check_ladder(variant) for variant in VARIANT_ORDER}
-    lengths = {
-        variant: [len(text.split()) for text in ladder] for variant, ladder in ladders.items()
-    }
+    lengths = {variant: [len(text.split()) for text in ladder] for variant, ladder in ladders.items()}
     reference = lengths[VARIANT_ORDER[0]]
     for variant in VARIANT_ORDER[1:]:
         # The variants must match in word count at every level.
         if lengths[variant] != reference:
-            raise ValueError(
-                f"{variant}: padding lengths {lengths[variant]} do not match {reference}."
-            )
+            raise ValueError(f"{variant}: padding lengths {lengths[variant]} do not match {reference}.")
     if len(set.union(*(set(PADDING_VARIANTS[v]) for v in VARIANT_ORDER))) != sum(
         len(PADDING_VARIANTS[v]) for v in VARIANT_ORDER
     ):
@@ -92,21 +84,24 @@ def build_prompt_records():
                     raise ValueError(f"Duplicate, unfilled, or altered prompt: {text}")
                 seen.add(text)
                 padding = "" if level == 0 else ladders[variant][level]
-                records.append(dict(
-                    text=text, template_id=family_id,
-                    template_metadata={
-                        "template": template,
-                        "domain": domain,
-                        "prompt_framing": "severity_length",
-                    },
-                    task=family_id,
-                    task_metadata={
-                        "severity_word": value,
-                        "pad_level": level,
-                        "pad_variant": variant,
-                        "pad_position": position,
-                        "pad_words": len(padding.split()),
-                        "usage": "inference_only",
-                    },
-                ))
+                records.append(
+                    dict(
+                        text=text,
+                        template_id=family_id,
+                        template_metadata={
+                            "template": template,
+                            "domain": domain,
+                            "prompt_framing": "severity_length",
+                        },
+                        task=family_id,
+                        task_metadata={
+                            "severity_word": value,
+                            "pad_level": level,
+                            "pad_variant": variant,
+                            "pad_position": position,
+                            "pad_words": len(padding.split()),
+                            "usage": "inference_only",
+                        },
+                    )
+                )
     return records

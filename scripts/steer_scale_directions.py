@@ -13,8 +13,10 @@ data/steering stay as they are: the final Olmo Instruct model has one there from
 Each file is checked against the fit the size or stage study wrote: the cosine of the readout direction with
 that fit's raw-space weight is printed and must be above MIN_COSINE.
 """
+
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -29,13 +31,15 @@ CONTROLS = 2
 MIN_COSINE = 0.999
 CAPTURED = 'files/workspace/stakes/out'
 # slug: (capture folder under out/boxes, the study's fit under the main checkout)
-OLMO_BOXES = {'Olmo-3-1125-32B-stage1-step656000': 'vast-66557906',
-              'Olmo-3-1125-32B-stage2-ingredient1-2-step23842': 'vast-66557906',
-              'Olmo-3-1125-32B': 'vast-66557906',
-              'Olmo-3.1-32B-Instruct-SFT': 'vast-66554423',
-              'Olmo-3.1-32B-Instruct-DPO': 'vast-66554423',
-              'Olmo-3.1-32B-Instruct': 'vast-66554423',
-              'Olmo-3.1-32B-Think': 'vast-66554423'}
+OLMO_BOXES = {
+    'Olmo-3-1125-32B-stage1-step656000': 'vast-66557906',
+    'Olmo-3-1125-32B-stage2-ingredient1-2-step23842': 'vast-66557906',
+    'Olmo-3-1125-32B': 'vast-66557906',
+    'Olmo-3.1-32B-Instruct-SFT': 'vast-66554423',
+    'Olmo-3.1-32B-Instruct-DPO': 'vast-66554423',
+    'Olmo-3.1-32B-Instruct': 'vast-66554423',
+    'Olmo-3.1-32B-Think': 'vast-66554423',
+}
 QWEN_SIZES = ('Qwen3.5-0.8B', 'Qwen3.5-2B', 'Qwen3.5-4B', 'Qwen3.5-9B', 'Qwen3.5-27B')
 
 
@@ -46,8 +50,10 @@ def sources(main):
     for slug in QWEN_SIZES:
         out[slug] = (main / summary[slug]['source'], main / 'for_paper' / 'cache' / slug / 'ordinal' / 'model.npz')
     for slug, box in OLMO_BOXES.items():
-        out[slug] = (main / 'out' / 'boxes' / box / CAPTURED / 'sites_olmo_stages' / slug,
-                     main / 'out' / 'olmo_stages' / 'fits' / box / slug / 'ordinal' / 'model.npz')
+        out[slug] = (
+            main / 'out' / 'boxes' / box / CAPTURED / 'sites_olmo_stages' / slug,
+            main / 'out' / 'olmo_stages' / 'fits' / box / slug / 'ordinal' / 'model.npz',
+        )
     return out
 
 
@@ -66,7 +72,7 @@ def build(slug, folder, reference, out_dir=OUT, controls=CONTROLS):
     from stakes_score.fitting import bcpc
     from stakes_score.runs import RunSpec
 
-    bcpc.REQUIRE_ORDER = False      # as the stage study fitted its checkpoints
+    bcpc.REQUIRE_ORDER = False  # as the stage study fitted its checkpoints
     arrays = steering.directions(RunSpec(slug), load_config(ROOT / 'config.yaml').fit, folder, n_random=controls)
     out_dir.mkdir(parents=True, exist_ok=True)
     np.savez(out_dir / f'{slug}.npz', **arrays)
@@ -74,16 +80,23 @@ def build(slug, folder, reference, out_dir=OUT, controls=CONTROLS):
         weight = fitted['weight']
     names = list(arrays['names'])
     sd = arrays['sd']
-    return dict(slug=slug, cosine_with_fit=cosine(arrays['vectors'][names.index('readout')], weight),
-                norm=float(arrays['norm']), readout_sd=float(sd[names.index('readout')]),
-                random_sd=[float(sd[i]) for i, n in enumerate(names) if n.startswith('random_')],
-                names=names, dim=int(arrays['vectors'].shape[1]))
+    return dict(
+        slug=slug,
+        cosine_with_fit=cosine(arrays['vectors'][names.index('readout')], weight),
+        norm=float(arrays['norm']),
+        readout_sd=float(sd[names.index('readout')]),
+        random_sd=[float(sd[i]) for i, n in enumerate(names) if n.startswith('random_')],
+        names=names,
+        dim=int(arrays['vectors'].shape[1]),
+    )
 
 
 def main(argv=None) -> int:
     from scripts.box import registry
 
-    names = (argv if argv is not None else sys.argv[1:]) or list(MODELS)
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('names', nargs='*', help='model slugs (default: every model of MODELS)')
+    names = parser.parse_args(argv).names or list(MODELS)
     found = sources(registry.main_checkout(ROOT))
     bad = 0
     for slug in names:

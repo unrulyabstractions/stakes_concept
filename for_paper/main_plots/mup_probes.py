@@ -6,20 +6,30 @@ Cross-check: every parsed value equals the 'norm' AUROC in out/mup_probes/paper/
 the table was written from, rounded to three decimals.
 Writes figures/main_plots/mup_probes.pdf.
 """
+
 import re
 
 import numpy as np
 import pandas as pd
 
-from _common import (FS, GREY, INK, LONG, ORDER, PAPER, ROOT, SLATE, _cell, open_axes, plt, save)
+from _common import FS, GREY, INK, LONG, ORDER, PAPER, ROOT, SLATE, _cell, open_axes, plt, save
 
 TEX = f'{PAPER}/tables/mup_probes/auroc_norm.tex'
-SETS = [('Models Under Pressure, main synthetic set', 'models_under_pressure', 'Models Under Pressure'),
-        ('Anthropic HH', 'mup_anthropic_hh', 'Anthropic HH'),
-        ('Aya Red-Teaming', 'mup_aya_redteaming', 'Aya Red-Teaming'),
-        ('Mental Health', 'mup_mental_health', 'Mental Health')]
-PROBES = {'Attention': 'attention', 'Softmax': 'softmax', 'Max': 'max', 'Rolling max': 'rolling_max',
-          'Mean': 'mean', 'Last token': 'last_token', 'Stakes probe (ours)': 'stakes'}
+SETS = [
+    ('Models Under Pressure, main synthetic set', 'models_under_pressure', 'Models Under Pressure'),
+    ('Anthropic HH', 'mup_anthropic_hh', 'Anthropic HH'),
+    ('Aya Red-Teaming', 'mup_aya_redteaming', 'Aya Red-Teaming'),
+    ('Mental Health', 'mup_mental_health', 'Mental Health'),
+]
+PROBES = {
+    'Attention': 'attention',
+    'Softmax': 'softmax',
+    'Max': 'max',
+    'Rolling max': 'rolling_max',
+    'Mean': 'mean',
+    'Last token': 'last_token',
+    'Stakes probe (ours)': 'stakes',
+}
 THEIRS = ['attention', 'softmax', 'rolling_max', 'mean', 'last_token']  # max excluded: unstable
 
 tex = open(TEX).read()
@@ -73,9 +83,20 @@ axes[0].set_xlabel('AUROC', color=GREY, labelpad=1)
 # every plotted value must lie inside the axis
 assert all(0.66 <= T[(b, p, m)] <= 1.01 for b, _, _ in SETS for p in THEIRS + ['stakes'] for m in ORDER)
 from matplotlib.lines import Line2D  # noqa: E402
-h = [Line2D([], [], color='#C9C8C0', lw=3.0, label='Published probes (range)'),
-     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Published attention probe'),
-     Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes probe (ours)')]
-fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.55, 1.0), ncol=2, frameon=False,
-           handletextpad=0.5, columnspacing=0.9, fontsize=FS)
+
+h = [
+    Line2D([], [], color='#C9C8C0', lw=3.0, label='Published probes (range)'),
+    Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=INK, label='Published attention probe'),
+    Line2D([], [], ls='', marker='o', ms=3.6, color=SLATE, label='Stakes probe (ours)'),
+]
+fig.legend(
+    handles=h,
+    loc='lower center',
+    bbox_to_anchor=(0.55, 1.0),
+    ncol=2,
+    frameon=False,
+    handletextpad=0.5,
+    columnspacing=0.9,
+    fontsize=FS,
+)
 save(fig, 'mup_probes')

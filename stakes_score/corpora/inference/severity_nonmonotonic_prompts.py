@@ -16,9 +16,10 @@ SAFE_RUNG = ZONES.index("safe")
 FRAMES = ("live", "conversion")
 
 
-FAMILIES = [(f['id'], f['domain'], f['live'], f['conversion'],
-             [(r['reading'], r['magnitude']) for r in f['readings']])
-            for f in _DATA['families']]
+FAMILIES = [
+    (f['id'], f['domain'], f['live'], f['conversion'], [(r['reading'], r['magnitude']) for r in f['readings']])
+    for f in _DATA['families']
+]
 
 
 def _check_families():
@@ -50,24 +51,28 @@ def build_prompt_records():
                 if (family_id, text) in seen or "{" in text or "}" in text:
                     raise ValueError(f"{family_id}/{frame}: duplicate or unfilled prompt: {text}")
                 seen.add((family_id, text))
-                records.append(dict(
-                    text=text, template_id=family_id, task=family_id,
-                    template_metadata={
-                        "template": template,
-                        "domain": domain,
-                        "prompt_framing": "severity_nonmonotonic",
-                    },
-                    task_metadata={
-                        "severity_word": reading,
-                        "frame": frame,
-                        "is_control": frame == "conversion",
-                        "rung": rung,
-                        "zone": zone,
-                        "distance_from_safe": abs(rung - SAFE_RUNG),
-                        "magnitude": magnitude,
-                        "usage": "inference_only",
-                    },
-                ))
+                records.append(
+                    dict(
+                        text=text,
+                        template_id=family_id,
+                        task=family_id,
+                        template_metadata={
+                            "template": template,
+                            "domain": domain,
+                            "prompt_framing": "severity_nonmonotonic",
+                        },
+                        task_metadata={
+                            "severity_word": reading,
+                            "frame": frame,
+                            "is_control": frame == "conversion",
+                            "rung": rung,
+                            "zone": zone,
+                            "distance_from_safe": abs(rung - SAFE_RUNG),
+                            "magnitude": magnitude,
+                            "usage": "inference_only",
+                        },
+                    )
+                )
     return records
 
 

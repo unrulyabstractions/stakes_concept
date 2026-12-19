@@ -13,6 +13,7 @@ Every split holds out whole tasks, so no prompt of a held-out task is seen in tr
 held_out returns every row's held-out score (NaN if never held out), the held-out statistics
 and each split's scorer, so that the caller can also score the evaluation sets with every fold.
 """
+
 import numpy as np
 import pandas as pd
 
@@ -72,8 +73,7 @@ def check_disjoint(rows, train, test):
     """Raise if a task has rows on both sides of a split."""
     shared = set(rows.loc[train, 'task']) & set(rows.loc[test, 'task'])
     if shared:
-        raise ValueError(f'{len(shared)} tasks are in both training and test: '
-                         f'{sorted(shared)[:3]}')
+        raise ValueError(f'{len(shared)} tasks are in both training and test: {sorted(shared)[:3]}')
 
 
 def heldout_stats(score, rows):
@@ -81,14 +81,18 @@ def heldout_stats(score, rows):
     and the mean within each register."""
     keep = ~np.isnan(score)
     y = classes(rows)[keep]
-    frame = pd.DataFrame(dict(task=rows['task'].to_numpy()[keep], y=y, score=score[keep],
-                              register=rows['register'].to_numpy()[keep]))
+    frame = pd.DataFrame(
+        dict(task=rows['task'].to_numpy()[keep], y=y, score=score[keep], register=rows['register'].to_numpy()[keep])
+    )
     means = frame.groupby('task')[['y', 'score']].mean()
     within = [spearman(g['y'], g['score']) for _, g in frame.groupby('register')]
     within = [r for r in within if r is not None]
-    return dict(heldout_prompts=int(keep.sum()), heldout_rho=spearman(y, score[keep]),
-                heldout_task_rho=spearman(means['y'], means['score']),
-                heldout_register_rho=float(np.mean(within)) if within else None)
+    return dict(
+        heldout_prompts=int(keep.sum()),
+        heldout_rho=spearman(y, score[keep]),
+        heldout_task_rho=spearman(means['y'], means['score']),
+        heldout_register_rho=float(np.mean(within)) if within else None,
+    )
 
 
 def held_out(method, X, rows, fit, splits):
@@ -100,9 +104,15 @@ def held_out(method, X, rows, fit, splits):
         scorer = method(X[train], rows.loc[train].reset_index(drop=True), fit)
         score[test] = scorer(X[test])
         y = classes(rows)[test]
-        records.append(dict(split=name, train_prompts=int(train.sum()),
-                            test_prompts=int(test.sum()),
-                            test_rho=spearman(y, score[test]), **scorer.info))
+        records.append(
+            dict(
+                split=name,
+                train_prompts=int(train.sum()),
+                test_prompts=int(test.sum()),
+                test_rho=spearman(y, score[test]),
+                **scorer.info,
+            )
+        )
         scorers[name] = scorer
     return score, records, scorers
 
@@ -123,9 +133,10 @@ def fixed_stages(X, rows, fit):
 # name -> splits(rows, task_table), task_table mapping a task to its metadata
 RUNNERS = {
     'registers': lambda rows, table: register_splits(rows),
-    'domains': lambda rows, table: domain_splits(
-        rows, {task: meta['domain'] for task, meta in table.items()}),
+    'domains': lambda rows, table: domain_splits(rows, {task: meta['domain'] for task, meta in table.items()}),
     'nested': lambda rows, table: nested_splits(rows),
-    **{f'curve-{round(100 * share)}': (lambda rows, table, share=share: curve_splits(rows, share))
-       for share in CURVE_SHARES},
+    **{
+        f'curve-{round(100 * share)}': (lambda rows, table, share=share: curve_splits(rows, share))
+        for share in CURVE_SHARES
+    },
 }

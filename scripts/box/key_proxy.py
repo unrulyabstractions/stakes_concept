@@ -11,6 +11,7 @@ cap is reached still finish, so the total can pass the cap by those. One JSON li
 cost, running total) goes to the ledger. The key and the header values are never written anywhere.
 GET /health answers `ok` without touching the upstream.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -48,8 +49,15 @@ class Proxy(ThreadingHTTPServer):
     def record(self, path: str, status: int, cost: float) -> None:
         with self.lock:
             self.total_usd += cost
-            line = json.dumps({'time': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'path': path,
-                               'status': status, 'cost': cost, 'total': round(self.total_usd, 6)})
+            line = json.dumps(
+                {
+                    'time': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+                    'path': path,
+                    'status': status,
+                    'cost': cost,
+                    'total': round(self.total_usd, 6),
+                }
+            )
             with open(self.ledger, 'a', encoding='utf-8') as fh:
                 fh.write(line + '\n')
 
@@ -61,7 +69,7 @@ class Proxy(ThreadingHTTPServer):
 class Handler(BaseHTTPRequestHandler):
     server: Proxy
 
-    def log_message(self, *args) -> None:   # no stderr request log
+    def log_message(self, *args) -> None:  # no stderr request log
         pass
 
     def answer(self, status: int, body: bytes, content_type: str = 'application/json') -> None:
@@ -85,12 +93,22 @@ class Handler(BaseHTTPRequestHandler):
             return
         if self.server.over_cap():
             self.server.record(path, 402, 0.0)
-            self.answer(402, json.dumps({'error': {'code': 402, 'message':
-                        f'the key proxy reached its cap of ${self.server.cap_usd}'}}).encode())
+            self.answer(
+                402,
+                json.dumps(
+                    {'error': {'code': 402, 'message': f'the key proxy reached its cap of ${self.server.cap_usd}'}}
+                ).encode(),
+            )
             return
-        request = urllib.request.Request(self.server.upstream + path, data=body, method='POST', headers={
-            'Authorization': f'Bearer {self.server.key}',
-            'Content-Type': self.headers.get('Content-Type') or 'application/json'})
+        request = urllib.request.Request(
+            self.server.upstream + path,
+            data=body,
+            method='POST',
+            headers={
+                'Authorization': f'Bearer {self.server.key}',
+                'Content-Type': self.headers.get('Content-Type') or 'application/json',
+            },
+        )
         try:
             with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:
                 status, out, kind = response.status, response.read(), response.headers.get('Content-Type')
@@ -98,8 +116,17 @@ class Handler(BaseHTTPRequestHandler):
             status, out, kind = error.code, error.read(), error.headers.get('Content-Type')
         except OSError as lost:
             self.server.record(path, 502, 0.0)
-            self.answer(502, json.dumps({'error': {'code': 502, 'message':
-                        f'the key proxy did not reach the upstream: {type(lost).__name__}'}}).encode())
+            self.answer(
+                502,
+                json.dumps(
+                    {
+                        'error': {
+                            'code': 502,
+                            'message': f'the key proxy did not reach the upstream: {type(lost).__name__}',
+                        }
+                    }
+                ).encode(),
+            )
             return
         self.server.record(path, status, reply_cost(out) if status == 200 else 0.0)
         self.answer(status, out, kind or 'application/json')
@@ -109,9 +136,9 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--port', type=int, default=0, help='0: any free port (printed)')
     parser.add_argument('--key-env', required=True, help='the NAME of the variable that holds the key')
-    parser.add_argument('--cap-usd', type=float, required=True)
-    parser.add_argument('--ledger', required=True)
-    parser.add_argument('--upstream', default=UPSTREAM)
+    parser.add_argument('--cap-usd', type=float, required=True, help='dollar cap; the proxy refuses calls past it')
+    parser.add_argument('--ledger', required=True, help='file that records the spend of every call')
+    parser.add_argument('--upstream', default=UPSTREAM, help='API base URL the calls are forwarded to')
     args = parser.parse_args(argv)
     key = os.environ.get(args.key_env)
     if not key:

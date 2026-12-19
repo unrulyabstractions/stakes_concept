@@ -6,6 +6,7 @@ For each page before the Impact Statement, each column is scanned for the larges
   python scripts/check_whitespace.py path/to/main.pdf [--max-gap 0.12]
 Exit 1 when any column has a gap over the limit.
 """
+
 import argparse
 import re
 import subprocess
@@ -29,7 +30,7 @@ def blocks(pdf: str):
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument('pdf')
+    ap.add_argument('pdf', help='the compiled paper PDF')
     ap.add_argument('--max-gap', type=float, default=0.12, help='largest allowed empty share of the text height')
     a = ap.parse_args()
     bad = 0
@@ -45,8 +46,7 @@ def main() -> int:
         top, bot = min(b[1] for b in body), 0.90 * h
         for name, lo, hi in (('left', 0, w / 2), ('right', w / 2, w)):
             # A block that crosses the page centre (the title, a full-width figure) fills both columns.
-            col = sorted((b for b in body if lo <= (b[0] + b[2]) / 2 < hi or b[0] < w / 2 < b[2]),
-                         key=lambda b: b[1])
+            col = sorted((b for b in body if lo <= (b[0] + b[2]) / 2 < hi or b[0] < w / 2 < b[2]), key=lambda b: b[1])
             spans = [(top, top)] + [(b[1], b[3]) for b in col] + [(bot, bot)]
             if len(col) == 0:
                 continue

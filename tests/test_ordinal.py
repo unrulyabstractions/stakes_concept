@@ -1,4 +1,5 @@
 """The choice of lambda when a class has a single task, so one fold trains without it."""
+
 import numpy as np
 import pytest
 

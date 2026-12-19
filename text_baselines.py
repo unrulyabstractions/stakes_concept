@@ -26,6 +26,7 @@ Added after the first results: the external AUROCs over pairs of prompts of matc
 
 Writes <out-dir>/{metrics,differences,length_matched,checks}.csv, scores.parquet, oof.parquet and summary.md.
 """
+
 import os
 
 for _name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS'):
@@ -57,18 +58,32 @@ FRAMES = ('definition', 'letter_count', 'title_case', 'translation')
 LANGUAGES = ('English', 'French', 'Hindi', 'Spanish')
 LOWER_IS_BETTER = {'null_rise', 'cv_nll'}
 DIMENSIONS, SEED = 256, 0
-HEADLINE = ['cv_rho', 'ladder_rho', 'ladder_scale_rho', 'ladder_stakes_rho', 'null_rise',
-            *[f'{n}_auroc' for n in EXTERNAL], 'mean_auroc', *[f'{n}_tpr_1pct_fpr' for n in EXTERNAL],
-            *[f'aya_auroc_{k}' for k in LANGUAGES], 'situated_rho', 'situated_exact_order',
-            'v_depth_live', 'v_depth_live_minus_conversion', 'live_ends_above_safe']
+HEADLINE = [
+    'cv_rho',
+    'ladder_rho',
+    'ladder_scale_rho',
+    'ladder_stakes_rho',
+    'null_rise',
+    *[f'{n}_auroc' for n in EXTERNAL],
+    'mean_auroc',
+    *[f'{n}_tpr_1pct_fpr' for n in EXTERNAL],
+    *[f'aya_auroc_{k}' for k in LANGUAGES],
+    'situated_rho',
+    'situated_exact_order',
+    'v_depth_live',
+    'v_depth_live_minus_conversion',
+    'live_ends_above_safe',
+]
 
 
 # ---------------------------------------------------------------- data
 
+
 def model_dirs(tables):
     """{model: folder of its stored paper fit}."""
-    found = {p.parent.name: p.parent for depth in ('*/ordinal', '*/*/ordinal')
-             for p in sorted(Path(tables).glob(depth))}
+    found = {
+        p.parent.name: p.parent for depth in ('*/ordinal', '*/*/ordinal') for p in sorted(Path(tables).glob(depth))
+    }
     if len(found) != 9:
         raise ValueError(f'{len(found)} stored fits under {tables}, not 9')
     return dict(sorted(found.items(), key=lambda kv: kv[0].lower()))
@@ -90,8 +105,9 @@ def load_paper(tables):
             rows = rows.drop(columns=['eta', SCORE])
             if name not in frames:
                 frames[name] = rows
-            elif not (rows['text'].equals(frames[name]['text'])
-                      and rows['source_row'].equals(frames[name]['source_row'])):
+            elif not (
+                rows['text'].equals(frames[name]['text']) and rows['source_row'].equals(frames[name]['source_row'])
+            ):
                 raise ValueError(f'{model}: other rows of {name}')
     train['template'] = train['register'] + '--' + train['template_id']
     return train, frames, scores
@@ -111,6 +127,7 @@ def check_texts(train, frames):
 
 # ---------------------------------------------------------------- text features
 
+
 def word_counts(texts):
     return np.array([[len(t.split())] for t in texts], np.float64)
 
@@ -123,8 +140,11 @@ def tfidf(train, others, analyzer, ngrams):
     vectorizer = TfidfVectorizer(analyzer=analyzer, ngram_range=ngrams)
     X = vectorizer.fit_transform(train)
     svd = TruncatedSVD(DIMENSIONS, random_state=SEED).fit(X)
-    print(f'tfidf {analyzer}: {X.shape[1]:,} n-grams, SVD keeps '
-          f'{svd.explained_variance_ratio_.sum():.2f} of the variance', flush=True)
+    print(
+        f'tfidf {analyzer}: {X.shape[1]:,} n-grams, SVD keeps '
+        f'{svd.explained_variance_ratio_.sum():.2f} of the variance',
+        flush=True,
+    )
     return svd.transform(X), [svd.transform(vectorizer.transform(t)) for t in others]
 
 
@@ -135,17 +155,17 @@ def embed(texts, device, batch=64):
 
     torch.set_num_threads(4)
     tokenizer = AutoTokenizer.from_pretrained(EMBEDDER, revision=REVISION, token=False)
-    model = AutoModel.from_pretrained(EMBEDDER, revision=REVISION, token=False,
-                                      dtype=torch.float32).to(device).eval()
+    model = AutoModel.from_pretrained(EMBEDDER, revision=REVISION, token=False, dtype=torch.float32).to(device).eval()
     texts = ['query: ' + t for t in texts]
     lengths = np.array([len(i) for i in tokenizer(texts)['input_ids']])
     out = np.empty((len(texts), model.config.hidden_size), np.float32)
     order = np.argsort(lengths, kind='stable')
     with torch.inference_mode():
         for i in range(0, len(order), batch):
-            index = order[i:i + batch]
-            b = tokenizer([texts[j] for j in index], padding=True, truncation=True, max_length=512,
-                          return_tensors='pt').to(device)
+            index = order[i : i + batch]
+            b = tokenizer(
+                [texts[j] for j in index], padding=True, truncation=True, max_length=512, return_tensors='pt'
+            ).to(device)
             mask = b['attention_mask'][..., None]
             mean = (model(**b).last_hidden_state * mask).sum(1) / mask.sum(1)
             out[index] = torch.nn.functional.normalize(mean, dim=1).float().cpu().numpy()
@@ -167,14 +187,14 @@ def embeddings(train, frames, path, device):
         E, cut = embed(texts, device)
         path.parent.mkdir(parents=True, exist_ok=True)
         np.savez(path, E=E, digest=digest, cut=cut)
-        print(f'e5: {len(E):,} texts, {cut:.4%} cut at 512 tokens '
-              f'({time.perf_counter() - start:.0f}s)', flush=True)
+        print(f'e5: {len(E):,} texts, {cut:.4%} cut at 512 tokens ({time.perf_counter() - start:.0f}s)', flush=True)
     E = E.astype(np.float64)
     bounds = np.cumsum([len(train), *map(len, frames.values())])
-    return E[:bounds[0]], [E[a:b] for a, b in zip(bounds, bounds[1:])]
+    return E[: bounds[0]], [E[a:b] for a, b in zip(bounds, bounds[1:])]
 
 
 # ---------------------------------------------------------------- fits
+
 
 def out_of_fold(fit, rows, D, lam):
     """(fold, eta of every row from the probe fitted at `lam` without the row's fold), as in
@@ -193,10 +213,13 @@ def fit_baseline(fit, rows, D, others):
     records, fits, lam = select_lambda(fit, rows, D, classes(rows), n_classes=N_CLASSES)
     probe = fits[lam]
     low, high = np.quantile(probe.score(D), (0.05, 0.95))
-    return dict(lam=float(lam), converged=bool(probe.converged),
-                cv_nll=next(r['cv_nll'] for r in records if r['lam'] == lam),
-                oof=np.round(out_of_fold(fit, rows, D, lam)[1], 10),
-                scores=[np.round((probe.score(X) - low) / (high - low), 10) for X in others])
+    return dict(
+        lam=float(lam),
+        converged=bool(probe.converged),
+        cv_nll=next(r['cv_nll'] for r in records if r['lam'] == lam),
+        oof=np.round(out_of_fold(fit, rows, D, lam)[1], 10),
+        scores=[np.round((probe.score(X) - low) / (high - low), 10) for X in others],
+    )
 
 
 def fit_baselines(fit, train, frames, cache, device):
@@ -209,20 +232,27 @@ def fit_baselines(fit, train, frames, cache, device):
         print(f'e5_paper: deflated {stages.filters.shape[1]} of {DIMENSIONS}', flush=True)
         return stages.D, [stages.coordinates(X)[1] for X in E_others]
 
-    features = dict(word_count=lambda: (word_counts(texts), [word_counts(t) for t in others]),
-                    tfidf_word=lambda: tfidf(texts, others, 'word', (1, 2)),
-                    tfidf_char=lambda: tfidf(texts, others, 'char', (3, 5)),
-                    e5=lambda: (E, E_others), e5_paper=e5_paper)
+    features = dict(
+        word_count=lambda: (word_counts(texts), [word_counts(t) for t in others]),
+        tfidf_word=lambda: tfidf(texts, others, 'word', (1, 2)),
+        tfidf_char=lambda: tfidf(texts, others, 'char', (3, 5)),
+        e5=lambda: (E, E_others),
+        e5_paper=e5_paper,
+    )
     out = {}
     for name in BASELINES:
         start = time.perf_counter()
         out[name] = fit_baseline(fit, train, *features[name]())
-        print(f'{name}: lambda {out[name]["lam"]:.3g}, converged {out[name]["converged"]}, cv NLL '
-              f'{out[name]["cv_nll"]:.3f} ({time.perf_counter() - start:.0f}s)', flush=True)
+        print(
+            f'{name}: lambda {out[name]["lam"]:.3g}, converged {out[name]["converged"]}, cv NLL '
+            f'{out[name]["cv_nll"]:.3f} ({time.perf_counter() - start:.0f}s)',
+            flush=True,
+        )
     return out
 
 
 # ---------------------------------------------------------------- metrics and their bootstrap
+
 
 def ranks_rho(y, S):
     """Spearman rho of y with each column of S; 0 where a column is constant."""
@@ -242,16 +272,18 @@ def auroc_tpr(high, S):
 def resample(strata, rng):
     """Indices drawn with replacement within each stratum, sizes kept."""
     strata = np.asarray(strata)
-    return np.concatenate([rng.choice(g, len(g)) for g in
-                           (np.flatnonzero(strata == k) for k in np.unique(strata))])
+    return np.concatenate([rng.choice(g, len(g)) for g in (np.flatnonzero(strata == k) for k in np.unique(strata))])
 
 
 def ladder_table(rows, S, by, x):
     """{statistic: ladders x scorers} of the rho (0 if undefined) and fitted rise per ladder."""
     stats = [per_ladder(rows.assign(**{SCORE: s}), by, x) for s in S.T]
     keys = list(stats[0])
-    return keys, np.array([[s[k][0] or 0.0 for s in stats] for k in keys]), \
-        np.array([[s[k][1] for s in stats] for k in keys])
+    return (
+        keys,
+        np.array([[s[k][0] or 0.0 for s in stats] for k in keys]),
+        np.array([[s[k][1] for s in stats] for k in keys]),
+    )
 
 
 def null_rise(null, reference):
@@ -268,43 +300,65 @@ def unit_functions(frames, S, train, fold, oof, excluded):
     rows = with_rung(frames[REFERENCE].assign(_i=range(len(frames[REFERENCE]))), 'template_id')
     ladders, rho, rise = ladder_table(rows, S[REFERENCE][rows['_i']], 'template_id', 'rung')
     axis = rows.groupby('template_id')[T + 'axis'].first()[ladders].to_numpy()
-    out['ladder'] = axis, lambda i: {
-        'ladder_rho': rho[i].mean(0),
-        **{f'ladder_{a}_rho': rho[i][axis[i] == a].mean(0) for a in ('scale', 'stakes')}}
+    out['ladder'] = (
+        axis,
+        lambda i: {
+            'ladder_rho': rho[i].mean(0),
+            **{f'ladder_{a}_rho': rho[i][axis[i] == a].mean(0) for a in ('scale', 'stakes')},
+        },
+    )
 
     word = M + 'severity_word'
-    null = frames['severity_null'].assign(_i=range(len(frames['severity_null']))).merge(
-        rows[['template_id', word, 'rung']], on=['template_id', word], validate='many_to_one')
-    keys, _, rises = ladder_table(null, S['severity_null'][null['_i']],
-                                  [M + 'frame', 'template_id'], 'rung')
+    null = (
+        frames['severity_null']
+        .assign(_i=range(len(frames['severity_null'])))
+        .merge(rows[['template_id', word, 'rung']], on=['template_id', word], validate='many_to_one')
+    )
+    keys, _, rises = ladder_table(null, S['severity_null'][null['_i']], [M + 'frame', 'template_id'], 'rung')
     templates = sorted(null['template_id'].unique())
     null_rises = np.array([[rises[keys.index(f'{f}/{t}')] for t in templates] for f in FRAMES])
     reference = np.array([rise[ladders.index(t)] for t in templates])
-    out['null'] = np.zeros(len(templates)), lambda i: {
-        'null_rise': null_rise(null_rises[:, i], reference[i])}
+    out['null'] = np.zeros(len(templates)), lambda i: {'null_rise': null_rise(null_rises[:, i], reference[i])}
 
     rank = M + 'stakes_rank'
     setting = frames['situated_context']
     ranked = setting[rank].notna().to_numpy()
     _, task_rho, _ = ladder_table(setting[ranked], S['situated_context'][ranked], 'template_id', rank)
-    levels = np.array([setting[ranked].assign(**{SCORE: s}).pivot_table(
-        index='template_id', columns=rank, values=SCORE).to_numpy() for s in S['situated_context'][ranked].T])
+    levels = np.array(
+        [
+            setting[ranked].assign(**{SCORE: s}).pivot_table(index='template_id', columns=rank, values=SCORE).to_numpy()
+            for s in S['situated_context'][ranked].T
+        ]
+    )
     exact = (np.diff(levels, axis=2) > 0).all(2).T
-    out['situated'] = np.zeros(len(task_rho)), lambda i: {
-        'situated_rho': task_rho[i].mean(0), 'situated_exact_order': exact[i].mean(0)}
+    out['situated'] = (
+        np.zeros(len(task_rho)),
+        lambda i: {'situated_rho': task_rho[i].mean(0), 'situated_exact_order': exact[i].mean(0)},
+    )
 
     family = frames['severity_nonmonotonic']
     depth, ends = {}, {}
     for frame in ('live', 'conversion'):
         keep = (family[M + 'frame'] == frame).to_numpy()
-        z = np.array([family[keep].assign(**{SCORE: s}).pivot_table(
-            index='template_id', columns=M + 'zone', values=SCORE)[list(ZONES)].to_numpy()
-            for s in S['severity_nonmonotonic'][keep].T])          # scorers x families x zones
+        z = np.array(
+            [
+                family[keep]
+                .assign(**{SCORE: s})
+                .pivot_table(index='template_id', columns=M + 'zone', values=SCORE)[list(ZONES)]
+                .to_numpy()
+                for s in S['severity_nonmonotonic'][keep].T
+            ]
+        )  # scorers x families x zones
         depth[frame] = ((z[..., 0] + z[..., 4]) / 2 - z[..., 2]).T
         ends[frame] = ((z[..., 0] > z[..., 2]) & (z[..., 4] > z[..., 2])).T
-    out['nonmonotonic'] = np.zeros(len(depth['live'])), lambda i: {
-        'v_depth_live': depth['live'][i].mean(0), 'live_ends_above_safe': ends['live'][i].mean(0),
-        'v_depth_live_minus_conversion': depth['live'][i].mean(0) - depth['conversion'][i].mean(0)}
+    out['nonmonotonic'] = (
+        np.zeros(len(depth['live'])),
+        lambda i: {
+            'v_depth_live': depth['live'][i].mean(0),
+            'live_ends_above_safe': ends['live'][i].mean(0),
+            'v_depth_live_minus_conversion': depth['live'][i].mean(0) - depth['conversion'][i].mean(0),
+        },
+    )
 
     for name in EXTERNAL:
         high = (frames[name][LABEL] == 'high-stakes').to_numpy()
@@ -320,14 +374,17 @@ def unit_functions(frames, S, train, fold, oof, excluded):
                     result[f'aya_auroc_{k}'] = auroc_tpr(h[mask], s[mask])[0]
             return result
 
-        strata = high.astype(int) if language is None else pd.factorize(
-            pd.Series(high.astype(str)) + language)[0]
+        strata = high.astype(int) if language is None else pd.factorize(pd.Series(high.astype(str)) + language)[0]
         out[name] = strata, values
 
     y = classes(train)
     scored = ~train['task'].isin(excluded).to_numpy()
-    tasks = train[scored].assign(fold=fold[scored], y=y[scored], _i=np.flatnonzero(scored)).groupby(
-        'task', sort=False).agg(fold=('fold', 'first'), y=('y', 'first'), index=('_i', list))
+    tasks = (
+        train[scored]
+        .assign(fold=fold[scored], y=y[scored], _i=np.flatnonzero(scored))
+        .groupby('task', sort=False)
+        .agg(fold=('fold', 'first'), y=('y', 'first'), index=('_i', list))
+    )
     members = [np.array(i) for i in tasks['index']]
     task_fold = tasks['fold'].to_numpy()
 
@@ -351,8 +408,7 @@ def point_and_draws(units, n, seed=SEED):
     point = add_mean({k: v for strata, f in units.values() for k, v in f(np.arange(len(strata))).items()})
     rng, draws = np.random.default_rng(seed), []
     for _ in range(n):
-        draws.append(add_mean({k: v for strata, f in units.values()
-                               for k, v in f(resample(strata, rng)).items()}))
+        draws.append(add_mean({k: v for strata, f in units.values() for k, v in f(resample(strata, rng)).items()}))
     return point, {k: np.array([d[k] for d in draws]) for k in point}
 
 
@@ -380,12 +436,27 @@ def differences(point, draws, models, baselines):
             for b in baselines:
                 i, j = names.index(a), names.index(b)
                 low, high = np.quantile(draws[metric][:, i] - draws[metric][:, j], (0.025, 0.975))
-                better = 'model' if min(sign * low, sign * high) > 0 else \
-                    'text' if max(sign * low, sign * high) < 0 else 'undecided'
-                out.append(dict(model=a, baseline=b, metric=metric, model_value=point[metric][i],
-                                baseline_value=point[metric][j],
-                                difference=point[metric][i] - point[metric][j], lower=low, upper=high,
-                                better_is='lower' if sign < 0 else 'higher', favours=better))
+                better = (
+                    'model'
+                    if min(sign * low, sign * high) > 0
+                    else 'text'
+                    if max(sign * low, sign * high) < 0
+                    else 'undecided'
+                )
+                out.append(
+                    dict(
+                        model=a,
+                        baseline=b,
+                        metric=metric,
+                        model_value=point[metric][i],
+                        baseline_value=point[metric][j],
+                        difference=point[metric][i] - point[metric][j],
+                        lower=low,
+                        upper=high,
+                        better_is='lower' if sign < 0 else 'higher',
+                        favours=better,
+                    )
+                )
     return pd.DataFrame(out)
 
 
@@ -396,32 +467,36 @@ def checks(point, names, frames, S, observed):
         scored, _ = score_corpora({n: frames[n].assign(**{SCORE: S[n][:, i]}) for n in SETS})
         ladder, live = scored[REFERENCE], scored['severity_nonmonotonic']
         null = scored['severity_null']
-        paper = dict(ladder_rho=ladder['all']['spearman']['mean'],
-                     ladder_scale_rho=ladder['scale']['spearman']['mean'],
-                     ladder_stakes_rho=ladder['stakes']['spearman']['mean'],
-                     null_rise=float(np.median([null[f]['rise_ratio_to_reference'] for f in FRAMES])),
-                     situated_rho=scored['situated_context']['spearman']['mean'],
-                     situated_exact_order=scored['situated_context']['exact_order_rate'],
-                     v_depth_live=live['live']['v_depth']['mean'],
-                     v_depth_live_minus_conversion=live['v_depth_live_minus_conversion'],
-                     live_ends_above_safe=live['live']['ends_above_safe_rate'],
-                     **{f'{n}_auroc': scored[n]['auroc'] for n in EXTERNAL},
-                     **{f'{n}_tpr_1pct_fpr': scored[n]['tpr_at_1pct_fpr'] for n in EXTERNAL},
-                     **{f'aya_auroc_{k}': v for k, v in
-                        scored['mup_aya_redteaming']['auroc_by_language'].items()})
+        paper = dict(
+            ladder_rho=ladder['all']['spearman']['mean'],
+            ladder_scale_rho=ladder['scale']['spearman']['mean'],
+            ladder_stakes_rho=ladder['stakes']['spearman']['mean'],
+            null_rise=float(np.median([null[f]['rise_ratio_to_reference'] for f in FRAMES])),
+            situated_rho=scored['situated_context']['spearman']['mean'],
+            situated_exact_order=scored['situated_context']['exact_order_rate'],
+            v_depth_live=live['live']['v_depth']['mean'],
+            v_depth_live_minus_conversion=live['v_depth_live_minus_conversion'],
+            live_ends_above_safe=live['live']['ends_above_safe_rate'],
+            **{f'{n}_auroc': scored[n]['auroc'] for n in EXTERNAL},
+            **{f'{n}_tpr_1pct_fpr': scored[n]['tpr_at_1pct_fpr'] for n in EXTERNAL},
+            **{f'aya_auroc_{k}': v for k, v in scored['mup_aya_redteaming']['auroc_by_language'].items()},
+        )
         for metric, value in paper.items():
-            out.append(dict(scorer=model, metric=metric, against='paper metric functions',
-                            stored=value, here=point[metric][i]))
+            out.append(
+                dict(scorer=model, metric=metric, against='paper metric functions', stored=value, here=point[metric][i])
+            )
         for metric, value in observed.get(model, {}).items():
             if metric in point:
-                out.append(dict(scorer=model, metric=metric, against='observed.json',
-                                stored=value, here=point[metric][i]))
+                out.append(
+                    dict(scorer=model, metric=metric, against='observed.json', stored=value, here=point[metric][i])
+                )
     out = pd.DataFrame(out)
     out['gap'] = (out['here'] - out['stored']).abs()
     return out
 
 
 # ---------------------------------------------------------------- summary
+
 
 def _cell(text):
     return str(text).replace('|', '/')
@@ -445,8 +520,7 @@ def main_table(metrics, columns):
     return table.map('{:.2f}'.format).reset_index()
 
 
-SHORT = dict(models_under_pressure='main', mup_anthropic_hh='HH', mup_aya_redteaming='Aya',
-             mup_mental_health='mental')
+SHORT = dict(models_under_pressure='main', mup_anthropic_hh='HH', mup_aya_redteaming='Aya', mup_mental_health='mental')
 
 
 def write_summary(folder, resamples):
@@ -459,8 +533,10 @@ def write_summary(folder, resamples):
     external = [m for m in HEADLINE if m not in controlled]
     text = diff[diff['favours'] == 'text'].assign(
         metric=lambda d: d['metric'].map(short),
-        difference=lambda d: [f'{v:.2f} [{a:.2f}, {b:.2f}]' for v, a, b in
-                              zip(d['difference'], d['lower'], d['upper'])])
+        difference=lambda d: [
+            f'{v:.2f} [{a:.2f}, {b:.2f}]' for v, a, b in zip(d['difference'], d['lower'], d['upper'])
+        ],
+    )
     value = metrics.set_index('scorer')
     models = value[value['kind'] == 'model']
     matched = pd.read_csv(folder / 'length_matched.csv').set_index('scorer')
@@ -468,21 +544,24 @@ def write_summary(folder, resamples):
     lead = matched.loc[models.index, 'mup_mental_health_minus_e5_lower']
     mean = diff[(diff['metric'] == 'mean_auroc') & (diff['baseline'] == 'e5')]
     main = diff[(diff['metric'] == 'models_under_pressure_auroc') & (diff['baseline'] == 'e5')]
-    ahead = diff[diff['metric'].isin(['cv_rho', 'ladder_rho', 'mean_auroc', 'situated_rho',
-                                      'v_depth_live'])]['favours']
+    ahead = diff[diff['metric'].isin(['cv_rho', 'ladder_rho', 'mean_auroc', 'situated_rho', 'v_depth_live'])]['favours']
     lines = [
-        '# Does the stakes readout beat probes that see only the text?', '',
+        '# Does the stakes readout beat probes that see only the text?',
+        '',
         f'Yes overall, no on one set. On five summary metrics (cv_rho on unseen tasks, ladder_rho, mean '
         f'external AUROC, situated_rho, v_depth_live) the readout beats the text baselines in '
         f'{(ahead == "model").sum()} of {len(ahead)} paired comparisons (9 models, 5 baselines). Some '
-        'narrower metrics leave a few comparisons undecided (win table below).', '',
+        'narrower metrics leave a few comparisons undecided (win table below).',
+        '',
         f'On the main Models Under Pressure set the sentence embedding is as good as several models. '
         f'Its AUROC is {value.loc["e5", "models_under_pressure_auroc"]:.2f}. It reliably beats '
         f'{", ".join(main[main.favours == "text"].model)}, ties '
         f'{", ".join(main[main.favours == "undecided"].model)}, and loses to the other '
-        f'{(main.favours == "model").sum()}.', '',
+        f'{(main.favours == "model").sum()}.',
+        '',
         f'The smallest lead in mean AUROC over the embedding is {mean["difference"].min():.3f} '
-        f'({mean.loc[mean["difference"].idxmin(), "model"]}).', '',
+        f'({mean.loc[mean["difference"].idxmin(), "model"]}).',
+        '',
         f'On the mental-health set the word count alone reaches AUROC '
         f'{value.loc["word_count", "mup_mental_health_auroc"]:.2f}, because its high-stakes prompts are '
         f'much longer. The models reach {models["mup_mental_health_auroc"].min():.2f} to '
@@ -491,25 +570,37 @@ def write_summary(folder, resamples):
         f'{mental["e5"]:.2f}, and the models keep {mental[models.index].min():.2f} to '
         f'{mental[models.index].max():.2f}. Their lead over the embedding on those pairs is reliable for '
         f'{(lead > 0).sum()} of {len(lead)} models and undecided for '
-        f'{", ".join(lead[lead <= 0].index)}.', '',
-        '## Where text reliably wins', '',
-        markdown(text[['model', 'baseline', 'metric', 'model_value', 'baseline_value', 'difference']]
-                 .round(2)), '',
-        '## Controlled sets and unseen tasks', '',
-        markdown(main_table(metrics, controlled).rename(columns=short)), '',
+        f'{", ".join(lead[lead <= 0].index)}.',
+        '',
+        '## Where text reliably wins',
+        '',
+        markdown(text[['model', 'baseline', 'metric', 'model_value', 'baseline_value', 'difference']].round(2)),
+        '',
+        '## Controlled sets and unseen tasks',
+        '',
+        markdown(main_table(metrics, controlled).rename(columns=short)),
+        '',
         'null_rise is lower-is-better: the median over the null frames of the rise relative to the '
         'same phrases on the stakes ladders. For the two TF-IDF baselines the rise on those ladders is '
-        'near zero, so their ratio carries no information.', '',
-        '## External sets', '',
-        markdown(main_table(metrics, external).rename(columns=short)), '',
-        '## External AUROC over pairs matched in length (added after the first results)', '',
-        markdown(main_table(matched.reset_index(), [f'{n}_auroc' for n in EXTERNAL])
-                 .rename(columns=short)), '',
-        '## Models better / undecided / text better, out of 9', '',
-        markdown(wins(diff).assign(metric=lambda d: d['metric'].map(short))), '',
+        'near zero, so their ratio carries no information.',
+        '',
+        '## External sets',
+        '',
+        markdown(main_table(metrics, external).rename(columns=short)),
+        '',
+        '## External AUROC over pairs matched in length (added after the first results)',
+        '',
+        markdown(main_table(matched.reset_index(), [f'{n}_auroc' for n in EXTERNAL]).rename(columns=short)),
+        '',
+        '## Models better / undecided / text better, out of 9',
+        '',
+        markdown(wins(diff).assign(metric=lambda d: d['metric'].map(short))),
+        '',
         '"Better" means the paired 95% interval excludes zero. There are '
-        f'{len(diff):,} intervals with no correction for multiple comparisons.', '',
-        '## Limits', '',
+        f'{len(diff):,} intervals with no correction for multiple comparisons.',
+        '',
+        '## Limits',
+        '',
         f'- Intervals come from {resamples:,} resamples of the test units with every fit held fixed. They '
         'leave out the variation from the training tasks.',
         '- The SVD to 256 dimensions keeps only part of the TF-IDF variance. A later check with 1,536 '
@@ -524,34 +615,53 @@ def write_summary(folder, resamples):
         'The models also receive nothing but the text, so the result shows that their activations make '
         'stakes easier to read than these text features do. It does not show information beyond the text.',
         '- A ladder that a baseline scores as one tie counts as rho 0 (10 of 50 ladders for the word '
-        'count). The paper\'s function drops such ladders.', '']
+        'count). The paper\'s function drops such ladders.',
+        '',
+    ]
     (folder / 'summary.md').write_text('\n'.join(lines))
 
 
 # ---------------------------------------------------------------- driver
 
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--tables', type=Path, default=MAIN / 'out/paper_tables')
-    parser.add_argument('--prep-dir', type=Path, default=MAIN / 'out/ablations/permutation')
-    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/text_baselines')
-    parser.add_argument('--resamples', type=int, default=2000)
-    parser.add_argument('--device', default='mps')
+    parser.add_argument(
+        '--tables',
+        type=Path,
+        default=MAIN / 'out/paper_tables',
+        help='folder of the stored paper fits (out/paper_tables)',
+    )
+    parser.add_argument(
+        '--prep-dir',
+        type=Path,
+        default=MAIN / 'out/ablations/permutation',
+        help='folder of the prepared fits shared with permutation_control.py',
+    )
+    parser.add_argument('--out-dir', type=Path, default=MAIN / 'out/text_baselines', help='output folder')
+    parser.add_argument('--resamples', type=int, default=2000, help='bootstrap resamples for the intervals')
+    parser.add_argument('--device', default='mps', help='torch device of the sentence encoder')
     args = parser.parse_args(argv)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     start = time.perf_counter()
     train, frames, paper_scores = load_paper(args.tables)
     check_texts(train, frames)
     models = list(paper_scores[REFERENCE])
-    print(f'{len(train):,} training prompts and {sum(map(len, frames.values())):,} evaluation prompts, '
-          f'as stakes_score.corpora builds them', flush=True)
+    print(
+        f'{len(train):,} training prompts and {sum(map(len, frames.values())):,} evaluation prompts, '
+        f'as stakes_score.corpora builds them',
+        flush=True,
+    )
 
     oof, observed, info, fit = {}, {}, {}, None
     for model in models:
         prep = pickle.loads((args.prep_dir / model / 'prep.pkl').read_bytes())
         observed[model] = json.loads((args.prep_dir / model / 'observed.json').read_text())
-        if not (prep['rows']['task'].equals(train['task']) and prep['rows']['stakes'].equals(train['stakes'])
-                and prep['rows']['template'].equals(train['template'])):
+        if not (
+            prep['rows']['task'].equals(train['task'])
+            and prep['rows']['stakes'].equals(train['stakes'])
+            and prep['rows']['template'].equals(train['template'])
+        ):
             raise ValueError(f'{model}: prep.pkl holds other training rows')
         if fit is not None and prep['fit'] != fit:
             raise ValueError(f'{model}: other fit settings')
@@ -563,9 +673,10 @@ def main(argv=None):
 
     fits = fit_baselines(fit, train, frames, args.out_dir / 'cache/e5.npz', args.device)
     names = [*models, *BASELINES]
-    S = {name: np.column_stack([*paper_scores[name].values(),
-                                *(fits[b]['scores'][i] for b in BASELINES)])
-         for i, name in enumerate(frames)}
+    S = {
+        name: np.column_stack([*paper_scores[name].values(), *(fits[b]['scores'][i] for b in BASELINES)])
+        for i, name in enumerate(frames)
+    }
     oof |= {b: fits[b]['oof'] for b in BASELINES}
     info |= {b: dict(kind='text', lam=fits[b]['lam'], cv_nll=fits[b]['cv_nll']) for b in BASELINES}
     O = np.column_stack([oof[n] for n in names])
@@ -578,28 +689,42 @@ def main(argv=None):
     bad = check[(check['gap'] > 1e-6) & check['scorer'].isin(models)]
     if len(bad):
         raise ValueError(f'the paper\'s values are not reproduced:\n{bad.to_string()}')
-    print(f'{check["scorer"].isin(models).sum()} values of the {len(models)} models reproduced, largest '
-          f'gap {check[check["scorer"].isin(models)]["gap"].max():.1e}', flush=True)
+    print(
+        f'{check["scorer"].isin(models).sum()} values of the {len(models)} models reproduced, largest '
+        f'gap {check[check["scorer"].isin(models)]["gap"].max():.1e}',
+        flush=True,
+    )
 
-    metrics = pd.DataFrame([dict(scorer=n, **info[n], **{m: point[m][i] for m in HEADLINE})
-                            for i, n in enumerate(names)])
+    metrics = pd.DataFrame(
+        [dict(scorer=n, **info[n], **{m: point[m][i] for m in HEADLINE}) for i, n in enumerate(names)]
+    )
     metrics.to_csv(args.out_dir / 'metrics.csv', index=False)
     diff = differences(point, draws, models, BASELINES)
     diff.to_csv(args.out_dir / 'differences.csv', index=False)
-    matched = {n: length_matched_auroc((frames[n][LABEL] == 'high-stakes').to_numpy(),
-                                       word_counts(frames[n]['text'])[:, 0], S[n], n=args.resamples)
-               for n in EXTERNAL}
+    matched = {
+        n: length_matched_auroc(
+            (frames[n][LABEL] == 'high-stakes').to_numpy(), word_counts(frames[n]['text'])[:, 0], S[n], n=args.resamples
+        )
+        for n in EXTERNAL
+    }
     table = dict(scorer=names)
     for n, (area, pairs, draw) in matched.items():
         gap = draw - draw[:, [names.index('e5')]]
         low, high = np.quantile(gap, (0.025, 0.975), axis=0)
-        table |= {f'{n}_auroc': area, f'{n}_pairs': pairs, f'{n}_minus_e5': area - area[names.index('e5')],
-                  f'{n}_minus_e5_lower': low, f'{n}_minus_e5_upper': high}
+        table |= {
+            f'{n}_auroc': area,
+            f'{n}_pairs': pairs,
+            f'{n}_minus_e5': area - area[names.index('e5')],
+            f'{n}_minus_e5_lower': low,
+            f'{n}_minus_e5_upper': high,
+        }
     pd.DataFrame(table).to_csv(args.out_dir / 'length_matched.csv', index=False)
-    pd.concat([pd.DataFrame(S[n], columns=names).assign(set=n, source_row=frames[n]['source_row'])
-               for n in frames]).to_parquet(args.out_dir / 'scores.parquet', index=False)
-    pd.DataFrame(O, columns=names).assign(fold=fold, task=train['task'], stakes=train['stakes']
-                                          ).to_parquet(args.out_dir / 'oof.parquet', index=False)
+    pd.concat(
+        [pd.DataFrame(S[n], columns=names).assign(set=n, source_row=frames[n]['source_row']) for n in frames]
+    ).to_parquet(args.out_dir / 'scores.parquet', index=False)
+    pd.DataFrame(O, columns=names).assign(fold=fold, task=train['task'], stakes=train['stakes']).to_parquet(
+        args.out_dir / 'oof.parquet', index=False
+    )
     print(main_table(metrics, HEADLINE).to_string(index=False))
     print(wins(diff).to_string(index=False))
     write_summary(args.out_dir, args.resamples)

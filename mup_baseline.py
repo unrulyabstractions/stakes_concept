@@ -54,6 +54,7 @@ bootstrap interval over test prompts, resampled within each label with the fits 
 readout_* columns hold our readout fitted and read at the row's position, under the same resamples,
 and difference is auroc minus readout_auroc. Our paper's readout is the one at position 'last'.
 """
+
 import argparse
 import re
 import sys
@@ -65,8 +66,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent
 CORPUS = 'mup_training'
 LAYER = '0.7'
-RECIPE = dict(epochs=200, batch=16, accumulate=4, lr=5e-3, final_lr=1e-4, weight_decay=1e-3,
-              patience=50, clip=1.0)
+RECIPE = dict(epochs=200, batch=16, accumulate=4, lr=5e-3, final_lr=1e-4, weight_decay=1e-3, patience=50, clip=1.0)
 VALIDATION_SHARE = 0.1
 METRICS = ('auroc', 'tpr_1pct_fpr')
 
@@ -99,16 +99,13 @@ def fit_probe(X, y, X_val, y_val, seed, recipe=RECIPE):
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(seed)
         linear = torch.nn.Linear(X.shape[1], 1)
-    optimizer = torch.optim.AdamW(linear.parameters(), lr=recipe['lr'],
-                                  weight_decay=recipe['weight_decay'])
-    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, recipe['epochs'],
-                                                          recipe['final_lr'])
+    optimizer = torch.optim.AdamW(linear.parameters(), lr=recipe['lr'], weight_decay=recipe['weight_decay'])
+    schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, recipe['epochs'], recipe['final_lr'])
     loss = torch.nn.BCEWithLogitsLoss()
     best = None
     for epoch in range(1, recipe['epochs'] + 1):
         optimizer.zero_grad()
-        for step, rows in enumerate(torch.randperm(len(X), generator=generator)
-                                    .split(recipe['batch']), 1):
+        for step, rows in enumerate(torch.randperm(len(X), generator=generator).split(recipe['batch']), 1):
             (loss(linear(X[rows]).squeeze(1), y[rows]) / recipe['accumulate']).backward()
             torch.nn.utils.clip_grad_norm_(linear.parameters(), recipe['clip'])
             if step % recipe['accumulate'] == 0:
@@ -120,8 +117,7 @@ def fit_probe(X, y, X_val, y_val, seed, recipe=RECIPE):
         if value is None:
             raise ValueError('The validation prompts hold one label or a non-finite score.')
         if best is None or value > best[2]:
-            best = (linear.weight.detach().numpy()[0].astype(np.float64).copy(),
-                    linear.bias.item(), value, epoch)
+            best = (linear.weight.detach().numpy()[0].astype(np.float64).copy(), linear.bias.item(), value, epoch)
         elif epoch - best[3] >= recipe['patience']:
             break
     return best
@@ -133,8 +129,7 @@ def evaluate(high, probe_scores, readout_scores, resamples, seed, level=0.95):
     from stakes_score.metrics import auroc, tpr_at_fpr
 
     def metrics(rows):
-        probe = np.array([[f(high[rows], s[rows]) for f in (auroc, tpr_at_fpr)]
-                          for s in probe_scores])
+        probe = np.array([[f(high[rows], s[rows]) for f in (auroc, tpr_at_fpr)] for s in probe_scores])
         readout = [f(high[rows], readout_scores[rows]) for f in (auroc, tpr_at_fpr)]
         mean = probe.mean(0)
         return np.array([*mean, *readout, mean[0] - readout[0]]), probe[:, 0].std()
@@ -142,8 +137,7 @@ def evaluate(high, probe_scores, readout_scores, resamples, seed, level=0.95):
     names = [*METRICS, *(f'readout_{m}' for m in METRICS), 'difference']
     values, seed_sd = metrics(np.arange(len(high)))
     rng, groups = np.random.default_rng(seed), [np.flatnonzero(high), np.flatnonzero(~high)]
-    draws = [metrics(np.concatenate([rng.choice(g, len(g)) for g in groups]))[0]
-             for _ in range(resamples)]
+    draws = [metrics(np.concatenate([rng.choice(g, len(g)) for g in groups]))[0] for _ in range(resamples)]
     tail = (1 - level) / 2
     lower, upper = np.quantile(draws, [tail, 1 - tail], axis=0)
     out = dict(n=len(high), n_high=int(high.sum()))
@@ -160,8 +154,10 @@ def probe_sites(positions):
     ends = [m.group(1) for m in (re.fullmatch(r'mean-end-(\d+)', p) for p in positions) if m]
     if len(ends) != 1:
         raise ValueError(f'Expected one mean-end-<k> among the cached positions {positions}.')
-    return [('mean', f'mean-end-{ends[0]}'),
-            *(('last_token', p) for p in dict.fromkeys([end_name(int(ends[0])), 'last']))]
+    return [
+        ('mean', f'mean-end-{ends[0]}'),
+        *(('last_token', p) for p in dict.fromkeys([end_name(int(ends[0])), 'last'])),
+    ]
 
 
 def probe_inputs(cached, position):
@@ -172,7 +168,7 @@ def probe_inputs(cached, position):
 
     if len(cached['settings']['input_norms']) != 1:
         raise ValueError(f'Expected a capture of one layer, {LAYER}.')
-    norm, = cached['settings']['input_norms']
+    (norm,) = cached['settings']['input_norms']
     name = 'unit_rms_residual' if norm == UNIT_RMS else 'input_normed_residual'
     return [('raw_residual', '-', position), (name, norm, position + sites.NORMED)]
 
@@ -187,43 +183,64 @@ def run_model(model, fit_config, args):
     y, held_out = high_stakes(records), validation_mask(records)
     rows = []
     for probe, position in probe_sites(cached['positions']):
-        tests = {name: sites.load(model_dir, 'inference', name, LAYER, position)
-                 for name in corpora.EXTERNAL}
+        tests = {name: sites.load(model_dir, 'inference', name, LAYER, position) for name in corpora.EXTERNAL}
         corpora.check_disjoint(records, {name: test for name, (test, _) in tests.items()})
-        scorer, _ = runs.fit_scorer(runs.RunSpec(model, layer=LAYER, position=position),
-                                    fit_config, model_dir)
+        scorer, _ = runs.fit_scorer(runs.RunSpec(model, layer=LAYER, position=position), fit_config, model_dir)
         readout = {test: np.asarray(scorer(X.astype(np.float64))) for test, (_, X) in tests.items()}
         for name, norm, site in probe_inputs(cached, position):
             _, X = sites.load(model_dir, corpora.EXTRA_KIND, CORPUS, LAYER, site)
-            fits = [fit_probe(X[~held_out], y[~held_out], X[held_out], y[held_out], seed)
-                    for seed in range(args.seeds)]
+            fits = [fit_probe(X[~held_out], y[~held_out], X[held_out], y[held_out], seed) for seed in range(args.seeds)]
             for test, (test_records, _) in tests.items():
                 _, X_test = sites.load(model_dir, 'inference', test, LAYER, site)
                 X_test = X_test.astype(np.float64)
-                rows.append(dict(
-                    model=model, probe=probe, position=position, input=name, input_norm=norm,
-                    test_set=test,
-                    **evaluate(high_stakes(test_records),
-                               np.array([X_test @ w + b for w, b, *_ in fits]), readout[test],
-                               args.resamples, 0),
-                    validation_auroc=np.mean([f[2] for f in fits]),
-                    best_epochs=' '.join(str(f[3]) for f in fits), fits=len(fits),
-                    n_train=int((~held_out).sum()), n_validation=int(held_out.sum())))
-                print(f'{model} {probe} at {position} ({name}) on {test}: AUROC '
-                      f'{rows[-1]["auroc"]:.3f}, our readout {rows[-1]["readout_auroc"]:.3f}',
-                      flush=True)
+                rows.append(
+                    dict(
+                        model=model,
+                        probe=probe,
+                        position=position,
+                        input=name,
+                        input_norm=norm,
+                        test_set=test,
+                        **evaluate(
+                            high_stakes(test_records),
+                            np.array([X_test @ w + b for w, b, *_ in fits]),
+                            readout[test],
+                            args.resamples,
+                            0,
+                        ),
+                        validation_auroc=np.mean([f[2] for f in fits]),
+                        best_epochs=' '.join(str(f[3]) for f in fits),
+                        fits=len(fits),
+                        n_train=int((~held_out).sum()),
+                        n_validation=int(held_out.sum()),
+                    )
+                )
+                print(
+                    f'{model} {probe} at {position} ({name}) on {test}: AUROC '
+                    f'{rows[-1]["auroc"]:.3f}, our readout {rows[-1]["readout_auroc"]:.3f}',
+                    flush=True,
+                )
     return pd.DataFrame(rows)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--models', nargs='+', required=True, help='folders under --models-dir')
-    parser.add_argument('--models-dir', type=Path, default=ROOT / 'out' / 'sites_mup_baseline')
-    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'mup_baseline')
-    parser.add_argument('--config', type=Path, default=ROOT / 'config.yaml',
-                        help='the fit settings of our readout (default: config.yaml)')
+    parser.add_argument(
+        '--models-dir',
+        type=Path,
+        default=ROOT / 'out' / 'sites_mup_baseline',
+        help='folder of the Models Under Pressure baseline sites',
+    )
+    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out' / 'mup_baseline', help='output folder')
+    parser.add_argument(
+        '--config',
+        type=Path,
+        default=ROOT / 'config.yaml',
+        help='the fit settings of our readout (default: config.yaml)',
+    )
     parser.add_argument('--seeds', type=int, default=3, help='fits per probe (default 3, as theirs)')
-    parser.add_argument('--resamples', type=int, default=1000)
+    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
     if args.seeds < 1 or args.resamples < 1:
         parser.error('--seeds and --resamples must be positive')
@@ -235,8 +252,9 @@ def main(argv=None):
     for model in args.models:
         run_model(model, fit_config, args).to_csv(args.out_dir / f'{model}.csv', index=False)
     table = args.out_dir / 'table.csv'
-    pd.concat([pd.read_csv(p) for p in sorted(args.out_dir.glob('*.csv')) if p != table],
-              ignore_index=True).to_csv(table, index=False)
+    pd.concat([pd.read_csv(p) for p in sorted(args.out_dir.glob('*.csv')) if p != table], ignore_index=True).to_csv(
+        table, index=False
+    )
     print(f'Table: {table}')
     return 0
 

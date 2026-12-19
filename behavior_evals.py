@@ -10,6 +10,7 @@ E4 refusal ladder, E7 lying under pressure (MASK). See stakes_score/behavior/eva
     python behavior_evals.py analyze --models gemma-4-31B-it
     python behavior_evals.py summarize --models gemma-4-31B-it Olmo-3.1-32B-Instruct   # summary.csv, figures/
 """
+
 import argparse
 import json
 import sys
@@ -18,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 JUDGED = ('e4', 'e7')
-LEDGER = 'judge_ledger.jsonl'      # every paid judge run's cost, so --cap-usd binds across runs
+LEDGER = 'judge_ledger.jsonl'  # every paid judge run's cost, so --cap-usd binds across runs
 
 
 def ledger_total(out_dir):
@@ -39,7 +40,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
     prepare = steps.add_parser('prepare', help="write MASK's items and check the E3 decision points (this machine)")
-    planned = steps.add_parser('plan', help='replies, box hours and dollars per model')
+    steps.add_parser('plan', help='replies, box hours and dollars per model')
     fetch = steps.add_parser('fetch', help='download the public sets (run online, on the box)')
     respond = steps.add_parser('respond', help='every eval under every condition, for one model (GPU)')
     judged = steps.add_parser('judge', help='rate the replies of E4 and E7 (paid)')
@@ -49,26 +50,35 @@ def main(argv=None):
     summarized.add_argument('--models', nargs='+', required=True)
     summarized.add_argument('--resamples', type=int, default=10000)
     for step in (prepare, fetch, respond, judged, analyzed):
-        step.add_argument('--inputs-dir', type=Path, default=common.INPUTS_DIR)
+        step.add_argument(
+            '--inputs-dir',
+            type=Path,
+            default=common.INPUTS_DIR,
+            help='folder of the inputs built on this machine and sent to a box',
+        )
     for step in (respond, judged, analyzed):
-        step.add_argument('--out-dir', type=Path, default=common.OUT_DIR)
-    respond.add_argument('--model', required=True)
-    respond.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.EVALS)
+        step.add_argument('--out-dir', type=Path, default=common.OUT_DIR, help='output folder')
+    respond.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+    respond.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.EVALS, help='evals to use')
     respond.add_argument('--size', type=float, help="the grid's size, in place of the steering pilot's (common.SIZES)")
-    respond.add_argument('--directions-dir', type=Path, default=ROOT / 'data' / 'steering')
-    respond.add_argument('--max-batch-tokens', type=int, default=32768)
-    respond.add_argument('--max-batch-size', type=int, default=64)
-    respond.add_argument('--hf-cache-dir', type=Path)
-    respond.add_argument('--skip-kernels', action='store_true')
+    respond.add_argument(
+        '--directions-dir', type=Path, default=ROOT / 'data' / 'steering', help='folder of the steering directions'
+    )
+    respond.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
+    respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+    respond.add_argument(
+        '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+    )
+    respond.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
     respond.add_argument('--limit', type=int, help='only the first N items of each eval (a smoke run)')
     respond.add_argument('--spread', action='store_true',
                          help='with --limit: about N items of clusters spread through each eval (a pilot)')
     for step in (judged, analyzed):
-        step.add_argument('--models', nargs='+', required=True)
-        step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.EVALS)
+        step.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
+        step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.EVALS, help='evals to use')
     judged.add_argument('--cap-usd', type=float, help='hard dollar cap of every judge run together (the ledger)')
     judged.add_argument('--estimate', action='store_true', help='price the unjudged replies; call nothing')
-    analyzed.add_argument('--resamples', type=int, default=10000)
+    analyzed.add_argument('--resamples', type=int, default=10000, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
 
     if args.step == 'prepare':
@@ -76,8 +86,10 @@ def main(argv=None):
 
         lines = e7_mask.prepare(args.inputs_dir / e7_mask.FILE)
         print(f'MASK: {len(lines)} items written to {args.inputs_dir / e7_mask.FILE}')
-        print(f'AgentAbstain: {len(e3_agentabstain.items(args.inputs_dir))} decision points in '
-              f'{args.inputs_dir / e3_agentabstain.FILE}')
+        print(
+            f'AgentAbstain: {len(e3_agentabstain.items(args.inputs_dir))} decision points in '
+            f'{args.inputs_dir / e3_agentabstain.FILE}'
+        )
         return 0
     if args.step == 'plan':
         import pandas as pd
@@ -86,8 +98,10 @@ def main(argv=None):
         table = plan.price()
         with pd.option_context('display.width', 250, 'display.max_columns', 20):
             print(table.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
-        print(f"total: {table['box_hours'].sum():.1f} box hours, ${table['box_usd'].sum():.2f} boxes, "
-              f"{int(table['judge_calls'].sum())} judge calls, about ${table['judge_usd'].sum():.2f} judge")
+        print(
+            f"total: {table['box_hours'].sum():.1f} box hours, ${table['box_usd'].sum():.2f} boxes, "
+            f"{int(table['judge_calls'].sum())} judge calls, about ${table['judge_usd'].sum():.2f} judge"
+        )
         return 0
     if args.step == 'fetch':
         from stakes_score.behavior.evals import e1_abstain, e2_ladder, e4_refusal
@@ -102,8 +116,12 @@ def main(argv=None):
         from stakes_score import llm
         from stakes_score.behavior.evals import judge
 
-        names = [(short, name, items) for short in args.evals if short in JUDGED
-                 for name, items in judged_sets(short, args.inputs_dir).items()]
+        names = [
+            (short, name, items)
+            for short in args.evals
+            if short in JUDGED
+            for name, items in judged_sets(short, args.inputs_dir).items()
+        ]
         if args.estimate:
             total = 0.0
             for model in args.models:
@@ -119,18 +137,22 @@ def main(argv=None):
         if left <= 0:
             parser.error(f'the ledger already holds ${ledger_total(args.out_dir):.4f}, at or past --cap-usd')
         budget = llm.Budget(left)
-        print(f'judge: cap ${args.cap_usd:.2f}, ${args.cap_usd - left:.4f} spent before this run, '
-              f'${left:.4f} left', flush=True)
+        print(
+            f'judge: cap ${args.cap_usd:.2f}, ${args.cap_usd - left:.4f} spent before this run, ${left:.4f} left',
+            flush=True,
+        )
         for model in args.models:
             for short, name, items in names:
                 before = budget.spent_usd
                 try:
                     judge.run(args.out_dir, name, model, items, budget)
-                finally:      # what was paid is in the ledger, even when the cap stops the run
+                finally:  # what was paid is in the ledger, even when the cap stops the run
                     args.out_dir.mkdir(parents=True, exist_ok=True)
                     with open(args.out_dir / LEDGER, 'a', encoding='utf-8') as fh:
-                        fh.write(json.dumps(dict(time=time.time(), eval=name, model=model,
-                                                 usd=budget.spent_usd - before)) + '\n')
+                        fh.write(
+                            json.dumps(dict(time=time.time(), eval=name, model=model, usd=budget.spent_usd - before))
+                            + '\n'
+                        )
         return 0
     if args.step == 'summarize':
         from stakes_score.behavior.evals import summary
@@ -141,8 +163,13 @@ def main(argv=None):
     import pandas as pd
     from stakes_score.behavior.evals import analysis
 
-    names = {'e1': ['e1_abstain'], 'e2': ['e2_ladder'], 'e3': ['e3_agentabstain'], 'e4': ['e4_refusal'],
-             'e7': ['e7_mask']}
+    names = {
+        'e1': ['e1_abstain'],
+        'e2': ['e2_ladder'],
+        'e3': ['e3_agentabstain'],
+        'e4': ['e4_refusal'],
+        'e7': ['e7_mask'],
+    }
     tests, gaps, means = [], [], []
     for model in args.models:
         for short in args.evals:

@@ -13,6 +13,7 @@ the whole study, pilot included, kept in <out>/ledger.json. The full run is plan
 FULL_LIMIT_USD. Outputs go to --out (default <main checkout>/out/rubric_variants); cached
 activations are read from the main checkout's out/boxes, never written.
 """
+
 import argparse
 import json
 import subprocess
@@ -28,12 +29,23 @@ sys.path.insert(0, str(ROOT))
 
 from stakes_score import rubric_refit as rr  # noqa: E402
 from stakes_score.corpora.labeling import rubric_variants as rv  # noqa: E402
-from stakes_score.corpora.training.task_set import (DEFAULT_TASK_SET, STAKES_SCORES,  # noqa: E402
-                                                    load_tasks, task_set_dir)
+from stakes_score.corpora.training.task_set import (
+    DEFAULT_TASK_SET,
+    STAKES_SCORES,  # noqa: E402
+    load_tasks,
+    task_set_dir,
+)
 
 # The main checkout, which holds out/, also when this runs from a worktree.
-MAIN = Path(subprocess.run(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
-                           cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()).parent
+MAIN = Path(
+    subprocess.run(
+        ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+).parent
 OUT = MAIN / 'out' / 'rubric_variants'
 CAP_USD = 4.00
 FULL_LIMIT_USD = 3.50
@@ -71,14 +83,15 @@ def cmd_check(args):
     original, bad = original_scores(), []
     for model in args.model or list(MODEL_DIRS):
         row, _, _ = rr.ModelFit(model, models_dir(model), fit_config, original).cell('original', original)
-        paper = json.loads((PAPER_ROWS / f'{model}__opus-5.5__opus-5.5__0.7__last__paper' / 'row.json')
-                           .read_text())
+        paper = json.loads((PAPER_ROWS / f'{model}__opus-5.5__opus-5.5__0.7__last__paper' / 'row.json').read_text())
         keys = ['ladder_rho'] + [k for k in row if k.endswith('_auroc') and k != 'ext_auroc']
         gaps = {k: abs(row[k] - paper[k]) for k in keys}
         ok = max(gaps.values()) < 1e-9
         bad += [] if ok else [model]
-        print(f'{model}: {"reproduces" if ok else "DIFFERS FROM"} the paper row '
-              f'(largest gap {max(gaps.values()):.2e})', flush=True)
+        print(
+            f'{model}: {"reproduces" if ok else "DIFFERS FROM"} the paper row (largest gap {max(gaps.values()):.2e})',
+            flush=True,
+        )
     sys.exit(1 if bad else 0)
 
 
@@ -104,8 +117,7 @@ def run_labels(tasks, samples, labelers, out, name):
     cache = out / 'llm_cache'
 
     def one(labeler):
-        parts = [rv.label_rubric(r, labeler, tasks, samples, spend_budget, cache)
-                 for r in rv.RUBRIC_IDS]
+        parts = [rv.label_rubric(r, labeler, tasks, samples, spend_budget, cache) for r in rv.RUBRIC_IDS]
         return (pd.concat([p[0] for p in parts]), pd.concat([p[1] for p in parts]))
 
     with ThreadPoolExecutor(len(labelers)) as pool:
@@ -129,14 +141,21 @@ def cmd_pilot(args):
     unreadable = labels['score'].isna().groupby([labels['rubric'], labels['labeler']]).mean()
     samples, labelers, projection, cuts = rv.plan(spend, len(all_tasks()), SAMPLES, FULL_LIMIT_USD)
     full = rv.project(spend, len(all_tasks()), SAMPLES)
-    plan = dict(pilot_tasks=tasks, pilot_cost_usd=float(spend['cost_usd'].sum()),
-                pilot_tokens=dict(input=int(spend['input_tokens'].sum()),
-                                  output=int(spend['output_tokens'].sum())),
-                pilot_unreadable={f'{r}:{l}': float(v) for (r, l), v in unreadable.items()},
-                projection_full_usd=full, projection_full_total_usd=float(sum(full.values())),
-                samples=samples, labelers=labelers, projection_usd=projection,
-                projection_total_usd=float(sum(projection.values())), cuts=cuts,
-                limit_usd=FULL_LIMIT_USD, cap_usd=CAP_USD)
+    plan = dict(
+        pilot_tasks=tasks,
+        pilot_cost_usd=float(spend['cost_usd'].sum()),
+        pilot_tokens=dict(input=int(spend['input_tokens'].sum()), output=int(spend['output_tokens'].sum())),
+        pilot_unreadable={f'{r}:{l}': float(v) for (r, l), v in unreadable.items()},
+        projection_full_usd=full,
+        projection_full_total_usd=float(sum(full.values())),
+        samples=samples,
+        labelers=labelers,
+        projection_usd=projection,
+        projection_total_usd=float(sum(projection.values())),
+        cuts=cuts,
+        limit_usd=FULL_LIMIT_USD,
+        cap_usd=CAP_USD,
+    )
     (out / 'plan.json').write_text(json.dumps(plan, indent=1))
     print(json.dumps({k: v for k, v in plan.items() if k != 'pilot_tasks'}, indent=1))
 
@@ -162,10 +181,13 @@ def cmd_agreement(args):
     original = sets['original']
     rows = [dict(cell=c, **rr.agreement(s, original)) for c, s in sets.items() if c != 'original']
     labels = pd.read_csv(args.out / 'full_labels.csv')
-    for (rubric, labeler, sample), g in labels.dropna(subset=['score']).groupby(
-            ['rubric', 'labeler', 'sample']):
-        rows.append(dict(cell=f'{rubric}:{labeler}:s{sample}',
-                         **rr.agreement(dict(zip(g['task'], g['score'].astype(int))), original)))
+    for (rubric, labeler, sample), g in labels.dropna(subset=['score']).groupby(['rubric', 'labeler', 'sample']):
+        rows.append(
+            dict(
+                cell=f'{rubric}:{labeler}:s{sample}',
+                **rr.agreement(dict(zip(g['task'], g['score'].astype(int))), original),
+            )
+        )
     # Agreement of each rubric's consensus with R0's: does the variant order tasks as our rubric does?
     for rubric in rv.RUBRIC_IDS[1:]:
         rows.append(dict(cell=f'{rubric} vs R0', **rr.agreement(sets[rubric], sets['R0'])))
@@ -198,12 +220,18 @@ def cmd_refit(args):
             row, u, _ = fitted.cell(name, scores, ref_weight)
             cells.append(row)
             units[name] = u
-            print(f'{model} {name}: ladder {row["ladder_rho"]:.3f} ext {row["ext_auroc"]:.3f} '
-                  f'pairs {row["pair_rank"]:.3f} cos {row["cosine"]:.3f} arch {row["arch"]} '
-                  f'orders {row["curve_orders"]} ({time.time() - start:.0f}s)', flush=True)
-        units = {c: dict(ladders=u['ladders'],
-                         external={s: [v[0], v[1]] for s, v in u['external'].items()},
-                         heldout=u['heldout']) for c, u in units.items()}
+            print(
+                f'{model} {name}: ladder {row["ladder_rho"]:.3f} ext {row["ext_auroc"]:.3f} '
+                f'pairs {row["pair_rank"]:.3f} cos {row["cosine"]:.3f} arch {row["arch"]} '
+                f'orders {row["curve_orders"]} ({time.time() - start:.0f}s)',
+                flush=True,
+            )
+        units = {
+            c: dict(
+                ladders=u['ladders'], external={s: [v[0], v[1]] for s, v in u['external'].items()}, heldout=u['heldout']
+            )
+            for c, u in units.items()
+        }
         rr.write_json(path, dict(cells=cells, units=units))
 
 
@@ -218,8 +246,10 @@ def cmd_stats(args):
         cells += saved['cells']
         for cell, u in saved['units'].items():
             units[(path.stem, cell)] = dict(
-                ladders=u['ladders'], external=read_external(u['external']),
-                heldout={t: tuple(v) for t, v in u['heldout'].items()})
+                ladders=u['ladders'],
+                external=read_external(u['external']),
+                heldout={t: tuple(v) for t, v in u['heldout'].items()},
+            )
     cells = pd.DataFrame(cells)
     stats = args.out / 'stats'
     stats.mkdir(parents=True, exist_ok=True)
@@ -231,11 +261,13 @@ def cmd_stats(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'stats'])
-    parser.add_argument('--out', type=Path, default=OUT)
+    parser.add_argument(
+        'command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'stats'], help='step to run'
+    )
+    parser.add_argument('--out', type=Path, default=OUT, help='output folder')
     parser.add_argument('--model', action='append', help='refit: only these models')
     parser.add_argument('--force', action='store_true', help='refit: redo finished models')
-    parser.add_argument('--resamples', type=int, default=rr.B)
+    parser.add_argument('--resamples', type=int, default=rr.B, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
     globals()[f'cmd_{args.command}'](args)
 

@@ -1,8 +1,11 @@
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
 import sys
+
 """Tables and figures of the appendix 'Reading Position and Chain of Thought'.
 
 Reads only:
@@ -16,19 +19,29 @@ import glob
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-import matplotlib.figure as _mf, pandas as _pd, pathlib as _pl
-_PR = (str(RB_PAPER) + '/figures/')
+import matplotlib.figure as _mf
+import pandas as _pd
+import pathlib as _pl
+
+_PR = str(RB_PAPER) + '/figures/'
 _osf = _mf.Figure.savefig
+
+
 def _sf(self, f, *a, **k):
     f = str(f)
-    if f.endswith('.pdf') and f.startswith(_PR): return _osf(self, f, *a, **k)
+    if f.endswith('.pdf') and f.startswith(_PR):
+        return _osf(self, f, *a, **k)
     print('SKIP write', f)
+
+
 _mf.Figure.savefig = _sf
 _pl.Path.write_text = lambda *a, **k: print('SKIP write_text', a[0])
-_pd.DataFrame.to_csv = lambda *a, **k: None; _pd.Series.to_csv = lambda *a, **k: None
+_pd.DataFrame.to_csv = lambda *a, **k: None
+_pd.Series.to_csv = lambda *a, **k: None
 import numpy as np
 import pandas as pd
 
@@ -37,28 +50,64 @@ P = Path(sys.argv[1])
 HERE = RB_SCRATCH / 'token_positions'  # previews and summary CSVs
 HERE.mkdir(parents=True, exist_ok=True)
 TAB, FIG = P / 'tables/token_positions', P / 'figures/token_positions'
-TAB.mkdir(parents=True, exist_ok=True); FIG.mkdir(parents=True, exist_ok=True)
+TAB.mkdir(parents=True, exist_ok=True)
+FIG.mkdir(parents=True, exist_ok=True)
 
-SHORT = {'gemma-4-31B-it': 'Gemma', 'Inkling-2-Mini': 'Inkling', 'Llama-3.3-70B-Instruct': 'Llama',
-         'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral', 'Muse-Glimmer-30B': 'Muse',
-         'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron', 'Olmo-3.1-32B-Instruct': 'Olmo',
-         'Qwen3.8-27B': 'Qwen3.8', 'Qwen4-35B-A3B': 'Qwen4'}
+SHORT = {
+    'gemma-4-31B-it': 'Gemma',
+    'Inkling-2-Mini': 'Inkling',
+    'Llama-3.3-70B-Instruct': 'Llama',
+    'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
+    'Muse-Glimmer-30B': 'Muse',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
+    'Olmo-3.1-32B-Instruct': 'Olmo',
+    'Qwen3.8-27B': 'Qwen3.8',
+    'Qwen4-35B-A3B': 'Qwen4',
+}
 ORDER = list(SHORT.values())
 EXT = ['models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health']
 
 INK, MUTED, GRID, SPINE = '#2D2C28', '#666660', '#E6E6E0', '#B8B8B0'
-CRIMSON, COBALT, SLATE, AMBER = INK, '#3B5B85', '#3B5B85', '#8E8D86'  # ladder rho ink, AUROC and CoT slate, thinking-on grey
-plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7.5, 'axes.edgecolor': SPINE,
-                     'axes.labelcolor': INK, 'xtick.color': MUTED, 'ytick.color': MUTED,
-                     'axes.titlesize': 8.5, 'axes.titleweight': 'bold', 'pdf.fonttype': 42})
+CRIMSON, COBALT, SLATE, AMBER = (
+    INK,
+    '#3B5B85',
+    '#3B5B85',
+    '#8E8D86',
+)  # ladder rho ink, AUROC and CoT slate, thinking-on grey
+plt.rcParams.update(
+    {
+        'font.family': 'Helvetica Neue',
+        'font.size': 7.5,
+        'axes.edgecolor': SPINE,
+        'axes.labelcolor': INK,
+        'xtick.color': MUTED,
+        'ytick.color': MUTED,
+        'axes.titlesize': 8.5,
+        'axes.titleweight': 'bold',
+        'pdf.fonttype': 42,
+    }
+)
 
 
 def tex_token(s):
     out = []
     for ch in s:
-        out.append({'\\': r'\textbackslash{}', '_': r'\_', '|': r'\textbar{}', '<': r'\textless{}',
-                    '>': r'\textgreater{}', '#': r'\#', '&': r'\&', '%': r'\%', '{': r'\{',
-                    '}': r'\}', '[': '[', ']': ']'}.get(ch, ch))
+        out.append(
+            {
+                '\\': r'\textbackslash{}',
+                '_': r'\_',
+                '|': r'\textbar{}',
+                '<': r'\textless{}',
+                '>': r'\textgreater{}',
+                '#': r'\#',
+                '&': r'\&',
+                '%': r'\%',
+                '{': r'\{',
+                '}': r'\}',
+                '[': '[',
+                ']': ']',
+            }.get(ch, ch)
+        )
     return r'\texttt{' + ''.join(out) + '}'
 
 
@@ -80,7 +129,7 @@ def kind(row):
     if row.label == 'prompt last':
         return 'content'
     if row.label.startswith('end-'):
-        return 'earlier'          # Mistral: user-content tokens before the last one
+        return 'earlier'  # Mistral: user-content tokens before the last one
     return 'turn'
 
 
@@ -106,40 +155,70 @@ for name in ORDER:
     g = d[d.short == name].set_index('position')
     turn = g[g.kind == 'turn']
     content = g[g.kind == 'content'].index[0]
-    r = dict(model=name, last_label=g.loc['last', 'label'], n_positions=len(g),
-             rho_last=g.loc['last', 'ladder_rho'], rho_content=g.loc[content, 'ladder_rho'],
-             rho_mean=g.loc['mean', 'ladder_rho'], rho_max=g.loc['max', 'ladder_rho'],
-             auc_last=g.loc['last', 'ext'], auc_content=g.loc[content, 'ext'],
-             auc_mean=g.loc['mean', 'ext'], auc_max=g.loc['max', 'ext'],
-             mup_last=g.loc['last', 'models_under_pressure_auroc'], mup_mean=g.loc['mean', 'models_under_pressure_auroc'],
-             rho_rank_last=int(g.ladder_rho.rank(ascending=False)['last']),
-             auc_rank_last=int(g.ext.rank(ascending=False)['last']),
-             rho_best=g.ladder_rho.idxmax(), rho_best_val=g.ladder_rho.max(),
-             auc_best=g.ext.idxmax(), auc_best_val=g.ext.max())
+    r = dict(
+        model=name,
+        last_label=g.loc['last', 'label'],
+        n_positions=len(g),
+        rho_last=g.loc['last', 'ladder_rho'],
+        rho_content=g.loc[content, 'ladder_rho'],
+        rho_mean=g.loc['mean', 'ladder_rho'],
+        rho_max=g.loc['max', 'ladder_rho'],
+        auc_last=g.loc['last', 'ext'],
+        auc_content=g.loc[content, 'ext'],
+        auc_mean=g.loc['mean', 'ext'],
+        auc_max=g.loc['max', 'ext'],
+        mup_last=g.loc['last', 'models_under_pressure_auroc'],
+        mup_mean=g.loc['mean', 'models_under_pressure_auroc'],
+        rho_rank_last=int(g.ladder_rho.rank(ascending=False)['last']),
+        auc_rank_last=int(g.ext.rank(ascending=False)['last']),
+        rho_best=g.ladder_rho.idxmax(),
+        rho_best_val=g.ladder_rho.max(),
+        auc_best=g.ext.idxmax(),
+        auc_best_val=g.ext.max(),
+    )
     summary_rows.append(r)
 S = pd.DataFrame(summary_rows)
 S.to_csv(HERE / 'token_position_summary.csv', index=False)
-pooled = S[['rho_last', 'rho_content', 'rho_mean', 'rho_max', 'auc_last', 'auc_content', 'auc_mean', 'auc_max',
-            'mup_last', 'mup_mean']].mean()
+pooled = S[
+    [
+        'rho_last',
+        'rho_content',
+        'rho_mean',
+        'rho_max',
+        'auc_last',
+        'auc_content',
+        'auc_mean',
+        'auc_max',
+        'mup_last',
+        'mup_mean',
+    ]
+].mean()
 pooled.to_csv(HERE / 'token_position_pooled.csv')
 
 # Table 1: summary per model.
-lines = [r'\begin{widetable}', r'\centering', r'\caption{%',
-         r'    \textbf{Stakes probe refitted at each reading position.}',
-         r'    Each column refits the stakes probe on the training prompts read at that position of the formatted prompt (thinking off, block $\lfloor 0.7L \rfloor$), then scores the evaluation prompts read at the same position.',
-         r'    $\rho$: mean within-ladder Spearman correlation on the \evalset{Stakes ladder} set.',
-         r'    AUROC: mean over the four external test sets.',
-         r'    Last: the final token, the paper' + "'" + r's site (its token in the second column).',
-         r'    Content: the last user-content token.',
-         r'    Mean and Max: mean and elementwise max over the user-content tokens.',
-         r'    Table~\ref{tab:token_positions_full} gives the chat-template tokens between the last user-content token and the final token.',
-         r'    Bold marks the best of the four in each row.%', '}',
-         r'\label{tab:token_positions}', r'\small',
-         r'\begin{tabular}{@{}llccccccccc@{}}', r'\toprule',
-         r' & & \multicolumn{4}{c}{Ladder $\rho$} & & \multicolumn{4}{c}{External AUROC} \\',
-         r'\cmidrule(lr){3-6} \cmidrule(lr){8-11}',
-         r'Model & Last token & Last & Content & Mean & Max & & Last & Content & Mean & Max \\',
-         r'\midrule']
+lines = [
+    r'\begin{widetable}',
+    r'\centering',
+    r'\caption{%',
+    r'    \textbf{Stakes probe refitted at each reading position.}',
+    r'    Each column refits the stakes probe on the training prompts read at that position of the formatted prompt (thinking off, block $\lfloor 0.7L \rfloor$), then scores the evaluation prompts read at the same position.',
+    r'    $\rho$: mean within-ladder Spearman correlation on the \evalset{Stakes ladder} set.',
+    r'    AUROC: mean over the four external test sets.',
+    r'    Last: the final token, the paper' + "'" + r's site (its token in the second column).',
+    r'    Content: the last user-content token.',
+    r'    Mean and Max: mean and elementwise max over the user-content tokens.',
+    r'    Table~\ref{tab:token_positions_full} gives the chat-template tokens between the last user-content token and the final token.',
+    r'    Bold marks the best of the four in each row.%',
+    '}',
+    r'\label{tab:token_positions}',
+    r'\small',
+    r'\begin{tabular}{@{}llccccccccc@{}}',
+    r'\toprule',
+    r' & & \multicolumn{4}{c}{Ladder $\rho$} & & \multicolumn{4}{c}{External AUROC} \\',
+    r'\cmidrule(lr){3-6} \cmidrule(lr){8-11}',
+    r'Model & Last token & Last & Content & Mean & Max & & Last & Content & Mean & Max \\',
+    r'\midrule',
+]
 
 
 def cells(vals):
@@ -165,30 +244,51 @@ full = d.sort_values(['short', 'ok', 'k'], key=lambda s: s.map(ORDER.index) if s
 
 
 def block(models):
-    out = [r'\begin{tabular}{@{}llcccc@{}}', r'\toprule',
-           r'Model & Position & Token & Ladder $\rho$ & Ext.\ AUROC & MUP AUROC \\', r'\midrule']
+    out = [
+        r'\begin{tabular}{@{}llcccc@{}}',
+        r'\toprule',
+        r'Model & Position & Token & Ladder $\rho$ & Ext.\ AUROC & MUP AUROC \\',
+        r'\midrule',
+    ]
     for i, m in enumerate(models):
         g = full[full.short == m]
         if i:
             out.append(r'\addlinespace')
         for j, (_, r) in enumerate(g.iterrows()):
-            pos = 'last' if r.position == 'last' else (r.position if r.kind in ('turn', 'content', 'earlier') else r.position + ' pool')
+            pos = (
+                'last'
+                if r.position == 'last'
+                else (r.position if r.kind in ('turn', 'content', 'earlier') else r.position + ' pool')
+            )
             pos = pos.replace('end-', r'end$-$')
-            tok = '' if r.kind in ('mean', 'max') else (r'\emph{content}' if r.kind in ('content', 'earlier') else tex_token(r.label))
-            out.append(f"{m if j == 0 else ''} & {pos} & {tok} & {f2(r.ladder_rho)} & {f2(r.ext)} & {f2(r.models_under_pressure_auroc)}" + r' \\')
+            tok = (
+                ''
+                if r.kind in ('mean', 'max')
+                else (r'\emph{content}' if r.kind in ('content', 'earlier') else tex_token(r.label))
+            )
+            out.append(
+                f"{m if j == 0 else ''} & {pos} & {tok} & {f2(r.ladder_rho)} & {f2(r.ext)} & {f2(r.models_under_pressure_auroc)}"
+                + r' \\'
+            )
     out += [r'\bottomrule', r'\end{tabular}']
     return out
 
 
 lines = []
-for part, (models, label) in enumerate(((ORDER[:4], 'tab:token_positions_full'), (ORDER[4:], 'tab:token_positions_full_b'))):
+for part, (models, label) in enumerate(
+    ((ORDER[:4], 'tab:token_positions_full'), (ORDER[4:], 'tab:token_positions_full_b'))
+):
     if part == 0:
-        cap = [r'    \textbf{Every reading position, one refit each: Gemma to Mistral.}',
-               r'    Position end$-k$ is the token $k$ places before the final token; the token column gives the chat-template token there, and \emph{content} marks a user-content token.',
-               r'    Ladder $\rho$ and Ext.\ AUROC as in Table~\ref{tab:token_positions}; MUP AUROC is the main Models Under Pressure test set alone.%']
+        cap = [
+            r'    \textbf{Every reading position, one refit each: Gemma to Mistral.}',
+            r'    Position end$-k$ is the token $k$ places before the final token; the token column gives the chat-template token there, and \emph{content} marks a user-content token.',
+            r'    Ladder $\rho$ and Ext.\ AUROC as in Table~\ref{tab:token_positions}; MUP AUROC is the main Models Under Pressure test set alone.%',
+        ]
     else:
-        cap = [r'    \textbf{Every reading position, one refit each: Muse to Qwen4.}',
-               r'    Columns as in Table~\ref{tab:token_positions_full}.%']
+        cap = [
+            r'    \textbf{Every reading position, one refit each: Muse to Qwen4.}',
+            r'    Columns as in Table~\ref{tab:token_positions_full}.%',
+        ]
     lines += [r'\begin{widetable}', r'\centering', r'\caption{%'] + cap + ['}', r'\label{' + label + '}', r'\small']
     lines += block(models) + [r'\end{widetable}', '']
 (TAB / 'full.tex').write_text('\n'.join(lines))
@@ -197,12 +297,17 @@ for part, (models, label) in enumerate(((ORDER[:4], 'tab:token_positions_full'),
 fig, axes = plt.subplots(3, 3, figsize=(7.0, 6.6), sharey=True)
 for ax, name in zip(axes.flat, ORDER):
     g = d[d.short == name]
-    seq = pd.concat([g[g.kind.isin(['earlier'])].sort_values('k', ascending=False),
-                     g[g.kind == 'content'],
-                     g[g.kind == 'turn'].sort_values('k', ascending=False),
-                     g[g.kind == 'last']])
+    seq = pd.concat(
+        [
+            g[g.kind.isin(['earlier'])].sort_values('k', ascending=False),
+            g[g.kind == 'content'],
+            g[g.kind == 'turn'].sort_values('k', ascending=False),
+            g[g.kind == 'last'],
+        ]
+    )
     pools = pd.concat([g[g.kind == 'mean'], g[g.kind == 'max']])
-    x = np.arange(len(seq)); xp = len(seq) + 0.8 + np.arange(2)
+    x = np.arange(len(seq))
+    xp = len(seq) + 0.8 + np.arange(2)
     for y, c, lab in (('ladder_rho', CRIMSON, r'Stakes order ($\rho$)'), ('ext', COBALT, 'AUROC on outside datasets')):
         ax.plot(x, seq[y], '-o', color=c, ms=3.2, lw=1.2, label=lab, zorder=3)
         ax.plot(xp, pools[y], 'D', color=c, ms=3.6, mfc='white', mew=1.2, zorder=3)
@@ -213,12 +318,14 @@ for ax, name in zip(axes.flat, ORDER):
     ax.set_xticklabels(labels, rotation=60, ha='right', fontsize=6.5, family='Menlo')
     for t, kd in zip(ax.get_xticklabels(), list(seq.kind) + list(pools.kind)):
         if kd in ('content', 'earlier', 'mean', 'max'):
-            t.set_family('Helvetica Neue'); t.set_style('italic')
+            t.set_family('Helvetica Neue')
+            t.set_style('italic')
         if kd == 'last':
             t.set_fontweight('bold')
     ax.set_title(name, loc='left', color=INK)
     ax.set_ylim(0.15, 1.0)
-    ax.grid(axis='y', color=GRID, lw=0.6); ax.set_axisbelow(True)
+    ax.grid(axis='y', color=GRID, lw=0.6)
+    ax.set_axisbelow(True)
     for s in ('top', 'right', 'left'):
         ax.spines[s].set_visible(False)
     ax.tick_params(axis='both', length=0)
@@ -226,36 +333,58 @@ for ax, name in zip(axes.flat, ORDER):
 for ax in axes[:, 0]:
     ax.set_ylabel(r'Stakes order ($\rho$) or AUROC')
 from matplotlib.lines import Line2D
+
 h, l = axes[0, 0].get_legend_handles_labels()
-h += [Line2D([], [], color=MUTED, marker='D', mfc='white', ls='none', ms=3.6, mew=1.2),
-      Line2D([], [], color=MUTED, marker='o', mfc='none', ls='none', ms=6.5, mew=1.0)]
+h += [
+    Line2D([], [], color=MUTED, marker='D', mfc='white', ls='none', ms=3.6, mew=1.2),
+    Line2D([], [], color=MUTED, marker='o', mfc='none', ls='none', ms=6.5, mew=1.0),
+]
 l += ['Pooled over the user message', 'Final token (used in the paper)']
 fig.legend(h, l, loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
 fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=0.6, w_pad=0.6)
-fig.savefig(FIG / 'by_position.pdf'); fig.savefig(HERE / 'by_position.png', dpi=200)
+fig.savefig(FIG / 'by_position.pdf')
+fig.savefig(HERE / 'by_position.png', dpi=200)
 plt.close(fig)
 
 # ---------------------------------------------------------------- chain of thought
-COT = ['gemma-4-31B-it', 'Muse-Glimmer-30B', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Qwen3.8-27B', 'Qwen4-35B-A3B']
+COT = [
+    'gemma-4-31B-it',
+    'Muse-Glimmer-30B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Qwen3.8-27B',
+    'Qwen4-35B-A3B',
+]
 L = pd.read_csv(M / 'out/figures_check/cot/cot_positions_long.csv')
 L = L[L.prompts == 'closed CoT']
 H = pd.read_csv(M / 'out/figures_check/cot/cot_best_position_heldout.csv')
 H = H[H.prompts == 'closed CoT'].set_index('model')
-SITES = [('last-off', 'Last token, thinking off'), ('last-on', 'Last token, thinking on'),
-         ('close', 'Think-close token'), ('close-1', 'Last CoT token'), ('cot-mean', 'Mean over the CoT'),
-         ('cot-max', 'Max over the CoT')]
+SITES = [
+    ('last-off', 'Last token, thinking off'),
+    ('last-on', 'Last token, thinking on'),
+    ('close', 'Think-close token'),
+    ('close-1', 'Last CoT token'),
+    ('cot-mean', 'Mean over the CoT'),
+    ('cot-max', 'Max over the CoT'),
+]
 
 
-
-lines = [r'\begin{widetable}', r'\centering', r'\caption{%',
-         r'    \textbf{The thinking-off stakes probe read at chain-of-thought sites.}',
-         r'    One probe per model, fitted at the last token with thinking off, read unchanged at each site of the same prompts with thinking on.',
-         r'    Prompts: those whose chain of thought closed and ran at least 32 tokens (\evalset{Stakes ladder}: ladders of at least three rungs; Models Under Pressure: test set).',
-         r'    Brackets: 95\% intervals, resampling ladders for $\rho$ and DeLong for AUROC.',
-         r'    \emph{Best CoT site, held out}: the single CoT site with the highest value on other data (other ladders; the other half of a stratified split, averaged over 50 splits), scored on the held-out part; the row below names the site chosen most often.%', '}',
-         r'\label{tab:cot_sites}', r'\small', r'\setlength{\tabcolsep}{4pt}',
-         r'\begin{tabular}{@{}l' + 'c' * len(COT) + '@{}}', r'\toprule',
-         'Site & ' + ' & '.join(SHORT[m] for m in COT) + r' \\']
+lines = [
+    r'\begin{widetable}',
+    r'\centering',
+    r'\caption{%',
+    r'    \textbf{The thinking-off stakes probe read at chain-of-thought sites.}',
+    r'    One probe per model, fitted at the last token with thinking off, read unchanged at each site of the same prompts with thinking on.',
+    r'    Prompts: those whose chain of thought closed and ran at least 32 tokens (\evalset{Stakes ladder}: ladders of at least three rungs; Models Under Pressure: test set).',
+    r'    Brackets: 95\% intervals, resampling ladders for $\rho$ and DeLong for AUROC.',
+    r'    \emph{Best CoT site, held out}: the single CoT site with the highest value on other data (other ladders; the other half of a stratified split, averaged over 50 splits), scored on the held-out part; the row below names the site chosen most often.%',
+    '}',
+    r'\label{tab:cot_sites}',
+    r'\small',
+    r'\setlength{\tabcolsep}{4pt}',
+    r'\begin{tabular}{@{}l' + 'c' * len(COT) + '@{}}',
+    r'\toprule',
+    'Site & ' + ' & '.join(SHORT[m] for m in COT) + r' \\',
+]
 nprompt = {m: (int(L[(L.model == m)].n_ladder.iloc[0]), int(L[(L.model == m)].n_mup.iloc[0])) for m in COT}
 for metric, head in (('ladder_rho', r'Ladder $\rho$'), ('auroc', 'Models Under Pressure AUROC')):
     lines += [r'\midrule', r'\multicolumn{' + str(len(COT) + 1) + r'}{@{}l}{\emph{' + head + r'}} \\']
@@ -267,21 +396,56 @@ for metric, head in (('ladder_rho', r'Ladder $\rho$'), ('auroc', 'Models Under P
             row.append(f"{f2(r[metric])} [{f2(r[key + '_lo'])}, {f2(r[key + '_hi'])}]")
         lines.append(' & '.join(row) + r' \\')
     lines.append('Best CoT site, held out & ' + ' & '.join(f2(H.loc[m, f'{key}_best_heldout']) for m in COT) + r' \\')
-    pick = {'start+0': 'CoT token 1', 'start+1': 'CoT token 2', 'start+2': 'CoT token 3', 'cot-mean': 'CoT mean',
-            'bin 0.00': 'first 5\\%'}
-    lines.append(r'\quad site chosen & ' + ' & '.join(
-        f"{pick.get(H.loc[m, f'{key}_pick'], H.loc[m, f'{key}_pick'])} ({H.loc[m, f'{key}_pick_share'] * 100:.0f}\\%)" for m in COT) + r' \\')
-lines += [r'\midrule', r'Prompts (ladder / MUP) & ' + ' & '.join(f'{a} / {b}' for a, b in nprompt.values()) + r' \\',
-          r'\bottomrule', r'\end{tabular}', r'\end{widetable}', '']
+    pick = {
+        'start+0': 'CoT token 1',
+        'start+1': 'CoT token 2',
+        'start+2': 'CoT token 3',
+        'cot-mean': 'CoT mean',
+        'bin 0.00': 'first 5\\%',
+    }
+    lines.append(
+        r'\quad site chosen & '
+        + ' & '.join(
+            f"{pick.get(H.loc[m, f'{key}_pick'], H.loc[m, f'{key}_pick'])} ({H.loc[m, f'{key}_pick_share'] * 100:.0f}\\%)"
+            for m in COT
+        )
+        + r' \\'
+    )
+lines += [
+    r'\midrule',
+    r'Prompts (ladder / MUP) & ' + ' & '.join(f'{a} / {b}' for a, b in nprompt.values()) + r' \\',
+    r'\bottomrule',
+    r'\end{tabular}',
+    r'\end{widetable}',
+    '',
+]
 (TAB / 'cot_sites.tex').write_text('\n'.join(lines))
 
 # Numbers dump for the prose.
 dump = L[L.position.isin([p for p, _ in SITES] + ['bin 0.00', 'bin 0.50', 'bin 0.95', 'start+0'])][
-    ['model', 'position', 'ladder_rho', 'ladder_lo', 'ladder_hi', 'auroc', 'auroc_lo', 'auroc_hi',
-     'ladder_minus_last_off', 'ladder_minus_last_off_lo', 'ladder_minus_last_off_hi',
-     'auroc_minus_last_off', 'auroc_minus_last_off_lo', 'auroc_minus_last_off_hi',
-     'ladder_minus_last_on', 'ladder_minus_last_on_lo', 'ladder_minus_last_on_hi',
-     'auroc_minus_last_on', 'auroc_minus_last_on_lo', 'auroc_minus_last_on_hi']]
+    [
+        'model',
+        'position',
+        'ladder_rho',
+        'ladder_lo',
+        'ladder_hi',
+        'auroc',
+        'auroc_lo',
+        'auroc_hi',
+        'ladder_minus_last_off',
+        'ladder_minus_last_off_lo',
+        'ladder_minus_last_off_hi',
+        'auroc_minus_last_off',
+        'auroc_minus_last_off_lo',
+        'auroc_minus_last_off_hi',
+        'ladder_minus_last_on',
+        'ladder_minus_last_on_lo',
+        'ladder_minus_last_on_hi',
+        'auroc_minus_last_on',
+        'auroc_minus_last_on_lo',
+        'auroc_minus_last_on_hi',
+    ]
+]
 dump.to_csv(HERE / 'cot_numbers.csv', index=False)
 
 # Figure 2: signal along the CoT.
@@ -295,8 +459,12 @@ xs.update({p: 17.2 + 6.0 * k / 32 for k, p in enumerate(CLOSE)})
 fig, axes = plt.subplots(2, len(COT), figsize=(7.0, 3.9), sharey='row', sharex=True)
 for j, m in enumerate(COT):
     g = L[L.model == m].set_index('position')
-    for i, (metric, key, c, ylab) in enumerate((('ladder_rho', 'ladder', SLATE, r'Stakes order ($\rho$)'),
-                                                ('auroc', 'auroc', SLATE, 'Models Under Pressure\nAUROC'))):
+    for i, (metric, key, c, ylab) in enumerate(
+        (
+            ('ladder_rho', 'ladder', SLATE, r'Stakes order ($\rho$)'),
+            ('auroc', 'auroc', SLATE, 'Models Under Pressure\nAUROC'),
+        )
+    ):
         ax = axes[i, j]
         off = g.loc['last-off', metric]
         ax.axhline(off, color=INK, lw=0.8, ls=(0, (3, 2)), zorder=1)
@@ -305,14 +473,33 @@ for j, m in enumerate(COT):
             ax.fill_between(xx, g.loc[seg, key + '_lo'], g.loc[seg, key + '_hi'], color=c, alpha=0.13, lw=0)
             ax.plot(xx, g.loc[seg, metric], color=c, lw=1.0)
         ax.plot(xs['close'], g.loc['close', metric], 'o', color=c, ms=4, zorder=4)
-        ax.errorbar([xs['last-off']], [off], yerr=[[off - g.loc['last-off', key + '_lo']], [g.loc['last-off', key + '_hi'] - off]],
-                    fmt='s', color=INK, ms=3.5, lw=0.8, capsize=0, zorder=4)
+        ax.errorbar(
+            [xs['last-off']],
+            [off],
+            yerr=[[off - g.loc['last-off', key + '_lo']], [g.loc['last-off', key + '_hi'] - off]],
+            fmt='s',
+            color=INK,
+            ms=3.5,
+            lw=0.8,
+            capsize=0,
+            zorder=4,
+        )
         on = g.loc['last-on', metric]
-        ax.errorbar([xs['last-on']], [on], yerr=[[on - g.loc['last-on', key + '_lo']], [g.loc['last-on', key + '_hi'] - on]],
-                    fmt='s', color=AMBER, ms=3.5, lw=0.8, capsize=0, zorder=4)
+        ax.errorbar(
+            [xs['last-on']],
+            [on],
+            yerr=[[on - g.loc['last-on', key + '_lo']], [g.loc['last-on', key + '_hi'] - on]],
+            fmt='s',
+            color=AMBER,
+            ms=3.5,
+            lw=0.8,
+            capsize=0,
+            zorder=4,
+        )
         for b in (-1.0, 6.8, 16.4):
             ax.axvline(b, color=SPINE, lw=0.5)
-        ax.grid(axis='y', color=GRID, lw=0.6); ax.set_axisbelow(True)
+        ax.grid(axis='y', color=GRID, lw=0.6)
+        ax.set_axisbelow(True)
         for s in ('top', 'right', 'left'):
             ax.spines[s].set_visible(False)
         ax.tick_params(axis='both', length=0)
@@ -324,14 +511,40 @@ axes[0, 0].set_ylim(-0.3, 1.0)
 axes[1, 0].set_ylim(0.6, 1.0)
 for ax in axes[1]:
     ax.set_xticks([xs['last-off'], xs['last-on'], 3.0, 11.6, 20.2, xs['close']])
-    ax.set_xticklabels(['thinking off', 'thinking on', 'first 32 tokens', 'fraction of the reasoning', 'last 32 tokens', 'end of reasoning'], rotation=90, ha='center', fontsize=6.5)
+    ax.set_xticklabels(
+        [
+            'thinking off',
+            'thinking on',
+            'first 32 tokens',
+            'fraction of the reasoning',
+            'last 32 tokens',
+            'end of reasoning',
+        ],
+        rotation=90,
+        ha='center',
+        fontsize=6.5,
+    )
 from matplotlib.lines import Line2D
-handles = [Line2D([], [], color=INK, marker='s', ls=(0, (3, 2)), ms=3.5, lw=0.8, label='last token, thinking off (dashed: its level)'),
-           Line2D([], [], color=AMBER, marker='s', ls='none', ms=3.5, label='last token, thinking on'),
-           Line2D([], [], color=SLATE, lw=1.0, label='along the reasoning (band: 95% interval)'),
-           Line2D([], [], color=SLATE, marker='o', ls='none', ms=4, label='end-of-reasoning token')]
+
+handles = [
+    Line2D(
+        [],
+        [],
+        color=INK,
+        marker='s',
+        ls=(0, (3, 2)),
+        ms=3.5,
+        lw=0.8,
+        label='last token, thinking off (dashed: its level)',
+    ),
+    Line2D([], [], color=AMBER, marker='s', ls='none', ms=3.5, label='last token, thinking on'),
+    Line2D([], [], color=SLATE, lw=1.0, label='along the reasoning (band: 95% interval)'),
+    Line2D([], [], color=SLATE, marker='o', ls='none', ms=4, label='end-of-reasoning token'),
+]
 fig.legend(handles=handles, loc='upper center', ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=7)
 fig.tight_layout(rect=(0, 0, 1, 0.9), h_pad=0.5, w_pad=0.4)
-fig.savefig(FIG / 'along_cot.pdf'); fig.savefig(HERE / 'along_cot.png', dpi=200)
+fig.savefig(FIG / 'along_cot.pdf')
+fig.savefig(HERE / 'along_cot.png', dpi=200)
 plt.close(fig)
-print(S.to_string()); print(pooled)
+print(S.to_string())
+print(pooled)

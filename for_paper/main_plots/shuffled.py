@@ -6,23 +6,49 @@ Cross-check: out/ablations/permutation/<model>/{observed.json,null.csv}: observe
 null cv_rho, observed mean of the four external AUROCs, 95th percentile of the per-permutation mean.
 Writes figures/main_plots/shuffled.pdf.
 """
+
 import json
 
 import numpy as np
 import pandas as pd
 
-from _common import (GREY, INK, LONG, ROOT, SLATE, SPINE, FS, close, header_models, open_axes, parse_table,
-                     plt, row, save)
+from _common import (
+    GREY,
+    INK,
+    LONG,
+    ROOT,
+    SLATE,
+    SPINE,
+    FS,
+    close,
+    header_models,
+    open_axes,
+    parse_table,
+    plt,
+    row,
+    save,
+)
 
-assert header_models('shuffled') == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo',
-                                     'Qwen3.8', 'Qwen4']
+assert header_models('shuffled') == [
+    'Gemma',
+    'Inkling',
+    'Llama',
+    'Mistral',
+    'Muse',
+    'Nemotron',
+    'Olmo',
+    'Qwen3.8',
+    'Qwen4',
+]
 MODELS = header_models('shuffled')
 rows = parse_table('shuffled')
 U, T = 'Unseen tasks', 'Transfer, four datasets together'
-V = {'rho': [c['value'] for c in row(rows, U, '$\\rho$ with the labels')],
-     'rho_null': [c['value'] for c in row(rows, U, 'Shuffled, highest of 999')],
-     'auc': [c['value'] for c in row(rows, T, 'Mean AUROC')],
-     'auc_null': [c['value'] for c in row(rows, T, 'Shuffled, 95th percentile')]}
+V = {
+    'rho': [c['value'] for c in row(rows, U, '$\\rho$ with the labels')],
+    'rho_null': [c['value'] for c in row(rows, U, 'Shuffled, highest of 999')],
+    'auc': [c['value'] for c in row(rows, T, 'Mean AUROC')],
+    'auc_null': [c['value'] for c in row(rows, T, 'Shuffled, 95th percentile')],
+}
 for k, v in V.items():
     print(f'{k:9s}', dict(zip(MODELS, v)))
 assert V['rho'] == [0.93, 0.86, 0.93, 0.91, 0.91, 0.91, 0.91, 0.92, 0.90]
@@ -45,8 +71,10 @@ print('all 36 values match out/ablations/permutation')
 # ---------------------------------------------------------------- draw
 y = np.arange(len(MODELS))[::-1]
 fig, axes = plt.subplots(1, 2, figsize=(3.50, 2.0), sharey=True, gridspec_kw=dict(wspace=0.12, width_ratios=[1.25, 1]))
-PANELS = [('rho', 'rho_null', 'Unseen tasks', r'Spearman $\rho$', (0, 1.0), [0, 0.25, 0.5, 0.75, 1.0]),
-          ('auc', 'auc_null', 'Outside datasets', 'Mean AUROC', (0.75, 0.96), [0.8, 0.9])]
+PANELS = [
+    ('rho', 'rho_null', 'Unseen tasks', r'Spearman $\rho$', (0, 1.0), [0, 0.25, 0.5, 0.75, 1.0]),
+    ('auc', 'auc_null', 'Outside datasets', 'Mean AUROC', (0.75, 0.96), [0.8, 0.9]),
+]
 for ax, (k, kn, title, xl, lim, ticks) in zip(axes, PANELS):
     open_axes(ax)
     for yi, a, b in zip(y, V[k], V[kn]):
@@ -63,6 +91,26 @@ axes[0].set_yticklabels(MODELS)
 axes[0].set_ylim(-0.6, len(MODELS) - 0.25)
 # direct labels on the top row of the left panel: the dot is the stakes probe, the tick the shuffled probes
 LBOX = dict(facecolor='white', edgecolor='none', pad=0.5)
-axes[0].text(V['rho_null'][0], y[0] + 0.25, 'Shuffled labels', color=GREY, fontsize=FS, ha='center', va='bottom', bbox=LBOX, zorder=5)
-axes[0].text(V['rho'][0] + 0.04, y[0] + 0.25, 'True labels', color=SLATE, fontsize=FS, ha='right', va='bottom', bbox=LBOX, zorder=5)
+axes[0].text(
+    V['rho_null'][0],
+    y[0] + 0.25,
+    'Shuffled labels',
+    color=GREY,
+    fontsize=FS,
+    ha='center',
+    va='bottom',
+    bbox=LBOX,
+    zorder=5,
+)
+axes[0].text(
+    V['rho'][0] + 0.04,
+    y[0] + 0.25,
+    'True labels',
+    color=SLATE,
+    fontsize=FS,
+    ha='right',
+    va='bottom',
+    bbox=LBOX,
+    zorder=5,
+)
 save(fig, 'shuffled')

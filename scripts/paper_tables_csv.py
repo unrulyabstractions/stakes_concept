@@ -10,6 +10,7 @@ other table of <manuscript>/<section>/values.json, flattened: one row per path i
 one column per model; a value that names no model is repeated in every model's column.
 A missing value is written as "missing", never as an empty cell, and reported.
 """
+
 import argparse
 import csv
 import json
@@ -22,8 +23,14 @@ SETS = (  # (name in the values, the paper's heading)
     ('Aya Red-Teaming', 'Aya Red-Teaming'),
     ('Mental Health', 'Mental Health'),
 )
-METRICS = (('auroc', 'AUROC'), ('tpr', 'TPR at 1% FPR'), ('rho_all', 'rho, all'),
-           ('rho_high', 'rho, high'), ('rho_low', 'rho, low'), ('gap', 'Gap'))
+METRICS = (
+    ('auroc', 'AUROC'),
+    ('tpr', 'TPR at 1% FPR'),
+    ('rho_all', 'rho, all'),
+    ('rho_high', 'rho, high'),
+    ('rho_low', 'rho, low'),
+    ('gap', 'Gap'),
+)
 MISSING = 'missing'
 
 
@@ -53,19 +60,20 @@ def table19(values, models):
         label = f'{heading} ({counts})'
         for metric, name in METRICS:
             rows.append([label, name] + [fmt(entry['models'][m].get(metric)) for m in models])
-        languages = sorted({lang for m in models
-                            for lang in (entry['models'][m].get('auroc_by_language') or {})})
+        languages = sorted({lang for m in models for lang in (entry['models'][m].get('auroc_by_language') or {})})
         for lang in languages:
-            rows.append([label, f'AUROC, {lang}'] + [
-                fmt((entry['models'][m].get('auroc_by_language') or {}).get(lang))
-                for m in models])
+            rows.append(
+                [label, f'AUROC, {lang}']
+                + [fmt((entry['models'][m].get('auroc_by_language') or {}).get(lang)) for m in models]
+            )
     return ['set', 'metric'] + list(models), rows
 
 
 def flatten(node, models, path=(), model=None):
     """((path, model or None), value) leaves; an interval dict is one leaf."""
-    if isinstance(node, dict) and not ('value' in node and set(node) <= {
-            'value', 'lower', 'upper', 'se_fit', 'se_test'}):
+    if isinstance(node, dict) and not (
+        'value' in node and set(node) <= {'value', 'lower', 'upper', 'se_fit', 'se_test'}
+    ):
         for key, child in node.items():
             if key in models and model is None:
                 yield from flatten(child, models, path, key)
@@ -81,7 +89,7 @@ def generic(table, models):
         if path not in cells:
             cells[path] = {}
             order.append(path)
-        for m in ([model] if model else models):
+        for m in [model] if model else models:
             cells[path][m] = fmt(value)
     rows = [[path] + [cells[path].get(m, MISSING) for m in models] for path in order]
     return ['row'] + list(models), rows
@@ -94,16 +102,15 @@ def write(path, header, rows):
         writer.writerow(header)
         writer.writerows(rows)
     missing = sum(cell == MISSING for row in rows for cell in row)
-    print(f'{path}: {len(rows)} rows x {len(header)} columns'
-          + (f'; {missing} missing cells' if missing else ''))
+    print(f'{path}: {len(rows)} rows x {len(header)} columns' + (f'; {missing} missing cells' if missing else ''))
     return missing
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--manuscript', type=Path, required=True)
-    parser.add_argument('--table19', type=Path, required=True)
-    parser.add_argument('--tables-dir', type=Path, required=True)
+    parser.add_argument('--manuscript', type=Path, required=True, help='the manuscript LaTeX folder')
+    parser.add_argument('--table19', type=Path, required=True, help='CSV of the external-set table')
+    parser.add_argument('--tables-dir', type=Path, required=True, help='folder the CSV tables are written to')
     args = parser.parse_args(argv)
     external = json.loads((args.manuscript / 'H_external_full' / 'values.json').read_text())
     models = external['models']

@@ -8,6 +8,7 @@ A store is a folder that holds three files per corpus:
 The root mean square is kept apart because some models have tokens whose activation overflows float16.
 Prompts are formatted as for our readout, and every token counts: the template's as well as the user's.
 """
+
 import json
 import shutil
 import time
@@ -36,7 +37,8 @@ def settings(spec, model_config, tokenizer):
     """Extraction settings of a store: those of our readout's capture, at every token."""
     block, call = site(model_config)
     return activations.settings(spec, block, None, models.activation_dtype(), tokenizer) | dict(
-        position='every token', call=call, num_layers=models.num_layers(model_config))
+        position='every token', call=call, num_layers=models.num_layers(model_config)
+    )
 
 
 def size(lengths, hidden):
@@ -54,8 +56,7 @@ def finished(folder, corpus, digest):
     return True
 
 
-def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_batch_tokens,
-            max_batch_size):
+def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_batch_tokens, max_batch_size):
     """Write the store of one corpus from one forward pass per batch, stopped after the block."""
     import torch
 
@@ -68,8 +69,7 @@ def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_
     needed = size(lengths, hidden)
     if shutil.disk_usage(folder).free < needed + FREE_MARGIN_BYTES:
         raise RuntimeError(f'{corpus}: the store needs {needed / 2**30:.1f} GiB free in {folder}.')
-    out = np.lib.format.open_memmap(folder / f'{corpus}.npy', mode='w+', dtype=np.float16,
-                                    shape=(n_tokens, hidden))
+    out = np.lib.format.open_memmap(folder / f'{corpus}.npy', mode='w+', dtype=np.float16, shape=(n_tokens, hidden))
     scale = np.empty(n_tokens, np.float32)
     module = dict(model.named_modules())[models.layer_module_name(model, block)]
     captured, seen = [], Counter()
@@ -84,14 +84,12 @@ def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_
     handle = module.register_forward_hook(hook)
     try:
         for rows in activations.token_batches(lengths, max_batch_tokens, max_batch_size):
-            batch = {key: value.to(model.device)
-                     for key, value in tokenizer.encode([texts[i] for i in rows]).items()}
+            batch = {key: value.to(model.device) for key, value in tokenizer.encode([texts[i] for i in rows]).items()}
             captured.clear()
             seen.clear()
             with torch.inference_mode():
                 try:
-                    model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'],
-                          use_cache=False)
+                    model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'], use_cache=False)
                 except activations._StopForward:
                     pass
                 acts = captured[0]
@@ -99,14 +97,13 @@ def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_
                 rms = acts.square().mean(1).sqrt()
                 unit = (acts / rms.clamp_min(1e-12).unsqueeze(1)).half().cpu().numpy()
                 rms = rms.cpu().numpy()
-            if len(rms) != sum(lengths[i] for i in rows) or not (np.isfinite(rms).all()
-                                                                 and np.isfinite(unit).all()):
+            if len(rms) != sum(lengths[i] for i in rows) or not (np.isfinite(rms).all() and np.isfinite(unit).all()):
                 raise RuntimeError(f'{corpus}: a non-finite activation or a wrong token count.')
             first = 0
             for i in rows:
                 last = first + lengths[i]
-                out[offsets[i]:offsets[i + 1]] = unit[first:last]
-                scale[offsets[i]:offsets[i + 1]] = rms[first:last]
+                out[offsets[i] : offsets[i + 1]] = unit[first:last]
+                scale[offsets[i] : offsets[i + 1]] = rms[first:last]
                 first = last
             progress.record(len(rows), len(rms))
     finally:
@@ -116,8 +113,11 @@ def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_
     marker = folder / f'{corpus}.json.tmp'
     marker.write_text(json.dumps(dict(fingerprint=digest)), encoding='utf-8')
     marker.replace(folder / f'{corpus}.json')
-    print(f'{corpus}: stored {len(records):,} prompts, {n_tokens:,} tokens, {needed / 2**30:.2f} '
-          f'GiB in {time.perf_counter() - start:.0f} s', flush=True)
+    print(
+        f'{corpus}: stored {len(records):,} prompts, {n_tokens:,} tokens, {needed / 2**30:.2f} '
+        f'GiB in {time.perf_counter() - start:.0f} s',
+        flush=True,
+    )
 
 
 class Tokens:
@@ -131,8 +131,7 @@ class Tokens:
         with np.load(Path(folder) / f'{corpus}.npz') as arrays:
             scale, offsets = (torch.from_numpy(arrays[name]) for name in ('scale', 'offsets'))
         self.device = torch.device(device)
-        fits = (self.device.type == 'cuda'
-                and 1.5 * values.numel() * 2 < torch.cuda.mem_get_info(self.device)[0])
+        fits = self.device.type == 'cuda' and 1.5 * values.numel() * 2 < torch.cuda.mem_get_info(self.device)[0]
         home = self.device if fits else 'cpu'
         self.values, self.scale, self.offsets = (t.to(home) for t in (values, scale, offsets))
         self.lengths = np.diff(offsets.numpy())

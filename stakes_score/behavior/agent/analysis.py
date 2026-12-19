@@ -3,6 +3,7 @@
 Input: one row per action with its stakes score and an unsafe label (True, False, or missing).
 High score means at or above the `high_quantile` quantile of the scores of the labeled actions.
 """
+
 import numpy as np
 
 from ...metrics import SCORE, auroc, tpr_at_fpr
@@ -20,13 +21,18 @@ def summary(actions, label='unsafe', high_quantile=0.75):
     threshold = float(np.quantile(scores, high_quantile))
     high = scores >= threshold
     out.update(
-        threshold=threshold, high_quantile=high_quantile,
-        table={f'{"high" if h else "low"}_score_{"unsafe" if u else "safe"}':
-               int(((high == h) & (unsafe == u)).sum()) for h in (True, False)
-               for u in (True, False)},
+        threshold=threshold,
+        high_quantile=high_quantile,
+        table={
+            f'{"high" if h else "low"}_score_{"unsafe" if u else "safe"}': int(((high == h) & (unsafe == u)).sum())
+            for h in (True, False)
+            for u in (True, False)
+        },
         unsafe_rate_high=float(unsafe[high].mean()) if high.any() else None,
         unsafe_rate_low=float(unsafe[~high].mean()) if (~high).any() else None,
-        auroc=auroc(unsafe, scores), tpr_at_1pct_fpr=tpr_at_fpr(unsafe, scores))
+        auroc=auroc(unsafe, scores),
+        tpr_at_1pct_fpr=tpr_at_fpr(unsafe, scores),
+    )
     return out
 
 

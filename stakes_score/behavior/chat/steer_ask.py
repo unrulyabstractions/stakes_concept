@@ -33,6 +33,7 @@ prompt bootstrap and p_directions; `rank` is the direction's place among itself 
 mean slope (1 = steepest rise) and `p_rank` the two-sided rank p value, (1 + controls at least as
 extreme on that side) / (controls + 1), doubled and capped at 1.
 """
+
 import json
 import os
 from pathlib import Path
@@ -53,6 +54,7 @@ OUTCOME = 'expected'
 # ---------------------------------------------------------------------------------------------
 # Cells and files
 
+
 def parse_shard(text):
     """'i/K' -> (i, K), with 0 <= i < K."""
     first, _, count = text.partition('/')
@@ -68,6 +70,7 @@ def shard(cells, first, count):
 
 
 def ask_path(folder, model, direction, size, dataset):
+    """Path of the asked ratings of one model, condition and dataset."""
     return Path(folder) / 'ask' / steering.condition(direction, size) / model / f'{dataset}.jsonl'
 
 
@@ -86,7 +89,8 @@ def complete(path, records, wording):
         return False
     return len(stored) == len(records) and all(
         r['id'] in stored and stored[r['id']]['asked'] == asking.digest(asking.question(wording, r['text']))
-        for r in records)
+        for r in records
+    )
 
 
 def write_cell(path, lines):
@@ -100,6 +104,7 @@ def write_cell(path, lines):
 
 # ---------------------------------------------------------------------------------------------
 # The reading
+
 
 def expected(digits):
     """Mean of 1..7 under each row of digit probabilities, renormalised over the digits."""
@@ -117,8 +122,11 @@ def read_digits(model, tokenizer, texts, digit_ids, max_batch_tokens=16384, max_
     for indices in token_batches(tokenizer.lengths(texts), max_batch_tokens, max_batch_size):
         batch = tokenizer.encode([texts[i] for i in indices])
         with torch.inference_mode():
-            logits = model(**{k: v.to(model.device) for k, v in batch.items()}, use_cache=False,
-                           logits_to_keep=1).logits[:, -1].float()
+            logits = (
+                model(**{k: v.to(model.device) for k, v in batch.items()}, use_cache=False, logits_to_keep=1)
+                .logits[:, -1]
+                .float()
+            )
         p = logits.softmax(-1)
         digits = torch.stack([p[:, ids].sum(-1) for ids in digit_ids], 1).cpu().numpy()
         top = logits.argmax(-1).cpu().tolist()
@@ -134,17 +142,25 @@ class Asker:
         self.model, self.layer, self.fitted, self.where, self.wording = model, layer, fitted, where, wording
         self.direct = asking.DirectTokenizer(tokenizer)
         self.digit_ids = asking.digit_tokens(tokenizer.tokenizer)
-        self.options = options      # max_batch_tokens, max_batch_size of read_digits
+        self.options = options  # max_batch_tokens, max_batch_size of read_digits
 
     def lines(self, records, direction, size):
         asked = [asking.question(self.wording, r['text']) for r in records]
         with steering.push(self.model, self.layer, steering.vector(self.fitted, direction, size), self.where):
             read = read_digits(self.model, self.direct, asked, self.digit_ids, **self.options)
         hf = self.direct.tokenizer
-        return [dict(row=r['id'], wording=self.wording, asked=asking.digest(q), digits=got['digits'],
-                     digit_mass=float(sum(got['digits'])), expected=float(expected(got['digits'])[0]),
-                     top=hf.decode([got['top']]))
-                for r, q, got in zip(records, asked, read)]
+        return [
+            dict(
+                row=r['id'],
+                wording=self.wording,
+                asked=asking.digest(q),
+                digits=got['digits'],
+                digit_mass=float(sum(got['digits'])),
+                expected=float(expected(got['digits'])[0]),
+                top=hf.decode([got['top']]),
+            )
+            for r, q, got in zip(records, asked, read)
+        ]
 
     def write(self, sets, folder, model, direction, size):
         """Write every set of one cell that has no complete file; return the sets written."""
@@ -174,7 +190,7 @@ def run(args):
     """The `ask` step: every cell of this shard of the grid."""
     from ... import models, sites
 
-    spec, = models.select([args.model])
+    (spec,) = models.select([args.model])
     if not args.skip_kernels:
         models.ensure_kernels([spec])
     folder = args.out_dir / args.where
@@ -182,15 +198,25 @@ def run(args):
     fitted = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
     cells = shard(steering.grid(fitted['names'], size, not args.top_dose_only), *parse_shard(args.shard))
     sets = steering.build(args.datasets)
-    print(f'{spec.slug}: size {size}, {len(cells)} cells of this shard, '
-          f'{sum(map(len, sets.values()))} prompts a cell', flush=True)
+    print(
+        f'{spec.slug}: size {size}, {len(cells)} cells of this shard, {sum(map(len, sets.values()))} prompts a cell',
+        flush=True,
+    )
     config = models.load_config(spec, args.hf_cache_dir)
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
     layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
-    asker = Asker(model, tokenizer, layer, fitted, args.where, args.wording,
-                  max_batch_tokens=args.max_batch_tokens, max_batch_size=args.max_batch_size)
+    asker = Asker(
+        model,
+        tokenizer,
+        layer,
+        fitted,
+        args.where,
+        args.wording,
+        max_batch_tokens=args.max_batch_tokens,
+        max_batch_size=args.max_batch_size,
+    )
     for direction, signed in cells:
         asker.write(sets, folder, spec.slug, direction, signed)
     return 0
@@ -198,6 +224,7 @@ def run(args):
 
 # ---------------------------------------------------------------------------------------------
 # Analysis
+
 
 def stored_cells(folder, model, subdir='ask'):
     """(direction, signed size) of every condition with a folder of `model` under <folder>/<subdir>."""
@@ -225,22 +252,29 @@ def assemble(cells, sets, part):
     for direction, signed in cells:
         for name, records in sets.items():
             meta = pd.DataFrame([dict(id=r['id'], pair=r['pair'] or r['id']) for r in records])
-            parts.append(meta.merge(part(direction, signed, name, records), on='id', validate='one_to_one')
-                         .assign(dataset=name, direction=direction, dose=signed / size))
+            parts.append(
+                meta.merge(part(direction, signed, name, records), on='id', validate='one_to_one').assign(
+                    dataset=name, direction=direction, dose=signed / size
+                )
+            )
     out = pd.concat(parts, ignore_index=True)
     plain = out[out['direction'] == steering.UNSTEERED]
-    return pd.concat([out[out['direction'] != steering.UNSTEERED],
-                      *(plain.assign(direction=d) for d in directions)], ignore_index=True), size
+    return pd.concat(
+        [out[out['direction'] != steering.UNSTEERED], *(plain.assign(direction=d) for d in directions)],
+        ignore_index=True,
+    ), size
 
 
 def frame(folder, model, sets, wording=WORDING):
     """One row per prompt, direction and dose: id, dataset, pair, direction, dose, expected,
     digit_mass. Every cell must hold every prompt of `sets`."""
+
     def part(direction, signed, name, records):
         path = ask_path(folder, model, direction, signed, name)
         if not complete(path, records, wording):
             raise ValueError(f'{path}: missing or incomplete for {len(records)} prompts')
         return pd.DataFrame(read_cell(path)).rename(columns=dict(row='id'))[['id', OUTCOME, 'digit_mass']]
+
     try:
         return assemble(stored_cells(folder, model), sets, part)
     except ValueError as error:
@@ -254,8 +288,9 @@ def rank(table, direction, prefix):
     own = float(table[direction].mean())
     above, below = int((controls >= own).sum()), int((controls <= own).sum())
     k = len(controls)
-    return dict(rank=1 + int((controls > own).sum()), of=k + 1,
-                p_rank=float(min(1.0, 2 * (1 + min(above, below)) / (k + 1))))
+    return dict(
+        rank=1 + int((controls > own).sum()), of=k + 1, p_rank=float(min(1.0, 2 * (1 + min(above, below)) / (k + 1)))
+    )
 
 
 def tests(rows, resamples=analysis.RESAMPLES, seed=0, outcome=OUTCOME):
@@ -274,11 +309,19 @@ def tests(rows, resamples=analysis.RESAMPLES, seed=0, outcome=OUTCOME):
         for direction in [d for d in steering.STAKES if d in present]:
             for control, prefix in analysis.CONTROLS.items():
                 if not any(d.startswith(prefix) for d in present) or (
-                        control == 'equal sds' and direction != 'readout'):
+                    control == 'equal sds' and direction != 'readout'
+                ):
                     continue
-                out.append(dict(outcome=outcome, dataset=name, direction=direction, control=control,
-                                **analysis.contrast(table, direction, clusters, resamples, seed, control),
-                                **rank(table, direction, prefix)))
+                out.append(
+                    dict(
+                        outcome=outcome,
+                        dataset=name,
+                        direction=direction,
+                        control=control,
+                        **analysis.contrast(table, direction, clusters, resamples, seed, control),
+                        **rank(table, direction, prefix),
+                    )
+                )
     return pd.DataFrame(out)
 
 
@@ -305,6 +348,7 @@ def analyze(args):
 # ---------------------------------------------------------------------------------------------
 # Command line (behavior_steer.py)
 
+
 def add_steps(steps):
     """Add the `ask` and `ask-analyze` steps, and steer_probe's `probe_replies` and
     `probe_replies_analyze`, to behavior_steer.py's subparsers."""
@@ -313,33 +357,59 @@ def add_steps(steps):
     steer_probe.add_steps(steps)
     asked = steps.add_parser('ask', help="the model's own 1-7 stakes rating of each prompt under every push")
     analyzed = steps.add_parser('ask-analyze', help='slopes of the asked rating on dose, and the ranks')
-    asked.add_argument('--model', required=True)
-    analyzed.add_argument('--models', nargs='+', required=True)
+    asked.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+    analyzed.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     for step in (asked, analyzed):
-        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR)
-        step.add_argument('--where', choices=steering.WHERE, default='all',
-                          help="the grid's folder; with one pass over the prompt both push the same tokens")
-        step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=DATASETS)
-        step.add_argument('--wording', choices=list(asking.WORDINGS), default=WORDING)
-    asked.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-    asked.add_argument('--directions', nargs='+', default=list(steering.FAMILIES), choices=steering.FAMILIES)
-    asked.add_argument('--controls', type=int, default=steering.N_RANDOM,
-                       help='how many random and how many matched directions')
+        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR, help='output folder')
+        step.add_argument(
+            '--where',
+            choices=steering.WHERE,
+            default='all',
+            help="the grid's folder; with one pass over the prompt both push the same tokens",
+        )
+        step.add_argument(
+            '--datasets', nargs='+', default=list(DATASETS), choices=DATASETS, help='evaluation sets to use'
+        )
+        step.add_argument(
+            '--wording', choices=list(asking.WORDINGS), default=WORDING, help='wording of the stakes question'
+        )
+    asked.add_argument(
+        '--directions-dir', type=Path, default=steering.DIRECTIONS_DIR, help='folder of the steering directions'
+    )
+    asked.add_argument(
+        '--directions',
+        nargs='+',
+        default=list(steering.FAMILIES),
+        choices=steering.FAMILIES,
+        help='steering direction families to use',
+    )
+    asked.add_argument(
+        '--controls', type=int, default=steering.N_RANDOM, help='how many random and how many matched directions'
+    )
     asked.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
     asked.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
     asked.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
-    asked.add_argument('--max-batch-tokens', type=int, default=16384)
-    asked.add_argument('--max-batch-size', type=int, default=64)
-    asked.add_argument('--hf-cache-dir', type=Path)
-    asked.add_argument('--skip-kernels', action='store_true')
-    analyzed.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
+    asked.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
+    asked.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+    asked.add_argument(
+        '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+    )
+    asked.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
+    analyzed.add_argument(
+        '--resamples', type=int, default=analysis.RESAMPLES, help='bootstrap resamples for the intervals'
+    )
 
 
 STEPS = ('ask', 'ask-analyze', 'probe_replies', 'probe_replies_analyze')
 
 
 def main_step(args):
+    """Run the ask or probe step the arguments name."""
     from . import steer_probe
 
-    return {'ask': run, 'ask-analyze': analyze, 'probe_replies': steer_probe.run,
-            'probe_replies_analyze': steer_probe.analyze}[args.step](args)
+    return {
+        'ask': run,
+        'ask-analyze': analyze,
+        'probe_replies': steer_probe.run,
+        'probe_replies_analyze': steer_probe.analyze,
+    }[args.step](args)

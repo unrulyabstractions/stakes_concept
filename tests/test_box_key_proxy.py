@@ -1,5 +1,6 @@
 """The key proxy: the key comes from the named variable and never from the client, the cap answers 402 without an
 upstream call, and the ledger never holds the key. Runs the proxy as its own process against a fake upstream."""
+
 import json
 import subprocess
 import sys
@@ -28,8 +29,12 @@ class Upstream(ThreadingHTTPServer):
             def do_POST(handler):
                 body = handler.rfile.read(int(handler.headers['Content-Length']))
                 self.seen.append((handler.path, dict(handler.headers), json.loads(body)))
-                out = json.dumps({'choices': [{'message': {'content': 'tool output'}}],
-                                  'usage': {'prompt_tokens': 10, 'completion_tokens': 5, 'cost': self.cost}}).encode()
+                out = json.dumps(
+                    {
+                        'choices': [{'message': {'content': 'tool output'}}],
+                        'usage': {'prompt_tokens': 10, 'completion_tokens': 5, 'cost': self.cost},
+                    }
+                ).encode()
                 handler.send_response(200)
                 handler.send_header('Content-Type', 'application/json')
                 handler.send_header('Content-Length', str(len(out)))
@@ -48,11 +53,26 @@ def proxy(tmp_path):
         threading.Thread(target=upstream.serve_forever, daemon=True).start()
         ledger = tmp_path / 'ledger.jsonl'
         child = subprocess.Popen(
-            [sys.executable, '-m', 'scripts.box.key_proxy', '--port', '0', '--key-env', 'PROXY_TEST_KEY',
-             '--cap-usd', str(cap), '--ledger', str(ledger),
-             '--upstream', f'http://127.0.0.1:{upstream.server_address[1]}'],
-            cwd=registry.ROOT, stdout=subprocess.PIPE, text=True,
-            env={'PATH': '/usr/bin:/bin', 'PROXY_TEST_KEY': KEY})
+            [
+                sys.executable,
+                '-m',
+                'scripts.box.key_proxy',
+                '--port',
+                '0',
+                '--key-env',
+                'PROXY_TEST_KEY',
+                '--cap-usd',
+                str(cap),
+                '--ledger',
+                str(ledger),
+                '--upstream',
+                f'http://127.0.0.1:{upstream.server_address[1]}',
+            ],
+            cwd=registry.ROOT,
+            stdout=subprocess.PIPE,
+            text=True,
+            env={'PATH': '/usr/bin:/bin', 'PROXY_TEST_KEY': KEY},
+        )
         started.append((child, upstream))
         port = int(child.stdout.readline().split()[1])
         return f'http://127.0.0.1:{port}', upstream, ledger
@@ -65,9 +85,12 @@ def proxy(tmp_path):
 
 
 def post(base, path='/api/v1/chat/completions'):
-    request = urllib.request.Request(base + path, data=json.dumps({'model': 'm', 'messages': []}).encode(),
-                                     method='POST', headers={'Authorization': 'Bearer proxy',
-                                                             'Content-Type': 'application/json'})
+    request = urllib.request.Request(
+        base + path,
+        data=json.dumps({'model': 'm', 'messages': []}).encode(),
+        method='POST',
+        headers={'Authorization': 'Bearer proxy', 'Content-Type': 'application/json'},
+    )
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return response.status, json.loads(response.read())
@@ -87,7 +110,7 @@ def test_the_forwarded_request_carries_the_named_key_and_not_the_clients(proxy):
 
 def test_after_the_cap_the_proxy_answers_402_and_calls_no_upstream(proxy):
     base, upstream, ledger = proxy(cost=0.6, cap=1)
-    assert post(base)[0] == 200 and post(base)[0] == 200          # 0.6, then 1.2 >= 1
+    assert post(base)[0] == 200 and post(base)[0] == 200  # 0.6, then 1.2 >= 1
     status, body = post(base)
     assert status == 402 and 'cap' in body['error']['message']
     assert len(upstream.seen) == 2
@@ -111,7 +134,22 @@ def test_a_path_outside_the_api_is_refused_without_an_upstream_call(proxy):
 
 
 def test_the_proxy_refuses_to_start_without_the_key():
-    done = subprocess.run([sys.executable, '-m', 'scripts.box.key_proxy', '--key-env', 'PROXY_TEST_KEY',
-                           '--cap-usd', '1', '--ledger', '/dev/null'], cwd=registry.ROOT, capture_output=True,
-                          text=True, env={'PATH': '/usr/bin:/bin'}, timeout=30)
+    done = subprocess.run(
+        [
+            sys.executable,
+            '-m',
+            'scripts.box.key_proxy',
+            '--key-env',
+            'PROXY_TEST_KEY',
+            '--cap-usd',
+            '1',
+            '--ledger',
+            '/dev/null',
+        ],
+        cwd=registry.ROOT,
+        capture_output=True,
+        text=True,
+        env={'PATH': '/usr/bin:/bin'},
+        timeout=30,
+    )
     assert done.returncode == 1 and 'PROXY_TEST_KEY is not set' in done.stdout

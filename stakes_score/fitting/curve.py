@@ -1,12 +1,13 @@
 """Polynomial curve through the class centroids, continued past each end by a straight ray along
 its end tangent, with closest-point arc length along it."""
+
 import numpy as np
 from scipy.integrate import quad
 
-GRID_POINTS = 4097              # closest-point search grid on the curve's domain
+GRID_POINTS = 4097  # closest-point search grid on the curve's domain
 NEWTON_STEPS = 8
 CHUNK_ROWS = 2048
-POLY_GRID = np.linspace(-0.25, 1.25, 4001)   # closest-position search grid of the polynomial fit
+POLY_GRID = np.linspace(-0.25, 1.25, 4001)  # closest-position search grid of the polynomial fit
 POLY_MAX_ITERATIONS = 200
 POLY_TOLERANCE = 1e-8
 EXTENSION_SEARCH_POINTS = 257
@@ -39,8 +40,11 @@ class Polynomial:
     def derivative(self, order=1):
         coefficients = self.coefficients
         for _ in range(order):
-            coefficients = (coefficients[1:] * np.arange(1, len(coefficients))[:, None]
-                            if len(coefficients) > 1 else np.zeros_like(coefficients[:1]))
+            coefficients = (
+                coefficients[1:] * np.arange(1, len(coefficients))[:, None]
+                if len(coefficients) > 1
+                else np.zeros_like(coefficients[:1])
+            )
         return Polynomial(coefficients, self.domain)
 
     def mapped(self, transform):
@@ -71,7 +75,7 @@ def _closest_positions(coefficients, Z):
         offset = _powers(s, degree) @ coefficients - Z
         first = _powers(s, degree, 1) @ coefficients
         second = _powers(s, degree, 2) @ coefficients
-        slope = (first ** 2).sum(1) + (offset * second).sum(1)
+        slope = (first**2).sum(1) + (offset * second).sum(1)
         step = np.where(slope > 0, (offset * first).sum(1) / np.where(slope > 0, slope, 1), 0.0)
         s = np.clip(s - step, POLY_GRID[0], POLY_GRID[-1])
     return s
@@ -82,8 +86,9 @@ def _bending_rows(degree):
     j = np.arange(degree + 1)
     factor = j * (j - 1)
     with np.errstate(divide='ignore', invalid='ignore'):
-        gram = np.where((j[:, None] >= 2) & (j[None, :] >= 2),
-                        np.outer(factor, factor) / (j[:, None] + j[None, :] - 3), 0.0)
+        gram = np.where(
+            (j[:, None] >= 2) & (j[None, :] >= 2), np.outer(factor, factor) / (j[:, None] + j[None, :] - 3), 0.0
+        )
     values, vectors = np.linalg.eigh(gram)
     return np.sqrt(np.clip(values, 0.0, None))[:, None] * vectors.T
 
@@ -118,7 +123,7 @@ def fit_polynomial(Z, mass, degree, smoothing):
         raise ValueError('smoothing must be finite and nonnegative.')
     smoothed = bool(smoothing.any())
     root = np.sqrt(mass)[:, None]
-    bending = _bending_rows(top)        # zero-padded coefficients make this exact per coordinate
+    bending = _bending_rows(top)  # zero-padded coefficients make this exact per coordinate
     normalized = mass / mass.sum()
     _, _, vt = np.linalg.svd(root * (Z - normalized @ Z), full_matrices=False)
     t = Z @ vt[0]
@@ -132,15 +137,19 @@ def fit_polynomial(Z, mass, degree, smoothing):
             columns = (degrees == q) & (smoothing == factor)
             if factor > 0:
                 rows = np.sqrt(factor * mass.sum()) * _bending_rows(q)
-                coefficients[:q + 1, columns] = np.linalg.lstsq(
-                    np.vstack([design[:, :q + 1], rows]),
+                coefficients[: q + 1, columns] = np.linalg.lstsq(
+                    np.vstack([design[:, : q + 1], rows]),
                     np.vstack([root * Z[:, columns], np.zeros((len(rows), columns.sum()))]),
-                    rcond=None)[0]
+                    rcond=None,
+                )[0]
             else:
-                coefficients[:q + 1, columns] = np.linalg.lstsq(design[:, :q + 1], root * Z[:, columns],
-                                                                rcond=None)[0]
-        objective = float(mass @ ((Z - _powers(s, top) @ coefficients) ** 2).sum(1)
-                          + mass.sum() * smoothing @ np.sum((bending @ coefficients) ** 2, axis=0))
+                coefficients[: q + 1, columns] = np.linalg.lstsq(design[:, : q + 1], root * Z[:, columns], rcond=None)[
+                    0
+                ]
+        objective = float(
+            mass @ ((Z - _powers(s, top) @ coefficients) ** 2).sum(1)
+            + mass.sum() * smoothing @ np.sum((bending @ coefficients) ** 2, axis=0)
+        )
         change = abs(previous - objective) if smoothed else previous - objective
         if change <= POLY_TOLERANCE * objective:
             break
@@ -159,10 +168,10 @@ def closest_on_curve(curve, points):
     first, second = curve.derivative(), curve.derivative(2)
     grid = np.linspace(*curve.domain, GRID_POINTS)
     nodes = curve(grid)
-    norms = np.sum(nodes ** 2, axis=1)
+    norms = np.sum(nodes**2, axis=1)
     parameters = np.empty(len(points))
     for start in range(0, len(points), CHUNK_ROWS):
-        x = points[start:start + CHUNK_ROWS]
+        x = points[start : start + CHUNK_ROWS]
         nearest = np.argmin(norms[None, :] - 2 * x @ nodes.T, axis=1)
         lower = grid[np.maximum(nearest - 1, 0)]
         upper = grid[np.minimum(nearest + 1, len(grid) - 1)]
@@ -176,7 +185,7 @@ def closest_on_curve(curve, points):
             u = np.clip(u - step, lower, upper)
         refined = np.sum((curve(u) - x) ** 2, axis=1)
         node = np.sum((nodes[nearest] - x) ** 2, axis=1)
-        parameters[start:start + len(x)] = np.where(refined <= node, u, grid[nearest])
+        parameters[start : start + len(x)] = np.where(refined <= node, u, grid[nearest])
     return parameters
 
 
@@ -285,7 +294,9 @@ class Curve:
         parameters = np.atleast_1d(np.asarray(parameters, np.float64))
         u = np.clip(parameters, grid[0], grid[-1])
         interval = np.clip(np.searchsorted(grid, u, side='right') - 1, 0, len(grid) - 2)
-        rays = (np.minimum(parameters - self.edges[0], 0.0) * self.end_speeds[0]
-                + np.maximum(parameters - self.edges[1], 0.0) * self.end_speeds[1])
+        rays = (
+            np.minimum(parameters - self.edges[0], 0.0) * self.end_speeds[0]
+            + np.maximum(parameters - self.edges[1], 0.0) * self.end_speeds[1]
+        )
         lengths = cumulative[interval] + length(grid[interval], u) + rays
         return self.total_length - lengths if self.reverse else lengths

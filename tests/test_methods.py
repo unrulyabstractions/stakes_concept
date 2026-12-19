@@ -1,4 +1,5 @@
 """Every registered method and generalization split on small synthetic training data."""
+
 from dataclasses import replace
 
 import numpy as np
@@ -20,10 +21,17 @@ def synthetic(seed=0, hidden=HIDDEN, per_class=TASKS_PER_CLASS):
     """(rows, X): real task names, three registers of two templates, a planted stakes direction,
     a planted people-affected direction, and register, template and task offsets."""
     rng = np.random.default_rng(seed)
-    chosen = [t for level in STAKES_LEVELS
-              for t in sorted(t for t, m in tasks.items() if m['stakes'] == level)[:per_class]]
-    rows = pd.DataFrame([dict(register=r, template_id=str(k), task=t, stakes=tasks[t]['stakes'])
-                         for r in REGISTERS for k in range(TEMPLATES) for t in chosen])
+    chosen = [
+        t for level in STAKES_LEVELS for t in sorted(t for t, m in tasks.items() if m['stakes'] == level)[:per_class]
+    ]
+    rows = pd.DataFrame(
+        [
+            dict(register=r, template_id=str(k), task=t, stakes=tasks[t]['stakes'])
+            for r in REGISTERS
+            for k in range(TEMPLATES)
+            for t in chosen
+        ]
+    )
     rows['template'] = rows['register'] + '--' + rows['template_id']
     rows['source_row'] = rows.groupby('register').cumcount()
     directions = rng.standard_normal((2, hidden)) / np.sqrt(hidden)
@@ -32,21 +40,35 @@ def synthetic(seed=0, hidden=HIDDEN, per_class=TASKS_PER_CLASS):
 
     def offsets(column, scale):
         names = pd.unique(rows[column])
-        table = dict(zip(names, scale * rng.standard_normal((len(names), hidden))
-                         / np.sqrt(hidden)))
+        table = dict(zip(names, scale * rng.standard_normal((len(names), hidden)) / np.sqrt(hidden)))
         return np.stack(rows[column].map(table).to_numpy())
 
-    X = (3 * np.outer(s, directions[0]) + np.outer(people, directions[1])
-         + offsets('register', 2) + offsets('template', 1) + offsets('task', 0.3)
-         + 0.3 * rng.standard_normal((len(rows), hidden)))
+    X = (
+        3 * np.outer(s, directions[0])
+        + np.outer(people, directions[1])
+        + offsets('register', 2)
+        + offsets('template', 1)
+        + offsets('task', 0.3)
+        + 0.3 * rng.standard_normal((len(rows), hidden))
+    )
     return rows, X
 
 
 def fit_config(**changes):
-    config = FitConfig(pca_components=16, min_between_task=0.95, deflation_shrinkage=1e-9,
-                       bcpc_components=6, curve_degree=(3,) * 6, curve_smoothing=(1e-5,) * 6,
-                       curve_extension='polynomial', readout_shrinkage=0.1, readout_iterations=3,
-                       ordinal_exclude_tasks=(), bootstrap_replicates=0, bootstrap_seed=0)
+    config = FitConfig(
+        pca_components=16,
+        min_between_task=0.95,
+        deflation_shrinkage=1e-9,
+        bcpc_components=6,
+        curve_degree=(3,) * 6,
+        curve_smoothing=(1e-5,) * 6,
+        curve_extension='polynomial',
+        readout_shrinkage=0.1,
+        readout_iterations=3,
+        ordinal_exclude_tasks=(),
+        bootstrap_replicates=0,
+        bootstrap_seed=0,
+    )
     return replace(config, **changes)
 
 
@@ -62,8 +84,7 @@ def test_paper_matches_the_fit_stage(data):
     stages = fit_deflated(fit, rows, X)
     probe, _ = select_probe(fit, rows, stages.D, classes(rows))
     model = readout_model(stages, probe)
-    np.testing.assert_allclose(scorer(X), X @ model['stakes_weight'] + model['stakes_bias'],
-                               atol=1e-9)
+    np.testing.assert_allclose(scorer(X), X @ model['stakes_weight'] + model['stakes_bias'], atol=1e-9)
     assert spearman(classes(rows), scorer(X)) > 0.9
 
 
@@ -73,7 +94,7 @@ def test_every_method_scores_every_row(data, name):
     scorer = methods.METHODS[name](X, rows, fit_config())
     score = scorer(X)
     assert score.shape == (len(rows),) and np.isfinite(score).all()
-    if name not in ('shuffled', 'confounds-erased'):   # tested below
+    if name not in ('shuffled', 'confounds-erased'):  # tested below
         assert spearman(classes(rows), score) > 0.5, name
 
 
@@ -93,8 +114,7 @@ def test_leave_out_scores_the_class_between_its_neighbours(data):
     rows, X = data
     scorer = methods.METHODS['leave-out-medium_high'](X, rows, fit_config())
     info = scorer.info
-    assert info['n_classes'] == 6 and info['left_out_prompts'] == (
-        rows['stakes'] == 'medium_high').sum()
+    assert info['n_classes'] == 6 and info['left_out_prompts'] == (rows['stakes'] == 'medium_high').sum()
     assert info['between_probability'] > 0.5
     assert labels.between_probability([0, 0], [1, 1], [2, 2]) == 1.0
     assert labels.between_probability([2], [1], [0]) == 0.0
@@ -126,8 +146,10 @@ def test_shuffled_labels_permute_tasks(data):
     shuffled = rows.assign(stakes=confounds.shuffled_labels(rows, seed=0))
     per_task = shuffled.groupby('task')['stakes'].agg(['nunique', 'first'])
     assert (per_task['nunique'] == 1).all()
-    assert (per_task['first'].value_counts().sort_index()
-            == rows.groupby('task')['stakes'].first().value_counts().sort_index()).all()
+    assert (
+        per_task['first'].value_counts().sort_index()
+        == rows.groupby('task')['stakes'].first().value_counts().sort_index()
+    ).all()
     assert (per_task['first'] != rows.groupby('task')['stakes'].first()).any()
 
 

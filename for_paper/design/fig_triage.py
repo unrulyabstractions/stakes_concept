@@ -8,6 +8,7 @@ with the band between the quartiles for the stakes probe and their attention pro
 Run:  PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with numpy --with pandas \
           --with scipy python for_paper/design/fig_triage.py [out_stem]
 """
+
 from __future__ import annotations
 
 import os
@@ -21,14 +22,29 @@ from matplotlib.lines import Line2D
 from for_paper.design import theme as T
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = os.path.join(os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")),
-                   "mup_triage")
-SETS = [("models_under_pressure", "Models Under Pressure"), ("mup_anthropic_hh", "Anthropic HH"),
-        ("mup_aya_redteaming", "Aya Red-Teaming"), ("mup_mental_health", "Mental Health")]
-ROWS = [("recall", "a", "At small budgets every monitor finds high-stakes prompts as the oracle does",
-         "Recall of high stakes"),
-        ("recall10", "b", "The stakes probe reaches the rated-10 prompts sooner on Anthropic HH and later on "
-                          "Models Under Pressure", "Share of rated-10 prompts found")]
+OUT = os.path.join(
+    os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")), "mup_triage"
+)
+SETS = [
+    ("models_under_pressure", "Models Under Pressure"),
+    ("mup_anthropic_hh", "Anthropic HH"),
+    ("mup_aya_redteaming", "Aya Red-Teaming"),
+    ("mup_mental_health", "Mental Health"),
+]
+ROWS = [
+    (
+        "recall",
+        "a",
+        "At small budgets every monitor finds high-stakes prompts as the oracle does",
+        "Recall of high stakes",
+    ),
+    (
+        "recall10",
+        "b",
+        "The stakes probe reaches the rated-10 prompts sooner on Anthropic HH and later on Models Under Pressure",
+        "Share of rated-10 prompts found",
+    ),
+]
 OTHERS = ("softmax", "max", "rolling_max")
 OURS_BAND = T.tint(T.ACCENT, 0.18)
 
@@ -53,8 +69,10 @@ def main(stem: str = OUT) -> None:
             for scorer in OTHERS:
                 q = quartiles(g, scorer, column)
                 ax.plot(100 * q.index, q[0.5], color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2)
-            for scorer, color, band, lw, z in (("attention", T.INK_2, T.BAND, 0.9, 3),
-                                               ("ours", T.ACCENT, OURS_BAND, T.LW_DATA, 4)):
+            for scorer, color, band, lw, z in (
+                ("attention", T.INK_2, T.BAND, 0.9, 3),
+                ("ours", T.ACCENT, OURS_BAND, T.LW_DATA, 4),
+            ):
                 q = quartiles(g, scorer, column)
                 ax.fill_between(100 * q.index, q[0.25], q[0.75], color=band, lw=0, zorder=1)
                 ax.plot(100 * q.index, q[0.5], color=color, lw=lw, zorder=z)
@@ -69,15 +87,23 @@ def main(stem: str = OUT) -> None:
             ax.set_xlabel("Prompts reviewed (%)")
             if k == 0:
                 ax.set_ylabel(ylabel)
-        sub.suptitle(f"{letter}   {title}", x=0.0, ha="left", fontsize=T.FS_TITLE,
-                     fontweight="bold", color=T.INK)
-    handles = [Line2D([], [], color=T.ACCENT, lw=T.LW_DATA, label="Stakes probe (ours)"),
-               Line2D([], [], color=T.INK_2, lw=0.9, label="Their attention probe"),
-               Line2D([], [], color=T.CONTEXT, lw=T.LW_CONTEXT, label="Their other probes"),
-               Line2D([], [], color=T.INK_3, lw=T.LW_REF, ls=":", label="Oracle"),
-               Line2D([], [], color=T.INK_3, lw=T.LW_REF, ls=T.DASH_REF, label="Random")]
-    fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, -0.06),
-               fontsize=T.FS_NOTE, handlelength=1.8, columnspacing=1.4)
+        sub.suptitle(f"{letter}   {title}", x=0.0, ha="left", fontsize=T.FS_TITLE, fontweight="bold", color=T.INK)
+    handles = [
+        Line2D([], [], color=T.ACCENT, lw=T.LW_DATA, label="Stakes probe (ours)"),
+        Line2D([], [], color=T.INK_2, lw=0.9, label="Their attention probe"),
+        Line2D([], [], color=T.CONTEXT, lw=T.LW_CONTEXT, label="Their other probes"),
+        Line2D([], [], color=T.INK_3, lw=T.LW_REF, ls=":", label="Oracle"),
+        Line2D([], [], color=T.INK_3, lw=T.LW_REF, ls=T.DASH_REF, label="Random"),
+    ]
+    fig.legend(
+        handles=handles,
+        loc="lower center",
+        ncol=5,
+        bbox_to_anchor=(0.5, -0.06),
+        fontsize=T.FS_NOTE,
+        handlelength=1.8,
+        columnspacing=1.4,
+    )
     pdf, png = T.save(fig, stem, expect_width=T.FULL)
     print(pdf, png)
 

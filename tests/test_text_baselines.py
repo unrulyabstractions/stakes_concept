@@ -35,7 +35,7 @@ def test_resample_keeps_every_stratum_size():
 def test_null_rise_is_the_median_over_frames_of_the_summed_ratio():
     reference = np.array([[1.0], [3.0]])
     null = np.array([[[0.4], [0.4]], [[0.0], [0.4]], [[4.0], [0.0]], [[0.0], [0.0]]])
-    assert tb.null_rise(null, reference) == pytest.approx([0.15])      # ratios .2 .1 1 0
+    assert tb.null_rise(null, reference) == pytest.approx([0.15])  # ratios .2 .1 1 0
 
 
 def test_differences_are_paired_and_signed(monkeypatch):
@@ -44,9 +44,9 @@ def test_differences_are_paired_and_signed(monkeypatch):
     draws = {m: np.column_stack([noise + 0.2, noise, noise]) for m in tb.HEADLINE}
     point = {m: np.array([0.2, 0.0, 0.0]) for m in tb.HEADLINE}
     d = tb.differences(point, draws, ['m'], ['a', 'b']).set_index(['metric', 'baseline'])
-    assert d.loc[('cv_rho', 'a'), 'lower'] == pytest.approx(0.2)       # shared noise cancels
+    assert d.loc[('cv_rho', 'a'), 'lower'] == pytest.approx(0.2)  # shared noise cancels
     assert d.loc[('cv_rho', 'a'), 'favours'] == 'model'
-    assert d.loc[('null_rise', 'a'), 'favours'] == 'text'              # lower is better
+    assert d.loc[('null_rise', 'a'), 'favours'] == 'text'  # lower is better
     draws['cv_rho'][:, 0] -= 0.2
     d = tb.differences(point, draws, ['m'], ['a', 'b']).set_index(['metric', 'baseline'])
     assert d.loc[('cv_rho', 'a'), 'favours'] == 'undecided'
@@ -54,9 +54,19 @@ def test_differences_are_paired_and_signed(monkeypatch):
 
 def _training(rng):
     from stakes_score.corpora.training.task_set import STAKES_LEVELS
-    rows = pd.DataFrame([dict(register=f'r{t % 2}', template=f'r{t % 2}--{t}', task=f'task{k}',
-                              stakes=STAKES_LEVELS[k % len(STAKES_LEVELS)])
-                         for k in range(70) for t in range(4)])
+
+    rows = pd.DataFrame(
+        [
+            dict(
+                register=f'r{t % 2}',
+                template=f'r{t % 2}--{t}',
+                task=f'task{k}',
+                stakes=STAKES_LEVELS[k % len(STAKES_LEVELS)],
+            )
+            for k in range(70)
+            for t in range(4)
+        ]
+    )
     y = np.arange(70).repeat(4) % len(STAKES_LEVELS)
     D = rng.normal(size=(len(rows), 5))
     D[:, 0] += y
@@ -65,17 +75,17 @@ def _training(rng):
 
 def test_fit_baseline_out_of_fold_rho_is_the_papers_cv_rho():
     import inspect
+
     rows, D = _training(np.random.default_rng(0))
     fields = {k: 0 for k in inspect.signature(FitConfig).parameters}
     fit = FitConfig(**fields | dict(ordinal_exclude_tasks=('task3',)))
     out = tb.fit_baseline(fit, rows, D, [D[:8], np.vstack([D[0], D[0]])])
     fold = tb.ordinal.task_folds(tb.classes(rows), rows['task'])
     keep, y = (rows['task'] != 'task3').to_numpy(), tb.classes(rows)
-    mine = np.mean([spearman(out['oof'][(fold == k) & keep], y[(fold == k) & keep])
-                    for k in range(5)])
+    mine = np.mean([spearman(out['oof'][(fold == k) & keep], y[(fold == k) & keep]) for k in range(5)])
     assert mine == pytest.approx(cv_rho(fit, rows, D, y, out['lam']), abs=1e-6)
     assert mine > 0.5
-    assert out['scores'][1][0] == out['scores'][1][1]                  # equal texts tie
+    assert out['scores'][1][0] == out['scores'][1][1]  # equal texts tie
 
 
 def test_word_counts_and_tfidf_see_only_the_text(monkeypatch):
@@ -91,4 +101,4 @@ def test_length_matched_auroc_drops_pairs_of_other_lengths():
     words, S = [10, 100, 10, 101], np.array([[1.0, 0], [3, 0], [2, 0], [2, 0]])
     area, pairs, draws = tb.length_matched_auroc(high, words, S)
     assert len(draws) == 0
-    assert pairs == 2 and area.tolist() == [0.5, 0.5]      # (1 < 2) and (3 > 2); ties
+    assert pairs == 2 and area.tolist() == [0.5, 0.5]  # (1 < 2) and (3 > 2); ties

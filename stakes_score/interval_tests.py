@@ -19,14 +19,15 @@ bin, which flattens the slope inside every bin. So t comes from the family's OTH
 leave-one-out line, its slope shrunk towards the mean slope by its reliability (the conditional mean
 of the true slope, which keeps noise in t from biasing delta by the usual errors-in-variables factor).
 """
+
 from dataclasses import dataclass
 
 import numpy as np
 from scipy.stats import f as f_distribution
 
-MARGIN = (0.8, 1.25)    # ratios of distance per doubling that count as equal, fixed in advance
+MARGIN = (0.8, 1.25)  # ratios of distance per doubling that count as equal, fixed in advance
 CONTRASTS = ('half', 'edge')
-TREND = 'trend'         # the change of the rate across levels, from one end centroid to the other
+TREND = 'trend'  # the change of the rate across levels, from one end centroid to the other
 DEPARTURES = (*CONTRASTS, TREND)
 
 
@@ -38,21 +39,25 @@ def ratio(delta):
 
 
 def delta_of(ratio_):
+    """The contrast delta that gives an upper-to-lower distance ratio."""
     return (ratio_ - 1) / (ratio_ + 1)
 
 
 # ---------------------------------------------------------------- family lines
 
+
 @dataclass
 class Lines:
-    slope: np.ndarray       # (F,) least-squares slopes
+    """Least-squares lines of every family, with their pooled noise and random-effects mean slope."""
+
+    slope: np.ndarray  # (F,) least-squares slopes
     intercept: np.ndarray
-    se: np.ndarray          # (F,) from the pooled residual variance
-    noise: float            # pooled residual SD
-    mean_slope: float       # random-effects mean
-    spread: float           # between-family SD of the true slopes
-    p_equal: float          # F test that every family has the same slope
-    predicted: np.ndarray   # (N,) each prompt's position from the other prompts of its family
+    se: np.ndarray  # (F,) from the pooled residual variance
+    noise: float  # pooled residual SD
+    mean_slope: float  # random-effects mean
+    spread: float  # between-family SD of the true slopes
+    p_equal: float  # F test that every family has the same slope
+    predicted: np.ndarray  # (N,) each prompt's position from the other prompts of its family
 
 
 def _sums(x, y, family, F):
@@ -60,9 +65,10 @@ def _sums(x, y, family, F):
 
 
 def lines(x, y, family):
+    """Fit one line y = a + b x per family."""
     F = family.max() + 1
     n, sx, sy, sxx, sxy, syy = _sums(x, y, family, F)
-    Sxx, Sxy, Syy = sxx - sx ** 2 / n, sxy - sx * sy / n, syy - sy ** 2 / n
+    Sxx, Sxy, Syy = sxx - sx**2 / n, sxy - sx * sy / n, syy - sy**2 / n
     slope = Sxy / Sxx
     noise2 = max((Syy - slope * Sxy).sum() / (n - 2).sum(), 1e-12)
     se2 = noise2 / Sxx
@@ -76,15 +82,24 @@ def lines(x, y, family):
 
     m = n[family] - 1
     ox, oy = sx[family] - x, sy[family] - y
-    Oxx = sxx[family] - x * x - ox ** 2 / m
+    Oxx = sxx[family] - x * x - ox**2 / m
     Oxy = sxy[family] - x * y - ox * oy / m
     reliability = spread2 / (spread2 + noise2 / Oxx)
     b = mean_slope + reliability * (Oxy / Oxx - mean_slope)
-    return Lines(slope, (sy - slope * sx) / n, np.sqrt(se2), np.sqrt(noise2), mean_slope,
-                 np.sqrt(spread2), f_distribution.sf(q / max(F - 1, 1), max(F - 1, 1), (n - 2).sum()), oy / m + b * (x - ox / m))
+    return Lines(
+        slope,
+        (sy - slope * sx) / n,
+        np.sqrt(se2),
+        np.sqrt(noise2),
+        mean_slope,
+        np.sqrt(spread2),
+        f_distribution.sf(q / max(F - 1, 1), max(F - 1, 1), (n - 2).sum()),
+        oy / m + b * (x - ox / m),
+    )
 
 
 # ---------------------------------------------------------------- levels
+
 
 def level_edges(centroids):
     """(8,) boundaries of the 7 levels: midpoints of neighbouring centroids; each end level reaches as
@@ -97,6 +112,7 @@ def level_edges(centroids):
 
 
 def level_of(t, edges):
+    """Index of the level each position t falls in, given the level edges."""
     return np.clip(np.searchsorted(edges, t, side='right') - 1, 0, len(edges) - 2)
 
 
@@ -119,6 +135,7 @@ def departure_basis(t, edges, name):
 
 
 # ---------------------------------------------------------------- the departure from a line
+
 
 def within_family(values, x, family):
     """`values` (N, k) less their least-squares line on x in every family."""
@@ -145,13 +162,14 @@ def departure(basis, x, y, family, draws=None):
     np.add.at(c, family, Z * r[:, None])
 
     def solve(weights):
-        return np.einsum('rij,rj->ri', np.linalg.pinv(np.einsum('rf,fij->rij', weights, A), rcond=1e-10),
-                         weights @ c)
+        return np.einsum('rij,rj->ri', np.linalg.pinv(np.einsum('rf,fij->rij', weights, A), rcond=1e-10), weights @ c)
+
     full = solve(np.ones((1, F)))[0]
     return full, None if draws is None else solve(np.asarray(draws, float))
 
 
 def family_draws(F, resamples, seed=0):
+    """Bootstrap weights over families: how often each family is drawn in each resample."""
     return np.random.default_rng(seed).multinomial(F, np.full(F, 1 / F), size=resamples)
 
 
@@ -176,6 +194,7 @@ def verdict(low, high, margin=MARGIN):
 
 
 # ---------------------------------------------------------------- shape of a family
+
 
 def isotonic(y):
     """Least-squares nondecreasing fit of y (pool adjacent violators)."""
@@ -204,7 +223,7 @@ def shape(x, y):
 
 # ---------------------------------------------------------------- which scale of the amount predicts
 
-POWERS = (0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1.0)   # 0 is log2
+POWERS = (0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1.0)  # 0 is log2
 SCALES = ('flat', 'linear', 'power', 'log2', 'even ranks', 'ordinal')
 
 
@@ -212,7 +231,7 @@ def _left_out(u, y):
     """Leave-one-out errors of a line of y on u."""
     n = len(u)
     uc = u - u.mean()
-    leverage = 1 / n + uc ** 2 / (uc @ uc)
+    leverage = 1 / n + uc**2 / (uc @ uc)
     residual = y - y.mean() - (uc @ y) / (uc @ uc) * uc
     return residual / (1 - leverage)
 
@@ -238,12 +257,12 @@ def scale_errors(amount, x, y, family):
         index = index[np.argsort(x[index], kind='stable')]
         a, v = amount[index] / amount[index].max(), y[index]
         for p, power in enumerate(POWERS):
-            powers[p, index] = _left_out(np.log2(a) if power == 0 else a ** power, v)
+            powers[p, index] = _left_out(np.log2(a) if power == 0 else a**power, v)
         out['flat'][index] = (v - v.mean()) * len(v) / (len(v) - 1)
         out['even ranks'][index] = _left_out(np.arange(len(v), dtype=float), v)
         out['ordinal'][index] = _ordinal_errors(v)
     out['log2'], out['linear'] = powers[0], powers[-1]
-    per_family = np.stack([np.bincount(family, e ** 2, F) for e in powers])      # (powers, F)
+    per_family = np.stack([np.bincount(family, e**2, F) for e in powers])  # (powers, F)
     chosen = np.argmin(per_family.sum(1, keepdims=True) - per_family, axis=0)
     out['power'] = powers[chosen[family], np.arange(len(y))]
     return out, np.asarray(POWERS)[chosen], per_family

@@ -44,8 +44,10 @@ def render(manifest: dict) -> str:
     entries = manifest['entries']
     totals = manifest['totals']
     lines = [HEADER]
-    lines.append(f"The manifest lists {totals['entries']} entries and {totals['files']} files "
-                 f"({mb(totals['bytes'])}) in the dataset `{manifest['hf_dataset']}`.\n")
+    lines.append(
+        f"The manifest lists {totals['entries']} entries and {totals['files']} files "
+        f"({mb(totals['bytes'])}) in the dataset `{manifest['hf_dataset']}`.\n"
+    )
     for part, title in PARTS:
         rows = [e for e in entries if e.get('part') == part]
         if not rows:
@@ -74,8 +76,8 @@ def render(manifest: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
-    ap.add_argument('--out', type=Path, default=DOC)
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
+    ap.add_argument('--out', type=Path, default=DOC, help='Markdown file to write')
     ap.add_argument('--check', action='store_true', help='compare only; exit 1 when the file differs')
     args = ap.parse_args(argv)
     text = render(json.loads(args.manifest.read_text()))

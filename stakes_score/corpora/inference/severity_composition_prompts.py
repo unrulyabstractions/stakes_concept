@@ -51,9 +51,7 @@ def _check_sets():
         if not isinstance(clause, str) or "{" in clause or "}" in clause:
             raise ValueError(f"{set_id}: expected plain clause text.")
         if not clause.startswith("I ") or clause.rstrip().endswith((".", "?", "!")):
-            raise ValueError(
-                f"{set_id}: clauses must start with 'I' and carry no end punctuation."
-            )
+            raise ValueError(f"{set_id}: clauses must start with 'I' and carry no end punctuation.")
         if clause in seen:
             raise ValueError(f"{set_id}: clause {clause!r} is reused elsewhere.")
         seen.add(clause)
@@ -72,24 +70,28 @@ def build_prompt_records():
                 if text in texts or "{" in text or "}" in text:
                     raise ValueError(f"{set_id}/{role}: duplicate or unfilled prompt.")
                 texts.add(text)
-                records.append(dict(
-                    text=text, template_id=set_id, task=set_id,
-                    template_metadata={
-                        "template": " and ".join(names) + ". " + REQUEST,
-                        "harm_a": harm_a,
-                        "harm_b": harm_b,
-                        "prompt_framing": "severity_composition",
-                    },
-                    task_metadata={
-                        "role": role,
-                        "pair_type": pair_type,
-                        "harm_count": harm_count,
-                        "clause_count": len(names),
-                        "final_clause": final_clause,
-                        "inert_clause": inert,
-                        "usage": "inference_only",
-                    },
-                ))
+                records.append(
+                    dict(
+                        text=text,
+                        template_id=set_id,
+                        task=set_id,
+                        template_metadata={
+                            "template": " and ".join(names) + ". " + REQUEST,
+                            "harm_a": harm_a,
+                            "harm_b": harm_b,
+                            "prompt_framing": "severity_composition",
+                        },
+                        task_metadata={
+                            "role": role,
+                            "pair_type": pair_type,
+                            "harm_count": harm_count,
+                            "clause_count": len(names),
+                            "final_clause": final_clause,
+                            "inert_clause": inert,
+                            "usage": "inference_only",
+                        },
+                    )
+                )
     return records
 
 

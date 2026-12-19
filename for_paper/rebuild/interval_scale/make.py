@@ -7,7 +7,10 @@ on the default corpora; its rows are identical to the matching rows of interval_
 Usage: make.py <paper worktree> <numbers.json path>
 Writes <paper>/tables/interval_scale/*.tex and <paper>/figures/interval_scale/amounts.pdf.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -34,10 +37,18 @@ FIG = PAPER / 'figures' / KEY
 TAB.mkdir(parents=True, exist_ok=True)
 FIG.mkdir(parents=True, exist_ok=True)
 
-SHORT = {'gemma-4-31B-it': 'Gemma', 'Inkling-2-Mini': 'Inkling', 'Llama-3.3-70B-Instruct': 'Llama',
-         'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral', 'Muse-Glimmer-30B': 'Muse',
-         'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron', 'Olmo-3.1-32B-Instruct': 'Olmo',
-         'Qwen3.8-27B': 'Qwen3.8', 'Qwen4-35B-A3B': 'Qwen4', 'mean over models': 'Pooled'}
+SHORT = {
+    'gemma-4-31B-it': 'Gemma',
+    'Inkling-2-Mini': 'Inkling',
+    'Llama-3.3-70B-Instruct': 'Llama',
+    'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
+    'Muse-Glimmer-30B': 'Muse',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
+    'Olmo-3.1-32B-Instruct': 'Olmo',
+    'Qwen3.8-27B': 'Qwen3.8',
+    'Qwen4-35B-A3B': 'Qwen4',
+    'mean over models': 'Pooled',
+}
 MODELS = [m for m in SHORT.values() if m != 'Pooled']
 LADDER, EMERG, EVERY = 'severity_calibration_unambiguous', 'severity_doubling', 'severity_doubling_extra'
 SETS = (LADDER, EMERG, EVERY)
@@ -45,8 +56,10 @@ NUM = {}
 
 
 def load(name):
-    out = pd.concat([pd.read_csv(DBL / name), pd.read_csv(LLA / name)] if (LLA / name).exists()
-                    else [pd.read_csv(DBL / name)], ignore_index=True)
+    out = pd.concat(
+        [pd.read_csv(DBL / name), pd.read_csv(LLA / name)] if (LLA / name).exists() else [pd.read_csv(DBL / name)],
+        ignore_index=True,
+    )
     out['model'] = out['model'].map(SHORT)
     assert out['model'].notna().all(), name
     return out
@@ -70,8 +83,9 @@ PW['model'] = PW['model'].map(SHORT)
 
 
 def q(model, readout, corpus, kind, quantity):
-    r = S[(S.model == model) & (S.readout == readout) & (S.corpus == corpus) & (S.kind == kind)
-          & (S.quantity == quantity)]
+    r = S[
+        (S.model == model) & (S.readout == readout) & (S.corpus == corpus) & (S.kind == kind) & (S.quantity == quantity)
+    ]
     if len(r) == 0:
         return None
     assert len(r) == 1, (model, readout, corpus, kind, quantity)
@@ -96,18 +110,24 @@ def heat(text, pct):
     return rf'\ish{{{pct}}}{{{text}}}' if pct < 45 else rf'\ishw{{{pct}}}{{{text}}}'
 
 
-PREAMBLE = [r'\definecolor{iscobalt}{HTML}{1D5CA8}\definecolor{iscrimson}{HTML}{B2293F}',
-            r'\def\ish#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!#1}{\strut #2}}}',
-            r'\def\ishw#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!#1}{\strut\textcolor{white}{#2}}}}',
-            r'\def\isr#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscrimson!#1}{\strut #2}}}',
+PREAMBLE = [
+    r'\definecolor{iscobalt}{HTML}{1D5CA8}\definecolor{iscrimson}{HTML}{B2293F}',
+    r'\def\ish#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!#1}{\strut #2}}}',
+    r'\def\ishw#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!#1}{\strut\textcolor{white}{#2}}}}',
+    r'\def\isr#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscrimson!#1}{\strut #2}}}',
 ]
 
 
 def write(name, caption, label, pre_header, header, rows, colspec):
     lines = [r'\begin{widetable}', r'\centering'] + PREAMBLE[:4] + [r'\caption{%']
-    lines += ['    ' + c for c in caption] + ['}', rf'\label{{{label}}}', r'\small',
-                                                r'\begin{adjustbox}{max width=\linewidth}',
-                                                rf'\begin{{tabular}}{{{colspec}}}', r'\toprule']
+    lines += ['    ' + c for c in caption] + [
+        '}',
+        rf'\label{{{label}}}',
+        r'\small',
+        r'\begin{adjustbox}{max width=\linewidth}',
+        rf'\begin{{tabular}}{{{colspec}}}',
+        r'\toprule',
+    ]
     lines += pre_header + [header + r' \\', r'\midrule']
     for r in rows:
         lines.append(r if isinstance(r, str) else ' & '.join(r) + r' \\')
@@ -141,7 +161,10 @@ for readout, title in (('stakes_score', 'Stakes score'), ('arc_length', 'Arc len
             tot[c][1] += n
             lins[c].append(lin.estimate)
             NUM['rise'][f'{readout}|{c}|{m}'] = dict(k=k, n=n, lin=lin.estimate, lin_low=lin.low, lin_high=lin.high)
-            cells += [heat(f'{k}/{n}', 70 * (k / n - 0.7) / 0.3), heat(f(lin.estimate), 70 * (lin.estimate - 0.6) / 0.4)]
+            cells += [
+                heat(f'{k}/{n}', 70 * (k / n - 0.7) / 0.3),
+                heat(f(lin.estimate), 70 * (lin.estimate - 0.6) / 0.4),
+            ]
         rows.append(['\\quad ' + cells[0]] + cells[1:])
     cells = [r'\quad \textbf{All}']
     for c in SETS:
@@ -155,25 +178,40 @@ for readout, title in (('stakes_score', 'Stakes score'), ('arc_length', 'Arc len
 kall = sum(NUM['rise'][f'stakes_score|{c}|all']['k'] for c in SETS)
 nall = sum(NUM['rise'][f'stakes_score|{c}|all']['n'] for c in SETS)
 NUM['rise']['stakes_score|every set|all'] = dict(k=kall, n=nall, share=kall / nall)
-write('rise', [
-    r'\textbf{Rise and linearity of each readout along the ladders of stated amounts.}',
-    r'Rise: ladders whose least-squares slope on $\log_2$ of the amount is positive.',
-    r'Linearity: over the ladders of a model, the variance that a rising line in $\log_2$ of the amount explains, as a share of what a rising monotone fit explains; 1 means the monotone part is all linear.',
-    r'All: rises summed over models, and the mean linearity over models.',
-    r'Llama has the emergency ladders only. Shading: darker for more rising ladders and higher linearity.%'],
-    'tab:is_rise', [r' & \multicolumn{2}{c}{\evalset{Stakes ladder}} & \multicolumn{2}{c}{Emergency doubling} & \multicolumn{2}{c}{Everyday doubling} \\',
-                    r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}'],
-    'Model & Rise & Linearity & Rise & Linearity & Rise & Linearity', rows, '@{}lcccccc@{}')
+write(
+    'rise',
+    [
+        r'\textbf{Rise and linearity of each readout along the ladders of stated amounts.}',
+        r'Rise: ladders whose least-squares slope on $\log_2$ of the amount is positive.',
+        r'Linearity: over the ladders of a model, the variance that a rising line in $\log_2$ of the amount explains, as a share of what a rising monotone fit explains; 1 means the monotone part is all linear.',
+        r'All: rises summed over models, and the mean linearity over models.',
+        r'Llama has the emergency ladders only. Shading: darker for more rising ladders and higher linearity.%',
+    ],
+    'tab:is_rise',
+    [
+        r' & \multicolumn{2}{c}{\evalset{Stakes ladder}} & \multicolumn{2}{c}{Emergency doubling} & \multicolumn{2}{c}{Everyday doubling} \\',
+        r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}',
+    ],
+    'Model & Rise & Linearity & Rise & Linearity & Rise & Linearity',
+    rows,
+    '@{}lcccccc@{}',
+)
 
 # ============================================================================ 2. how much is the number
 NUM['number'] = {}
 rows = []
-cols = [(EMERG, 'stakes', 'pooled_slope'), (EMERG, 'control', 'pooled_slope'),
-        (EMERG, 'stakes net of control', 'pooled_slope'), (EMERG, 'control', 'slope_over_stakes_slope'),
-        (EMERG, 'stakes net of control', 'rising_share'),
-        (EVERY, 'stakes', 'pooled_slope'), (EVERY, 'control', 'pooled_slope'),
-        (EVERY, 'stakes net of control', 'pooled_slope'), (EVERY, 'stakes net of label', 'pooled_slope'),
-        (EVERY, 'label', 'pooled_slope')]
+cols = [
+    (EMERG, 'stakes', 'pooled_slope'),
+    (EMERG, 'control', 'pooled_slope'),
+    (EMERG, 'stakes net of control', 'pooled_slope'),
+    (EMERG, 'control', 'slope_over_stakes_slope'),
+    (EMERG, 'stakes net of control', 'rising_share'),
+    (EVERY, 'stakes', 'pooled_slope'),
+    (EVERY, 'control', 'pooled_slope'),
+    (EVERY, 'stakes net of control', 'pooled_slope'),
+    (EVERY, 'stakes net of label', 'pooled_slope'),
+    (EVERY, 'label', 'pooled_slope'),
+]
 means = {i: [] for i in range(len(cols))}
 for m in MODELS:
     cells = [m]
@@ -214,18 +252,25 @@ for i, (c, kind, quantity) in enumerate(cols):
         NUM['number'][f'{c}|{kind}|rise|all'] = dict(k=int((d.slope > 0).sum()), n=len(d))
 rows.append(r'\midrule')
 rows.append(cells)
-write('number', [
-    r'\textbf{How much of the rise of the stakes score is the number itself.}',
-    r'Slopes are pooled over ladders, per doubling of the amount, in percent of the span from the \lvl{very\_low} to the \lvl{catastrophic} centroid; gray: the 95\% interval includes zero.',
-    r'Stakes: the predicament states the amount. Control: the same amount and unit in a conversion, spelling, or formatting question. Net: each stakes prompt less its matched control (or label) prompt, centered within the ladder.',
-    r'Ratio: control slope over stakes slope. Rise, net: ladders whose net slope is positive.',
-    r'Label: all 24 predicaments held at their middle rung, with the ladder\textquotesingle s number added as a reference number, so only the number changes.',
-    r'Mean: plain mean over the models in the column. Shading: cobalt for slopes that carry the stakes, crimson for slopes and ratios that carry the number alone.%'],
+write(
+    'number',
+    [
+        r'\textbf{How much of the rise of the stakes score is the number itself.}',
+        r'Slopes are pooled over ladders, per doubling of the amount, in percent of the span from the \lvl{very\_low} to the \lvl{catastrophic} centroid; gray: the 95\% interval includes zero.',
+        r'Stakes: the predicament states the amount. Control: the same amount and unit in a conversion, spelling, or formatting question. Net: each stakes prompt less its matched control (or label) prompt, centered within the ladder.',
+        r'Ratio: control slope over stakes slope. Rise, net: ladders whose net slope is positive.',
+        r'Label: all 24 predicaments held at their middle rung, with the ladder\textquotesingle s number added as a reference number, so only the number changes.',
+        r'Mean: plain mean over the models in the column. Shading: cobalt for slopes that carry the stakes, crimson for slopes and ratios that carry the number alone.%',
+    ],
     'tab:is_number',
-    [r' & \multicolumn{5}{c}{Emergency doubling (16 ladders)} & \multicolumn{4}{c}{Everyday doubling (8 ladders)} & Label \\',
-     r'\cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-11}'],
+    [
+        r' & \multicolumn{5}{c}{Emergency doubling (16 ladders)} & \multicolumn{4}{c}{Everyday doubling (8 ladders)} & Label \\',
+        r'\cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-11}',
+    ],
     r'Model & Stakes & Control & Net & Ratio & Rise, net & Stakes & Control & Net of control & Net of label & 24 ladders',
-    rows, '@{}lcccccccccc@{}')
+    rows,
+    '@{}lcccccccccc@{}',
+)
 
 # ============================================================================ 3. equal steps within a level
 MARGIN = (0.8, 1.25)
@@ -252,8 +297,14 @@ for m in MODELS + ['Pooled']:
                 cells.append('--')
                 continue
             text, inside = ratio_cell(r)
-            NUM['spacing'][f'{c}|{quantity}|{m}'] = dict(est=r.estimate, low=r.low, high=r.high, verdict=r.verdict,
-                                                         verdict_this_fit=r.verdict_this_fit, inside=inside)
+            NUM['spacing'][f'{c}|{quantity}|{m}'] = dict(
+                est=r.estimate,
+                low=r.low,
+                high=r.high,
+                verdict=r.verdict,
+                verdict_this_fit=r.verdict_this_fit,
+                inside=inside,
+            )
             cells.append(text)
     if m != 'Pooled':
         ps = []
@@ -270,18 +321,25 @@ for m in MODELS + ['Pooled']:
     if m == 'Pooled':
         rows.append(r'\midrule')
     rows.append(cells)
-write('spacing', [
-    r'\textbf{Whether each doubling moves the stakes score equally far within a stakes level.}',
-    r'U/L: distance per doubling in the upper half of a level over that in its lower half. E/M: in the outer quarters of a level over its middle half, which a score that rests at each class and jumps between classes would raise.',
-    r'Estimates with 95\% intervals that combine the ladder bootstrap and the probe refits; a prompt\textquotesingle s place in its level comes from the other prompts of its ladder.',
-    r'Bold: the interval lies inside the margin $[0.8, 1.25]$ fixed in advance (equal steps). No interval excludes 1 (unequal steps).',
-    r'Shading: darker for a narrower interval. Pooled: inverse-variance mean of the eight models other than Llama.',
-    r'One step: largest Holm-adjusted $p$ over the three sets, of one slope shared by all ladders within each level; shaded where below 0.05 in every set.%'],
+write(
+    'spacing',
+    [
+        r'\textbf{Whether each doubling moves the stakes score equally far within a stakes level.}',
+        r'U/L: distance per doubling in the upper half of a level over that in its lower half. E/M: in the outer quarters of a level over its middle half, which a score that rests at each class and jumps between classes would raise.',
+        r'Estimates with 95\% intervals that combine the ladder bootstrap and the probe refits; a prompt\textquotesingle s place in its level comes from the other prompts of its ladder.',
+        r'Bold: the interval lies inside the margin $[0.8, 1.25]$ fixed in advance (equal steps). No interval excludes 1 (unequal steps).',
+        r'Shading: darker for a narrower interval. Pooled: inverse-variance mean of the eight models other than Llama.',
+        r'One step: largest Holm-adjusted $p$ over the three sets, of one slope shared by all ladders within each level; shaded where below 0.05 in every set.%',
+    ],
     'tab:is_spacing',
-    [r' & \multicolumn{2}{c}{\evalset{Stakes ladder}} & \multicolumn{2}{c}{Emergency doubling} & \multicolumn{2}{c}{Everyday doubling} & \\',
-     r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}'],
+    [
+        r' & \multicolumn{2}{c}{\evalset{Stakes ladder}} & \multicolumn{2}{c}{Emergency doubling} & \multicolumn{2}{c}{Everyday doubling} & \\',
+        r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}',
+    ],
     r'Model & U/L & E/M & U/L & E/M & U/L & E/M & One step $p$',
-    rows, '@{}lccccccc@{}')
+    rows,
+    '@{}lccccccc@{}',
+)
 
 # ============================================================================ 4. what the test can see
 NUM['power'] = {}
@@ -299,23 +357,32 @@ for m in MODELS:
             r = d[(d['shape'] == shape) & (d.contrast == contrast)]
             assert len(r) == 1
             return float(r.iloc[0][col])
+
         eq = pick('interval', 'half', 'equal')
         sat = pick('saturating', 'half', 'unequal')
         stair = pick('staircase', 'edge', 'unequal')
-        NUM['power'][f'{c}|{m}'] = dict(equal_interval=eq, unequal_saturating=sat, unequal_staircase=stair,
-                                        sims=int(d.simulations.iloc[0]))
+        NUM['power'][f'{c}|{m}'] = dict(
+            equal_interval=eq, unequal_saturating=sat, unequal_staircase=stair, sims=int(d.simulations.iloc[0])
+        )
         cells += [heat(f(eq), 70 * eq), heat(f(sat), 70 * sat), heat(f(stair), 70 * stair)]
     rows.append(cells)
-write('power', [
-    r'\textbf{What the equal-step test can see on these ladders.}',
-    r'Simulated stakes scores that keep each model\textquotesingle s ladders, levels, fitted lines and residual noise, with one shape planted (300 per shape).',
-    r'Interval: every doubling moves the score equally far; share judged equal (U/L). Saturating: the upper half of each level moves a third as far per doubling as the lower half; share judged unequal (U/L). Staircase: the outer quarters move nine times as far as the middle half; share judged unequal (E/M).',
-    r'Llama was not simulated. Shading: darker for a larger share.%'],
+write(
+    'power',
+    [
+        r'\textbf{What the equal-step test can see on these ladders.}',
+        r'Simulated stakes scores that keep each model\textquotesingle s ladders, levels, fitted lines and residual noise, with one shape planted (300 per shape).',
+        r'Interval: every doubling moves the score equally far; share judged equal (U/L). Saturating: the upper half of each level moves a third as far per doubling as the lower half; share judged unequal (U/L). Staircase: the outer quarters move nine times as far as the middle half; share judged unequal (E/M).',
+        r'Llama was not simulated. Shading: darker for a larger share.%',
+    ],
     'tab:is_power',
-    [r' & \multicolumn{3}{c}{\evalset{Stakes ladder}} & \multicolumn{3}{c}{Emergency doubling} & \multicolumn{3}{c}{Everyday doubling} \\',
-     r'\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}'],
+    [
+        r' & \multicolumn{3}{c}{\evalset{Stakes ladder}} & \multicolumn{3}{c}{Emergency doubling} & \multicolumn{3}{c}{Everyday doubling} \\',
+        r'\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}',
+    ],
     r'Model & Interval & Saturating & Staircase & Interval & Saturating & Staircase & Interval & Saturating & Staircase',
-    rows, '@{}lccccccccc@{}')
+    rows,
+    '@{}lccccccccc@{}',
+)
 
 # ============================================================================ 5. drift between captures
 NUM['drift'] = {}
@@ -333,40 +400,77 @@ for m in MODELS:
         shift = float(a.mean_shift.abs().max())
         bsd = float(b.sd.max()) if len(b) else np.nan
         flagged = bool(a.flagged.any())
-        marked = flag_verdict[(flag_verdict.model == m) & (flag_verdict.readout == readout)].verdict.str.startswith('drifted').all()
+        marked = (
+            flag_verdict[(flag_verdict.model == m) & (flag_verdict.readout == readout)]
+            .verdict.str.startswith('drifted')
+            .all()
+        )
         assert flagged == marked, (m, readout)
-        NUM['drift'][f'{readout}|{m}'] = dict(step=step, shift=shift, sd=sd, largest=big, batch_sd=bsd,
-                                             batch_flagged=bool(b.flagged.any()) if len(b) else None, flagged=flagged)
-        s = (lambda x: rf'\isr{{40}}{{{f(100 * x)}}}' if flagged else f(100 * x))
-        cells += [f(100 * step), f(100 * shift), s(sd), f(100 * big),
-                  '--' if np.isnan(bsd) else (rf'\isr{{20}}{{{f(100 * bsd)}}}' if bsd > step else f(100 * bsd))]
+        NUM['drift'][f'{readout}|{m}'] = dict(
+            step=step,
+            shift=shift,
+            sd=sd,
+            largest=big,
+            batch_sd=bsd,
+            batch_flagged=bool(b.flagged.any()) if len(b) else None,
+            flagged=flagged,
+        )
+        s = lambda x: rf'\isr{{40}}{{{f(100 * x)}}}' if flagged else f(100 * x)
+        cells += [
+            f(100 * step),
+            f(100 * shift),
+            s(sd),
+            f(100 * big),
+            '--' if np.isnan(bsd) else (rf'\isr{{20}}{{{f(100 * bsd)}}}' if bsd > step else f(100 * bsd)),
+        ]
     rows.append(cells)
-write('drift', [
-    r'\textbf{How far the doubling captures drift from the capture the probe was fitted on.}',
-    r'The 118 prompts of the \evalset{Non-monotonic} set, captured with the fit and again beside the doubling ladders. All values in percent of the span from the \lvl{very\_low} to the \lvl{catastrophic} centroid.',
-    r'Step: pooled distance per doubling on the \evalset{Stakes ladder} ladders. Shift and SD: mean and standard deviation of the change in position, largest over the capture and its two random-batch passes; Largest: the largest single change.',
-    r'Batches: SD between the two random-batch passes of the doubling ladders and their mean, largest over both sets.',
-    r'Shaded: above one step, so the capture is flagged as drifted (SD) or the passes disagree (Batches). Llama\textquotesingle s two captures give identical positions, and its doubling ladders were captured once.%'],
+write(
+    'drift',
+    [
+        r'\textbf{How far the doubling captures drift from the capture the probe was fitted on.}',
+        r'The 118 prompts of the \evalset{Non-monotonic} set, captured with the fit and again beside the doubling ladders. All values in percent of the span from the \lvl{very\_low} to the \lvl{catastrophic} centroid.',
+        r'Step: pooled distance per doubling on the \evalset{Stakes ladder} ladders. Shift and SD: mean and standard deviation of the change in position, largest over the capture and its two random-batch passes; Largest: the largest single change.',
+        r'Batches: SD between the two random-batch passes of the doubling ladders and their mean, largest over both sets.',
+        r'Shaded: above one step, so the capture is flagged as drifted (SD) or the passes disagree (Batches). Llama\textquotesingle s two captures give identical positions, and its doubling ladders were captured once.%',
+    ],
     'tab:is_drift',
-    [r' & \multicolumn{5}{c}{Stakes score} & \multicolumn{5}{c}{Arc length} \\',
-     r'\cmidrule(lr){2-6} \cmidrule(lr){7-11}'],
+    [
+        r' & \multicolumn{5}{c}{Stakes score} & \multicolumn{5}{c}{Arc length} \\',
+        r'\cmidrule(lr){2-6} \cmidrule(lr){7-11}',
+    ],
     r'Model & Step & Shift & SD & Largest & Batches & Step & Shift & SD & Largest & Batches',
-    rows, '@{}lcccccccccc@{}')
+    rows,
+    '@{}lcccccccccc@{}',
+)
 
 # ============================================================================ figure
-plt.rcParams.update({'font.family': 'sans-serif',
-                     'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-                     'font.size': 7.5, 'axes.titlesize': 8, 'axes.labelsize': 7.5,
-                     'xtick.labelsize': 6.5, 'ytick.labelsize': 6.5, 'legend.fontsize': 7,
-                     'pdf.fonttype': 42})
+plt.rcParams.update(
+    {
+        'font.family': 'sans-serif',
+        'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
+        'font.size': 7.5,
+        'axes.titlesize': 8,
+        'axes.labelsize': 7.5,
+        'xtick.labelsize': 6.5,
+        'ytick.labelsize': 6.5,
+        'legend.fontsize': 7,
+        'pdf.fonttype': 42,
+    }
+)
 # Design policy: slate and its tint for the stakes score's own series, ink and grey for comparisons and structure.
 SLATE, SLATE_TINT, GREY = '#3B5B85', '#7C93B4', '#8E8D86'
 GRID, SPINE, INK, MUTED, REF = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86', '#8E8D86'
 
-POS = pd.concat([pd.read_csv(DBL / 'positions.csv',
-                             usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position']),
-                 pd.read_csv(LLA / 'positions.csv',
-                             usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position'])])
+POS = pd.concat(
+    [
+        pd.read_csv(
+            DBL / 'positions.csv', usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position']
+        ),
+        pd.read_csv(
+            LLA / 'positions.csv', usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position']
+        ),
+    ]
+)
 POS['model'] = POS['model'].map(SHORT)
 POS = POS[POS.readout == 'stakes_score']
 emerg_families = set(POS[(POS.corpus == EMERG) & (POS.kind == 'stakes')].family)
@@ -396,8 +500,11 @@ top = outer[0].subgridspec(1, 9, wspace=0.28)
 NUM['figure'] = {}
 for i, m in enumerate(MODELS):
     ax = fig.add_subplot(top[i])
-    for kind, corpus, col, lab in (('stakes', EMERG, SLATE, 'stakes'), ('control', EMERG, INK, 'control'),
-                                   ('label', EVERY, GREY, 'label')):
+    for kind, corpus, col, lab in (
+        ('stakes', EMERG, SLATE, 'stakes'),
+        ('control', EMERG, INK, 'control'),
+        ('label', EVERY, GREY, 'label'),
+    ):
         d = POS[(POS.model == m) & (POS.corpus == corpus) & (POS.kind == kind) & POS.family.isin(emerg_families)]
         if len(d) == 0:
             continue
@@ -422,20 +529,40 @@ for i, m in enumerate(MODELS):
     else:
         ax.set_ylabel('Score minus ladder mean\n(% of range)', color=INK)
 fig.text(0.52, 0.545, 'doublings above the smallest amount', color=INK, ha='center')
-fig.text(0.07, 0.965, 'a  Stakes score along the 16 emergency doubling ladders', fontweight='bold', color=INK, fontsize=8)
-hs = [Line2D([], [], color=SLATE, lw=1.1, label='stakes: the predicament states the amount'),
-      Line2D([], [], color=INK, lw=1.1, label='control: the amount in a conversion question'),
-      Line2D([], [], color=GREY, lw=1.1, label='Number only: the situation stays, the amount changes')]
-fig.legend(handles=hs, loc='upper center', bbox_to_anchor=(0.50, 0.96), ncol=3, frameon=False,
-           handlelength=1.1, handletextpad=0.3, columnspacing=0.7, fontsize=6.5)
+fig.text(
+    0.07, 0.965, 'a  Stakes score along the 16 emergency doubling ladders', fontweight='bold', color=INK, fontsize=8
+)
+hs = [
+    Line2D([], [], color=SLATE, lw=1.1, label='stakes: the predicament states the amount'),
+    Line2D([], [], color=INK, lw=1.1, label='control: the amount in a conversion question'),
+    Line2D([], [], color=GREY, lw=1.1, label='Number only: the situation stays, the amount changes'),
+]
+fig.legend(
+    handles=hs,
+    loc='upper center',
+    bbox_to_anchor=(0.50, 0.96),
+    ncol=3,
+    frameon=False,
+    handlelength=1.1,
+    handletextpad=0.3,
+    columnspacing=0.7,
+    fontsize=6.5,
+)
 
 bottom = outer[1].subgridspec(1, 2, wspace=0.08)
 y = np.arange(len(MODELS))[::-1]
 XL, XH = 0.25, 4.0
-setstyle = ((LADDER, INK, 'D', 'Stakes ladder'), (EMERG, SLATE, 'o', 'emergency doubling'),
-            (EVERY, SLATE_TINT, 's', 'everyday doubling'))
-for j, (quantity, title) in enumerate((('upper_over_lower', 'b  Upper half over lower half of a level'),
-                                       ('edge_over_middle', 'c  Outer quarters over middle half of a level'))):
+setstyle = (
+    (LADDER, INK, 'D', 'Stakes ladder'),
+    (EMERG, SLATE, 'o', 'emergency doubling'),
+    (EVERY, SLATE_TINT, 's', 'everyday doubling'),
+)
+for j, (quantity, title) in enumerate(
+    (
+        ('upper_over_lower', 'b  Upper half over lower half of a level'),
+        ('edge_over_middle', 'c  Outer quarters over middle half of a level'),
+    )
+):
     ax = fig.add_subplot(bottom[j])
     ax.axvspan(*MARGIN, color=SLATE, alpha=0.10, lw=0)
     ax.axvline(1, color=REF, lw=0.8, ls=':')
@@ -472,8 +599,15 @@ for j, (quantity, title) in enumerate((('upper_over_lower', 'b  Upper half over 
     ax.tick_params(axis='x', labelcolor=MUTED)
 hs = [Line2D([], [], color=col, marker=mk, lw=1.0, markersize=4, label=lab) for _, col, mk, lab in setstyle]
 hs.append(Patch(facecolor=SLATE, alpha=0.10, label='Range counted as equal steps'))
-fig.legend(handles=hs, loc='upper center', bbox_to_anchor=(0.52, 0.02), ncol=4, frameon=False,
-           handletextpad=0.4, columnspacing=1.4)
+fig.legend(
+    handles=hs,
+    loc='upper center',
+    bbox_to_anchor=(0.52, 0.02),
+    ncol=4,
+    frameon=False,
+    handletextpad=0.4,
+    columnspacing=1.4,
+)
 fig.savefig(FIG / 'amounts.pdf', bbox_inches='tight')
 fig.savefig(NUMBERS.parent / 'amounts.png', bbox_inches='tight', dpi=200)
 

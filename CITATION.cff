@@ -1,0 +1,16 @@
+# Authors are anonymous for review. Fill them in at camera-ready.
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper."
+title: "The Ordinal Geometry of Stakes in Large Language Models"
+type: software
+license: MIT
+authors:
+  - name: "Anonymous"
+preferred-citation:
+  type: conference-paper
+  title: "The Ordinal Geometry of Stakes in Large Language Models"
+  authors:
+    - name: "Anonymous"
+  conference:
+    name: "International Conference on Machine Learning (ICML)"
+  year: 2026

@@ -15,6 +15,7 @@ Run:
       --with matplotlib --with numpy --with pandas --with pyarrow --with scikit-learn \
       python for_paper/figure1_v2/extract_figure1_data.py
 """
+
 from __future__ import annotations
 
 import json
@@ -63,7 +64,7 @@ if (mean @ P)[0, 0] > 0:
 if (mean @ P)[3, 1] > (mean @ P)[0, 1]:
     P[:, 1] *= -1
 P[:, 1] *= -1
-share = (s ** 2 / (s ** 2).sum())[:2]
+share = (s**2 / (s**2).sum())[:2]
 
 med, tea, mis = [], [], []
 for n in names:

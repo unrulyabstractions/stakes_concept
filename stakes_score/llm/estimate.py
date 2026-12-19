@@ -5,6 +5,7 @@ since a byte-level BPE token covers at least one byte. Output tokens are max_tok
 (reasoning tokens count against it) unless an expected count is given. Input is priced at the
 higher of the input and cache-write prices, so the dollars are an upper bound as well.
 """
+
 from dataclasses import dataclass
 
 from .catalog import route
@@ -15,11 +16,13 @@ TEMPLATE_TOKENS_PER_REQUEST = 16
 
 @dataclass(frozen=True)
 class Estimate:
+    """Expected requests, tokens and dollars of a set of calls."""
+
     requests: int
     input_tokens: int
     output_tokens: int
-    usd: float                  # synchronous calls
-    batch_usd: float | None     # the batch API; None when the route has none
+    usd: float  # synchronous calls
+    batch_usd: float | None  # the batch API; None when the route has none
 
     @property
     def batch_saving_usd(self):
@@ -28,8 +31,10 @@ class Estimate:
 
     def __str__(self):
         batch = 'no batch API' if self.batch_usd is None else f'batch ${self.batch_usd:.2f}'
-        return (f'{self.requests} requests, <= {self.input_tokens:,} input and '
-                f'{self.output_tokens:,} output tokens: <= ${self.usd:.2f} ({batch})')
+        return (
+            f'{self.requests} requests, <= {self.input_tokens:,} input and '
+            f'{self.output_tokens:,} output tokens: <= ${self.usd:.2f} ({batch})'
+        )
 
 
 def text_of(content):
@@ -43,7 +48,8 @@ def text_of(content):
 def input_tokens_bound(messages):
     """An upper bound on the prompt tokens of one conversation."""
     return TEMPLATE_TOKENS_PER_REQUEST + sum(
-        len(text_of(m['content']).encode('utf-8')) + TEMPLATE_TOKENS_PER_MESSAGE for m in messages)
+        len(text_of(m['content']).encode('utf-8')) + TEMPLATE_TOKENS_PER_MESSAGE for m in messages
+    )
 
 
 def price_usd(price, input_tokens, output_tokens):

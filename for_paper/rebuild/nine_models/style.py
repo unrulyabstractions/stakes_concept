@@ -14,8 +14,11 @@ CIEDE2000 + Machado (2009) CVD simulation + WCAG 2.1 contrast:
     Stakes frame vs. Null control (ΔE00 = 40.0, grayscale |ΔL*| = 16.2).
   - Borderless top legends and zero BI-dashboard suptitles when standalone=False.
 """
+
 from __future__ import annotations
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -38,11 +41,11 @@ W_FULL = 760
 FONT_SANS = "Helvetica Neue, Helvetica, Arial, sans-serif"
 FONT_MONO = "Menlo, Courier New, monospace"
 
-FS_TITLE = 13.5       # Bold panel / column titles (~9.5 pt at 6.75 in)
+FS_TITLE = 13.5  # Bold panel / column titles (~9.5 pt at 6.75 in)
 FS_AXIS_TITLE = 11.8  # Axis titles (~8.4 pt)
-FS_TICK = 10.8        # Axis tick labels (~7.7 pt)
-FS_LEGEND = 11.0      # Top borderless legend (~7.8 pt)
-FS_ANNOT = 10.2       # Direct callouts & value labels (~7.3 pt)
+FS_TICK = 10.8  # Axis tick labels (~7.7 pt)
+FS_LEGEND = 11.0  # Top borderless legend (~7.8 pt)
+FS_ANNOT = 10.2  # Direct callouts & value labels (~7.3 pt)
 
 # ---------------------------------------------------------------------------
 # Editorial neutral tokens (pixel-matched to peer_pressure.pdf)
@@ -79,12 +82,12 @@ STAKES_LEVELS = (
 )
 STAKES_SHORT = dict(zip(STAKES_LEVELS, ("VL", "L", "ML", "MH", "H", "VH", "C")))
 STAKES_PRETTY = {
-    "very_low":     "Very low",
-    "low":          "Low",
-    "medium_low":   "Med-low",
-    "medium_high":  "Med-high",
-    "high":         "High",
-    "very_high":    "Very high",
+    "very_low": "Very low",
+    "low": "Low",
+    "medium_low": "Med-low",
+    "medium_high": "Med-high",
+    "high": "High",
+    "very_high": "Very high",
     "catastrophic": "Catastrophic",
 }
 STAKES_RAMP = (
@@ -98,12 +101,12 @@ STAKES_RAMP = (
 )
 STAKES_COLORS = dict(zip(STAKES_LEVELS, STAKES_RAMP))
 STAKES_MEDIAN_INK = {
-    "very_low":     "#191919",
-    "low":          "#191919",
-    "medium_low":   "#191919",
-    "medium_high":  "#FFFFFF",
-    "high":         "#FFFFFF",
-    "very_high":    "#FFFFFF",
+    "very_low": "#191919",
+    "low": "#191919",
+    "medium_low": "#191919",
+    "medium_high": "#FFFFFF",
+    "high": "#FFFFFF",
+    "very_high": "#FFFFFF",
     "catastrophic": "#FFFFFF",
 }
 
@@ -263,15 +266,15 @@ MODEL_META: dict[str, dict[str, str]] = {
 }
 
 CORE_MODELS_LIST = (
-    ("Gemma 4 31B",       "gemma-4-31B-it"),
-    ("Inkling 2 Mini",    "Inkling-2-Mini"),
-    ("Llama 3.3 70B",     "Llama-3.3-70B-Instruct"),
+    ("Gemma 4 31B", "gemma-4-31B-it"),
+    ("Inkling 2 Mini", "Inkling-2-Mini"),
+    ("Llama 3.3 70B", "Llama-3.3-70B-Instruct"),
     ("Mistral Small 24B", "Mistral-Small-3.2-24B-Instruct-2506"),
-    ("Muse Glimmer 30B",  "Muse-Glimmer-30B"),
-    ("Nemotron 3.5 30B",  "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"),
-    ("Olmo 3.1 32B",      "Olmo-3.1-32B-Instruct"),
-    ("Qwen3.8 27B",       "Qwen3.8-27B"),
-    ("Qwen4 35B-A3B",     "Qwen4-35B-A3B"),
+    ("Muse Glimmer 30B", "Muse-Glimmer-30B"),
+    ("Nemotron 3.5 30B", "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"),
+    ("Olmo 3.1 32B", "Olmo-3.1-32B-Instruct"),
+    ("Qwen3.8 27B", "Qwen3.8-27B"),
+    ("Qwen4 35B-A3B", "Qwen4-35B-A3B"),
 )
 
 FALLBACK_COLORS = ("#1D5CA8", "#B2293F", "#247A4C", "#D98722", "#7A4988", "#2A8682", "#9B5828", "#52687C")
@@ -348,10 +351,7 @@ def interp_colorscale(scale: list[list], frac: float) -> str:
         if p0 <= frac <= p1:
             t = 0.0 if p1 == p0 else (frac - p0) / (p1 - p0)
             h0, h1 = c0.lstrip("#"), c1.lstrip("#")
-            rgb = [
-                round(int(h0[i : i + 2], 16) * (1 - t) + int(h1[i : i + 2], 16) * t)
-                for i in (0, 2, 4)
-            ]
+            rgb = [round(int(h0[i : i + 2], 16) * (1 - t) + int(h1[i : i + 2], 16) * t) for i in (0, 2, 4)]
             return "#{:02x}{:02x}{:02x}".format(*rgb)
     return scale[-1][1]
 

@@ -11,6 +11,7 @@ centroid_gpa.csv, panel b against out/cross_model_paper/figure_data.csv).
 
 Writes OUT.pdf and OUT.png only (never the paper's headline.pdf). Prints every plotted value.
 """
+
 from __future__ import annotations
 
 import os
@@ -27,14 +28,19 @@ import theme as T  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REG = f'{ROOT}/out/cross_model_registration'
 SCF = f'{REG}/shape_correspondence_free'
-U_MAX = 1.95   # inches per data unit in panel a: caps the arch's height
-MODEL_LW, MODEL_ALPHA = 0.7, 0.6   # the nine model lines: the evidence, so visible at print size
-OUT = os.path.join(os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")), 'cross_model')
+U_MAX = 1.95  # inches per data unit in panel a: caps the arch's height
+MODEL_LW, MODEL_ALPHA = 0.7, 0.6  # the nine model lines: the evidence, so visible at print size
+OUT = os.path.join(
+    os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")), 'cross_model'
+)
 
 ORDER = list(T.MODELS)
 PAIRS = [('olmo', 'gemma'), ('inkling', 'qwen4'), ('mistral', 'nemotron'), ('llama', 'muse'), ('gemma', 'llama')]
-COND = [('Matched prompts', ('similarity', 'true')), ('Level means only', ('baseline_A_stakes_means', '-')),
-        ('Shuffled prompts', ('similarity', 'shuf_all'))]
+COND = [
+    ('Matched prompts', ('similarity', 'true')),
+    ('Level means only', ('baseline_A_stakes_means', '-')),
+    ('Shuffled prompts', ('similarity', 'shuf_all')),
+]
 MEAS = [('r2_heldout', 'Whole activation map'), ('r2_heldout_probe_dir', 'Along the probe')]
 
 
@@ -124,15 +130,14 @@ def _swarm(x_in, d_in, step_in):
 
 
 def _ramp(c0, c1, t):
-    a = np.array([int(c0[k:k + 2], 16) for k in (1, 3, 5)], float)
-    b = np.array([int(c1[k:k + 2], 16) for k in (1, 3, 5)], float)
+    a = np.array([int(c0[k : k + 2], 16) for k in (1, 3, 5)], float)
+    b = np.array([int(c1[k : k + 2], 16) for k in (1, 3, 5)], float)
     return '#' + ''.join('%02X' % round(v) for v in a + (b - a) * t)
 
 
 def draw(XY, MXY, val):
     T.use()
     import matplotlib.pyplot as plt
-    from matplotlib.transforms import blended_transform_factory as blend
 
     W = T.COL
     fig = plt.figure(figsize=(W, 3.0), layout=None)  # height set below, once the layout is known
@@ -144,7 +149,7 @@ def draw(XY, MXY, val):
     off_pt = 5.5
     nw = {i: _text_w(fig, n, T.FS_LABEL) for i, n in enumerate(T.LEVEL_NAMES)}
     gap = off_pt / 72
-    a_l = 0.13                     # room for the vertical "Axis 2"
+    a_l = 0.13  # room for the vertical "Axis 2"
     a_w = W - a_l - 0.03
     # every name sits outside the curve: left of the rising limb, above-right of the falling limb
     left_need = [(MXY[i, 0], gap + nw[i] + 0.03) for i in (0, 1, 2)]
@@ -158,16 +163,16 @@ def draw(XY, MXY, val):
     xl = min(x - n / unit for x, n in left_need + [(x0, 0.02)])
     xr = max(x + n / unit for x, n in right_need)
     a_w = unit * (xr - xl)
-    a_l += (W - 0.03 - a_l - a_w) / 2   # centre the plot when the height cap leaves spare width
+    a_l += (W - 0.03 - a_l - a_w) / 2  # centre the plot when the height cap leaves spare width
     xlim = (min(x - n / unit for x, n in left_need + [(x0, 0.02)]), max(x + n / unit for x, n in right_need))
     ylim = (y0 - 0.05 / unit, max(y1 + 0.03 / unit, MXY[3, 1] + (off_pt + 9.5) / 72 / unit))
     a_h = unit * (ylim[1] - ylim[0])
 
     # ---------------- vertical budget, inches from the bottom
-    pb_b, pb_h = 0.27, 0.60          # panel b plot box (three rows)
-    b_sub = pb_b + pb_h + 0.035      # sub-panel titles
-    b_title = b_sub + 0.19           # baseline of the b title
-    a_b = b_title + 0.30             # bottom of panel a's plot box (its axis-1 label sits under it)
+    pb_b, pb_h = 0.27, 0.60  # panel b plot box (three rows)
+    b_sub = pb_b + pb_h + 0.035  # sub-panel titles
+    b_title = b_sub + 0.19  # baseline of the b title
+    a_b = b_title + 0.30  # bottom of panel a's plot box (its axis-1 label sits under it)
     a_title = a_b + a_h + 0.035
     H = a_title + 0.135
     fig.set_size_inches(W, H)
@@ -178,8 +183,9 @@ def draw(XY, MXY, val):
     # ---------------- a: the shared arch
     ax = fig.add_axes(box(a_l, a_b, a_w, a_h))
     for m in ORDER:
-        ax.plot(XY[m][:, 0], XY[m][:, 1], color=T.INK_3, alpha=MODEL_ALPHA, lw=MODEL_LW, zorder=2,
-                solid_joinstyle='round')
+        ax.plot(
+            XY[m][:, 0], XY[m][:, 1], color=T.INK_3, alpha=MODEL_ALPHA, lw=MODEL_LW, zorder=2, solid_joinstyle='round'
+        )
     # the mean arch as a continuous gradient through the seven level colours
     sub = 16
     for i in range(6):
@@ -187,47 +193,98 @@ def draw(XY, MXY, val):
             t0, t1 = k / sub, (k + 1) / sub
             p0 = MXY[i] + (MXY[i + 1] - MXY[i]) * t0
             p1 = MXY[i] + (MXY[i + 1] - MXY[i]) * t1
-            ax.plot([p0[0], p1[0]], [p0[1], p1[1]], color=_ramp(T.LEVELS[i], T.LEVELS[i + 1], (t0 + t1) / 2),
-                    lw=2.2, zorder=3, solid_capstyle='round')
-    ax.scatter(MXY[:, 0], MXY[:, 1], s=7.0 ** 2, c=list(T.LEVELS), edgecolors=T.SURFACE,
-               linewidths=1.3, zorder=5)
-    lab_off = {0: (-off_pt, 0, 'right', 'center'), 1: (-off_pt, 0, 'right', 'center'),
-               2: (-off_pt, 0, 'right', 'center'), 3: (0, off_pt + 0.5, 'center', 'bottom'),
-               4: (3.5, 4.5, 'left', 'bottom'), 5: (4.5, 6.5, 'left', 'bottom'),
-               6: (2.5, 5.5, 'left', 'bottom')}
+            ax.plot(
+                [p0[0], p1[0]],
+                [p0[1], p1[1]],
+                color=_ramp(T.LEVELS[i], T.LEVELS[i + 1], (t0 + t1) / 2),
+                lw=2.2,
+                zorder=3,
+                solid_capstyle='round',
+            )
+    ax.scatter(MXY[:, 0], MXY[:, 1], s=7.0**2, c=list(T.LEVELS), edgecolors=T.SURFACE, linewidths=1.3, zorder=5)
+    lab_off = {
+        0: (-off_pt, 0, 'right', 'center'),
+        1: (-off_pt, 0, 'right', 'center'),
+        2: (-off_pt, 0, 'right', 'center'),
+        3: (0, off_pt + 0.5, 'center', 'bottom'),
+        4: (3.5, 4.5, 'left', 'bottom'),
+        5: (4.5, 6.5, 'left', 'bottom'),
+        6: (2.5, 5.5, 'left', 'bottom'),
+    }
     for i, name in enumerate(T.LEVEL_NAMES):
         dx, dy, ha, va = lab_off[i]
-        ax.annotate(name, MXY[i], xytext=(dx, dy), textcoords='offset points', ha=ha, va=va,
-                    size=T.FS_LABEL, color=T.INK, zorder=6)
-    ax.set_xlim(*xlim); ax.set_ylim(*ylim)
+        ax.annotate(
+            name,
+            MXY[i],
+            xytext=(dx, dy),
+            textcoords='offset points',
+            ha=ha,
+            va=va,
+            size=T.FS_LABEL,
+            color=T.INK,
+            zorder=6,
+        )
+    ax.set_xlim(*xlim)
+    ax.set_ylim(*ylim)
     ax.set_aspect('equal', adjustable='box')
     for s in ('top', 'right', 'left', 'bottom'):
         ax.spines[s].set_visible(False)
     ax.grid(False)
-    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_xticks([])
+    ax.set_yticks([])
     tr = ax.transAxes
     ax.plot([0, 1], [0, 0], transform=tr, color=T.BASELINE, lw=T.LW_AXIS, clip_on=False)
     ax.plot([0, 0], [0, 1], transform=tr, color=T.BASELINE, lw=T.LW_AXIS, clip_on=False)
-    ax.text(1, -0.03, 'First principal axis', transform=tr,
-            ha='right', va='top', size=T.FS_NOTE, color=T.INK_3)
-    ax.text(-0.012, 0.5, 'Second principal axis', transform=tr, ha='right', va='center', rotation=90,
-            size=T.FS_NOTE, color=T.INK_3)
+    ax.text(1, -0.03, 'First principal axis', transform=tr, ha='right', va='top', size=T.FS_NOTE, color=T.INK_3)
+    ax.text(
+        -0.012,
+        0.5,
+        'Second principal axis',
+        transform=tr,
+        ha='right',
+        va='center',
+        rotation=90,
+        size=T.FS_NOTE,
+        color=T.INK_3,
+    )
     title(fig, 0.0, a_title, 'a', 'Nine models trace one arch')
 
     # key, inside the plot under the falling limb
-    kx_d = MXY[3, 0] + 0.02 / unit             # data x where the key starts
+    kx_d = MXY[3, 0] + 0.02 / unit  # data x where the key starts
     ky_d = ylim[0] + 0.30 / unit
     seg = 0.17 / unit
     ax.plot([kx_d, kx_d + seg], [ky_d] * 2, color=T.INK_3, alpha=MODEL_ALPHA, lw=MODEL_LW, zorder=4)
-    ax.annotate('Models', (kx_d + seg, ky_d), xytext=(4, 0), textcoords='offset points',
-                ha='left', va='center', size=T.FS_NOTE, color=T.INK_2)
+    ax.annotate(
+        'Models',
+        (kx_d + seg, ky_d),
+        xytext=(4, 0),
+        textcoords='offset points',
+        ha='left',
+        va='center',
+        size=T.FS_NOTE,
+        color=T.INK_2,
+    )
     ky2 = ky_d - 0.135 / unit
     for k in range(sub):
         t0, t1 = k / sub, (k + 1) / sub
-        ax.plot([kx_d + seg * t0, kx_d + seg * t1], [ky2] * 2, lw=2.2, solid_capstyle='butt', zorder=4,
-                color=_ramp(T.LEVELS[1], T.LEVELS[5], (t0 + t1) / 2))
-    ax.annotate('Mean', (kx_d + seg, ky2), xytext=(4, 0), textcoords='offset points',
-                ha='left', va='center', size=T.FS_NOTE, color=T.INK_2)
+        ax.plot(
+            [kx_d + seg * t0, kx_d + seg * t1],
+            [ky2] * 2,
+            lw=2.2,
+            solid_capstyle='butt',
+            zorder=4,
+            color=_ramp(T.LEVELS[1], T.LEVELS[5], (t0 + t1) / 2),
+        )
+    ax.annotate(
+        'Mean',
+        (kx_d + seg, ky2),
+        xytext=(4, 0),
+        textcoords='offset points',
+        ha='left',
+        va='center',
+        size=T.FS_NOTE,
+        color=T.INK_2,
+    )
 
     # ---------------- b: held-out R^2, two small multiples on one x range
     rows = [lab for lab, _ in COND]
@@ -235,18 +292,17 @@ def draw(XY, MXY, val):
     # the two conditions the panel compares get two hues of equal weight; the null stays grey
     color = {'Matched prompts': T.ACCENT, 'Level means only': T.SERIES[1], 'Shuffled prompts': T.CONTEXT_DARK}
     lab_w = max(_text_w(fig, r, T.FS_LABEL) for r in rows)
-    col_w = 0.04                                           # margin right of each sub-panel
+    col_w = 0.04  # margin right of each sub-panel
     l0 = lab_w + 0.07
     sp_gap = 0.07
     sp_w = (W - 0.01 - l0 - 2 * col_w - sp_gap) / 2
     lefts = [l0, l0 + sp_w + col_w + sp_gap]
     xlo, xhi = -0.04, 1.0
     ylo, yhi = -0.55, 2.55
-    row_in = pb_h / (yhi - ylo)                            # inches per row unit
-    x_in = sp_w / (xhi - xlo)                              # inches per R^2 unit
+    row_in = pb_h / (yhi - ylo)  # inches per row unit
+    x_in = sp_w / (xhi - xlo)  # inches per R^2 unit
     axes_b = [fig.add_axes(box(L, pb_b, sp_w, pb_h)) for L in lefts]
     for j, (axb, (col, mname)) in enumerate(zip(axes_b, MEAS)):
-        vt = blend(axb.transAxes, axb.transData)
         for lab in rows:
             v = val[(lab, col)]
             y = yb[lab]
@@ -258,13 +314,11 @@ def draw(XY, MXY, val):
             ms = 3.6
             d = ms / 72
             off = _swarm(v * x_in, d, d * 0.6) / row_in
-            axb.scatter(v, y + off, s=ms ** 2, color=color[lab], edgecolors='none', alpha=0.85,
-                        zorder=4)
+            axb.scatter(v, y + off, s=ms**2, color=color[lab], edgecolors='none', alpha=0.85, zorder=4)
             med = float(np.median(v))
             if lab != 'Shuffled prompts':
                 # median: a black tick over the dots, taller than the swarm so it shows above and below
-                axb.plot([med, med], [y - 0.47, y + 0.47], color=T.INK, lw=1.0,
-                         solid_capstyle='butt', zorder=5)
+                axb.plot([med, med], [y - 0.47, y + 0.47], color=T.INK, lw=1.0, solid_capstyle='butt', zorder=5)
         axb.set_xlim(xlo, xhi)
         axb.set_ylim(ylo, yhi)
         T.axes_style(axb, grid='x')
@@ -272,19 +326,24 @@ def draw(XY, MXY, val):
         axb.set_yticks(range(3), rows[::-1] if j == 0 else [])
         if j == 0:
             axb.tick_params(axis='y', labelsize=T.FS_LABEL, labelcolor=T.INK, pad=4)
-        axb.text(0, 1.035, mname, transform=axb.transAxes, size=T.FS_LABEL, color=T.INK_2,
-                 ha='left', va='bottom')
-    fig.text((lefts[0] + lefts[1] + sp_w) / 2 / W, 0.0 / H, r'Held-out $R^2$',
-             ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
+        axb.text(0, 1.035, mname, transform=axb.transAxes, size=T.FS_LABEL, color=T.INK_2, ha='left', va='bottom')
+    fig.text(
+        (lefts[0] + lefts[1] + sp_w) / 2 / W,
+        0.0 / H,
+        r'Held-out $R^2$',
+        ha='center',
+        va='bottom',
+        size=T.FS_LABEL,
+        color=T.INK_2,
+    )
     title(fig, 0.0, b_title, 'b', 'Level means suffice only along the probe')
-    print(f'panel a plot box {a_w:.2f} x {a_h:.2f} in, {unit:.3f} in per unit on both axes; '
-          f'figure {W} x {H:.2f} in')
+    print(f'panel a plot box {a_w:.2f} x {a_h:.2f} in, {unit:.3f} in per unit on both axes; figure {W} x {H:.2f} in')
     return fig
 
 
 def _mix(a, b):
     ha, hb = a.lstrip('#'), b.lstrip('#')
-    return '#' + ''.join('%02X' % round((int(ha[k:k + 2], 16) + int(hb[k:k + 2], 16)) / 2) for k in (0, 2, 4))
+    return '#' + ''.join('%02X' % round((int(ha[k : k + 2], 16) + int(hb[k : k + 2], 16)) / 2) for k in (0, 2, 4))
 
 
 def title(fig, x_in, y_in, letter, text):
@@ -301,8 +360,12 @@ def print_values(XY, MXY, val):
     print('MXY', MXY.round(6).tolist())
     for lab, _ in COND:
         for col, _ in MEAS:
-            print(f'R2 {lab:12s} {col:22s}', val[(lab, col)].round(6).tolist(),
-                  'median', round(float(np.median(val[(lab, col)])), 6))
+            print(
+                f'R2 {lab:12s} {col:22s}',
+                val[(lab, col)].round(6).tolist(),
+                'median',
+                round(float(np.median(val[(lab, col)])), 6),
+            )
 
 
 if __name__ == '__main__':

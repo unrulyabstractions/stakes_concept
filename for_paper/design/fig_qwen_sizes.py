@@ -13,6 +13,7 @@ for_paper/cache/<model>/bcpc/model.npz. Nothing is refitted.
 
 Usage: python fig_qwen_sizes.py [out_dir]
 """
+
 from __future__ import annotations
 
 import os
@@ -26,7 +27,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import theme as T  # noqa: E402
 
 T.use()
-import matplotlib.pyplot as plt  # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, REPO)
@@ -35,8 +35,13 @@ from stakes_score.fitting import curve as C  # noqa: E402
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = args[0] if args else os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs"))
 
-SIZES = [("Qwen3.5-0.8B", 0.8, "0.8B"), ("Qwen3.5-2B", 2.0, "2B"), ("Qwen3.5-4B", 4.0, "4B"),
-         ("Qwen3.5-9B", 9.0, "9B"), ("Qwen3.5-27B", 27.0, "27B")]
+SIZES = [
+    ("Qwen3.5-0.8B", 0.8, "0.8B"),
+    ("Qwen3.5-2B", 2.0, "2B"),
+    ("Qwen3.5-4B", 4.0, "4B"),
+    ("Qwen3.5-9B", 9.0, "9B"),
+    ("Qwen3.5-27B", 27.0, "27B"),
+]
 ANCHOR = "Qwen3.8-27B"
 
 m = pd.read_csv(os.path.join(REPO, "out", "qwen_sizes", "metrics.csv")).set_index("model")
@@ -111,11 +116,19 @@ def size_panel(y0, h, letter, title, series, ylim, ticks, labels):
         ax.plot(X, y, color=color, lw=T.LW_DATA, marker="o", ms=3.4, mec=T.SURFACE, mew=T.RING, zorder=3)
     for (col, _), color, dx in zip(series, T.SERIES, DODGE[len(series)]):
         ref.scatter([dx], [m.loc[ANCHOR, col]], s=15, facecolor=T.SURFACE, edgecolor=color, lw=1.0, zorder=4)
-    for (x, y, text, va) in labels:  # direct labels in INK beside a key stroke of the line colour
+    for x, y, text, va in labels:  # direct labels in INK beside a key stroke of the line colour
         color = dict(zip([lab for _, lab in series], T.SERIES))[text]
         ax.plot([x], [y], marker="_", ms=5, mew=1.6, color=color, mec=color, zorder=5, clip_on=False)
-        ax.annotate(text, (x, y), xytext=(5, 0), textcoords="offset points", ha="left", va="center",
-                    size=T.FS_LABEL, color=T.INK)
+        ax.annotate(
+            text,
+            (x, y),
+            xytext=(5, 0),
+            textcoords="offset points",
+            ha="left",
+            va="center",
+            size=T.FS_LABEL,
+            color=T.INK,
+        )
     T.axes_style(ax)
     T.axes_style(ref)
     ax.set_xscale("log")
@@ -133,15 +146,26 @@ def size_panel(y0, h, letter, title, series, ylim, ticks, labels):
 
 ORDER_B, UNSEEN_B, AUROC_B = "Stakes order (ρ)", "Order on unseen tasks (ρ)", "AUROC on outside datasets"
 FIT_C, BEND_C = "Fit to the shared arch (cosine)", "Bend relative to end-to-end distance"
-ax_b = size_panel(1.50, 1.17, "b", "Stakes order rises to 27B; AUROC gains little after 4B",
-                  [("ladder_rho", ORDER_B), ("cv_rho", UNSEEN_B), ("mean_external_auroc", AUROC_B)],
-                  (0.6, 1.0), [0.6, 0.7, 0.8, 0.9, 1.0],
-                  [(2.6, 0.745, ORDER_B, "center"), (0.75, 0.97, AUROC_B, "center"),
-                   (2.6, 0.68, UNSEEN_B, "center")])
-ax_c = size_panel(0.34, 0.68, "c", "The curve keeps its shape at every size",
-                  [("cosine_fit_F", FIT_C), ("bend", BEND_C)],
-                  (0.0, 1.0), [0.0, 0.25, 0.5, 0.75, 1.0],
-                  [(0.75, 0.75, FIT_C, "center"), (0.75, 0.34, BEND_C, "center")])
+ax_b = size_panel(
+    1.50,
+    1.17,
+    "b",
+    "Stakes order rises to 27B; AUROC gains little after 4B",
+    [("ladder_rho", ORDER_B), ("cv_rho", UNSEEN_B), ("mean_external_auroc", AUROC_B)],
+    (0.6, 1.0),
+    [0.6, 0.7, 0.8, 0.9, 1.0],
+    [(2.6, 0.745, ORDER_B, "center"), (0.75, 0.97, AUROC_B, "center"), (2.6, 0.68, UNSEEN_B, "center")],
+)
+ax_c = size_panel(
+    0.34,
+    0.68,
+    "c",
+    "The curve keeps its shape at every size",
+    [("cosine_fit_F", FIT_C), ("bend", BEND_C)],
+    (0.0, 1.0),
+    [0.0, 0.25, 0.5, 0.75, 1.0],
+    [(0.75, 0.75, FIT_C, "center"), (0.75, 0.34, BEND_C, "center")],
+)
 ax_c.set_xlabel("Qwen3.5 parameters (billions, log scale)")
 
 os.makedirs(OUT, exist_ok=True)
@@ -158,8 +182,7 @@ assert (sh.loc[ORDER, "permutations"] == 999).all()
 for s in ORDER:  # the shuffled run refits the same probe, so its true-label numbers must match
     assert abs(sh.loc[s, "cv_rho"] - m.loc[s, "cv_rho"]) < 1e-9, s
     assert abs(sh.loc[s, "mean_auroc_perm"] - m.loc[s, "mean_external_auroc"]) < 1e-9, s
-BLOCK = {"Qwen3.5-0.8B": 16, "Qwen3.5-2B": 16, "Qwen3.5-4B": 22, "Qwen3.5-9B": 22, "Qwen3.5-27B": 44,
-         "Qwen3.8-27B": 44}
+BLOCK = {"Qwen3.5-0.8B": 16, "Qwen3.5-2B": 16, "Qwen3.5-4B": 22, "Qwen3.5-9B": 22, "Qwen3.5-27B": 44, "Qwen3.8-27B": 44}
 
 
 def f2(v):

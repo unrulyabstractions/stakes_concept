@@ -9,27 +9,39 @@ two models' test runs (45 conditions x 120 prompts, model load included): Qwen3.
 times the ratio of their parameters, on its two GPUs. The pilot is priced at its worst case: every size
 of SIZES, both signs, every pilot direction.
 """
+
 import pandas as pd
 
 from . import steering
 
-PAPER_MODELS = ('gemma-4-31B-it', 'Inkling-2-Mini', 'Llama-3.3-70B-Instruct', 'Mistral-Small-3.2-24B-Instruct-2506',
-                'Muse-Glimmer-30B', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Olmo-3.1-32B-Instruct',
-                'Qwen3.8-27B', 'Qwen4-35B-A3B')
-MEASURED_REPLIES = (1 + 11 * 4) * 120     # unsteered, and readout, 5 random, 5 matched at 4 doses
+PAPER_MODELS = (
+    'gemma-4-31B-it',
+    'Inkling-2-Mini',
+    'Llama-3.3-70B-Instruct',
+    'Mistral-Small-3.2-24B-Instruct-2506',
+    'Muse-Glimmer-30B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo-3.1-32B-Instruct',
+    'Qwen3.8-27B',
+    'Qwen4-35B-A3B',
+)
+MEASURED_REPLIES = (1 + 11 * 4) * 120  # unsteered, and readout, 5 random, 5 matched at 4 doses
 MEASURED_HOURS = {'Qwen3.8-27B': 1.98, 'gemma-4-31B-it': 3.32}
 SLOWEST = 'gemma-4-31B-it'
-SCALED = {'Llama-3.3-70B-Instruct': 70 / 31}      # parameters over Gemma's
-BOXES = {'Llama-3.3-70B-Instruct': '2x80GB'}       # 141 GB of bf16 weights: one 141 GB card cannot hold them
+SCALED = {'Llama-3.3-70B-Instruct': 70 / 31}  # parameters over Gemma's
+BOXES = {'Llama-3.3-70B-Instruct': '2x80GB'}  # 141 GB of bf16 weights: one 141 GB card cannot hold them
 DEFAULT_BOX = '1x80GB'
-JUDGE_USD_PER_REPLY = 0.749 / 5400                  # the dearer of the first two models' judging (haiku-5.5)
+JUDGE_USD_PER_REPLY = 0.749 / 5400  # the dearer of the first two models' judging (haiku-5.5)
 
 
 def grid_size(folder, model):
     """The largest size of the model's test grid: the pilot's choice under <folder>/pilot, else the largest
     size of the replies under <folder>/test (a run given --size), else None."""
-    return steering.chosen_size(folder / 'pilot', model) or max(
-        (abs(size) for _, size in steering.stored_grid(folder / 'test', model)), default=None) or None
+    return (
+        steering.chosen_size(folder / 'pilot', model)
+        or max((abs(size) for _, size in steering.stored_grid(folder / 'test', model)), default=None)
+        or None
+    )
 
 
 def rate(model):
@@ -59,17 +71,39 @@ def plan(models, folder, sets, shards=3, controls=steering.N_RANDOM, families=st
         box = BOXES.get(model, DEFAULT_BOX)
         if size is None:
             replies = pilot_replies()
-            rows.append(dict(model=model, shard='pilot', size=None, cells=None, to_run=None, replies=replies,
-                             gpu_h=replies * seconds / 3600, rate_s=seconds, rate_from=source, box=box))
+            rows.append(
+                dict(
+                    model=model,
+                    shard='pilot',
+                    size=None,
+                    cells=None,
+                    to_run=None,
+                    replies=replies,
+                    gpu_h=replies * seconds / 3600,
+                    rate_s=seconds,
+                    rate_from=source,
+                    box=box,
+                )
+            )
         grid = steering.grid(steering.direction_names(families, controls), size or 1.0)
         for index in range(1, shards + 1):
             cells = steering.shard(grid, index, shards)
-            todo = steering.missing(folder / 'test', model, cells, sets) if size else {
-                cell: sets for cell in cells}
+            todo = steering.missing(folder / 'test', model, cells, sets) if size else {cell: sets for cell in cells}
             replies = sum(len(records) for parts in todo.values() for records in parts.values())
-            rows.append(dict(model=model, shard=f'{index}/{shards}', size=size, cells=len(cells), to_run=len(todo),
-                             replies=replies, gpu_h=replies * seconds / 3600, rate_s=seconds, rate_from=source,
-                             box=box))
+            rows.append(
+                dict(
+                    model=model,
+                    shard=f'{index}/{shards}',
+                    size=size,
+                    cells=len(cells),
+                    to_run=len(todo),
+                    replies=replies,
+                    gpu_h=replies * seconds / 3600,
+                    rate_s=seconds,
+                    rate_from=source,
+                    box=box,
+                )
+            )
     return pd.DataFrame(rows)
 
 
@@ -87,5 +121,4 @@ def done_parts(folder, model, cells, sets):
     """'<condition>:<set>' of every cell and set whose replies are complete under `folder`: what a box
     that has none of these files must skip, so that it never writes a file that exists here."""
     todo = steering.missing(folder, model, cells, sets)
-    return [f'{steering.condition(*cell)}:{name}' for cell in cells for name in sets
-            if name not in todo.get(cell, {})]
+    return [f'{steering.condition(*cell)}:{name}' for cell in cells for name in sets if name not in todo.get(cell, {})]

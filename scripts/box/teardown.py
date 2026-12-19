@@ -20,6 +20,7 @@ Exits 0 only after every step passed, in this order; any failed step leaves the 
   7. The registry entry is marked destroyed; destroyed.json and an entry in VERIFICATION_LOG.md record it.
 The capture stays in out/, which git ignores: activation caches are far too large for git.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,9 +35,15 @@ from pathlib import Path
 from . import providers, registry, remote
 
 HUNG_S = 1800
-COPY_WAIT_S = 45 * 60   # under the guard's 75 minutes for one teardown
-EXEMPT_DIRS = ('/workspace/hf/', '/workspace/venv/', '/workspace/vllm/', '/workspace/.cache/uv/',
-               '/workspace/.cache/pip/', '/root/.cache/')
+COPY_WAIT_S = 45 * 60  # under the guard's 75 minutes for one teardown
+EXEMPT_DIRS = (
+    '/workspace/hf/',
+    '/workspace/venv/',
+    '/workspace/vllm/',
+    '/workspace/.cache/uv/',
+    '/workspace/.cache/pip/',
+    '/root/.cache/',
+)
 # vast.ai's ssh login appends the port to /root/ports.log on some hosts, so the sweep itself grows it and no size proof can hold.
 EXEMPT_FILES = ('/workspace/stage/repo.bundle', '/root/ports.log')
 EXEMPT_NAMES = ('.git', '__pycache__')
@@ -49,13 +56,12 @@ class Refused(Exception):
 
 def exempt(path: str) -> bool:
     """Whether a remote file is reproducible elsewhere, so the capture may leave it."""
-    return (path.startswith(EXEMPT_DIRS) or path in EXEMPT_FILES
-            or any(part in EXEMPT_NAMES for part in path.split('/')))
+    return path.startswith(EXEMPT_DIRS) or path in EXEMPT_FILES or any(part in EXEMPT_NAMES for part in path.split('/'))
 
 
 def rsync_excludes(root: str) -> list[str]:
     """rsync's --exclude options for one remote root: the same files exempt() exempts."""
-    anchored = [f'--exclude=/{p[len(root) + 1:]}' for p in EXEMPT_DIRS + EXEMPT_FILES if p.startswith(root + '/')]
+    anchored = [f'--exclude=/{p[len(root) + 1 :]}' for p in EXEMPT_DIRS + EXEMPT_FILES if p.startswith(root + '/')]
     return anchored + [f'--exclude={name}' for name in EXEMPT_NAMES]
 
 
@@ -118,8 +124,10 @@ class Teardown:
         self.say(f'the account listing shows {self.id} as {e["label"]}')
         proof = self.capture()
         if self.mode == 'dry-run':
-            self.say(f'dry run: would rsync {", ".join(remote.ROOTS)} with {" ".join(rsync_excludes("/workspace"))}, '
-                     f'prove every file by size, then destroy {self.provider} {self.id}')
+            self.say(
+                f'dry run: would rsync {", ".join(remote.ROOTS)} with {" ".join(rsync_excludes("/workspace"))}, '
+                f'prove every file by size, then destroy {self.provider} {self.id}'
+            )
             return
         self.quiet_box(stop=False)
         if self.mode == 'capture':
@@ -139,8 +147,10 @@ class Teardown:
         """Refuse unless the box names this id and our job does not run (a hung job is stopped first)."""
         found = remote.probe(self.entry)
         if found.get('BOXID') != self.id:
-            raise Refused(f'the box at {self.entry["host"]}:{self.entry["port"]} answers '
-                          f'{found.get("BOXID") or "nothing"} for /root/box_id')
+            raise Refused(
+                f'the box at {self.entry["host"]}:{self.entry["port"]} answers '
+                f'{found.get("BOXID") or "nothing"} for /root/box_id'
+            )
         alive, age = found.get('ALIVE', '0'), found.get('AGE', '')
         if found.get('JOB', 'none') != 'none' and alive != '0':
             if alive != '1' or not age.isdigit():
@@ -157,9 +167,11 @@ class Teardown:
         swept = remote.sweep(self.entry)
         wanted = [(size, path) for size, path in swept if not exempt(path)]
         need = sum(size for size, _ in wanted)
-        self.say(f'sweep: {len(swept)} files, {len(wanted)} to capture ({need} bytes), '
-                 f'{len(swept) - len(wanted)} exempt as reproducible: '
-                 f'{", ".join(EXEMPT_DIRS + EXEMPT_FILES + EXEMPT_NAMES)}')
+        self.say(
+            f'sweep: {len(swept)} files, {len(wanted)} to capture ({need} bytes), '
+            f'{len(swept) - len(wanted)} exempt as reproducible: '
+            f'{", ".join(EXEMPT_DIRS + EXEMPT_FILES + EXEMPT_NAMES)}'
+        )
         if not wanted:
             raise Refused('the sweep found no file to capture: an empty capture is a failed check')
         cap = float(self.entry.get('max_capture_gb') or 300) * 2**30
@@ -194,10 +206,24 @@ class Teardown:
         local.mkdir(parents=True, exist_ok=True)
         for attempt in (1, 2):
             with open(self.log_path, 'a') as log:
-                rc = subprocess.run(['rsync', '-a', '--partial', '--no-devices', '--no-specials', '--timeout=300',
-                                     *rsync_excludes(root), '-e', remote.ssh_command(self.entry),
-                                     f'root@{self.entry["host"]}:{root}/', f'{local}/'],
-                                    stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL).returncode
+                rc = subprocess.run(
+                    [
+                        'rsync',
+                        '-a',
+                        '--partial',
+                        '--no-devices',
+                        '--no-specials',
+                        '--timeout=300',
+                        *rsync_excludes(root),
+                        '-e',
+                        remote.ssh_command(self.entry),
+                        f'root@{self.entry["host"]}:{root}/',
+                        f'{local}/',
+                    ],
+                    stdout=log,
+                    stderr=subprocess.STDOUT,
+                    stdin=subprocess.DEVNULL,
+                ).returncode
             self.say(f'rsync {root} try {attempt} exited {rc} (the proof decides, not this code)')
             if rc == 0:
                 return
@@ -219,8 +245,10 @@ class Teardown:
         with open(proof, 'w') as fh:
             fh.write('remote_bytes\tremote_path\tclass\tlocal_bytes\n')
             fh.writelines('\t'.join(map(str, r)) + '\n' for r in rows)
-        self.say(f'proof: {len(rows)} files swept, {taken} captured, {len(rows) - taken - len(missing)} exempt, '
-                 f'{len(missing)} missing (per-file sizes in {proof})')
+        self.say(
+            f'proof: {len(rows)} files swept, {taken} captured, {len(rows) - taken - len(missing)} exempt, '
+            f'{len(missing)} missing (per-file sizes in {proof})'
+        )
         if missing or not taken:
             raise Refused(f'{len(missing)} files lack a same-size local copy, e.g. {missing[:3]}')
         self.proof_counts = {'swept': len(rows), 'captured': taken, 'exempt': len(rows) - taken}
@@ -229,32 +257,46 @@ class Teardown:
     def record(self, proof: Path) -> None:
         now = registry.now_utc()
         registry.update(self.provider, self.id, destroyed=True, destroyed_utc=now)
-        record = {'provider': self.provider, 'id': self.id, 'label': self.entry['label'], 'destroyed_utc': now,
-                  'proof': str(proof), **self.proof_counts}
+        record = {
+            'provider': self.provider,
+            'id': self.id,
+            'label': self.entry['label'],
+            'destroyed_utc': now,
+            'proof': str(proof),
+            **self.proof_counts,
+        }
         (self.box_dir / 'destroyed.json').write_text(json.dumps(record, indent=1) + '\n')
         log = registry.boxes_dir().parent.parent / 'VERIFICATION_LOG.md'
         if log.is_file():
             c = self.proof_counts
             with open(log, 'a') as fh:
-                fh.write(f'\n## {now[:10]}: box teardown {self.provider} {self.id} ({self.entry["label"]})\n\n'
-                         '| Output | How verified | Result |\n|---|---|---|\n'
-                         f'| Capture into `{self.files}` | scripts/box/teardown.py swept /workspace and /root: '
-                         f'{c["swept"]} files, {c["captured"]} with a same-size local copy, {c["exempt"]} exempt '
-                         f'as reproducible, 0 missing; per-file sizes in `{proof}` | VERIFIED (by the script) |\n'
-                         f'| Destroy of {self.provider} {self.id} | destroy sent, then two complete listings without '
-                         f'the id; registry marked destroyed at {now} | VERIFIED (by the script) |\n')
+                fh.write(
+                    f'\n## {now[:10]}: box teardown {self.provider} {self.id} ({self.entry["label"]})\n\n'
+                    '| Output | How verified | Result |\n|---|---|---|\n'
+                    f'| Capture into `{self.files}` | scripts/box/teardown.py swept /workspace and /root: '
+                    f'{c["swept"]} files, {c["captured"]} with a same-size local copy, {c["exempt"]} exempt '
+                    f'as reproducible, 0 missing; per-file sizes in `{proof}` | VERIFIED (by the script) |\n'
+                    f'| Destroy of {self.provider} {self.id} | destroy sent, then two complete listings without '
+                    f'the id; registry marked destroyed at {now} | VERIFIED (by the script) |\n'
+                )
         self.say(f'{self.entry["label"]} captured, destroyed and recorded')
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('provider', choices=registry.PROVIDERS)
-    parser.add_argument('id')
+    parser.add_argument('provider', choices=registry.PROVIDERS, help='cloud provider')
+    parser.add_argument('id', help='box id at the provider')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--capture', action='store_const', dest='mode', const='capture',
-                      help='capture and prove only; do not destroy')
-    mode.add_argument('--dry-run', action='store_const', dest='mode', const='dry-run',
-                      help='check and size the capture; pull nothing, destroy nothing')
+    mode.add_argument(
+        '--capture', action='store_const', dest='mode', const='capture', help='capture and prove only; do not destroy'
+    )
+    mode.add_argument(
+        '--dry-run',
+        action='store_const',
+        dest='mode',
+        const='dry-run',
+        help='check and size the capture; pull nothing, destroy nothing',
+    )
     args = parser.parse_args(argv)
     job = Teardown(args.provider, args.id, args.mode or 'destroy')
     try:

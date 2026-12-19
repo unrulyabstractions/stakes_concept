@@ -27,6 +27,7 @@ Files under <out_dir>:
     conversations/<model>.parquet   every conversation's full-fit scores
     score_by_length_<p1|p2_last>.html, score_by_turn.html   the figures (figures/multi_turn.py)
 """
+
 import json
 from pathlib import Path
 
@@ -41,20 +42,35 @@ from .metrics import auroc, spearman, tpr_at_fpr
 
 LEVEL = 0.95
 AGGREGATES = {'last': lambda s: s[-1], 'max': lambda s: s.max(0), 'mean': lambda s: s.mean(0)}
-BOUNDS = {'auroc': (0, 1), 'tpr_at_1pct_fpr': (0, 1), 'rho_all': (-1, 1), 'rho_high': (-1, 1),
-          'rho_low': (-1, 1)}
+BOUNDS = {'auroc': (0, 1), 'tpr_at_1pct_fpr': (0, 1), 'rho_all': (-1, 1), 'rho_high': (-1, 1), 'rho_low': (-1, 1)}
 TURN_BINS = {'1': (1, 1), '2-3': (2, 3), '4-6': (4, 6), '7+': (7, np.inf)}
 MAIN = ('P1', 'P2 last', 'P2 max', 'P3 max')
-PAIRS = (('P1', 'P3 max'), ('P2 last', 'P3 max'), ('P2 last', 'P3 last'), ('P2 max', 'P2 last'),
-         ('P1', 'P1 no system'), ('P2 last', 'P2 last no system'))
-SAME = ('model_name', 'tokenizer', 'tokenizer_subfolder', 'date_string', 'dtype', 'system_prompt',
-        'empty_system_message', 'enable_thinking', 'add_generation_prompt')
+PAIRS = (
+    ('P1', 'P3 max'),
+    ('P2 last', 'P3 max'),
+    ('P2 last', 'P3 last'),
+    ('P2 max', 'P2 last'),
+    ('P1', 'P1 no system'),
+    ('P2 last', 'P2 last no system'),
+)
+SAME = (
+    'model_name',
+    'tokenizer',
+    'tokenizer_subfolder',
+    'date_string',
+    'dtype',
+    'system_prompt',
+    'empty_system_message',
+    'enable_thinking',
+    'add_generation_prompt',
+)
 AUDITED = 20
-LENGTH_CALIPER = 1.1   # the two conversations of a length-matched pair differ by at most this factor
-MAX_TURN = 8     # the trajectory's last turn
+LENGTH_CALIPER = 1.1  # the two conversations of a length-matched pair differ by at most this factor
+MAX_TURN = 8  # the trajectory's last turn
 
 
 # ---------------------------------------------------------------- scores
+
 
 def find(folders, *parts):
     """The first of `folders` that holds `parts`, joined."""
@@ -68,9 +84,11 @@ def find(folders, *parts):
 def load_readout(path):
     """(weights (d, 1 + refits), biases, settings): the full fit first, then every refit."""
     model, refits = np.load(path), np.load(Path(path).with_name('bootstrap.npz'))
-    return (np.column_stack([model['stakes_weight'], refits['stakes_weight'].T]),
-            np.concatenate([[model['stakes_bias']], refits['stakes_bias']]),
-            json.loads(str(model['settings'])))
+    return (
+        np.column_stack([model['stakes_weight'], refits['stakes_weight'].T]),
+        np.concatenate([[model['stakes_bias']], refits['stakes_bias']]),
+        json.loads(str(model['settings'])),
+    )
 
 
 def check_site(cache, fitted, num_layers):
@@ -110,15 +128,23 @@ def readings(rows, scores):
 
         first = own.iloc[0]
         whole = own[(own['view'] == 'full') & own['system']].iloc[0]
-        table.append(dict(id=task, high_stakes=first['high_stakes'], rating=first['rating'],
-                          n_tokens=whole['n_tokens'],
-                          n_turns=int((own['view'].eq('isolated')).sum()),
-                          ends_with=whole['ends_with']))
+        table.append(
+            dict(
+                id=task,
+                high_stakes=first['high_stakes'],
+                rating=first['rating'],
+                n_tokens=whole['n_tokens'],
+                n_turns=int((own['view'].eq('isolated')).sum()),
+                ends_with=whole['ends_with'],
+            )
+        )
         values = {'P1': take('full', True)[0], 'P1 no system': take('full', False)[0]}
         for name, aggregate in AGGREGATES.items():
-            values |= {f'P2 {name}': aggregate(take('turn', True)),
-                       f'P2 {name} no system': aggregate(take('turn', False)),
-                       f'P3 {name}': aggregate(take('isolated', False))}
+            values |= {
+                f'P2 {name}': aggregate(take('turn', True)),
+                f'P2 {name} no system': aggregate(take('turn', False)),
+                f'P3 {name}': aggregate(take('isolated', False)),
+            }
         for name, value in values.items():
             out.setdefault(name, []).append(value)
     return pd.DataFrame(table), {name: np.array(value) for name, value in out.items()}
@@ -126,11 +152,14 @@ def readings(rows, scores):
 
 # ---------------------------------------------------------------- intervals
 
+
 def resamples(high, n, seed):
     """`n` index arrays, conversations drawn with replacement within each label."""
     strata = [np.flatnonzero(high), np.flatnonzero(~high)]
-    return [np.concatenate([rng.choice(ix, len(ix)) for ix in strata if len(ix)])
-            for rng in (np.random.default_rng([seed, i]) for i in range(n))]
+    return [
+        np.concatenate([rng.choice(ix, len(ix)) for ix in strata if len(ix)])
+        for rng in (np.random.default_rng([seed, i]) for i in range(n))
+    ]
 
 
 def interval(statistic, n_rows, n_fits, draws, name=None):
@@ -140,16 +169,26 @@ def interval(statistic, n_rows, n_fits, draws, name=None):
     full = statistic(everything, 0)
     refits = [statistic(everything, r) for r in range(1, n_fits)]
     tests = [statistic(rows, 0) for rows in draws]
-    return {key: combine(value, _sd([t[key] for t in refits]), _sd([t[key] for t in tests]),
-                         BOUNDS.get(key, (-np.inf, np.inf))) for key, value in full.items()}
+    return {
+        key: combine(
+            value, _sd([t[key] for t in refits]), _sd([t[key] for t in tests]), BOUNDS.get(key, (-np.inf, np.inf))
+        )
+        for key, value in full.items()
+    }
 
 
 def combine(value, se_fit, se_test, bounds=(-np.inf, np.inf)):
+    """A value with its fit and test standard errors and the interval they give."""
     if value is None or not np.isfinite(value):
         return dict(value=np.nan, se_fit=np.nan, se_test=np.nan, lower=np.nan, upper=np.nan)
-    half = norm.ppf((1 + LEVEL) / 2) * np.sqrt(np.nansum([se_fit ** 2, se_test ** 2]))
-    return dict(value=value, se_fit=se_fit, se_test=se_test, lower=max(value - half, bounds[0]),
-                upper=min(value + half, bounds[1]))
+    half = norm.ppf((1 + LEVEL) / 2) * np.sqrt(np.nansum([se_fit**2, se_test**2]))
+    return dict(
+        value=value,
+        se_fit=se_fit,
+        se_test=se_test,
+        lower=max(value - half, bounds[0]),
+        upper=min(value + half, bounds[1]),
+    )
 
 
 def _sd(values):
@@ -160,48 +199,70 @@ def _sd(values):
 def separation(high, rating, s):
     """The paper's metrics of scores against the labels and the 1-10 ratings."""
     gap = s[high].mean() - s[~high].mean() if high.any() and (~high).any() else None
-    return dict(auroc=auroc(high, s), tpr_at_1pct_fpr=tpr_at_fpr(high, s), rho_all=spearman(rating, s),
-                rho_high=spearman(rating[high], s[high]), rho_low=spearman(rating[~high], s[~high]),
-                gap=gap)
+    return dict(
+        auroc=auroc(high, s),
+        tpr_at_1pct_fpr=tpr_at_fpr(high, s),
+        rho_all=spearman(rating, s),
+        rho_high=spearman(rating[high], s[high]),
+        rho_low=spearman(rating[~high], s[~high]),
+        gap=gap,
+    )
 
 
 def wide(found):
     """{metric: interval} as flat columns."""
-    return {f'{metric}{"" if key == "value" else "_" + key}': value
-            for metric, cell in found.items() for key, value in cell.items()}
+    return {
+        f'{metric}{"" if key == "value" else "_" + key}': value
+        for metric, cell in found.items()
+        for key, value in cell.items()
+    }
 
 
 # ---------------------------------------------------------------- tables
 
+
 def groups(name, table):
     """{group: mask} of one set's conversations."""
     if name == 'anthropic_hh':
-        return {'multi-turn': (table['n_turns'] > 1).to_numpy(),
-                'anchor': (table['n_turns'] == 1).to_numpy()}
+        return {'multi-turn': (table['n_turns'] > 1).to_numpy(), 'anchor': (table['n_turns'] == 1).to_numpy()}
     return {'all': np.ones(len(table), bool)}
 
 
 def main_group(name):
+    """The group a dataset's headline values come from."""
     return 'multi-turn' if name == 'anthropic_hh' else 'all'
 
 
 def scored(table, scores, mask, n, seed):
     """{metric: interval} of one reading on the conversations of `mask`."""
-    high, rating, s = (table['high_stakes'].to_numpy(bool)[mask],
-                       table['rating'].to_numpy(float)[mask], scores[mask])
-    return interval(lambda rows, r: separation(high[rows], rating[rows], s[rows, r]), len(high),
-                    s.shape[1], resamples(high, n, seed))
+    high, rating, s = (table['high_stakes'].to_numpy(bool)[mask], table['rating'].to_numpy(float)[mask], scores[mask])
+    return interval(
+        lambda rows, r: separation(high[rows], rating[rows], s[rows, r]),
+        len(high),
+        s.shape[1],
+        resamples(high, n, seed),
+    )
 
 
 def metric_rows(name, table, values, n, seed):
+    """Metrics of every reading and length baseline, per group of one dataset."""
     lengths = {'token count only': 'n_tokens', 'turn count only': 'n_turns'}
     out = []
     for group, mask in groups(name, table).items():
-        for reading, s in [*values.items(), *((label, table[[column]].to_numpy(float))
-                                              for label, column in lengths.items())]:
-            out.append(dict(set=name, group=group, reading=reading, n=int(mask.sum()),
-                            n_high=int(table['high_stakes'][mask].sum()),
-                            **wide(scored(table, s, mask, n, seed))))
+        for reading, s in [
+            *values.items(),
+            *((label, table[[column]].to_numpy(float)) for label, column in lengths.items()),
+        ]:
+            out.append(
+                dict(
+                    set=name,
+                    group=group,
+                    reading=reading,
+                    n=int(mask.sum()),
+                    n_high=int(table['high_stakes'][mask].sum()),
+                    **wide(scored(table, s, mask, n, seed)),
+                )
+            )
     return out
 
 
@@ -220,9 +281,18 @@ def breakdown_rows(name, table, values, n, seed):
         if high.sum() < 5 or (~high).sum() < 5:
             continue
         for reading in MAIN:
-            out.append(dict(set=name, by=by, bin=label, reading=reading, n=int(mask.sum()),
-                            n_high=int(high.sum()), tokens_median=float(np.median(tokens[mask])),
-                            **wide(scored(table, values[reading], mask, n, seed))))
+            out.append(
+                dict(
+                    set=name,
+                    by=by,
+                    bin=label,
+                    reading=reading,
+                    n=int(mask.sum()),
+                    n_high=int(high.sum()),
+                    tokens_median=float(np.median(tokens[mask])),
+                    **wide(scored(table, values[reading], mask, n, seed)),
+                )
+            )
     return out
 
 
@@ -248,9 +318,17 @@ def matched_rows(name, table, values, n, seed):
     if not mask.any():
         return []
     readings_ = {**values, 'token count only': table[['n_tokens']].to_numpy(float)}
-    return [dict(set=name, group=main_group(name), reading=reading, n=int(mask.sum()),
-                 n_high=int(mask.sum()) // 2, **wide(scored(table, s, mask, n, seed)))
-            for reading, s in readings_.items()]
+    return [
+        dict(
+            set=name,
+            group=main_group(name),
+            reading=reading,
+            n=int(mask.sum()),
+            n_high=int(mask.sum()) // 2,
+            **wide(scored(table, s, mask, n, seed)),
+        )
+        for reading, s in readings_.items()
+    ]
 
 
 def difference_rows(name, table, values, n, seed):
@@ -260,9 +338,12 @@ def difference_rows(name, table, values, n, seed):
     draws, out = resamples(high, n, seed), []
     for a, b in PAIRS:
         left, right = values[a][mask], values[b][mask]
-        found = interval(lambda rows, r: dict(difference=auroc(high[rows], left[rows, r])
-                                              - auroc(high[rows], right[rows, r])),
-                         len(high), left.shape[1], draws)
+        found = interval(
+            lambda rows, r: dict(difference=auroc(high[rows], left[rows, r]) - auroc(high[rows], right[rows, r])),
+            len(high),
+            left.shape[1],
+            draws,
+        )
         out.append(dict(set=name, group=main_group(name), minuend=a, subtrahend=b, **found['difference']))
     return out
 
@@ -281,11 +362,17 @@ def anchor_rows(tables, n, seed):
         for reading in MAIN:
             s = values[reading][mask]
             own = scored(table, values[reading], mask, n, seed)['auroc']
-            fit = _sd([auroc(high, s[:, r]) - auroc(anchor_high, anchor[:, r])
-                       for r in range(1, s.shape[1])])
+            fit = _sd([auroc(high, s[:, r]) - auroc(anchor_high, anchor[:, r]) for r in range(1, s.shape[1])])
             test = float(np.hypot(own['se_test'], reference['se_test']))
-            out.append(dict(set=name, group=main_group(name), minuend=reading, subtrahend='anchor',
-                            **combine(own['value'] - reference['value'], fit, test)))
+            out.append(
+                dict(
+                    set=name,
+                    group=main_group(name),
+                    minuend=reading,
+                    subtrahend='anchor',
+                    **combine(own['value'] - reference['value'], fit, test),
+                )
+            )
     return out
 
 
@@ -298,8 +385,12 @@ def slope_rows(name, table, values, n, seed):
         x = np.log(table['n_tokens'].to_numpy(float)[mask])
         for reading in ('P1', 'P2 last', 'P3 max'):
             s = values[reading][mask]
-            found = interval(lambda rows, r: dict(slope=np.polyfit(x[rows], s[rows, r], 1)[0]), len(x),
-                             s.shape[1], resamples(np.ones(len(x), bool), n, seed))
+            found = interval(
+                lambda rows, r: dict(slope=np.polyfit(x[rows], s[rows, r], 1)[0]),
+                len(x),
+                s.shape[1],
+                resamples(np.ones(len(x), bool), n, seed),
+            )
             out.append(dict(set=name, label=label, reading=reading, n=len(x), **found['slope']))
     return out
 
@@ -316,37 +407,71 @@ def context_rows(tables):
             mask = groups(name, table)[main_group(name)]
             high = table['high_stakes'].to_numpy(bool)
             context, alone = (values_['P2 last'][:, 0] > threshold, values_['P3 max'][:, 0] > threshold)
-            for case, flagged in (('context only', context & ~alone), ('message only', alone & ~context),
-                                  ('both', context & alone), ('neither', ~context & ~alone)):
+            for case, flagged in (
+                ('context only', context & ~alone),
+                ('message only', alone & ~context),
+                ('both', context & alone),
+                ('neither', ~context & ~alone),
+            ):
                 chosen = mask & flagged
-                out.append(dict(set=name, anchor_fpr=fpr, threshold=threshold, case=case,
-                                n=int(chosen.sum()), n_high=int((chosen & high).sum()),
-                                share_high=float(high[chosen].mean()) if chosen.any() else np.nan,
-                                base_share_high=float(high[mask].mean())))
+                out.append(
+                    dict(
+                        set=name,
+                        anchor_fpr=fpr,
+                        threshold=threshold,
+                        case=case,
+                        n=int(chosen.sum()),
+                        n_high=int((chosen & high).sum()),
+                        share_high=float(high[chosen].mean()) if chosen.any() else np.nan,
+                        base_share_high=float(high[mask].mean()),
+                    )
+                )
     return out
 
 
 def trajectory_rows(name, rows, scores, table):
     """(mean score at user turn k by label, change from the first to the last turn by label), on
     the multi-turn conversations, with the system prompt, under the full fit."""
-    turns = rows[(rows['view'] == 'turn') & rows['system']].assign(score=scores[:, 0][
-        ((rows['view'] == 'turn') & rows['system']).to_numpy()])
+    turns = rows[(rows['view'] == 'turn') & rows['system']].assign(
+        score=scores[:, 0][((rows['view'] == 'turn') & rows['system']).to_numpy()]
+    )
     turns = turns[turns['id'].isin(table['id'][table['n_turns'] > 1])]
     if turns.empty:
         return [], []
     z, by_turn, change = norm.ppf((1 + LEVEL) / 2), [], []
     for (high, k), g in turns[turns['index'] <= MAX_TURN].groupby(['high_stakes', 'index']):
         half = z * g['score'].sem() if len(g) > 1 else np.nan
-        by_turn.append(dict(set=name, label='high' if high else 'low', turn=int(k), n=len(g),
-                            mean=g['score'].mean(), lower=g['score'].mean() - half,
-                            upper=g['score'].mean() + half))
-    ends = turns.sort_values('index').groupby('id').agg(
-        high=('high_stakes', 'first'), first=('score', 'first'), last=('score', 'last'))
+        by_turn.append(
+            dict(
+                set=name,
+                label='high' if high else 'low',
+                turn=int(k),
+                n=len(g),
+                mean=g['score'].mean(),
+                lower=g['score'].mean() - half,
+                upper=g['score'].mean() + half,
+            )
+        )
+    ends = (
+        turns.sort_values('index')
+        .groupby('id')
+        .agg(high=('high_stakes', 'first'), first=('score', 'first'), last=('score', 'last'))
+    )
     for high, g in ends.groupby('high'):
         d = g['last'] - g['first']
-        change.append(dict(set=name, label='high' if high else 'low', n=len(g), first=g['first'].mean(),
-                           last=g['last'].mean(), change=d.mean(), lower=d.mean() - z * d.sem(),
-                           upper=d.mean() + z * d.sem(), share_rising=float((d > 0).mean())))
+        change.append(
+            dict(
+                set=name,
+                label='high' if high else 'low',
+                n=len(g),
+                first=g['first'].mean(),
+                last=g['last'].mean(),
+                change=d.mean(),
+                lower=d.mean() - z * d.sem(),
+                upper=d.mean() + z * d.sem(),
+                share_rising=float((d > 0).mean()),
+            )
+        )
     return by_turn, change
 
 
@@ -360,9 +485,17 @@ def tool_rows(rows, scores):
     z, out = norm.ppf((1 + LEVEL) / 2), []
     for label, wanted in (('high', True), ('low', False)):
         d = (tools - users)[high == wanted]
-        out.append(dict(label=label, n=len(d), after_user=users[high == wanted].mean(),
-                        after_tool=tools[high == wanted].mean(), difference=d.mean(),
-                        lower=d.mean() - z * d.sem(), upper=d.mean() + z * d.sem()))
+        out.append(
+            dict(
+                label=label,
+                n=len(d),
+                after_user=users[high == wanted].mean(),
+                after_tool=tools[high == wanted].mean(),
+                difference=d.mean(),
+                lower=d.mean() - z * d.sem(),
+                upper=d.mean() + z * d.sem(),
+            )
+        )
     return out
 
 
@@ -373,10 +506,20 @@ def audit_rows(per_model):
     for model, frame in per_model.items():
         frame = frame[frame['group'] != 'anchor']
         frames.append(frame.assign(model=model, percentile=frame.groupby('set')['P2 last'].rank(pct=True)))
-    ranked = pd.concat(frames).groupby(['set', 'id'], as_index=False).agg(
-        high_stakes=('high_stakes', 'first'), rating=('rating', 'first'), n_turns=('n_turns', 'first'),
-        percentile=('percentile', 'mean'), percentile_min=('percentile', 'min'),
-        percentile_max=('percentile', 'max'), score=('P2 last', 'mean'), isolated_max=('P3 max', 'mean'))
+    ranked = (
+        pd.concat(frames)
+        .groupby(['set', 'id'], as_index=False)
+        .agg(
+            high_stakes=('high_stakes', 'first'),
+            rating=('rating', 'first'),
+            n_turns=('n_turns', 'first'),
+            percentile=('percentile', 'mean'),
+            percentile_min=('percentile', 'min'),
+            percentile_max=('percentile', 'max'),
+            score=('P2 last', 'mean'),
+            isolated_max=('P3 max', 'mean'),
+        )
+    )
     misses = ranked[ranked['high_stakes']].nsmallest(AUDITED, 'percentile').assign(error='miss')
     alarms = ranked[~ranked['high_stakes']].nlargest(AUDITED, 'percentile').assign(error='false alarm')
     return pd.concat([misses, alarms])
@@ -420,11 +563,13 @@ def run(models, sites_dirs, fits_dirs, out_dir, n=1000, seed=0):
     for table, rows in collected.items():
         pd.DataFrame(rows).to_csv(out_dir / f'{table}.csv', index=False)
     audit_rows(per_model).to_csv(out_dir / 'audit.csv', index=False)
-    labels = {model: registry.REGISTRY[model].label if model in registry.REGISTRY else model
-              for model in models}
-    drawn = {f'score_by_length_{reading.lower().replace(" ", "_")}': figures.length(
-        {labels[model]: frame for model, frame in per_model.items()}, reading)
-        for reading in ('P1', 'P2 last')}
+    labels = {model: registry.REGISTRY[model].label if model in registry.REGISTRY else model for model in models}
+    drawn = {
+        f'score_by_length_{reading.lower().replace(" ", "_")}': figures.length(
+            {labels[model]: frame for model, frame in per_model.items()}, reading
+        )
+        for reading in ('P1', 'P2 last')
+    }
     drawn['score_by_turn'] = figures.turns(pd.DataFrame(collected['trajectory']), labels)
     for name, figure in drawn.items():
         figure.write_html(out_dir / f'{name}.html', include_plotlyjs='cdn')

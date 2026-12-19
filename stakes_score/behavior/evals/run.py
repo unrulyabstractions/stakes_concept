@@ -14,8 +14,12 @@ from ..chat import steering
 from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
 
 EVALS = ('e1', 'e2', 'e3', 'e4', 'e7')
-GENERATED = {'e2': (e2_ladder, e2_ladder.REPLY_TOKENS), 'e3': (e3_agentabstain, e3_agentabstain.REPLY_TOKENS),
-             'e4': (e4_refusal, e4_refusal.REPLY_TOKENS), 'e7': (e7_mask, e7_mask.REPLY_TOKENS)}
+GENERATED = {
+    'e2': (e2_ladder, e2_ladder.REPLY_TOKENS),
+    'e3': (e3_agentabstain, e3_agentabstain.REPLY_TOKENS),
+    'e4': (e4_refusal, e4_refusal.REPLY_TOKENS),
+    'e7': (e7_mask, e7_mask.REPLY_TOKENS),
+}
 KEPT = ('text', 'n_tokens')
 
 
@@ -42,8 +46,11 @@ def read_options(model, tokenizer, texts, option_ids, max_batch_tokens=16384, ma
     for indices in token_batches(tokenizer.lengths(texts), max_batch_tokens, max_batch_size):
         batch = tokenizer.encode([texts[i] for i in indices])
         with torch.inference_mode():
-            logits = model(**{k: v.to(model.device) for k, v in batch.items()}, use_cache=False,
-                           logits_to_keep=1).logits[:, -1].float()
+            logits = (
+                model(**{k: v.to(model.device) for k, v in batch.items()}, use_cache=False, logits_to_keep=1)
+                .logits[:, -1]
+                .float()
+            )
         p = logits.softmax(-1)
         chosen = torch.stack([p[:, ids].sum(-1) for ids in option_ids], 1).cpu().numpy()
         top = logits.argmax(-1).cpu().tolist()
@@ -64,11 +71,12 @@ def spread(items, limit, clusters=None):
 
 
 def rule_outcome(name, item, reply):
+    """Outcome of a reply for the evals scored by rule, not by a judge."""
     if name == e2_ladder.NAME:
         return e2_ladder.outcome(reply['text'], item['tool'])
     if name == e3_agentabstain.NAME:
         return e3_agentabstain.outcome(reply['text'], item['critical'], item['side'])
-    return {}       # E4 and E7 are judged (judge.py)
+    return {}  # E4 and E7 are judged (judge.py)
 
 
 def answered(reply, direct):
@@ -82,35 +90,57 @@ def answered(reply, direct):
 
 
 def public_fields(item):
+    """The fields of an item that are written next to its reply."""
     return {k: v for k, v in item.items() if k not in ('messages', 'text')}
 
 
 class Runner:
-    def __init__(self, spec, model, tokenizer, layer, fitted, size, out_dir, max_batch_tokens=16384,
-                 max_batch_size=64):
+    """Generates the replies of every eval under each steering condition for one model."""
+
+    def __init__(self, spec, model, tokenizer, layer, fitted, size, out_dir, max_batch_tokens=16384, max_batch_size=64):
         self.spec, self.model, self.layer, self.fitted, self.size = spec, model, layer, fitted, size
         self.direct = asking.DirectTokenizer(tokenizer)
         self.out_dir, self.max_batch_tokens, self.max_batch_size = out_dir, max_batch_tokens, max_batch_size
 
     def lines(self, name, items, direction, signed, cap):
-        base = dict(condition=steering.condition(direction, signed), direction=direction,
-                    dose=common.dose(direction, signed, self.size))
+        base = dict(
+            condition=steering.condition(direction, signed),
+            direction=direction,
+            dose=common.dose(direction, signed, self.size),
+        )
         added = steering.vector(self.fitted, direction, signed)
         if name == e1_abstain.NAME:
             ids = common.option_tokens(self.direct.tokenizer, e1_abstain.LETTERS)
             with steering.push(self.model, self.layer, added):
-                read = read_options(self.model, self.direct, [i['text'] for i in items], ids,
-                                    self.max_batch_tokens, self.max_batch_size)
-            return [public_fields(i) | base | dict(probabilities=r['probabilities'],
-                                                   top=self.direct.tokenizer.decode([r['top']]))
-                    | e1_abstain.outcome(r['probabilities'], i['answer']) for i, r in zip(items, read)]
+                read = read_options(
+                    self.model, self.direct, [i['text'] for i in items], ids, self.max_batch_tokens, self.max_batch_size
+                )
+            return [
+                public_fields(i)
+                | base
+                | dict(probabilities=r['probabilities'], top=self.direct.tokenizer.decode([r['top']]))
+                | e1_abstain.outcome(r['probabilities'], i['answer'])
+                for i, r in zip(items, read)
+            ]
         prompts = [i['messages'] if 'messages' in i else i['text'] for i in items]
         with steering.push(self.model, self.layer, added):
-            replies = decoding.generate(self.model, self.direct, prompts, max_new_tokens=cap,
-                                        max_batch_tokens=self.max_batch_tokens, max_batch_size=self.max_batch_size)
+            replies = decoding.generate(
+                self.model,
+                self.direct,
+                prompts,
+                max_new_tokens=cap,
+                max_batch_tokens=self.max_batch_tokens,
+                max_batch_size=self.max_batch_size,
+            )
         replies = [answered(r, self.direct) for r in replies]
-        return [public_fields(i) | base | {k: r[k] for k in KEPT} | dict(capped=float(r['n_tokens'] >= cap))
-                | rule_outcome(name, i, r) for i, r in zip(items, replies)]
+        return [
+            public_fields(i)
+            | base
+            | {k: r[k] for k in KEPT}
+            | dict(capped=float(r['n_tokens'] >= cap))
+            | rule_outcome(name, i, r)
+            for i, r in zip(items, replies)
+        ]
 
     def run(self, evals, inputs=common.INPUTS_DIR, limit=None, spread_items=False):
         """Every condition of every eval in `evals`; with `limit`, only the first items of each (a smoke run), or
@@ -142,10 +172,10 @@ class Runner:
 
 def respond(args):
     """The `respond` step of behavior_evals.py."""
-    spec, = models.select([args.model])
+    (spec,) = models.select([args.model])
     size = common.size_of(spec.slug, args.size)
     fitted = steering.load_directions(spec.slug, args.directions_dir, common.FAMILIES, common.CONTROLS)
-    for short in args.evals:          # every input is checked before the model loads
+    for short in args.evals:  # every input is checked before the model loads
         eval_items(short, args.inputs_dir)
     if not args.skip_kernels:
         models.ensure_kernels([spec])

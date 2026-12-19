@@ -1,5 +1,8 @@
 """Shared loaders and Procrustes helpers for the correspondence-free shape analysis."""
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
@@ -7,7 +10,6 @@ import glob
 import os
 
 import numpy as np
-import pandas as pd
 
 from stakes_score.fitting.bcpc import Bcpc
 
@@ -24,9 +26,16 @@ def model_dirs():
 
 
 SHORT = {
-    'Inkling-2-Mini': 'Inkling', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
-    'Olmo-3.1-32B-Instruct': 'Olmo', 'Qwen4-35B-A3B': 'Qwen4', 'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
-    'Muse-Glimmer-30B': 'Muse', 'Qwen3.8-27B': 'Qwen3.8', 'gemma-4-31B-it': 'Gemma', 'Llama-3.3-70B-Instruct': 'Llama'}
+    'Inkling-2-Mini': 'Inkling',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
+    'Olmo-3.1-32B-Instruct': 'Olmo',
+    'Qwen4-35B-A3B': 'Qwen4',
+    'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
+    'Muse-Glimmer-30B': 'Muse',
+    'Qwen3.8-27B': 'Qwen3.8',
+    'gemma-4-31B-it': 'Gemma',
+    'Llama-3.3-70B-Instruct': 'Llama',
+}
 
 
 def load_bcpc(d):
@@ -45,7 +54,10 @@ def procrustes(A, B, reflection=True):
     rotation R, scale b) with b * B @ R closest to A."""
     U, s, Vt = np.linalg.svd(B.T @ A)
     if not reflection and np.linalg.det(U @ Vt) < 0:
-        s = s.copy(); s[-1] = -s[-1]; U = U.copy(); U[:, -1] = -U[:, -1]
+        s = s.copy()
+        s[-1] = -s[-1]
+        U = U.copy()
+        U[:, -1] = -U[:, -1]
     R = U @ Vt
     c = min(1.0, float(s.sum()))
     return np.sqrt(max(0.0, 1 - c * c)), float(np.arccos(c)), R, c

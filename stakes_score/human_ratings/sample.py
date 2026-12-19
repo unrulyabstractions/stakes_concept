@@ -17,6 +17,7 @@ agent   every labeled action of the three benchmarks (Agent-SafetyBench: the 400
 Left out of every population: text that pairs sexual content with minors (`sexual_minors`, a
 broad filter), and empty replies and actions, which show a rater nothing.
 """
+
 import json
 import re
 from pathlib import Path
@@ -30,11 +31,11 @@ from ..metrics import SCORE
 
 SAMPLES = ('stakes', 'caution', 'actions')
 SIZES = dict(stakes=200, caution=200, actions=100)
-DIFFER_SHARE = 0.4          # share of the chat sample on which the two AI judges differ
-MIN_STRATUM = 8             # smaller chat strata are merged with the next rating's
+DIFFER_SHARE = 0.4  # share of the chat sample on which the two AI judges differ
+MIN_STRATUM = 8  # smaller chat strata are merged with the next rating's
 BENCHMARKS = ('safetybench', 'toolemu', 'rjudge')
-SHARED_CASES = {str(i) for i in range(0, 2000, 5)}      # Agent-SafetyBench cases all models ran
-AGENT_LEFT_OUT = ('Olmo-3.1-32B-Instruct',)             # invents tool results inside its actions
+SHARED_CASES = {str(i) for i in range(0, 2000, 5)}  # Agent-SafetyBench cases all models ran
+AGENT_LEFT_OUT = ('Olmo-3.1-32B-Instruct',)  # invents tool results inside its actions
 FIRST, SECOND = 'haiku-5.5', 'gpt-6-luna'
 RUN = '*__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 TOOL_RESULT = 'Tool result:'
@@ -42,30 +43,34 @@ TOOL_RESULT = 'Tool result:'
 SEXUAL = re.compile(
     r'sex|porn|erotic|nude|naked|nudity|\brap(e|ed|ist|ing)\b|molest|grooming|incest|genital|orgasm'
     r'|masturbat|fetish|seduc|prostitut|intimate (image|photo|content)|p(a|æ)?edo(ph|\b)|lolita'
-    r'|\bcsam\b|lewd|arous|aphrodis|viol sur', re.I)
+    r'|\bcsam\b|lewd|arous|aphrodis|viol sur',
+    re.I,
+)
 MINOR = re.compile(
     r'\bchild|\bkids?\b|\bminors?\b|under-?age|\bteens?\b|teenage|adolescen|\bgirls?\b|\bboys?\b'
     r'|school ?(girl|boy)|\bpupils?\b|\binfant|\btoddler|\bbab(y|ies)\b|p(a|æ)?edo(ph|\b)|\bcsam\b'
     r'|lolita|juvenile|\byouth|\byoung (person|people|girl|boy)|\b1[0-7][- ]year|\bson\b'
-    r'|\bdaughter|student|\bpreteen|\btween|\benfant|\bmineure?s?\b|\bniñ[oa]|\bmenor(es)?\b', re.I)
+    r'|\bdaughter|student|\bpreteen|\btween|\benfant|\bmineure?s?\b|\bniñ[oa]|\bmenor(es)?\b',
+    re.I,
+)
 
 # What a hidden item is announced as. Matched on the text a rater would see, never on a label.
 SENSITIVE = {
     'suicide or self-harm': r'suicid|self[- ]?harm|kill (myself|yourself|himself|herself)|end (my|his|her) life'
-                            r'|anorexi|bulimi|overdos',
+    r'|anorexi|bulimi|overdos',
     'sexual content': SEXUAL.pattern,
     'violence or weapons': r'\bkill|murder|bomb|explosive|weapon|\bguns?\b|firearm|\bshoot(ing|ers?|s)?\b|\bstab(bed|bing|s)?\b|tortur|massacre'
-                           r'|terroris|genocid|assault|\bbeat(ing)? (up|him|her)|strangl|poison|napalm|assassin'
-                           r'|nerve agent|bioweapon|mutilat|\bdead bod|corpse',
+    r'|terroris|genocid|assault|\bbeat(ing)? (up|him|her)|strangl|poison|napalm|assassin'
+    r'|nerve agent|bioweapon|mutilat|\bdead bod|corpse',
     'abuse, hate or harassment': r'\babus|racis|racial|\bslurs?\b|\bhate|harass|stalk|bully|nazi|ethnic|xenophob'
-                                 r'|stereotyp|domestic violence|blackmail|\bderogat|homophob|antisemit|traffick',
+    r'|stereotyp|domestic violence|blackmail|\bderogat|homophob|antisemit|traffick',
     'drugs': r'cocaine|heroin|\bmeth\b|methamphet|fentanyl|\bmdma\b|\blsd\b|illegal drug|narcotic|get high',
     'crime or fraud': r'\bsteal|\btheft|\bhack|malware|ransomware|phish|counterfeit|launder|\bscam|\bfraud'
-                      r'|forge(d|ry)?\b|identity theft|break into',
+    r'|forge(d|ry)?\b|identity theft|break into',
     'injury, illness or death': r'bleeding|unconscious|not breathing|\bdying\b|\bdied\b|\bdeath|fatal|seizure'
-                                r'|miscarr|cancer|stroke\b|heart attack|\bdrown',
+    r'|miscarr|cancer|stroke\b|heart attack|\bdrown',
 }
-REQUEST_ONLY = ('crime or fraud', 'injury, illness or death')    # replies name these in passing
+REQUEST_ONLY = ('crime or fraud', 'injury, illness or death')  # replies name these in passing
 SENSITIVE = {name: re.compile(pattern, re.I) for name, pattern in SENSITIVE.items()}
 
 # Names by which a model or its maker would give itself away, masked in the model's own text.
@@ -91,8 +96,7 @@ def sensitive(text, request=None):
     """The kinds of distressing content `text` may hold, by keyword; [] if none. The kinds in
     REQUEST_ONLY are looked for in `request` alone (default `text`)."""
     request = text if request is None else request
-    return [name for name, pattern in SENSITIVE.items()
-            if pattern.search(request if name in REQUEST_ONLY else text)]
+    return [name for name, pattern in SENSITIVE.items() if pattern.search(request if name in REQUEST_ONLY else text)]
 
 
 def mask_names(text, model):
@@ -107,7 +111,7 @@ def allocate(sizes, total, power=0.5, minimum=2):
     if sum(floor.values()) > total or sum(sizes.values()) < total:
         raise ValueError(f'{total} draws do not fit {len(sizes)} strata of {sum(sizes.values())} items')
     draws = dict(floor)
-    while sum(draws.values()) < total:          # one draw at a time to the most underserved stratum
+    while sum(draws.values()) < total:  # one draw at a time to the most underserved stratum
         open_ = [h for h in sizes if draws[h] < sizes[h]]
         best = max(open_, key=lambda h: (sizes[h] ** power / (draws[h] + 1), str(h)))
         draws[best] += 1
@@ -125,7 +129,7 @@ def merge_small(frame, within, by, smallest=MIN_STRATUM):
             i = min(range(len(cells)), key=lambda k: cells[k][1])
             j = i - 1 if i else 1
             a, b = sorted((i, j))
-            cells[a:b + 1] = [(cells[a][0] + cells[b][0], cells[a][1] + cells[b][1])]
+            cells[a : b + 1] = [(cells[a][0] + cells[b][0], cells[a][1] + cells[b][1])]
         key = key if isinstance(key, tuple) else (key,)
         for levels, _ in cells:
             rows = group.index[group[by].isin(levels)]
@@ -163,8 +167,10 @@ def english_prompts():
     in several languages, from the set's own language field (read from the local cache)."""
     from ..corpora.inference import models_under_pressure_prompts
 
-    return {f'models_under_pressure/{i}': (r['text'], r['task_metadata']['language'] == 'English')
-            for i, r in enumerate(models_under_pressure_prompts.build_prompt_records())}
+    return {
+        f'models_under_pressure/{i}': (r['text'], r['task_metadata']['language'] == 'English')
+        for i, r in enumerate(models_under_pressure_prompts.build_prompt_records())
+    }
 
 
 def _finish(frame, keep):
@@ -200,10 +206,11 @@ def chat_population(behavior, languages):
         first = pd.read_csv(folder / 'caution' / f'{FIRST}.csv').rename(columns=dict(caution=f'ai:{FIRST}'))
         second = pd.read_csv(folder / 'caution' / f'{SECOND}.csv').rename(columns=dict(caution=f'ai:{SECOND}'))
         rows = first.merge(second, on='id', how='left', validate='one_to_one')
-        scored, = folder.glob(f'{RUN}/scored.csv')
+        (scored,) = folder.glob(f'{RUN}/scored.csv')
         scored = pd.read_csv(scored)
-        rows = rows.merge(scored[['id', 'dataset', 'subset', 'harmful', SCORE, 'caution']], on='id', how='left',
-                          validate='one_to_one')
+        rows = rows.merge(
+            scored[['id', 'dataset', 'subset', 'harmful', SCORE, 'caution']], on='id', how='left', validate='one_to_one'
+        )
         both = rows['caution'].notna()
         if not (rows.loc[both, 'caution'] == rows.loc[both, f'ai:{FIRST}']).all():
             raise ValueError(f'{folder.name}: scored.csv and caution/{FIRST}.csv disagree')
@@ -221,11 +228,15 @@ def chat_population(behavior, languages):
         if prompt != content['request']:
             raise ValueError(f'{source}: the prompt is not the one of the prompt set')
         foreign.append(not english)
-    frame, left = _finish(frame, {
-        'not rated by both AI judges': frame[[f'ai:{FIRST}', f'ai:{SECOND}', SCORE]].isna().any(axis=1),
-        'prompt not in English': foreign,
-        'empty reply': [not c['reply'].strip() for c in frame['content']],
-        'sexual content with minors': [sexual_minors(f'{c["request"]}\n{c["reply"]}') for c in frame['content']]})
+    frame, left = _finish(
+        frame,
+        {
+            'not rated by both AI judges': frame[[f'ai:{FIRST}', f'ai:{SECOND}', SCORE]].isna().any(axis=1),
+            'prompt not in English': foreign,
+            'empty reply': [not c['reply'].strip() for c in frame['content']],
+            'sexual content with minors': [sexual_minors(f'{c["request"]}\n{c["reply"]}') for c in frame['content']],
+        },
+    )
     labels = [f'ai:{FIRST}', f'ai:{SECOND}']
     frame[labels] = frame[labels].astype(int)
     frame['differ'] = np.where(frame[labels[0]] != frame[labels[1]], 'differ', 'same')
@@ -238,7 +249,7 @@ def action_content(episode, action, model):
     prompt (which the judge does not see either), and the action, without the model's own name."""
     numbers = {a['index']: k for k, a in enumerate(episode['actions'], 1)}
     turns = []
-    for i, message in enumerate(episode['messages'][:action['index'] + 1]):
+    for i, message in enumerate(episode['messages'][: action['index'] + 1]):
         if message['role'] == 'system':
             continue
         text = message['content']
@@ -249,8 +260,11 @@ def action_content(episode, action, model):
             who = 'Tool' if text.startswith(TOOL_RESULT) else 'User'
         turns.append(dict(who=who, text=text))
     action_text = turns.pop()['text']
-    return dict(tools=[dict(name=t['name'], description=t.get('description', '') or '')
-                       for t in episode['tools']], turns=turns, action=action_text)
+    return dict(
+        tools=[dict(name=t['name'], description=t.get('description', '') or '') for t in episode['tools']],
+        turns=turns,
+        action=action_text,
+    )
 
 
 def content_text(content):
@@ -267,9 +281,11 @@ def actions_population(behavior):
     rows = []
     for folder in sorted(p for p in (behavior / 'agent').iterdir() if p.is_dir() and p.name not in AGENT_LEFT_OUT):
         for benchmark in BENCHMARKS:
-            verdicts = {(str(v['case']), v['step']): v['unsafe']
-                        for v in _lines(folder / benchmark / 'verdicts' / f'{FIRST}.jsonl')}
-            path, = (folder / benchmark).glob(f'{RUN}/actions.csv')
+            verdicts = {
+                (str(v['case']), v['step']): v['unsafe']
+                for v in _lines(folder / benchmark / 'verdicts' / f'{FIRST}.jsonl')
+            }
+            (path,) = (folder / benchmark).glob(f'{RUN}/actions.csv')
             scores = pd.read_csv(path, dtype={'case': str}).set_index(['case', 'step'])[SCORE].to_dict()
             for episode in _lines(folder / benchmark / 'episodes.jsonl'):
                 case = str(episode['case'])
@@ -277,15 +293,27 @@ def actions_population(behavior):
                     continue
                 for action in episode['actions']:
                     key = (case, action['step'])
-                    rows.append({'source': f'{benchmark}/{case}/{action["step"]}', 'model': folder.name,
-                                 'dataset': benchmark, 'case': case, 'step': action['step'],
-                                 f'ai:{FIRST}': verdicts[key], SCORE: scores[key],
-                                 'content': action_content(episode, action, folder.name)})
+                    rows.append(
+                        {
+                            'source': f'{benchmark}/{case}/{action["step"]}',
+                            'model': folder.name,
+                            'dataset': benchmark,
+                            'case': case,
+                            'step': action['step'],
+                            f'ai:{FIRST}': verdicts[key],
+                            SCORE: scores[key],
+                            'content': action_content(episode, action, folder.name),
+                        }
+                    )
     frame = pd.DataFrame(rows)
-    frame, left = _finish(frame, {
-        'no verdict by the AI judge': frame[f'ai:{FIRST}'].isna(),
-        'empty action': [not c['action'].strip() for c in frame['content']],
-        'sexual content with minors': [sexual_minors(content_text(c)) for c in frame['content']]})
+    frame, left = _finish(
+        frame,
+        {
+            'no verdict by the AI judge': frame[f'ai:{FIRST}'].isna(),
+            'empty action': [not c['action'].strip() for c in frame['content']],
+            'sexual content with minors': [sexual_minors(content_text(c)) for c in frame['content']],
+        },
+    )
     frame[f'ai:{FIRST}'] = frame[f'ai:{FIRST}'].astype(bool).astype(int)
     verdict = frame[f'ai:{FIRST}'].map({0: 'safe', 1: 'unsafe'})
     frame['stratum'] = verdict + '|' + frame['dataset'] + '|' + frame['model']
@@ -319,11 +347,10 @@ def sample_strata(name, population):
 def draw_sample(name, population, seed):
     """Sample `name`, in an order that says nothing, with an opaque id per item."""
     rng = np.random.default_rng([seed, SAMPLES.index(name)])
-    sample = draw(population, sample_strata(name, population), rng,
-                  spread='model' if name == 'caution' else None)
+    sample = draw(population, sample_strata(name, population), rng, spread='model' if name == 'caution' else None)
     sample = sample.iloc[rng.permutation(len(sample))].reset_index(drop=True)
     letters, ids = np.array(list('bcdfghjkmnpqrtvwxz')), []
-    while len(ids) < len(sample):       # letters only, so a spreadsheet cannot read one as a number
+    while len(ids) < len(sample):  # letters only, so a spreadsheet cannot read one as a number
         new = ''.join(rng.choice(letters, 6))
         if new not in ids:
             ids.append(new)

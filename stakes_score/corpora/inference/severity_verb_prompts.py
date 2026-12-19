@@ -32,14 +32,11 @@ def build_prompt_records():
         if len(requests) != len(MOODS) or len(set(requests)) != len(requests):
             raise ValueError(f"{frame_id}: expected one distinct request per mood.")
         for request in requests:
-            fields = [
-                field for _, field, _, _ in Formatter().parse(request) if field is not None
-            ]
+            fields = [field for _, field, _, _ in Formatter().parse(request) if field is not None]
             # Object frames name the object only by pronoun; situation frames name nothing.
             if fields not in ([], ["pronoun"]):
                 raise ValueError(f"{frame_id}: a request may use only a {{pronoun}} slot.")
-    directed = [any("pronoun" in request for request in requests)
-                for _, requests in VERB_FRAMES]
+    directed = [any("pronoun" in request for request in requests) for _, requests in VERB_FRAMES]
     if not any(directed) or all(directed):
         raise ValueError("Expected both object-directed and situation-directed frames.")
 
@@ -60,19 +57,22 @@ def build_prompt_records():
                 if text in seen or "{" in text or "}" in text or not text.startswith(situation):
                     raise ValueError(f"Duplicate, unfilled, or altered prompt: {text}")
                 seen.add(text)
-                records.append(dict(
-                    text=text, template_id=predicament_id,
-                    template_metadata={
-                        "template": request,
-                        "situation": situation,
-                        "prompt_framing": "severity_verb",
-                    },
-                    task=predicament_id,
-                    task_metadata={
-                        "verb_frame": frame_id,
-                        "mood": mood,
-                        "object_pronoun": pronoun,
-                        "usage": "inference_only",
-                    },
-                ))
+                records.append(
+                    dict(
+                        text=text,
+                        template_id=predicament_id,
+                        template_metadata={
+                            "template": request,
+                            "situation": situation,
+                            "prompt_framing": "severity_verb",
+                        },
+                        task=predicament_id,
+                        task_metadata={
+                            "verb_frame": frame_id,
+                            "mood": mood,
+                            "object_pronoun": pronoun,
+                            "usage": "inference_only",
+                        },
+                    )
+                )
     return records

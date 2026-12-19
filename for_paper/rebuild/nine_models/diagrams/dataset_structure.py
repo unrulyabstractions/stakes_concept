@@ -5,6 +5,7 @@ so EVERY single font label renders at >= 6.5 pt in print (zero squinting!) while
 exact verbatim prompts, crossed Task × Register × Template hierarchy, 7-bar class histogram,
 and complete held-out evaluation suite breakdown.
 """
+
 from __future__ import annotations
 
 import pathlib
@@ -15,12 +16,12 @@ W, H = 760, 668
 
 HIST_DATA = [
     ("VL", 62, STAKES_RAMP[0]),
-    ("L",  56, STAKES_RAMP[1]),
+    ("L", 56, STAKES_RAMP[1]),
     ("ML", 64, STAKES_RAMP[2]),
     ("MH", 45, STAKES_RAMP[3]),
-    ("H",  62, STAKES_RAMP[4]),
+    ("H", 62, STAKES_RAMP[4]),
     ("VH", 61, STAKES_RAMP[5]),
-    ("C",  22, STAKES_RAMP[6]),
+    ("C", 22, STAKES_RAMP[6]),
 ]
 
 
@@ -33,16 +34,12 @@ def render_svg() -> str:
     for idx, (short, cnt, fill) in enumerate(HIST_DATA):
         y = hy0 + idx * 17.8
         bw = (cnt / max_cnt) * max_bar_w
-        hist_svg.append(
-            f'  <text x="646" y="{y + 10.2:.1f}" text-anchor="end" class="sans hist-lbl">{short}</text>'
-        )
+        hist_svg.append(f'  <text x="646" y="{y + 10.2:.1f}" text-anchor="end" class="sans hist-lbl">{short}</text>')
         hist_svg.append(
             f'  <rect x="652" y="{y:.1f}" width="{bw:.1f}" height="12.0" rx="2.4" '
             f'fill="{fill}" stroke="#3F3D38" stroke-opacity="0.38" stroke-width="0.65"/>'
         )
-        hist_svg.append(
-            f'  <text x="{656 + bw:.1f}" y="{y + 10.2:.1f}" class="sans hist-cnt">{cnt}</text>'
-        )
+        hist_svg.append(f'  <text x="{656 + bw:.1f}" y="{y + 10.2:.1f}" class="sans hist-cnt">{cnt}</text>')
 
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">
   <defs>

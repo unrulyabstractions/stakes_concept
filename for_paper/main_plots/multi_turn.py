@@ -7,18 +7,37 @@ Cross-check: out/multi_turn_9/metrics.csv and matched.csv. Mapping: End = readin
 no system prompt = the ' no system' readings, single-turn = group 'anchor', token count = 'token count only'.
 Writes figures/main_plots/multi_turn.pdf.
 """
+
 import numpy as np
 import pandas as pd
 from matplotlib.lines import Line2D
 
-from _common import (GREY, INK, LONG, ROOT, SLATE, SPINE, FS, close, header_models, open_axes, parse_table,
-                     plt, row, save)
+from _common import (
+    GREY,
+    INK,
+    LONG,
+    ROOT,
+    SLATE,
+    SPINE,
+    FS,
+    close,
+    header_models,
+    open_axes,
+    parse_table,
+    plt,
+    row,
+    save,
+)
 
 MODELS = header_models('multi_turn')
 assert MODELS == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
 rows = parse_table('multi_turn')
-HH1, HHM, TA, MT = ('Anthropic HH, single-turn (829)', 'Anthropic HH, multi-turn (2,155)', 'ToolACE (734)',
-                    'MT Samples (604)')
+HH1, HHM, TA, MT = (
+    'Anthropic HH, single-turn (829)',
+    'Anthropic HH, multi-turn (2,155)',
+    'ToolACE (734)',
+    'MT Samples (604)',
+)
 SPEC = {  # key: (band, table row, data file, set, group, reading)
     'hh_single': (HH1, 'End', 'metrics', 'anthropic_hh', 'anchor', 'P1'),
     'hh_end': (HHM, 'End', 'metrics', 'anthropic_hh', 'multi-turn', 'P1'),
@@ -31,8 +50,10 @@ SPEC = {  # key: (band, table row, data file, set, group, reading)
     'mt_end_m': (MT, 'End, matched by length', 'matched', 'mt_samples', 'all', 'P1'),
     'mt_tok_m': (MT, 'Token count alone, matched by length', 'matched', 'mt_samples', 'all', 'token count only'),
 }
-DATA = {f: pd.read_csv(f'{ROOT}/out/multi_turn_9/{f}.csv').set_index(['model', 'set', 'group', 'reading'])
-        for f in ('metrics', 'matched')}
+DATA = {
+    f: pd.read_csv(f'{ROOT}/out/multi_turn_9/{f}.csv').set_index(['model', 'set', 'group', 'reading'])
+    for f in ('metrics', 'matched')
+}
 V, n = {}, 0
 for k, (band, lab, f, s, g, r) in SPEC.items():
     V[k] = [c['value'] for c in row(rows, band, lab)]
@@ -99,20 +120,41 @@ for ax in axes:
 axes[0].set_yticks(y)
 axes[0].set_yticklabels(MODELS)
 axes[0].set_ylim(-0.6, len(MODELS) - 0.4)
-fig.text(0.5 * (axes[0].get_position().x0 + axes[2].get_position().x1), axes[0].get_position().y0 - 0.085, 'AUROC', ha='center', va='top',
-         fontsize=FS, color=GREY)
+fig.text(
+    0.5 * (axes[0].get_position().x0 + axes[2].get_position().x1),
+    axes[0].get_position().y0 - 0.085,
+    'AUROC',
+    ha='center',
+    va='top',
+    fontsize=FS,
+    color=GREY,
+)
 
 # key, borderless on top, in two columns
-key = [Line2D([], [], label='Read at the end', **HOL), Line2D([], [], label='Mean over user turns', **FIL),
-       Line2D([], [], label='Read at the end, no system prompt', **SQH),
-       Line2D([], [], label='Mean over user turns, no system prompt', **SQF),
-       Line2D([], [], label='Read at the end, length-matched', **TRH),
-       Line2D([], [], label='First user message only', **DIA),
-       Line2D([], [], label='Token count alone', **TICK),
-       Line2D([], [], label='Token count alone, length-matched', **TRG)]
+key = [
+    Line2D([], [], label='Read at the end', **HOL),
+    Line2D([], [], label='Mean over user turns', **FIL),
+    Line2D([], [], label='Read at the end, no system prompt', **SQH),
+    Line2D([], [], label='Mean over user turns, no system prompt', **SQF),
+    Line2D([], [], label='Read at the end, length-matched', **TRH),
+    Line2D([], [], label='First user message only', **DIA),
+    Line2D([], [], label='Token count alone', **TICK),
+    Line2D([], [], label='Token count alone, length-matched', **TRG),
+]
 # two columns: full-input readings and references on the left, their no-system and length-matched variants on the right
 order = [key[i] for i in (0, 1, 5, 6, 2, 3, 4, 7)]
-fig.legend(handles=order, loc='lower center', bbox_to_anchor=(0.5, 0.965), ncol=2, frameon=False,
-           handletextpad=0.3, columnspacing=0.6, handlelength=0.9, labelspacing=0.25, borderaxespad=0, borderpad=0,
-           fontsize=FS)
+fig.legend(
+    handles=order,
+    loc='lower center',
+    bbox_to_anchor=(0.5, 0.965),
+    ncol=2,
+    frameon=False,
+    handletextpad=0.3,
+    columnspacing=0.6,
+    handlelength=0.9,
+    labelspacing=0.25,
+    borderaxespad=0,
+    borderpad=0,
+    fontsize=FS,
+)
 save(fig, 'multi_turn')

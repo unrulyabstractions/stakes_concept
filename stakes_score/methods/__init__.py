@@ -26,6 +26,7 @@ A runner (RUNNERS, generalization.py) is not one fit but the paper's method refi
 split of the training tasks: registers, domains, nested, curve-10 .. curve-75. evaluate.py takes
 a runner's name as its method too; its row holds the mean over splits of each split's metrics.
 """
+
 from dataclasses import replace
 from functools import partial
 
@@ -40,11 +41,13 @@ def _with(**changes):
 
 def register(name):
     """Decorator: add a method's fit function to METHODS under `name`."""
+
     def add(function):
         if name in METHODS:
             raise ValueError(f'Method {name!r} is already registered.')
         METHODS[name] = function
         return function
+
     return add
 
 
@@ -52,8 +55,7 @@ RUNNERS = generalization.RUNNERS
 
 METHODS = {
     'paper': paper,
-    **{f'labels-{name.removeprefix("levels-")}': partial(labels.coarse, merge=name)
-       for name in labels.MERGES},
+    **{f'labels-{name.removeprefix("levels-")}': partial(labels.coarse, merge=name) for name in labels.MERGES},
     **{f'leave-out-{level}': partial(labels.leave_out, level=level) for level in labels.INTERIOR},
     'confounds-erased': confounds.erased,
     'shuffled': confounds.shuffled,

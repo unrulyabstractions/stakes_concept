@@ -1,4 +1,5 @@
 """scripts/lint_prose.py: each rule fires on its chatbot form and stays quiet on a legitimate use."""
+
 import json
 import sys
 from pathlib import Path
@@ -40,7 +41,10 @@ CASES = {
     'C07': ('The score is not only fast but also cheap.', 'The probe reads not the wording but the task.'),
     'C08': ('We test it rather than merely assume it.', 'We fit the probe on tasks rather than templates.'),
     'C09': ('It brings clarity, transparency, and accountability.', 'We vary models, datasets, and seeds.'),
-    'C10': ('Researchers argue that probes are fragile.', r'Researchers argue that probes are fragile \citep{kim2024}.'),
+    'C10': (
+        'Researchers argue that probes are fragile.',
+        r'Researchers argue that probes are fragile \citep{kim2024}.',
+    ),
     'C11': ('Despite these challenges, the score holds promise.', 'The score fails on long prompts.'),
     'C12': ('It is worth noting that the probe is linear.', 'The probe is linear.'),
     'C13': ('Based on the provided text, the score is linear.', 'Based on the labels, we fit a probe.'),
@@ -52,10 +56,11 @@ CASES = {
     'C19': ('We vary the layer. Not a detail.', r'We vary the layer. \caption{Mean over seeds.}'),
     'C20': (LONG, SHORT),
     'C21': ('A probe could in principle read stakes. We fit one.', 'We fit a probe. A probe could read stakes.'),
-    'C22': ('The catch: the probe is linear.',
-            r'\begin{itemize}\item Word count: the number of words.\end{itemize}'),
-    'C23': ('The utilization of the implementation enables the facilitation of evaluation.',
-            'We use the code to evaluate.'),
+    'C22': ('The catch: the probe is linear.', r'\begin{itemize}\item Word count: the number of words.\end{itemize}'),
+    'C23': (
+        'The utilization of the implementation enables the facilitation of evaluation.',
+        'We use the code to evaluate.',
+    ),
     'P01': ('The fix is simple --- rerun it.', 'Layers 10--20 pass a Kolmogorov--Smirnov test.'),
     'P02': ('\u201cStakes\u201d are high.', "``Stakes'' are high."),
     'P03': ('The probe works!', r'There are $n!$ orderings.'),
@@ -75,19 +80,26 @@ CASES = {
     'F08': ('No labels. No tuning.', 'No label is missing.'),
     'R01': ('In other words, the probe is linear.', 'The probe is linear in other layers.'),
     'R02': ('Overall, the probe works.', 'The overall accuracy is high.'),
-    'R03': ('The probe reads stakes from activations. It is fit on seven levels. We test it on four sets. '
-            'The probe reads stakes from the activations.',
-            'The probe reads stakes from activations. It is fit on seven levels. We test it on four sets.'),
+    'R03': (
+        'The probe reads stakes from activations. It is fit on seven levels. We test it on four sets. '
+        'The probe reads stakes from the activations.',
+        'The probe reads stakes from activations. It is fit on seven levels. We test it on four sets.',
+    ),
     'S01': (r'\subsection{Results On Cross Model Transfer}', r'\subsection{Results on cross-model transfer in Olmo 3}'),
     'S02': (r'\leadin{Setup.} We fit a probe.', r'\leadin{What to compare.} We fit a probe.'),
     'S03': ('Takeaway: the probe is linear.', 'The takeaways are listed below.'),
-    'S04': (r'\textbf{Stakes} are a loss. A \textbf{probe} is a map.', r'\textbf{Stakes} are a loss. A probe is a map.'),
+    'S04': (
+        r'\textbf{Stakes} are a loss. A \textbf{probe} is a map.',
+        r'\textbf{Stakes} are a loss. A probe is a map.',
+    ),
     'S05': ('The values come from scripts/fit.py today.', r'The values come from Table~\ref{tab:fit}.'),
     'S06': ('We first tried a deeper probe, which crashed.', 'We fit a deeper probe.'),
     'S07': ('For simplicity, we use five folds.', 'We use five folds.'),
     'S08': ('The probe reaches 0.91 on one set and 0.84 on another.', r'\caption{The probe reaches 0.91 and 0.84.}'),
-    'S09': (r'\begin{itemize}\item \textbf{Speed:} the probe is fast.\end{itemize}',
-            r'\begin{itemize}\item \textbf{The probe is fast.} It reads one token.\end{itemize}'),
+    'S09': (
+        r'\begin{itemize}\item \textbf{Speed:} the probe is fast.\end{itemize}',
+        r'\begin{itemize}\item \textbf{The probe is fast.} It reads one token.\end{itemize}',
+    ),
     'D01': ('Let me know if you want more.', 'We let the model know the task.'),
     'D02': ('As an AI, I cannot verify this.', 'As an aid, we list the prompts.'),
     'D03': ('See [Insert citation] for the proof.', 'See the appendix for the proof.'),
@@ -121,15 +133,17 @@ def test_severity_is_error_or_warn():
 
 
 def test_skips_comments_math_cites_tables_and_tikz():
-    text = '\n'.join([
-        '% We delve into this in a comment.',
-        r'The score $\mathrm{delve}$ is linear \citep{delve2024} (Figure~\ref{fig:delve}).',
-        r'\begin{equation} \text{delve} \end{equation}',
-        r'\begin{tabular}{ll} delve & --- \\ \end{tabular}',
-        r'\begin{tikzpicture} \node {delve}; \end{tikzpicture}',
-        r'\begin{verbatim} we delve \end{verbatim}',
-        r'\includegraphics[width=\linewidth]{delve/plot.pdf}',
-    ])
+    text = '\n'.join(
+        [
+            '% We delve into this in a comment.',
+            r'The score $\mathrm{delve}$ is linear \citep{delve2024} (Figure~\ref{fig:delve}).',
+            r'\begin{equation} \text{delve} \end{equation}',
+            r'\begin{tabular}{ll} delve & --- \\ \end{tabular}',
+            r'\begin{tikzpicture} \node {delve}; \end{tikzpicture}',
+            r'\begin{verbatim} we delve \end{verbatim}',
+            r'\includegraphics[width=\linewidth]{delve/plot.pdf}',
+        ]
+    )
     hits, _ = lint_prose.lint_text(text, 'x.tex')
     assert [h for h in hits if h.rule in ('V01', 'P01', 'S05')] == []
 

@@ -5,6 +5,7 @@ REGISTRY). A spec gives its cached layer as a 0-based block index (the paper's e
 layer name such as '0.7' (a depth fraction; see sites.layer_index). A run picks models by name,
 slug, label or group name (GROUPS) with `select`; by default it runs MODELS, the paper's four.
 """
+
 import gc
 import importlib
 import json
@@ -22,8 +23,9 @@ from . import sites
 @dataclass(frozen=True)
 class Kernel:
     """A pip package that transformers uses as a fast path when it is importable."""
-    distribution: str          # pip distribution name
-    min_version: str | None    # lowest version transformers accepts, if it checks one
+
+    distribution: str  # pip distribution name
+    min_version: str | None  # lowest version transformers accepts, if it checks one
     pip_args: tuple[str, ...]  # extra `pip install` arguments
 
 
@@ -37,15 +39,17 @@ QWEN_KERNELS = (
 
 @dataclass(frozen=True)
 class ModelSpec:
-    name: str                         # Hugging Face repo
-    layer: int | str                  # cached block: 0-based index, or a layer name like '0.7'
-    label: str                        # the model's name in the manuscript
-    tokenizer: str | None = None      # repo for the tokenizer and chat template (default: name)
+    """One model of configs/models.yaml: its repo, layer, label and loading options."""
+
+    name: str  # Hugging Face repo
+    layer: int | str  # cached block: 0-based index, or a layer name like '0.7'
+    label: str  # the model's name in the manuscript
+    tokenizer: str | None = None  # repo for the tokenizer and chat template (default: name)
     tokenizer_subfolder: str | None = None  # folder of that repo holding the tokenizer files
     kernels: tuple[Kernel, ...] = ()  # packages to install before transformers is imported
-    attention: str = 'sdpa'           # transformers attn_implementation
-    date_string: str | None = None    # date given to a chat template that writes today's date
-    revision: str | None = None       # branch or commit of the repo (a pretraining checkpoint); None: main
+    attention: str = 'sdpa'  # transformers attn_implementation
+    date_string: str | None = None  # date given to a chat template that writes today's date
+    revision: str | None = None  # branch or commit of the repo (a pretraining checkpoint); None: main
 
     @property
     def slug(self):
@@ -65,8 +69,12 @@ class ModelSpec:
 
 
 MODELS = (
-    ModelSpec('mistralai/Mistral-Small-3.2-24B-Instruct-2506', 28, 'Mistral Small 3.2 24B',
-              tokenizer='mistralai/Mistral-Small-3.1-24B-Instruct-2503'),
+    ModelSpec(
+        'mistralai/Mistral-Small-3.2-24B-Instruct-2506',
+        28,
+        'Mistral Small 3.2 24B',
+        tokenizer='mistralai/Mistral-Small-3.1-24B-Instruct-2503',
+    ),
     ModelSpec('google/gemma-4-31B-it', 42, 'Gemma 4 31B'),
     ModelSpec('Qwen/Qwen3.8-27B', 44, 'Qwen3.8 27B', kernels=QWEN_KERNELS),
     ModelSpec('meta-models/Muse-Glimmer-30B', 36, 'Muse Glimmer 30B'),
@@ -76,10 +84,10 @@ MODELS = (
 # ships a plain transformers tokenizer and chat template in tokenizer-compat/, which renders the
 # same text.
 EXTENDED_MODELS = (
-    ModelSpec('Qwen/Qwen4-35B-A3B', '0.7', 'Qwen4 35B-A3B', tokenizer_subfolder='tokenizer-compat',
-              kernels=QWEN_KERNELS),
-    ModelSpec('nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', '0.7',
-              'Nemotron 3.5 Lightning 30B-A3B'),
+    ModelSpec(
+        'Qwen/Qwen4-35B-A3B', '0.7', 'Qwen4 35B-A3B', tokenizer_subfolder='tokenizer-compat', kernels=QWEN_KERNELS
+    ),
+    ModelSpec('nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', '0.7', 'Nemotron 3.5 Lightning 30B-A3B'),
     ModelSpec('allenai/Olmo-3.1-32B-Instruct', '0.7', 'Olmo 3.1 32B Instruct'),
 )
 
@@ -101,11 +109,19 @@ EXTRA_MODELS = (
 # function-call tokens). Pretraining checkpoints are branches of the base repo; 'main' is the final base.
 OLMO_INSTRUCT = 'allenai/Olmo-3.1-32B-Instruct'
 OLMO_PRETRAINING = tuple(
-    ModelSpec('allenai/Olmo-3-1125-32B', '0.7', f'Olmo 3 32B {branch}', tokenizer=OLMO_INSTRUCT,
-              revision=branch)
-    for branch in ('stage1-step0', 'stage1-step1000', 'stage1-step5000', 'stage1-step16000',
-                   'stage1-step64000', 'stage1-step160000', 'stage1-step320000', 'stage1-step656000',
-                   'stage2-ingredient1+2-step23842'))
+    ModelSpec('allenai/Olmo-3-1125-32B', '0.7', f'Olmo 3 32B {branch}', tokenizer=OLMO_INSTRUCT, revision=branch)
+    for branch in (
+        'stage1-step0',
+        'stage1-step1000',
+        'stage1-step5000',
+        'stage1-step16000',
+        'stage1-step64000',
+        'stage1-step160000',
+        'stage1-step320000',
+        'stage1-step656000',
+        'stage2-ingredient1+2-step23842',
+    )
+)
 OLMO_BASE = ModelSpec('allenai/Olmo-3-1125-32B', '0.7', 'Olmo 3 32B base', tokenizer=OLMO_INSTRUCT)
 OLMO_INSTRUCT_CHAIN = (
     ModelSpec('allenai/Olmo-3.1-32B-Instruct-SFT', '0.7', 'Olmo 3.1 32B Instruct SFT'),
@@ -121,18 +137,23 @@ OLMO_THINK_CHAIN = (
 OLMO_STAGES = OLMO_PRETRAINING + (OLMO_BASE,) + OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN
 
 # The size sweep: Qwen3.5's dense chat models, the architecture of Qwen3.8 27B (MODELS).
-QWEN35_SIZES = tuple(ModelSpec(f'Qwen/Qwen3.5-{size}', '0.7', f'Qwen3.5 {size}', kernels=QWEN_KERNELS)
-                     for size in ('0.8B', '2B', '4B', '9B', '27B'))
+QWEN35_SIZES = tuple(
+    ModelSpec(f'Qwen/Qwen3.5-{size}', '0.7', f'Qwen3.5 {size}', kernels=QWEN_KERNELS)
+    for size in ('0.8B', '2B', '4B', '9B', '27B')
+)
 
 REGISTRY = {spec.slug: spec for spec in MODELS + EXTENDED_MODELS + EXTRA_MODELS + OLMO_STAGES + QWEN35_SIZES}
 
-GROUPS = {'paper': MODELS, 'extended': EXTENDED_MODELS,
-          # the Olmo training study, split over boxes; the final Instruct model (EXTENDED_MODELS)
-          # is captured again with each part, so every part has its own reference on that box
-          'olmo-pre-a': OLMO_PRETRAINING[:5] + EXTENDED_MODELS[2:],
-          'olmo-pre-b': OLMO_PRETRAINING[5:] + (OLMO_BASE,) + EXTENDED_MODELS[2:],
-          'olmo-post': OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN + EXTENDED_MODELS[2:],
-          'qwen35-sizes': QWEN35_SIZES}
+GROUPS = {
+    'paper': MODELS,
+    'extended': EXTENDED_MODELS,
+    # the Olmo training study, split over boxes; the final Instruct model (EXTENDED_MODELS)
+    # is captured again with each part, so every part has its own reference on that box
+    'olmo-pre-a': OLMO_PRETRAINING[:5] + EXTENDED_MODELS[2:],
+    'olmo-pre-b': OLMO_PRETRAINING[5:] + (OLMO_BASE,) + EXTENDED_MODELS[2:],
+    'olmo-post': OLMO_INSTRUCT_CHAIN + OLMO_THINK_CHAIN + EXTENDED_MODELS[2:],
+    'qwen35-sizes': QWEN35_SIZES,
+}
 
 
 def select(names=None):
@@ -140,17 +161,16 @@ def select(names=None):
     stands for its models), in that order; MODELS if `names` is empty or None."""
     if not names:
         return MODELS
-    by_name = {key: (spec,) for spec in REGISTRY.values()
-               for key in (spec.name, spec.slug, spec.label)} | GROUPS
+    by_name = {key: (spec,) for spec in REGISTRY.values() for key in (spec.name, spec.slug, spec.label)} | GROUPS
     unknown = [name for name in names if name not in by_name]
     if unknown:
-        raise ValueError(f'Unknown models {unknown}; known: {sorted(REGISTRY)} and the groups '
-                         f'{sorted(GROUPS)}.')
+        raise ValueError(f'Unknown models {unknown}; known: {sorted(REGISTRY)} and the groups {sorted(GROUPS)}.')
     return tuple(spec for name in names for spec in by_name[name])
 
 
 # ---------------------------------------------------------------------------------------------
 # Kernels
+
 
 def _kernel_installed(kernel):
     try:
@@ -180,18 +200,21 @@ def ensure_kernels(specs=MODELS):
     import torch
 
     if not sys.platform.startswith('linux') or not torch.cuda.is_available():
-        print(f'WARNING: {names} need Linux and CUDA and are not installed; the models that use '
-              'them run on the slower PyTorch fallback.', flush=True)
+        print(
+            f'WARNING: {names} need Linux and CUDA and are not installed; the models that use '
+            'them run on the slower PyTorch fallback.',
+            flush=True,
+        )
         return
     if 'transformers' in sys.modules:
         raise RuntimeError(f'Install {names} before transformers is imported.')
 
     for kernel in missing:
-        requirement = (kernel.distribution if kernel.min_version is None
-                       else f'{kernel.distribution}>={kernel.min_version}')
+        requirement = (
+            kernel.distribution if kernel.min_version is None else f'{kernel.distribution}>={kernel.min_version}'
+        )
         print(f'Installing {requirement}', flush=True)
-        subprocess.check_call([sys.executable, '-m', 'pip', 'install', *kernel.pip_args,
-                               requirement])
+        subprocess.check_call([sys.executable, '-m', 'pip', 'install', *kernel.pip_args, requirement])
     importlib.invalidate_caches()
     still_missing = [kernel.distribution for kernel in missing if not _kernel_installed(kernel)]
     if still_missing:
@@ -200,6 +223,7 @@ def ensure_kernels(specs=MODELS):
 
 # ---------------------------------------------------------------------------------------------
 # Tokenizer
+
 
 def _cache_dir(hf_cache_dir):
     return None if hf_cache_dir is None else str(hf_cache_dir)
@@ -238,11 +262,17 @@ class ChatTokenizer:
     def format(self, prompts, thinking=False, generation_prompt=True):
         """The formatted prompts (texts or message lists); `thinking` is passed to the template
         as enable_thinking, and `generation_prompt` as add_generation_prompt."""
-        return [self.tokenizer.apply_chat_template(
-                    _chat_messages(prompt, self.send_empty_system_prompt), tokenize=False,
-                    add_special_tokens=True, add_generation_prompt=generation_prompt,
-                    enable_thinking=thinking, **self.template_options)
-                for prompt in prompts]
+        return [
+            self.tokenizer.apply_chat_template(
+                _chat_messages(prompt, self.send_empty_system_prompt),
+                tokenize=False,
+                add_special_tokens=True,
+                add_generation_prompt=generation_prompt,
+                enable_thinking=thinking,
+                **self.template_options,
+            )
+            for prompt in prompts
+        ]
 
     def lengths(self, texts, thinking=False):
         """Token count of each formatted prompt."""
@@ -251,8 +281,7 @@ class ChatTokenizer:
 
     def encode(self, texts, thinking=False):
         """Padded `input_ids` and `attention_mask` tensors."""
-        return self.tokenizer(self.format(texts, thinking), add_special_tokens=False,
-                              return_tensors='pt', padding=True)
+        return self.tokenizer(self.format(texts, thinking), add_special_tokens=False, return_tensors='pt', padding=True)
 
     def content_affixes(self):
         """(prefix, suffix): the formatted prompt's text before and after the user content, read
@@ -271,15 +300,17 @@ class ChatTokenizer:
         prefix, suffix = self.content_affixes()
         formatted = self.format(texts)
         if not all(f.startswith(prefix) and f.endswith(suffix) for f in formatted):
-            raise ValueError('A formatted prompt does not share the sentinel prompt\'s prefix and '
-                             'suffix, so its user-content span is unknown.')
-        encoded = self.tokenizer(formatted, add_special_tokens=False, return_tensors='pt',
-                                 padding=True, return_offsets_mapping=True)
+            raise ValueError(
+                'A formatted prompt does not share the sentinel prompt\'s prefix and '
+                'suffix, so its user-content span is unknown.'
+            )
+        encoded = self.tokenizer(
+            formatted, add_special_tokens=False, return_tensors='pt', padding=True, return_offsets_mapping=True
+        )
         offsets = encoded.pop('offset_mapping')
         start = len(prefix)
         end = torch.tensor([len(f) - len(suffix) for f in formatted]).unsqueeze(1)
-        encoded['content_mask'] = ((offsets[..., 1] > start) & (offsets[..., 0] < end)
-                                   & encoded['attention_mask'].bool())
+        encoded['content_mask'] = (offsets[..., 1] > start) & (offsets[..., 0] < end) & encoded['attention_mask'].bool()
         if not encoded['content_mask'].any(1).all():
             raise ValueError('A prompt has no user-content tokens.')
         return encoded
@@ -310,8 +341,13 @@ def load_tokenizer(spec, config, hf_cache_dir):
     folder = dict(subfolder=spec.tokenizer_subfolder) if spec.tokenizer_subfolder else {}
     mistral = config.model_type.startswith('mistral')
     tokenizer = AutoTokenizer.from_pretrained(
-        source, use_fast=True, padding_side='left', cache_dir=cache_dir, **folder,
-        **(dict(fix_mistral_regex=True) if mistral else {}))
+        source,
+        use_fast=True,
+        padding_side='left',
+        cache_dir=cache_dir,
+        **folder,
+        **(dict(fix_mistral_regex=True) if mistral else {}),
+    )
     if tokenizer.chat_template is None:
         from huggingface_hub import hf_hub_download
 
@@ -323,7 +359,9 @@ def load_tokenizer(spec, config, hf_cache_dir):
 # ---------------------------------------------------------------------------------------------
 # Model
 
+
 def activation_dtype():
+    """The dtype activations are kept in on this device."""
     import torch
 
     if torch.cuda.is_available():
@@ -332,10 +370,10 @@ def activation_dtype():
 
 
 def load_config(spec, hf_cache_dir):
+    """The Hugging Face config of a model."""
     from transformers import AutoConfig
 
-    return AutoConfig.from_pretrained(spec.name, revision=spec.revision,
-                                      cache_dir=_cache_dir(hf_cache_dir))
+    return AutoConfig.from_pretrained(spec.name, revision=spec.revision, cache_dir=_cache_dir(hf_cache_dir))
 
 
 def num_layers(config):
@@ -405,10 +443,18 @@ def load_model(spec, config, hf_cache_dir, init_seed=None):
     import torch
 
     device_map = (torch.cuda.is_available() and host_device_map(config, 0)) or 'auto'
-    return _model_class(config).from_pretrained(
-        spec.name, revision=spec.revision, dtype=getattr(torch, activation_dtype()),
-        device_map=device_map, attn_implementation=spec.attention,
-        cache_dir=_cache_dir(hf_cache_dir)).eval()
+    return (
+        _model_class(config)
+        .from_pretrained(
+            spec.name,
+            revision=spec.revision,
+            dtype=getattr(torch, activation_dtype()),
+            device_map=device_map,
+            attn_implementation=spec.attention,
+            cache_dir=_cache_dir(hf_cache_dir),
+        )
+        .eval()
+    )
 
 
 def move_all_but_host_kept(model, device):
@@ -416,9 +462,12 @@ def move_all_but_host_kept(model, device):
     (`_no_placement_params`). accelerate.dispatch_model would move those too: a device map with
     one device is a plain model.to(device)."""
     kept = tuple(model._no_placement_params)
-    held = [(module, key, parameter) for name, module in model.named_modules()
-            for key, parameter in module._parameters.items()
-            if parameter is not None and f'{name}.{key}'.endswith(kept)]
+    held = [
+        (module, key, parameter)
+        for name, module in model.named_modules()
+        for key, parameter in module._parameters.items()
+        if parameter is not None and f'{name}.{key}'.endswith(kept)
+    ]
     for module, key, _ in held:
         module._parameters[key] = None
     model.to(device)
@@ -443,12 +492,13 @@ def random_model(spec, config, seed):
     model_class = _model_class(config)
     # Resolve the lazily imported class here: its first import fails inside a torch.device block.
     model_class._model_mapping[type(config)]
-    config = copy.deepcopy(config)          # from_config writes dtype and attention into it
+    config = copy.deepcopy(config)  # from_config writes dtype and attention into it
 
     def build(device):
         with torch.device(device):
-            return model_class.from_config(config, dtype=getattr(torch, activation_dtype()),
-                                           attn_implementation=spec.attention)
+            return model_class.from_config(
+                config, dtype=getattr(torch, activation_dtype()), attn_implementation=spec.attention
+            )
 
     host_map = auto_map = None
     if torch.cuda.is_available():
@@ -462,12 +512,17 @@ def random_model(spec, config, seed):
     model = build('cuda:0' if on_gpu else 'cpu')
     # aminmax propagates NaN and, unlike isfinite, allocates nothing (Qwen4 holds a 41 GB tensor).
     with torch.no_grad():
-        bad = [name for name, tensor in [*model.named_parameters(), *model.named_buffers()]
-               if tensor.is_floating_point() and tensor.numel()
-               and not all(torch.isfinite(value) for value in torch.aminmax(tensor))]
+        bad = [
+            name
+            for name, tensor in [*model.named_parameters(), *model.named_buffers()]
+            if tensor.is_floating_point()
+            and tensor.numel()
+            and not all(torch.isfinite(value) for value in torch.aminmax(tensor))
+        ]
     if bad:
-        raise RuntimeError(f'{spec.name}: random initialisation left non-finite values in '
-                           f'{bad[:5]}{" ..." if len(bad) > 5 else ""}.')
+        raise RuntimeError(
+            f'{spec.name}: random initialisation left non-finite values in {bad[:5]}{" ..." if len(bad) > 5 else ""}.'
+        )
     if host_map:
         move_all_but_host_kept(model, 0)
         model.hf_device_map = host_map
@@ -494,16 +549,16 @@ def layer_module_name(model, layer):
 # block, by text model type. Where the residual reaches no such norm it is None, and UNIT_RMS
 # stands in for it: each token divided by its own root mean square, without learned gains.
 NEXT_BLOCK_NORMS = {
-    'llama': 'input_layernorm',              # Llama 3.3 70B, SmolLM2
-    'mistral': 'input_layernorm',            # Mistral Small 3.2
+    'llama': 'input_layernorm',  # Llama 3.3 70B, SmolLM2
+    'mistral': 'input_layernorm',  # Mistral Small 3.2
     'gemma4_text': 'input_layernorm',
     'qwen3': 'input_layernorm',
-    'qwen3_5_text': 'input_layernorm',       # Qwen3.8 27B
+    'qwen3_5_text': 'input_layernorm',  # Qwen3.8 27B
     'muse_glimmer_text': 'input_layernorm',
-    'nemotron_h': 'norm',                    # the one norm of a block, before its one mixer
-    'qwen4_moe_text': 'attn_hyper_connection.hc_norm',   # normalises each of the 4 streams
-    'olmo3': None,                           # normalises what a block adds, never its input
-    'inkling2_loop_text': None,              # its norms read a mix of several blocks' outputs
+    'nemotron_h': 'norm',  # the one norm of a block, before its one mixer
+    'qwen4_moe_text': 'attn_hyper_connection.hc_norm',  # normalises each of the 4 streams
+    'olmo3': None,  # normalises what a block adds, never its input
+    'inkling2_loop_text': None,  # its norms read a mix of several blocks' outputs
 }
 UNIT_RMS = 'unit-rms'
 
@@ -513,8 +568,7 @@ def input_norm_names(model, layers):
     (NEXT_BLOCK_NORMS), or UNIT_RMS for a model whose blocks have none."""
     kind = model.config.get_text_config().model_type
     if kind not in NEXT_BLOCK_NORMS:
-        raise ValueError(f'No input norm is known for the model type {kind!r}; add it to '
-                         'models.NEXT_BLOCK_NORMS.')
+        raise ValueError(f'No input norm is known for the model type {kind!r}; add it to models.NEXT_BLOCK_NORMS.')
     norm = NEXT_BLOCK_NORMS[kind]
     if norm is None:
         return [UNIT_RMS] * len(layers)
@@ -551,14 +605,14 @@ def report_placement(model):
         print(f'Placement: {model.device}', flush=True)
         return
     counts = Counter(str(device) for device in placement.values())
-    print('Placement:', ', '.join(f'{device}: {n} modules' for device, n in sorted(counts.items())),
-          flush=True)
+    print('Placement:', ', '.join(f'{device}: {n} modules' for device, n in sorted(counts.items())), flush=True)
     offloaded = sorted(device for device in counts if device in ('cpu', 'disk'))
     if offloaded:
         print(f'WARNING: {offloaded} offload in use; every forward pass will be slow.', flush=True)
 
 
 def free_memory():
+    """Release unused Python and accelerator memory."""
     import torch
 
     gc.collect()
@@ -574,9 +628,12 @@ def delete_weights(model_name, hf_cache_dir):
     if hf_cache_dir is not None and not Path(hf_cache_dir).is_dir():
         return
     cache = scan_cache_dir(hf_cache_dir)
-    revisions = [revision.commit_hash for repo in cache.repos
-                 if repo.repo_type == 'model' and repo.repo_id == model_name
-                 for revision in repo.revisions]
+    revisions = [
+        revision.commit_hash
+        for repo in cache.repos
+        if repo.repo_type == 'model' and repo.repo_id == model_name
+        for revision in repo.revisions
+    ]
     if not revisions:
         return
     strategy = cache.delete_revisions(*revisions)

@@ -1,5 +1,6 @@
 """The ablation grid on the fake caches: methods give evaluate.py's row, runners their held-out
 numbers, and a rerun skips finished entries."""
+
 import json
 
 import pandas as pd
@@ -16,8 +17,14 @@ NAMES = ['paper', 'labels-binary', 'leave-out-medium_high', 'arc-length', 'neste
 @pytest.fixture(scope='module')
 def ablations(synthetic_caches, tmp_path_factory):
     out = tmp_path_factory.mktemp('ablations')
-    status = grid.run(RunSpec(synthetic_caches.name), NAMES, synthetic.fit_config(),
-                      synthetic_caches.parent, out / 'results', out / 'ablations')
+    status = grid.run(
+        RunSpec(synthetic_caches.name),
+        NAMES,
+        synthetic.fit_config(),
+        synthetic_caches.parent,
+        out / 'results',
+        out / 'ablations',
+    )
     return out, status
 
 
@@ -26,7 +33,7 @@ def test_every_entry_completes(ablations):
     assert all(s.startswith('complete') for s in status.values()), status
     table = pd.read_csv(out / 'ablations' / 'table.csv')
     assert sorted(table['method']) == sorted(NAMES)
-    assert list(table.columns[:len(results.SPEC_COLUMNS)]) == results.SPEC_COLUMNS
+    assert list(table.columns[: len(results.SPEC_COLUMNS)]) == results.SPEC_COLUMNS
     assert table['ladder_rho'].notna().all() and table['models_under_pressure_auroc'].notna().all()
 
 
@@ -55,21 +62,41 @@ def test_evaluate_runs_a_runner_as_its_method(ablations, synthetic_caches, tmp_p
 def test_runner_entries_hold_out_tasks(ablations, synthetic_caches):
     out, _ = ablations
     entries = out / 'ablations' / 'entries'
-    nested = json.loads((entries / f'{RunSpec(synthetic_caches.name, method="nested").id}.json')
-                        .read_text())
+    nested = json.loads((entries / f'{RunSpec(synthetic_caches.name, method="nested").id}.json').read_text())
     assert nested['kind'] == 'runner' and nested['splits'] == 5
     assert nested['heldout_rho'] > 0.5 and nested['fixed_stages_heldout_rho'] > 0.5
-    left_out = json.loads((entries / f'{RunSpec(synthetic_caches.name, method="leave-out-medium_high").id}.json').read_text())
+    left_out = json.loads(
+        (entries / f'{RunSpec(synthetic_caches.name, method="leave-out-medium_high").id}.json').read_text()
+    )
     assert left_out['info_between_probability'] > 0.5
 
 
 def test_rerun_skips_and_cli_reports(ablations, synthetic_caches):
     out, _ = ablations
-    code = cli.main(['--model', synthetic_caches.name, '--models-dir',
-                     str(synthetic_caches.parent), '--results-dir', str(out / 'results'),
-                     '--output', str(out / 'ablations'), '--only', 'paper', 'nested',
-                     '--config', str(grid.runs.ROOT / 'config.yaml')])
+    code = cli.main(
+        [
+            '--model',
+            synthetic_caches.name,
+            '--models-dir',
+            str(synthetic_caches.parent),
+            '--results-dir',
+            str(out / 'results'),
+            '--output',
+            str(out / 'ablations'),
+            '--only',
+            'paper',
+            'nested',
+            '--config',
+            str(grid.runs.ROOT / 'config.yaml'),
+        ]
+    )
     assert code == 0
     with pytest.raises(ValueError, match='Unknown names'):
-        grid.run(RunSpec(synthetic_caches.name), ['no-such-method'], synthetic.fit_config(),
-                 synthetic_caches.parent, out / 'results', out / 'ablations')
+        grid.run(
+            RunSpec(synthetic_caches.name),
+            ['no-such-method'],
+            synthetic.fit_config(),
+            synthetic_caches.parent,
+            out / 'results',
+            out / 'ablations',
+        )

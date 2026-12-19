@@ -19,6 +19,7 @@ component. When a level holds no row, the levels are renumbered densely for the 
 A prompt whose rubric label was declined is left out. The four external test sets are checked to
 share no prompt or pair with the training prompts (corpora.check_disjoint).
 """
+
 from dataclasses import replace
 from pathlib import Path
 
@@ -31,7 +32,7 @@ from .evaluation.corpora import score_corpora
 from .metrics import SCORE
 
 REGISTER = 'mup_training'
-CONDITIONS = {   # name: (base rows, label source of the prompts or None)
+CONDITIONS = {  # name: (base rows, label source of the prompts or None)
     'base': (True, None),
     'base+mup_rubric': (True, 'rubric'),
     'base+mup_mapped': (True, 'mapped'),
@@ -50,10 +51,16 @@ def prompt_rows(records, levels):
     if bad:
         raise ValueError(f'Unknown stakes levels {bad}.')
     index = np.flatnonzero(kept)
-    rows = pd.DataFrame(dict(
-        register=REGISTER, source_row=index, template_id=REGISTER,
-        task=[prompt_id(i) for i in index], stakes=[levels[i] for i in index],
-        text=[records[i]['text'] for i in index]))
+    rows = pd.DataFrame(
+        dict(
+            register=REGISTER,
+            source_row=index,
+            template_id=REGISTER,
+            task=[prompt_id(i) for i in index],
+            stakes=[levels[i] for i in index],
+            text=[records[i]['text'] for i in index],
+        )
+    )
     rows['template'] = rows['register'] + '--' + rows['template_id']
     rows['task_set'] = REGISTER
     return rows, kept
@@ -88,8 +95,9 @@ def has_template_noise(rows):
 def fit_condition(rows, X, fit_config):
     """The paper's readout fitted on a condition's rows (see the module docstring)."""
     present = set(rows['task'])
-    fit_config = replace(fit_config, ordinal_exclude_tasks=tuple(
-        t for t in fit_config.ordinal_exclude_tasks if t in present))
+    fit_config = replace(
+        fit_config, ordinal_exclude_tasks=tuple(t for t in fit_config.ordinal_exclude_tasks if t in present)
+    )
     n_removed = None if has_template_noise(rows) else 0
     return methods.paper(X, rows, fit_config, labels=dense_classes(rows), n_removed=n_removed)
 
@@ -99,19 +107,29 @@ def scored(spec, scorer, train_rows, model_dir):
     row as runs.scored_row writes it."""
     from . import results
 
-    frames = {name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
-              for name, (rows, X) in runs.evaluation_data(spec, model_dir).items()}
+    frames = {
+        name: rows.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
+        for name, (rows, X) in runs.evaluation_data(spec, model_dir).items()
+    }
     metrics, errors = score_corpora(frames)
-    row = results.make_row(spec, metrics, errors, len(train_rows), train_rows['task'].nunique(),
-                           {name: len(frame) for name, frame in frames.items()})
+    row = results.make_row(
+        spec,
+        metrics,
+        errors,
+        len(train_rows),
+        train_rows['task'].nunique(),
+        {name: len(frame) for name, frame in frames.items()},
+    )
     return row, frames
 
 
 def load_prompts(model_dir, layer='0.7', position='last'):
     """(records, X) of the training prompts' cache, checked against the external test sets."""
     records, X = sites.load(model_dir, corpora.EXTRA_KIND, 'mup_training', layer, position)
-    tests = {name: sites.open_cache(Path(model_dir) / 'activations' / 'inference' / f'{name}.pt')
-             ['records'] for name in corpora.EXTERNAL}
+    tests = {
+        name: sites.open_cache(Path(model_dir) / 'activations' / 'inference' / f'{name}.pt')['records']
+        for name in corpora.EXTERNAL
+    }
     corpora.check_disjoint(records, tests)
     return records, X
 
@@ -133,7 +151,9 @@ def run_model(model, model_dir, fit_config, labels, conditions, log=print):
         scorer = fit_condition(rows, X, fit_config)
         out[condition] = scored(spec, scorer, rows, model_dir)
         row = out[condition][0]
-        log(f'{model} {condition}: {len(rows):,} rows, lambda {scorer.info["lam"]:.3g}, '
+        log(
+            f'{model} {condition}: {len(rows):,} rows, lambda {scorer.info["lam"]:.3g}, '
             f'{scorer.info["deflated"]} deflated; ladder rho {row["ladder_rho"]:.3f}; AUROC '
-            + ' '.join(f'{name} {row[f"{name}_auroc"]:.3f}' for name in corpora.EXTERNAL))
+            + ' '.join(f'{name} {row[f"{name}_auroc"]:.3f}' for name in corpora.EXTERNAL)
+        )
     return out

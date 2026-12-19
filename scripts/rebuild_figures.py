@@ -37,8 +37,15 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figure_manifest import (MANIFEST, PAPER_PREFIX, REPO, check_local, files_for, load_manifest,  # noqa: E402
-                             select_entries)
+from figure_manifest import (
+    MANIFEST,
+    PAPER_PREFIX,
+    REPO,
+    check_local,
+    files_for,
+    load_manifest,  # noqa: E402
+    select_entries,
+)
 
 TEXT_SUFFIXES = {'.py', '.sh'}
 
@@ -77,7 +84,7 @@ def build_mirror(relocate: list[str], mirror: Path, repo: Path = REPO) -> None:
     if mirror.is_symlink() or mirror.is_file():
         raise RuntimeError(f'{mirror} is not a folder this script made')
     if mirror.exists():
-        shutil.rmtree(mirror)          # only ever OUT/_entries/<label>/code, which this script owns
+        shutil.rmtree(mirror)  # only ever OUT/_entries/<label>/code, which this script owns
     mirror.mkdir(parents=True)
     rels = [Path(r) for r in relocate]
     for r in rels:
@@ -102,9 +109,13 @@ def plan(entry: dict, out: Path, py: str) -> tuple[dict, list[dict]]:
     values = {'py': py, 'repo': str(REPO), 'out': str(work), 'paper': str(work / 'paper'), 'mirror': str(work / 'code')}
     steps = []
     for st in entry['run']['steps']:
-        steps.append({'argv': [fill(a, values) for a in st['argv']],
-                      'cwd': fill(st.get('cwd', '{repo}'), values),
-                      'env': {k: fill(v, values) for k, v in st.get('env', {}).items()}})
+        steps.append(
+            {
+                'argv': [fill(a, values) for a in st['argv']],
+                'cwd': fill(st.get('cwd', '{repo}'), values),
+                'env': {k: fill(v, values) for k, v in st.get('env', {}).items()},
+            }
+        )
     return values, steps
 
 
@@ -126,7 +137,7 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
     if entry['run'].get('seed_paper'):
         for p in entry['inputs']:
             if p.startswith(PAPER_PREFIX) and (REPO / p).is_file():
-                dest = paper / p[len(PAPER_PREFIX):]
+                dest = paper / p[len(PAPER_PREFIX) :]
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(REPO / p, dest)
     target = paper / entry['paper_file']
@@ -166,14 +177,25 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, required=True, help='folder for the rebuilt files (created if absent)')
-    ap.add_argument('--figure', action='append', default=[], metavar='LABEL')
-    ap.add_argument('--paper-file', action='append', default=[], metavar='PATH')
-    ap.add_argument('--manifest', type=Path, default=MANIFEST)
+    ap.add_argument(
+        '--figure', action='append', default=[], metavar='LABEL', help='a LaTeX label, e.g. fig:robustness (repeatable)'
+    )
+    ap.add_argument(
+        '--paper-file',
+        action='append',
+        default=[],
+        metavar='PATH',
+        help='a paper file path, e.g. figures/main_plots/robustness.pdf (repeatable)',
+    )
+    ap.add_argument('--manifest', type=Path, default=MANIFEST, help='figure manifest')
     ap.add_argument('--python', default=sys.executable, help='interpreter for the figure scripts')
-    ap.add_argument('--allow-side-writes', action='store_true',
-                    help='also run entries whose scripts write preview files into this repository')
+    ap.add_argument(
+        '--allow-side-writes',
+        action='store_true',
+        help='also run entries whose scripts write preview files into this repository',
+    )
     ap.add_argument('--ignore-input-check', action='store_true', help='run even if inputs are missing or differ')
-    ap.add_argument('--dry-run', action='store_true')
+    ap.add_argument('--dry-run', action='store_true', help='print the commands only')
     a = ap.parse_args(argv)
 
     out = a.out.resolve()
@@ -197,13 +219,17 @@ def main(argv=None) -> int:
             print(f'SKIP {head}: needs restricted data: ' + ', '.join(x['path'] for x in e['needs_restricted_data']))
             continue
         if e.get('side_writes') and not a.allow_side_writes:
-            print(f'SKIP {head}: also writes into this repo ({"; ".join(e["side_writes"])}); '
-                  'pass --allow-side-writes to run it')
+            print(
+                f'SKIP {head}: also writes into this repo ({"; ".join(e["side_writes"])}); '
+                'pass --allow-side-writes to run it'
+            )
             continue
         r = check_local(m, files_for(m, [e]))  # with the inputs of entries drawn by the same run
         if (r['missing'] or r['differs']) and not a.ignore_input_check:
-            print(f'SKIP {head}: {len(r["missing"])} inputs missing, {len(r["differs"])} differ from the manifest '
-                  f'(first: {(r["missing"] + r["differs"])[0]}); pull them or pass --ignore-input-check')
+            print(
+                f'SKIP {head}: {len(r["missing"])} inputs missing, {len(r["differs"])} differ from the manifest '
+                f'(first: {(r["missing"] + r["differs"])[0]}); pull them or pass --ignore-input-check'
+            )
             failed += 1
             continue
         print(f'RUN  {head}')

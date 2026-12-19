@@ -18,6 +18,7 @@ tokens for the effort; the worst case charges every request its max_tokens.
     python scripts/label_task_sets.py --models haiku-5.5 --efforts min --task-sets opus-5.5 ...
     python scripts/label_task_sets.py --agreement-only
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -51,8 +52,7 @@ def price(models, efforts, task_sets):
     for model in models:
         for effort in efforts:
             reasoning = REASONING_TOKENS["none" if effort == "min" else effort]
-            expected = estimate(model, conversations, MAX_TOKENS,
-                                output_tokens=LABEL_REPLY_TOKENS + reasoning)
+            expected = estimate(model, conversations, MAX_TOKENS, output_tokens=LABEL_REPLY_TOKENS + reasoning)
             worst = estimate(model, conversations, MAX_TOKENS)
             total_expected, total_worst = total_expected + expected.usd, total_worst + worst.usd
             print(f"{label_sets.judge_id(model, effort):<28}{expected}  worst ${worst.usd:.2f}")
@@ -61,11 +61,14 @@ def price(models, efforts, task_sets):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--models", nargs="+", default=JUDGES)
-    parser.add_argument("--efforts", nargs="+", default=("min", "default"))
-    parser.add_argument("--task-sets", nargs="+", default=None,
-                        help="default: the shipped task set and every one under data/task_sets/")
-    parser.add_argument("--budget-usd", type=float, help="hard cap on the spend of this run")
+    parser.add_argument("--models", nargs="+", default=JUDGES, help="judge models that label the tasks")
+    parser.add_argument("--efforts", nargs="+", default=("min", "default"), help="reasoning efforts to label with")
+    parser.add_argument(
+        "--task-sets", nargs="+", default=None, help="default: the shipped task set and every one under data/task_sets/"
+    )
+    parser.add_argument(
+        "--cap-usd", "--budget-usd", dest="budget_usd", type=float, help="hard cap on the spend of this run"
+    )
     parser.add_argument("--agreement-only", action="store_true", help="no labeling")
     parser.add_argument("--dry-run", action="store_true", help="price the labeling; call nothing")
     args = parser.parse_args()
@@ -75,8 +78,9 @@ def main():
 
     if not args.agreement_only:
         if args.budget_usd is None:
-            parser.error("--budget-usd is required to label")
+            parser.error("--cap-usd is required to label")
         from stakes_score import llm
+
         budget = llm.Budget(args.budget_usd)
         for model in args.models:
             for effort in args.efforts:
@@ -84,9 +88,14 @@ def main():
                     label(task_set, model, effort, budget=budget)
         print(budget, flush=True)
 
-    judges = sorted({label_sets.REFERENCE_JUDGE} | {
-        path.stem.split("__", 1)[1] for path in label_sets.LABELS.glob("*__*.csv")
-        if not path.name.endswith(".declined.csv")})
+    judges = sorted(
+        {label_sets.REFERENCE_JUDGE}
+        | {
+            path.stem.split("__", 1)[1]
+            for path in label_sets.LABELS.glob("*__*.csv")
+            if not path.name.endswith(".declined.csv")
+        }
+    )
     rows, confusion = agreement.table(task_sets, judges)
     OUT.mkdir(parents=True, exist_ok=True)
     rows.to_csv(OUT / "agreement.csv", index=False)

@@ -9,6 +9,7 @@ The config's `capture` section lists the layers and positions; every corpus is c
 <output_dir>/<model slug>/activations/ (see stakes_score/activations.py), and sites.load reads
 one site back. Finished caches are reused. The exit status is nonzero if any model failed.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -16,23 +17,36 @@ from pathlib import Path
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--config', type=Path, required=True,
-                        help='path to a .yaml config with a capture section')
-    parser.add_argument('--models', nargs='+',
-                        help="models to run, by name, slug, label or group (paper, extended) "
-                             "(default: the config's models entry, else the paper's four)")
-    parser.add_argument('--task-sets', nargs='+', default=[],
-                        help='also cache the training corpora of these generated task sets '
-                             '(data/task_sets/<id>; all: every one there) under '
-                             'activations/training/<id>')
-    parser.add_argument('--skip-kernels', action='store_true',
-                        help='do not pip-install the linear-attention kernels some models use')
-    parser.add_argument('--random-init', action='store_true',
-                        help='the control: same architecture, freshly initialised weights (no '
-                             'weight file read), cached under <model slug>-random-init')
-    parser.add_argument('--init-seed', type=int, default=None,
-                        help='torch.manual_seed of the random initialisation (default 0; needs '
-                             '--random-init)')
+    parser.add_argument('--config', type=Path, required=True, help='path to a .yaml config with a capture section')
+    parser.add_argument(
+        '--models',
+        nargs='+',
+        help="models to run, by name, slug, label or group (paper, extended) "
+        "(default: the config's models entry, else the paper's four)",
+    )
+    parser.add_argument(
+        '--task-sets',
+        nargs='+',
+        default=[],
+        help='also cache the training corpora of these generated task sets '
+        '(data/task_sets/<id>; all: every one there) under '
+        'activations/training/<id>',
+    )
+    parser.add_argument(
+        '--skip-kernels', action='store_true', help='do not pip-install the linear-attention kernels some models use'
+    )
+    parser.add_argument(
+        '--random-init',
+        action='store_true',
+        help='the control: same architecture, freshly initialised weights (no '
+        'weight file read), cached under <model slug>-random-init',
+    )
+    parser.add_argument(
+        '--init-seed',
+        type=int,
+        default=None,
+        help='torch.manual_seed of the random initialisation (default 0; needs --random-init)',
+    )
     args = parser.parse_args(argv)
     if not args.config.is_file():
         parser.error(f'no such file: {args.config}')
@@ -59,6 +73,7 @@ def main(argv=None):
     task_sets = args.task_sets
     if task_sets == ['all']:
         from stakes_score.corpora.labeling.label_sets import task_set_names
+
         task_sets = task_set_names()[1:]
     status = cache.run(config, specs, task_sets)
     print('\nSummary:')

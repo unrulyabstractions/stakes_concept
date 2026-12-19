@@ -37,6 +37,7 @@ Measures (all in raw BCPC1-6 coordinates unless marked whitened):
 Usage: PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with pandas --with numpy
        --with scipy --with pyarrow python -P scripts/olmo_curve_shape.py
 """
+
 import math
 from pathlib import Path
 
@@ -51,23 +52,40 @@ ROOT = Path(__file__).resolve().parents[1]
 STAGES = ROOT / 'out/olmo_stages'
 OUT = STAGES / 'curve_shape'
 PAPER_FITS = ROOT / 'out/paper_tables'
-PAPER_MODELS = {   # as in out/curve_dimension/score_dimension/review/review.py
-    'Gemma': 'core/gemma-4-31B-it', 'Inkling': 'Inkling-2-Mini',
-    'Llama': 'llama/Llama-3.3-70B-Instruct', 'Mistral': 'anchor/Mistral-Small-3.2-24B-Instruct-2506',
-    'Muse': 'core/Muse-Glimmer-30B', 'Nemotron': 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
-    'Olmo': 'Olmo-3.1-32B-Instruct', 'Qwen3.8': 'core/Qwen3.8-27B', 'Qwen4': 'Qwen4-35B-A3B'}
+PAPER_MODELS = {  # as in out/curve_dimension/score_dimension/review/review.py
+    'Gemma': 'core/gemma-4-31B-it',
+    'Inkling': 'Inkling-2-Mini',
+    'Llama': 'llama/Llama-3.3-70B-Instruct',
+    'Mistral': 'anchor/Mistral-Small-3.2-24B-Instruct-2506',
+    'Muse': 'core/Muse-Glimmer-30B',
+    'Nemotron': 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo': 'Olmo-3.1-32B-Instruct',
+    'Qwen3.8': 'core/Qwen3.8-27B',
+    'Qwen4': 'Qwen4-35B-A3B',
+}
 LEVELS = ['very_low', 'low', 'medium_low', 'medium_high', 'high', 'very_high', 'catastrophic']
 # Appendix M, Table tab:curve_geometry_shape (turning BCPC, BCPC wh., length/chord BCPC), Table
 # tab:curve_geometry_dimension (centroid participation ratio, PC1 share) and Appendix G Table
 # tab:permutation (cosine fit F), as printed in the paper.
 PAPER_REPORTED = {
-    'Gemma': (232, 179, 1.74, 1.8, 0.73, 0.929), 'Inkling': (208, 200, 1.58, 1.8, 0.73, 0.882),
-    'Llama': (246, 261, 1.79, 2.1, 0.66, 0.894), 'Mistral': (243, 256, 1.77, 1.9, 0.69, 0.850),
-    'Muse': (218, 194, 1.67, 1.7, 0.76, 0.906), 'Nemotron': (220, 190, 1.60, 1.8, 0.72, 0.898),
-    'Olmo': (238, 239, 1.62, 1.8, 0.74, 0.893), 'Qwen3.8': (212, 173, 1.62, 1.7, 0.75, 0.907),
-    'Qwen4': (186, 137, 1.41, 1.4, 0.84, 0.923)}
-REPORTED_COLS = [('turning_deg', 0), ('turning_wh_deg', 0), ('len_over_chord', 2),
-                 ('centroid_pr', 1), ('centroid_pc1', 2), ('cosine_fit_F', 3)]
+    'Gemma': (232, 179, 1.74, 1.8, 0.73, 0.929),
+    'Inkling': (208, 200, 1.58, 1.8, 0.73, 0.882),
+    'Llama': (246, 261, 1.79, 2.1, 0.66, 0.894),
+    'Mistral': (243, 256, 1.77, 1.9, 0.69, 0.850),
+    'Muse': (218, 194, 1.67, 1.7, 0.76, 0.906),
+    'Nemotron': (220, 190, 1.60, 1.8, 0.72, 0.898),
+    'Olmo': (238, 239, 1.62, 1.8, 0.74, 0.893),
+    'Qwen3.8': (212, 173, 1.62, 1.7, 0.75, 0.907),
+    'Qwen4': (186, 137, 1.41, 1.4, 0.84, 0.923),
+}
+REPORTED_COLS = [
+    ('turning_deg', 0),
+    ('turning_wh_deg', 0),
+    ('len_over_chord', 2),
+    ('centroid_pr', 1),
+    ('centroid_pc1', 2),
+    ('cosine_fit_F', 3),
+]
 
 
 # ---------------------------------------------------------------- paper definitions (copied)
@@ -90,17 +108,21 @@ def geometry(coef, u0, u1, n=4001):
     u = np.linspace(u0, u1, n)
     d1, d2 = p.derivative()(u), p.derivative(2)(u)
     sp = np.linalg.norm(d1, axis=1)
-    cross = np.clip((sp ** 2) * (d2 ** 2).sum(1) - (d1 * d2).sum(1) ** 2, 0, None)
-    kappa = np.sqrt(cross) / sp ** 3
+    cross = np.clip((sp**2) * (d2**2).sum(1) - (d1 * d2).sum(1) ** 2, 0, None)
+    kappa = np.sqrt(cross) / sp**3
     ds = np.r_[0, np.cumsum((sp[1:] + sp[:-1]) / 2 * np.diff(u))]
     length = float(ds[-1])
     chord = float(np.linalg.norm(p(u1) - p(u0)))
-    return dict(turning_deg=float(np.degrees(np.trapezoid(kappa * sp, u))), length=length,
-                chord=chord, length_over_chord=length / chord)
+    return dict(
+        turning_deg=float(np.degrees(np.trapezoid(kappa * sp, u))),
+        length=length,
+        chord=chord,
+        length_over_chord=length / chord,
+    )
 
 
 def participation_ratio(values):
-    return float(values.sum() ** 2 / (values ** 2).sum())
+    return float(values.sum() ** 2 / (values**2).sum())
 
 
 # ---------------------------------------------------------------- new measures
@@ -115,6 +137,7 @@ def uniform_in_arc(p, u0, u1, n=2001, fine=20001):
 def segments_cross(a, b, c, d):
     def orient(p, q, r):
         return np.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]))
+
     return (orient(a, b, c) * orient(a, b, d) < 0) and (orient(c, d, a) * orient(c, d, b) < 0)
 
 
@@ -180,7 +203,7 @@ def shape(model_npz):
     X = np.column_stack([np.ones(7), cent[:, 0], cent[:, 0] ** 2])
     beta = np.linalg.lstsq(X, cent[:, 1], rcond=None)[0]
     res = cent[:, 1] - X @ beta
-    r['guttman_r2'] = float(1 - (res ** 2).sum() / ((cent[:, 1] - cent[:, 1].mean()) ** 2).sum())
+    r['guttman_r2'] = float(1 - (res**2).sum() / ((cent[:, 1] - cent[:, 1].mean()) ** 2).sum())
     gs = guttman_statistics(cent[:, :3], 0.0)
     r['cosine_fit_F'] = gs['cosine_fit']
     r['sign_changes'] = '-'.join(str(v) for v in gs['sign_changes'])
@@ -205,10 +228,12 @@ INIT_X, MID_X, BASE_X = 2.4, 6.5, 7.4
 POST = [8.4, 9.3, 10.2, 11.1]
 TRUNK = [(PRE + str(s), INIT_X if s == 0 else math.log10(s)) for s in STEPS]
 TRUNK += [('Olmo-3-1125-32B-stage2-ingredient1-2-step23842', MID_X), ('Olmo-3-1125-32B', BASE_X)]
-INSTRUCT = [('Olmo-3-1125-32B', BASE_X)] + list(zip(
-    ['Olmo-3.1-32B-Instruct-SFT', 'Olmo-3.1-32B-Instruct-DPO', 'Olmo-3.1-32B-Instruct'], POST))
-THINK = [('Olmo-3-1125-32B', BASE_X)] + list(zip(
-    ['Olmo-3-32B-Think-SFT', 'Olmo-3-32B-Think-DPO', 'Olmo-3-32B-Think', 'Olmo-3.1-32B-Think'], POST))
+INSTRUCT = [('Olmo-3-1125-32B', BASE_X)] + list(
+    zip(['Olmo-3.1-32B-Instruct-SFT', 'Olmo-3.1-32B-Instruct-DPO', 'Olmo-3.1-32B-Instruct'], POST)
+)
+THINK = [('Olmo-3-1125-32B', BASE_X)] + list(
+    zip(['Olmo-3-32B-Think-SFT', 'Olmo-3-32B-Think-DPO', 'Olmo-3-32B-Think', 'Olmo-3.1-32B-Think'], POST)
+)
 PANELS = [
     ('turning_deg', 'Turning of the curve (degrees)', (150, 300), [150, 200, 250, 300]),
     ('bend', 'Bend: max distance from chord / chord', (0.2, 0.7), [0.2, 0.4, 0.6]),
@@ -219,22 +244,43 @@ PANELS = [
 
 def figure(df, ref, pdf, png):
     import matplotlib
+
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
+
     INK, SLATE, GREY, PARCH = '#2D2C28', '#3B5B85', '#9A968E', '#EFEBE3'
-    plt.rcParams.update({
-        'font.family': 'sans-serif', 'font.sans-serif': ['Helvetica', 'Arial', 'DejaVu Sans'],
-        'font.size': 7, 'axes.labelsize': 7, 'axes.titlesize': 8,
-        'xtick.labelsize': 6.5, 'ytick.labelsize': 6.5,
-        'axes.edgecolor': INK, 'axes.labelcolor': INK, 'text.color': INK,
-        'xtick.color': INK, 'ytick.color': INK, 'axes.linewidth': 0.6,
-        'xtick.major.width': 0.6, 'ytick.major.width': 0.6,
-        'xtick.major.size': 2.5, 'ytick.major.size': 2.5, 'pdf.fonttype': 42, 'ps.fonttype': 42})
+    plt.rcParams.update(
+        {
+            'font.family': 'sans-serif',
+            'font.sans-serif': ['Helvetica', 'Arial', 'DejaVu Sans'],
+            'font.size': 7,
+            'axes.labelsize': 7,
+            'axes.titlesize': 8,
+            'xtick.labelsize': 6.5,
+            'ytick.labelsize': 6.5,
+            'axes.edgecolor': INK,
+            'axes.labelcolor': INK,
+            'text.color': INK,
+            'xtick.color': INK,
+            'ytick.color': INK,
+            'axes.linewidth': 0.6,
+            'xtick.major.width': 0.6,
+            'ytick.major.width': 0.6,
+            'xtick.major.size': 2.5,
+            'ytick.major.size': 2.5,
+            'pdf.fonttype': 42,
+            'ps.fonttype': 42,
+        }
+    )
     fig, axes = plt.subplots(len(PANELS), 1, figsize=(3.25, 3.9), sharex=True, gridspec_kw={'hspace': 0.42})
     fig.subplots_adjust(left=0.12, right=0.82, top=0.96, bottom=0.105)
     XL, XR, G = 2.05, 11.45, 0.06
-    bands = [(XL, 2.95 - G, 'Init'), (2.95 + G, 6.0 - G, 'Pretraining step'),
-             (6.0 + G, 7.9 - G, ''), (7.9 + G, XR, 'Post-training')]
+    bands = [
+        (XL, 2.95 - G, 'Init'),
+        (2.95 + G, 6.0 - G, 'Pretraining step'),
+        (6.0 + G, 7.9 - G, ''),
+        (7.9 + G, XR, 'Post-training'),
+    ]
     for ax, (col, title, ylim, yt) in zip(axes, PANELS):
         for a, b, _ in bands:
             ax.axvspan(a, b, color=PARCH, lw=0, zorder=0)
@@ -252,8 +298,14 @@ def figure(df, ref, pdf, png):
             ax.scatter(xs, ys, s=7, color=color, zorder=z + 0.1, lw=0)
             return xs[-1], ys[-1]
 
-        ax.plot([TRUNK[0][1], TRUNK[1][1]], [df.loc[TRUNK[0][0], col], df.loc[TRUNK[1][0], col]],
-                color=INK, lw=0.8, ls=(0, (1, 1.5)), zorder=2)
+        ax.plot(
+            [TRUNK[0][1], TRUNK[1][1]],
+            [df.loc[TRUNK[0][0], col], df.loc[TRUNK[1][0], col]],
+            color=INK,
+            lw=0.8,
+            ls=(0, (1, 1.5)),
+            zorder=2,
+        )
         draw(TRUNK[1:], INK, 3)
         ax.scatter([TRUNK[0][1]], [df.loc[TRUNK[0][0], col]], s=7, color=INK, zorder=3.1, lw=0)
         # the 320k-step checkpoint, whose readout runs reversed, as an open marker
@@ -269,11 +321,17 @@ def figure(df, ref, pdf, png):
         ax.set_yticklabels([f'{v:g}' for v in yt])
         ax.set_title(title, loc='left', fontsize=8, pad=3)
         if col == PANELS[0][0]:
-            ax.text(XR - 0.1, ylim[1] * 0.97, 'band: nine models', color=GREY, fontsize=6.5,
-                    ha='right', va='top')
+            ax.text(XR - 0.1, ylim[1] * 0.97, 'band: nine models', color=GREY, fontsize=6.5, ha='right', va='top')
         if col == PANELS[1][0]:
-            ax.text(XL + 0.15, ylim[0] + 0.04 * (ylim[1] - ylim[0]), 'open: 320k steps, curve read reversed',
-                    color=GREY, fontsize=6.5, ha='left', va='bottom')
+            ax.text(
+                XL + 0.15,
+                ylim[0] + 0.04 * (ylim[1] - ylim[0]),
+                'open: 320k steps, curve read reversed',
+                color=GREY,
+                fontsize=6.5,
+                ha='left',
+                va='bottom',
+            )
         span = ylim[1] - ylim[0]
         l0, h0 = sorted([(yi, 'Instruct', INK, xi), (yt_, 'Think', SLATE, xt)], key=lambda r: r[0])
         ylo, yhi = l0[0], h0[0]
@@ -286,15 +344,33 @@ def figure(df, ref, pdf, png):
             if x0 < XR - 0.5:
                 ax.plot([x0 + 0.15, lx - 0.06], [y0, y], color=c, lw=0.6, clip_on=False, zorder=2)
     axes[0].set_xlim(XL, XR)
-    ticks = [(INIT_X, '0'), (3, '1k'), (4, '10k'), (5, '100k'), (MID_X, 'Mid'), (BASE_X, 'Base'),
-             (POST[0], 'SFT'), (POST[1], 'DPO'), (POST[2], 'RL'), (POST[3], 'RL+')]
+    ticks = [
+        (INIT_X, '0'),
+        (3, '1k'),
+        (4, '10k'),
+        (5, '100k'),
+        (MID_X, 'Mid'),
+        (BASE_X, 'Base'),
+        (POST[0], 'SFT'),
+        (POST[1], 'DPO'),
+        (POST[2], 'RL'),
+        (POST[3], 'RL+'),
+    ]
     axes[-1].set_xticks([t for t, _ in ticks])
     axes[-1].set_xticklabels([lab for _, lab in ticks])
     for a, b, lab in bands:
         if lab:
-            axes[-1].annotate(lab, xy=(INIT_X if lab == 'Init' else (a + b) / 2, 0),
-                              xycoords=('data', 'axes fraction'), xytext=(0, -14),
-                              textcoords='offset points', ha='center', va='top', fontsize=7, color=INK)
+            axes[-1].annotate(
+                lab,
+                xy=(INIT_X if lab == 'Init' else (a + b) / 2, 0),
+                xycoords=('data', 'axes fraction'),
+                xytext=(0, -14),
+                textcoords='offset points',
+                ha='center',
+                va='top',
+                fontsize=7,
+                color=INK,
+            )
     fig.savefig(pdf)
     fig.savefig(png, dpi=400)
 
@@ -320,7 +396,7 @@ def main():
         r.update(shape(PAPER_FITS / rel / 'bcpc/model.npz'))
         for (col, d), rep in zip(REPORTED_COLS, PAPER_REPORTED[lab]):
             r[f'{col}_reported'] = rep
-            r[f'{col}_match'] = bool(abs(round(r[col], d) - rep) < 10 ** -d / 2 + 1e-9)
+            r[f'{col}_match'] = bool(abs(round(r[col], d) - rep) < 10**-d / 2 + 1e-9)
         ref.append(r)
     ref = pd.DataFrame(ref).set_index('model')
     ref.to_csv(OUT / 'paper_models.csv')
@@ -332,9 +408,21 @@ def main():
 
     one = df.drop_duplicates('checkpoint').set_index('checkpoint')
     figure(one, ref, OUT / 'shape_by_checkpoint.pdf', OUT / 'shape_by_checkpoint.png')
-    show = ['turning_deg', 'turning_wh_deg', 'len_over_chord', 'bend', 'planarity_centroids',
-            'planarity_curve', 'guttman_r2', 'cosine_fit_F', 'gap_cv', 'end_crowding', 'residual_share',
-            'closest_approach', 'crossings_2d']
+    show = [
+        'turning_deg',
+        'turning_wh_deg',
+        'len_over_chord',
+        'bend',
+        'planarity_centroids',
+        'planarity_curve',
+        'guttman_r2',
+        'cosine_fit_F',
+        'gap_cv',
+        'end_crowding',
+        'residual_share',
+        'closest_approach',
+        'crossings_2d',
+    ]
     pd.set_option('display.width', 250)
     print(one[['oriented_order'] + show].round(3).to_string())
     print(ref[[c for c in show if c != 'residual_share']].round(3).to_string())

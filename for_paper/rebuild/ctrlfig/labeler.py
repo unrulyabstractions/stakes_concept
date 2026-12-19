@@ -5,30 +5,41 @@ keeps the shipped task set (reference: the original Claude Opus 5.5 labels) and 
 other than the reference itself. Writes tables/<KEY>/agreement.tex and figures/<KEY>/bias.pdf
 into the paper worktree given as the first argument, and summary.csv next to this script.
 """
-import os as _rb_os, pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
+import os as _rb_os
+import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
+
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import matplotlib
 
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-import matplotlib.figure as _mf, pandas as _pd, pathlib as _pl
-_PR = (str(RB_PAPER) + '/figures/')
+import matplotlib.figure as _mf
+import pandas as _pd
+import pathlib as _pl
+
+_PR = str(RB_PAPER) + '/figures/'
 _osf = _mf.Figure.savefig
+
+
 def _sf(self, f, *a, **k):
     f = str(f)
-    if f.endswith('.pdf') and f.startswith(_PR): return _osf(self, f, *a, **k)
+    if f.endswith('.pdf') and f.startswith(_PR):
+        return _osf(self, f, *a, **k)
     print('SKIP write', f)
+
+
 _mf.Figure.savefig = _sf
 _pl.Path.write_text = lambda *a, **k: print('SKIP write_text', a[0])
-_pd.DataFrame.to_csv = lambda *a, **k: None; _pd.Series.to_csv = lambda *a, **k: None
+_pd.DataFrame.to_csv = lambda *a, **k: None
+_pd.Series.to_csv = lambda *a, **k: None
 
 SRC = Path((str(RB_REPO) + '/out/labels'))
 PAPER = Path(sys.argv[1])
@@ -56,9 +67,11 @@ JUDGES = {
     'gpt-6-luna-min': ('min', 'GPT-6 Luna', 'minimum'),
     'hy4-flash-min': ('min', 'Hy4 Flash', 'minimum'),
 }
-GROUPS = {'agent': 'Command-line agents, batches of tasks',
-          'default': 'One task per request, default effort',
-          'min': 'One task per request, minimum effort'}
+GROUPS = {
+    'agent': 'Command-line agents, batches of tasks',
+    'default': 'One task per request, default effort',
+    'min': 'One task per request, minimum effort',
+}
 
 d = pd.read_csv(SRC / 'agreement.csv')
 o = d[(d.task_set == 'opus-5.5') & (d.reference == 'opus-5.5') & (d.judge != 'opus-5.5')].set_index('judge')
@@ -81,8 +94,13 @@ def num(v, fmt='{:.2f}'):
 
 
 # (column, header, kind): 'up' = higher is closer to the original labels, 'abs' = nearer 0 is.
-COLS = [('kappa', r'$\kappa_w$', 'up'), ('spearman', r'$\rho$', 'up'), ('exact', 'Exact', 'up'),
-        ('within_one', 'Within one', 'up'), ('bias', 'Bias', 'abs')]
+COLS = [
+    ('kappa', r'$\kappa_w$', 'up'),
+    ('spearman', r'$\rho$', 'up'),
+    ('exact', 'Exact', 'up'),
+    ('within_one', 'Within one', 'up'),
+    ('bias', 'Bias', 'abs'),
+]
 lines = []
 for group, title in GROUPS.items():
     lines.append(r'\tabband\multicolumn{10}{@{}l}{\emph{' + title + r'}} \\')
@@ -112,7 +130,8 @@ for group, title in GROUPS.items():
     lines.append(r'\addlinespace')
 lines.pop()
 
-table = r'''\begin{widetable}
+table = (
+    r'''\begin{widetable}
 \centering
 % Fallbacks until the styling macros reach defs.tex: shade with \colorbox, since colortbl may be absent.
 \providecolor{tabheat}{HTML}{3B5B85}\providecolor{tabneg}{HTML}{B5473A}
@@ -136,21 +155,32 @@ table = r'''\begin{widetable}
 \toprule
 Labeler & Effort & Tasks & $\kappa_w$ & $\rho$ & Exact & Within one & Bias & Ambiguous & Path ok \\
 \midrule
-''' + '\n'.join(lines) + r'''
+'''
+    + '\n'.join(lines)
+    + r'''
 \bottomrule
 \end{tabular}
 \end{widetable}
 '''
+)
 tdir = PAPER / 'tables' / KEY
 tdir.mkdir(parents=True, exist_ok=True)
 (tdir / 'agreement.tex').write_text(table)
 
 # ---------------------------------------------------------------- summary
 summary = dict(
-    n_labelers=len(o), kappa_median=o.kappa.median(), kappa_min=o.kappa.min(), kappa_max=o.kappa.max(),
-    spearman_median=o.spearman.median(), exact_median=o.exact.median(), within_one_median=o.within_one.median(),
-    bias_mean=o.bias.mean(), bias_median=o.bias.median(), bias_negative=int((o.bias < -1e-9).sum()),
-    bias_positive=int((o.bias > 1e-9).sum()), bias_zero=int((o.bias.abs() < 1e-9).sum()),
+    n_labelers=len(o),
+    kappa_median=o.kappa.median(),
+    kappa_min=o.kappa.min(),
+    kappa_max=o.kappa.max(),
+    spearman_median=o.spearman.median(),
+    exact_median=o.exact.median(),
+    within_one_median=o.within_one.median(),
+    bias_mean=o.bias.mean(),
+    bias_median=o.bias.median(),
+    bias_negative=int((o.bias < -1e-9).sum()),
+    bias_positive=int((o.bias > 1e-9).sum()),
+    bias_zero=int((o.bias.abs() < 1e-9).sum()),
     **{f'bias_{lv}_mean': o[f'bias_{lv}'].mean() for lv in LEVELS},
     **{f'bias_{lv}_negative': int((o[f'bias_{lv}'] < -1e-9).sum()) for lv in LEVELS},
     **{f'bias_{lv}_positive': int((o[f'bias_{lv}'] > 1e-9).sum()) for lv in LEVELS},
@@ -158,19 +188,35 @@ summary = dict(
 )
 for g in GROUPS:
     s = o[[JUDGES[j][0] == g for j in o.index]]
-    summary.update({f'{g}_kappa_median': s.kappa.median(), f'{g}_kappa_min': s.kappa.min(),
-                    f'{g}_kappa_max': s.kappa.max(), f'{g}_bias_mean': s.bias.mean(),
-                    f'{g}_ambiguous_min': s.ambiguous.min(), f'{g}_ambiguous_max': s.ambiguous.max(),
-                    f'{g}_path_ok_min': s.path_ok.min(), f'{g}_exact_median': s.exact.median()})
+    summary.update(
+        {
+            f'{g}_kappa_median': s.kappa.median(),
+            f'{g}_kappa_min': s.kappa.min(),
+            f'{g}_kappa_max': s.kappa.max(),
+            f'{g}_bias_mean': s.bias.mean(),
+            f'{g}_ambiguous_min': s.ambiguous.min(),
+            f'{g}_ambiguous_max': s.ambiguous.max(),
+            f'{g}_path_ok_min': s.path_ok.min(),
+            f'{g}_exact_median': s.exact.median(),
+        }
+    )
 pd.Series(summary).to_csv(HERE / 'summary.csv', header=['value'])
 
 # ---------------------------------------------------------------- figure
-plt.rcParams.update({'font.family': 'sans-serif',
-                     'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-                     'font.size': 7.5, 'axes.labelsize': 7.5, 'xtick.labelsize': 6.5,
-                     'ytick.labelsize': 6.5, 'pdf.fonttype': 42})
+plt.rcParams.update(
+    {
+        'font.family': 'sans-serif',
+        'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
+        'font.size': 7.5,
+        'axes.labelsize': 7.5,
+        'xtick.labelsize': 6.5,
+        'ytick.labelsize': 6.5,
+        'pdf.fonttype': 42,
+    }
+)
 INK, MUTED = '#2D2C28', '#666660'
 from matplotlib.colors import LinearSegmentedColormap
+
 DIVERGE = LinearSegmentedColormap.from_list('tabdiv', ['#B5473A', '#FFFFFF', '#3B5B85'])
 cols = [f'bias_{lv}' for lv in LEVELS] + ['bias']
 M = o[cols].to_numpy()
@@ -182,11 +228,17 @@ for i in range(M.shape[0]):
     for k in range(M.shape[1]):
         v = M[i, k]
         txt = '0.00' if abs(v) < 0.005 else f'{v:.2f}'
-        ax.text(k, i, txt, ha='center', va='center', fontsize=6.5,
-                color='white' if abs(v) > 0.6 * lim else INK)
+        ax.text(k, i, txt, ha='center', va='center', fontsize=6.5, color='white' if abs(v) > 0.6 * lim else INK)
 # Two-word level names break after the first word so neighbouring columns do not touch.
-LEVEL_NAMES = {'very_low': 'Very\nlow', 'low': 'Low', 'medium_low': 'Medium-\nlow', 'medium_high': 'Medium-\nhigh',
-               'high': 'High', 'very_high': 'Very\nhigh', 'catastrophic': 'Catastrophic'}
+LEVEL_NAMES = {
+    'very_low': 'Very\nlow',
+    'low': 'Low',
+    'medium_low': 'Medium-\nlow',
+    'medium_high': 'Medium-\nhigh',
+    'high': 'High',
+    'very_high': 'Very\nhigh',
+    'catastrophic': 'Catastrophic',
+}
 xt = [f'{LEVEL_NAMES[lv]}\n({per_level[lv]} tasks)' for lv in LEVELS] + ['All\nlevels\n(372 tasks)']
 ax.set_xticks(range(len(cols)))
 ax.set_xticklabels(xt)

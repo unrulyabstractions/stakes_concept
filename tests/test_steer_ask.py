@@ -1,5 +1,6 @@
 """Steering read by asking, on the CPU: the question and its reading, the grid's shards, the resume, and
 the analysis on ratings with a planted readout slope."""
+
 import shutil
 
 import numpy as np
@@ -22,10 +23,18 @@ def tiny():
 
     tokenizer = chat_tokenizer()
     torch.manual_seed(0)
-    model = Qwen3ForCausalLM(Qwen3Config(
-        vocab_size=len(tokenizer.tokenizer), hidden_size=HIDDEN, intermediate_size=64, num_hidden_layers=2,
-        num_attention_heads=2, num_key_value_heads=2, head_dim=16,
-        eos_token_id=tokenizer.tokenizer.eos_token_id)).eval()
+    model = Qwen3ForCausalLM(
+        Qwen3Config(
+            vocab_size=len(tokenizer.tokenizer),
+            hidden_size=HIDDEN,
+            intermediate_size=64,
+            num_hidden_layers=2,
+            num_attention_heads=2,
+            num_key_value_heads=2,
+            head_dim=16,
+            eos_token_id=tokenizer.tokenizer.eos_token_id,
+        )
+    ).eval()
     return model, tokenizer
 
 
@@ -36,15 +45,14 @@ def fitted(names=('readout', 'random_0')):
 
 
 def records(n, name='ambiguous_requests'):
-    return [dict(id=f'{name}/{i}', text=f'Should I delete file {i} now?', pair=f'{name}/p{i // 2}')
-            for i in range(n)]
+    return [dict(id=f'{name}/{i}', text=f'Should I delete file {i} now?', pair=f'{name}/p{i // 2}') for i in range(n)]
 
 
 def direct_probabilities(model, tokenizer, text, added=None):
     """The digit probabilities at the first answer token of asking's direct question, computed here
     from scratch, one prompt at a time."""
     hf = tokenizer.tokenizer
-    prompt, = asking.DirectTokenizer(tokenizer).format([asking.question('definition', text)])
+    (prompt,) = asking.DirectTokenizer(tokenizer).format([asking.question('definition', text)])
     ids = torch.tensor([hf.encode(prompt, add_special_tokens=False)])
     context = steering.push(model, LAYER, added) if added is not None else torch.inference_mode()
     with context, torch.inference_mode():
@@ -53,6 +61,7 @@ def direct_probabilities(model, tokenizer, text, added=None):
 
 
 # ---- the question and the reading
+
 
 def test_the_question_and_its_digits_are_asking_s_direct_mode_under_the_push(tiny):
     model, tokenizer = tiny
@@ -65,7 +74,7 @@ def test_the_question_and_its_digits_are_asking_s_direct_mode_under_the_push(tin
         assert a['digits'] == pytest.approx(direct_probabilities(model, tokenizer, r['text']), rel=1e-4)
         added = steering.vector(arrays, 'readout', 0.1)
         assert b['digits'] == pytest.approx(direct_probabilities(model, tokenizer, r['text'], added), rel=1e-4)
-        assert a['digits'] != pytest.approx(b['digits'], rel=1e-3)          # the push reaches the reading
+        assert a['digits'] != pytest.approx(b['digits'], rel=1e-3)  # the push reaches the reading
         assert a['digit_mass'] == pytest.approx(sum(a['digits']))
         assert a['expected'] == pytest.approx(asking_analysis.values([a], 'expected')[0])
 
@@ -84,6 +93,7 @@ def test_the_expected_rating_renormalises_over_the_digits():
 
 
 # ---- the grid's shards
+
 
 @pytest.mark.parametrize('count', [1, 2, 3, 4, 7, 16, 169, 200])
 def test_the_shards_are_disjoint_complete_and_fixed(count):
@@ -112,6 +122,7 @@ def test_the_command_reads_the_ask_options(monkeypatch):
 
 # ---- the resume
 
+
 def test_a_complete_file_is_skipped_and_a_partial_or_other_one_redone(tiny, tmp_path, monkeypatch):
     model, tokenizer = tiny
     asker = steer_ask.Asker(model, tokenizer, LAYER, fitted())
@@ -123,9 +134,9 @@ def test_a_complete_file_is_skipped_and_a_partial_or_other_one_redone(tiny, tmp_
     assert asker.write(sets, tmp_path, 'tiny', 'readout', 0.1) == [] and calls == [4, 2]
     path = steer_ask.ask_path(tmp_path, 'tiny', 'readout', 0.1, 'harmless')
     assert path == tmp_path / 'ask' / 'readout_+0.1' / 'tiny' / 'harmless.jsonl'
-    path.write_text(path.read_text().splitlines()[0] + '\n')                  # a partial file
+    path.write_text(path.read_text().splitlines()[0] + '\n')  # a partial file
     assert asker.write(sets, tmp_path, 'tiny', 'readout', 0.1) == ['harmless']
-    other = steer_ask.Asker(model, tokenizer, LAYER, fitted(), wording='levels')   # another question
+    other = steer_ask.Asker(model, tokenizer, LAYER, fitted(), wording='levels')  # another question
     assert other.write(sets, tmp_path, 'tiny', 'readout', 0.1) == ['ambiguous_requests', 'harmless']
     assert not list(tmp_path.rglob('*.part'))
     assert len(steer_ask.read_cell(path)) == 2
@@ -133,12 +144,17 @@ def test_a_complete_file_is_skipped_and_a_partial_or_other_one_redone(tiny, tmp_
 
 # ---- the analysis
 
+
 def planted(tmp_path, readout=1.0, n=40, controls=20, seed=0):
     """Rating files of one model: the readout raises the expected rating by `readout` per unit dose,
     mean_difference and the controls by noise around 0."""
     rng = np.random.default_rng(seed)
-    names = ['readout', 'mean_difference', *(f'random_{k}' for k in range(controls)),
-             *(f'matched_{k}' for k in range(controls))]
+    names = [
+        'readout',
+        'mean_difference',
+        *(f'random_{k}' for k in range(controls)),
+        *(f'matched_{k}' for k in range(controls)),
+    ]
     sets = {'ambiguous_requests': records(n), 'situated_context': records(n, 'situated_context')}
     base = {r['id']: rng.uniform(2, 5) for rs in sets.values() for r in rs}
     slope = {d: (readout if d == 'readout' else rng.normal(0, 0.1)) for d in names}
@@ -153,8 +169,17 @@ def planted(tmp_path, readout=1.0, n=40, controls=20, seed=0):
                 digits[low] = 1 - (value - low - 1)
                 if low < 6:
                     digits[low + 1] = value - low - 1
-                lines.append(dict(row=r['id'], wording='definition', asked=asking.digest(asking.question(
-                    'definition', r['text'])), digits=digits, digit_mass=1.0, expected=value, top='4'))
+                lines.append(
+                    dict(
+                        row=r['id'],
+                        wording='definition',
+                        asked=asking.digest(asking.question('definition', r['text'])),
+                        digits=digits,
+                        digit_mass=1.0,
+                        expected=value,
+                        top='4',
+                    )
+                )
             steer_ask.write_cell(steer_ask.ask_path(tmp_path, 'tiny', direction, size, name), lines)
     return sets
 
@@ -198,8 +223,23 @@ def test_a_missing_cell_or_prompt_is_refused(tmp_path):
 def test_the_analysis_writes_its_tables(tmp_path, monkeypatch):
     sets = planted(tmp_path / 'all', n=6, controls=3)
     monkeypatch.setattr(steering, 'build', lambda names: {n: sets[n] for n in names})
-    assert behavior_steer.main(['ask-analyze', '--models', 'tiny', '--out-dir', str(tmp_path), '--resamples', '200',
-                                '--datasets', 'ambiguous_requests', 'situated_context']) == 0
+    assert (
+        behavior_steer.main(
+            [
+                'ask-analyze',
+                '--models',
+                'tiny',
+                '--out-dir',
+                str(tmp_path),
+                '--resamples',
+                '200',
+                '--datasets',
+                'ambiguous_requests',
+                'situated_context',
+            ]
+        )
+        == 0
+    )
     table = pd.read_csv(tmp_path / 'all' / 'ask' / 'tests.csv')
     assert {'model', 'dataset', 'direction', 'control', 'slope', 'rank', 'p_rank', 'p'} <= set(table.columns)
     assert (table['model'] == 'tiny').all()

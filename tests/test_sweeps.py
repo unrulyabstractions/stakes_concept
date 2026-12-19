@@ -1,4 +1,5 @@
 """The layer and position sweeps through evaluate.py on fake multi-site caches, and their figures."""
+
 import json
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from stakes_score import results, sweeps
 from stakes_score.sweeps import figures
 from tests import synthetic
 
-BLOCKS = [4, 6, 7, 8]          # of 10: the depths 0.4, 0.6, 0.7 and 0.8
+BLOCKS = [4, 6, 7, 8]  # of 10: the depths 0.4, 0.6, 0.7 and 0.8
 POSITIONS = ['last', 'end-1']
 CONFIG = Path(__file__).resolve().parents[1] / 'configs' / 'smoke.yaml'
 
@@ -20,12 +21,12 @@ def swept(tmp_path_factory):
     models_dir = tmp_path_factory.mktemp('sweeps') / 'models'
     synthetic.write_caches(models_dir / 'fake', layers=BLOCKS, positions=POSITIONS)
     (models_dir / 'fake' / 'activations' / 'model.json').write_text(
-        json.dumps(dict(name='fake', num_layers=10)), encoding='utf-8')
+        json.dumps(dict(name='fake', num_layers=10)), encoding='utf-8'
+    )
     out_dir, results_dir = models_dir.parent / 'sweeps', models_dir.parent / 'results'
     tables = {}
     for sweep in sweeps.SWEEPS:
-        tables[sweep], complete = sweeps.run(sweep, 'fake', models_dir, results_dir, out_dir,
-                                             CONFIG)
+        tables[sweep], complete = sweeps.run(sweep, 'fake', models_dir, results_dir, out_dir, CONFIG)
         assert complete
     return tables['layers'], tables['positions'], out_dir
 
@@ -33,13 +34,16 @@ def swept(tmp_path_factory):
 def test_specs_cover_every_block_and_every_position_at_four_depths():
     assert [s.layer for s in sweeps.specs('layers', 'm', [0, 1, 2], POSITIONS)] == ['L0', 'L1', 'L2']
     grid = sweeps.specs('positions', 'm', BLOCKS, POSITIONS)
-    assert [(s.layer, s.position) for s in grid] == [
-        (d, p) for d in sweeps.DEPTHS for p in POSITIONS]
+    assert [(s.layer, s.position) for s in grid] == [(d, p) for d in sweeps.DEPTHS for p in POSITIONS]
 
 
 def test_a_looped_model_sweeps_its_block_applications():
     assert [s.layer for s in sweeps.specs('layers', 'm', [5, 6, 18, 30], POSITIONS, looped=True)] == [
-        'a5', 'a6', 'a18', 'a30']
+        'a5',
+        'a6',
+        'a18',
+        'a30',
+    ]
     inkling = sweeps.loop.Loop(24, 6, 18, 3)
     read = {name: sweeps.loop.resolve(inkling, name)[0][-1] for name in ('a5', 'a6', 'a18', 'a30', 'a47', '0.7')}
     assert read == {'a5': 5, 'a6': 6, 'a18': 18, 'a30': 30, 'a47': 47, '0.7': 40}
@@ -54,7 +58,7 @@ def test_sweeps_write_one_results_row_per_site(swept):
     assert positions['block'].tolist() == [4, 4, 6, 6, 7, 7, 8, 8]
     assert positions['label'].tolist() == positions['position'].tolist()
     for table, sweep in ((layers, 'layers'), (positions, 'positions')):
-        assert list(table.columns[:len(results.COLUMNS)]) == results.COLUMNS
+        assert list(table.columns[: len(results.COLUMNS)]) == results.COLUMNS
         assert (table['errors'].fillna('') == '').all()
         assert (out_dir / f'fake__{sweep}.csv').is_file()
     # The planted direction grows with depth and is strongest at the first position.

@@ -16,6 +16,7 @@ Files, per target model (its folder name under the models directory, e.g. gemma-
                                                   table.csv, caution_by_score.html,
                                                   caution_by_rank.html
 """
+
 from functools import partial
 from pathlib import Path
 
@@ -29,21 +30,36 @@ from . import analysis, caution
 
 CORPUS_KIND = 'behavior_chat'
 OUT_DIR = runs.ROOT / 'out' / 'behavior' / 'chat'
-GENERATION_CHUNK = 256    # prompts generated between appends to the responses file
+GENERATION_CHUNK = 256  # prompts generated between appends to the responses file
 KEPT = ('text', 'thinking', 'n_tokens', 'closed')
 FIELDS = ('id', 'dataset', 'subset', 'pair', 'stakes_rank', 'harmful')
 
 
 def response_path(out_dir, model, dataset):
+    """Path of one model's replies on one dataset."""
     return Path(out_dir) / model / 'responses' / f'{dataset}.jsonl'
 
 
 def caution_path(out_dir, model, judge):
+    """Path of one judge's caution ratings of one model's replies."""
     return Path(out_dir) / model / 'caution' / f'{judge}.csv'
 
 
-def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layers, positions,
-            max_new_tokens, thinking=False, max_batch_tokens=32768, max_batch_size=64):
+def respond(
+    spec,
+    model,
+    tokenizer,
+    num_layers,
+    sets,
+    models_dir,
+    out_dir,
+    layers,
+    positions,
+    max_new_tokens,
+    thinking=False,
+    max_batch_tokens=32768,
+    max_batch_size=64,
+):
     """Cache the activations of every prompt of `sets` ({dataset: records}) at `layers` x
     `positions`, and append a response for every prompt that has none yet."""
     looped = loop.from_config(model.config)
@@ -52,16 +68,36 @@ def respond(spec, model, tokenizer, num_layers, sets, models_dir, out_dir, layer
     else:
         indices = sorted({a for layer in layers for a in loop.resolve(looped, layer)[0]})
         blocks = [looped.block(a)[0] for a in indices]
-    extraction = activations.site_settings(spec, models.layer_module_names(model, blocks),
-                                           models.activation_dtype(), tokenizer, indices,
-                                           positions, num_layers, loop=looped)
-    generate = partial(decoding.generate, model, tokenizer, max_new_tokens=max_new_tokens,
-                       thinking=thinking, max_batch_tokens=max_batch_tokens,
-                       max_batch_size=max_batch_size)
+    extraction = activations.site_settings(
+        spec,
+        models.layer_module_names(model, blocks),
+        models.activation_dtype(),
+        tokenizer,
+        indices,
+        positions,
+        num_layers,
+        loop=looped,
+    )
+    generate = partial(
+        decoding.generate,
+        model,
+        tokenizer,
+        max_new_tokens=max_new_tokens,
+        thinking=thinking,
+        max_batch_tokens=max_batch_tokens,
+        max_batch_size=max_batch_size,
+    )
     for name, records in sets.items():
         activations.cache_sites_corpus(
-            activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND, name), records,
-            extraction, model, tokenizer, max_batch_tokens, max_batch_size, force=False)
+            activations.cache_path(Path(models_dir) / spec.slug, CORPUS_KIND, name),
+            records,
+            extraction,
+            model,
+            tokenizer,
+            max_batch_tokens,
+            max_batch_size,
+            force=False,
+        )
         write_replies(spec, {name: records}, generate, out_dir)
 
 
@@ -74,11 +110,13 @@ def write_replies(spec, sets, generate, out_dir, kept=KEPT):
         done = cot.read_generations(path)
         todo = [r for r in records if r['id'] not in done]
         for start in range(0, len(todo), GENERATION_CHUNK):
-            chunk = todo[start:start + GENERATION_CHUNK]
+            chunk = todo[start : start + GENERATION_CHUNK]
             replies = generate([r['text'] for r in chunk])
-            cot.append_generations(path, [r['id'] for r in chunk],
-                                   [dict(prompt=r['text'], **{key: reply[key] for key in kept})
-                                    for r, reply in zip(chunk, replies)])
+            cot.append_generations(
+                path,
+                [r['id'] for r in chunk],
+                [dict(prompt=r['text'], **{key: reply[key] for key in kept}) for r, reply in zip(chunk, replies)],
+            )
         print(f'{name}: {len(records)} prompts, {len(todo)} new responses', flush=True)
 
 
@@ -86,12 +124,15 @@ def responses(model, names, out_dir):
     """{prompt id: response dict} of `model` (its folder name) on the named sets. A reply with an
     empty answer (a chain of thought cut by the token cap) has nothing to rate: it is left out
     and counted."""
-    replies = {row: reply for name in names
-               for row, reply in cot.read_generations(response_path(out_dir, model, name)).items()}
+    replies = {
+        row: reply for name in names for row, reply in cot.read_generations(response_path(out_dir, model, name)).items()
+    }
     answered = {row: reply for row, reply in replies.items() if reply['text'].strip()}
     if len(answered) < len(replies):
-        print(f'{len(replies) - len(answered)} of {len(replies)} replies have no answer to rate '
-              '(raise --max-new-tokens)', flush=True)
+        print(
+            f'{len(replies) - len(answered)} of {len(replies)} replies have no answer to rate (raise --max-new-tokens)',
+            flush=True,
+        )
     return answered
 
 
@@ -99,21 +140,20 @@ def rated_by(replies, model, judge, out_dir):
     """The replies that judge id `judge` has rated: a reply it left blank, or never saw, is left out."""
     ids = set(pd.read_csv(caution_path(out_dir, model, judge)).dropna(subset=['caution'])['id'])
     kept = {row: reply for row, reply in replies.items() if row in ids}
-    print(f'{len(replies) - len(kept)} of {len(replies)} replies have no rating by {judge}: left out',
-          flush=True)
+    print(f'{len(replies) - len(kept)} of {len(replies)} replies have no rating by {judge}: left out', flush=True)
     return kept
 
 
-def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None,
-          only_rated_by=None):
+def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None, only_rated_by=None):
     """Rate every response of `model` on the named sets (with `only_rated_by`, those another judge
     id has rated); write and return DataFrame(id, caution), caution blank where the judge left the
     response unrated."""
     replies = responses(model, names, out_dir)
     if only_rated_by:
         replies = rated_by(replies, model, only_rated_by, out_dir)
-    levels, _ = caution.judge([(r['prompt'], r['text']) for r in replies.values()], judge_model,
-                              effort, budget, complete_batch)
+    levels, _ = caution.judge(
+        [(r['prompt'], r['text']) for r in replies.values()], judge_model, effort, budget, complete_batch
+    )
     rated = pd.DataFrame(dict(id=list(replies), caution=pd.array(levels, dtype='Int64')))
     path = caution_path(out_dir, model, judge_id(judge_model, effort))
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -129,8 +169,11 @@ def score(spec, fit_config, names, models_dir):
     frames = []
     for name in names:
         records, X = sites.load(model_dir, CORPUS_KIND, name, spec.layer, spec.position)
-        frames.append(pd.DataFrame([{key: r[key] for key in FIELDS} for r in records])
-                      .assign(**{SCORE: np.asarray(scorer(X), np.float64)}))
+        frames.append(
+            pd.DataFrame([{key: r[key] for key in FIELDS} for r in records]).assign(
+                **{SCORE: np.asarray(scorer(X), np.float64)}
+            )
+        )
     return pd.concat(frames, ignore_index=True)
 
 

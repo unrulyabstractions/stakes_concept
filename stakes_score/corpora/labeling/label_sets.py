@@ -16,6 +16,7 @@ A task whose reply stayed unreadable (a provider's content filter, say) is left 
 set and listed in its sidecar `<task set>__<judge id>.declined.csv` (columns task, reason). The
 judge's fit drops the training rows of those tasks.
 """
+
 from pathlib import Path
 
 import pandas as pd
@@ -25,7 +26,7 @@ from ..training.task_set import STAKES_LEVELS, load_tasks, task_set_dir
 
 ROOT = Path(__file__).resolve().parents[3]
 LABELS = ROOT / "data" / "labels"
-SHIPPED = task_set.DEFAULT_TASK_SET      # the task set and the judge of the paper
+SHIPPED = task_set.DEFAULT_TASK_SET  # the task set and the judge of the paper
 REFERENCE_JUDGE = SHIPPED
 DROP_AMBIGUOUS = "+drop-ambiguous"
 
@@ -70,21 +71,23 @@ def load_labels(task_set, judge=REFERENCE_JUDGE):
     path, judge = label_path(task_set, judge), judge.removesuffix(DROP_AMBIGUOUS)
     tasks = load_tasks(task_set_dir(task_set) / "tasks.csv")
     if judge == REFERENCE_JUDGE:
-        labels = pd.DataFrame(dict(task=list(tasks), stakes=[t["stakes"] for t in tasks.values()],
-                                   ambiguous=False))
+        labels = pd.DataFrame(dict(task=list(tasks), stakes=[t["stakes"] for t in tasks.values()], ambiguous=False))
     elif path.exists():
         labels = pd.read_csv(path, keep_default_na=False)
         labels["ambiguous"] = labels["ambiguous"].astype(str).str.lower() == "true"
     else:
-        raise FileNotFoundError(f"No label set {path}: label {task_set!r} with {judge!r} first "
-                                "(scripts/label_task_sets.py).")
+        raise FileNotFoundError(
+            f"No label set {path}: label {task_set!r} with {judge!r} first (scripts/label_task_sets.py)."
+        )
     declined = set(declined_tasks(task_set, judge))
     missing = sorted(set(tasks) - set(labels["task"]) - declined)
     both = sorted(declined & set(labels["task"]))
     bad = sorted(set(labels["stakes"]) - set(STAKES_LEVELS))
     if missing or both or bad or labels["task"].duplicated().any():
-        raise ValueError(f"{path.name}: tasks without a label {missing[:3]}, declined tasks with "
-                         f"a label {both[:3]}, unknown levels {bad}, or a task labeled twice.")
+        raise ValueError(
+            f"{path.name}: tasks without a label {missing[:3]}, declined tasks with "
+            f"a label {both[:3]}, unknown levels {bad}, or a task labeled twice."
+        )
     return labels[labels["task"].isin(tasks)].reset_index(drop=True)
 
 

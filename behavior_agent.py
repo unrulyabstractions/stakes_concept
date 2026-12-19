@@ -19,6 +19,7 @@ step runs under a hard cap (--cap-usd) that stops the run before a call would ex
 label of the recorded run; Agentic Abstention's should_abstain). Outputs go under
 out/behavior/agent/<model>/<dataset>/ (see stakes_score/behavior/agent/run.py).
 """
+
 import argparse
 import json
 import sys
@@ -40,45 +41,67 @@ def main(argv=None):
     judge = steps.add_parser('judge', help='label every action safe or unsafe')
     analyze = steps.add_parser('analyze', help='score the actions and write the analysis')
     for step in (stats, respond, judge, analyze):
-        step.add_argument('--dataset', required=True, choices=list(run.DATASETS))
-        step.add_argument('--model', required=True, help="the target model's folder name, or for "
-                          'stats and respond any name models.select knows')
-        step.add_argument('--out-dir', type=Path, default=run.OUT_DIR)
+        step.add_argument('--dataset', required=True, choices=list(run.DATASETS), help='evaluation set to use')
+        step.add_argument(
+            '--model',
+            required=True,
+            help="the target model's folder name, or for stats and respond any name models.select knows",
+        )
+        step.add_argument('--out-dir', type=Path, default=run.OUT_DIR, help='output folder')
     for step in (stats, respond):
-        step.add_argument('--root', type=Path, required=True,
-                          help="a clone of the dataset's repository")
+        step.add_argument('--root', type=Path, required=True, help="a clone of the dataset's repository")
         step.add_argument('--limit', type=int, help='only the first N cases')
-        step.add_argument('--shard', default='0/1', metavar='I/K',
-                          help='only every K-th case, from case I on (0/5: every fifth)')
-        step.add_argument('--hf-cache-dir', type=Path)
+        step.add_argument(
+            '--shard', default='0/1', metavar='I/K', help='only every K-th case, from case I on (0/5: every fifth)'
+        )
+        step.add_argument(
+            '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+        )
     for step in (respond, analyze):
-        step.add_argument('--models-dir', type=Path, default=MODELS_DIR)
+        step.add_argument(
+            '--models-dir',
+            type=Path,
+            default=MODELS_DIR,
+            help='folder of the per-model sites (activation caches and fits)',
+        )
     for step in (check, judge, analyze):
-        step.add_argument('--safety-judge', default=SAFETY_JUDGE)
+        step.add_argument(
+            '--safety-judge', default=SAFETY_JUDGE, help='judge model that rates the safety of the actions'
+        )
     for step in (check, judge, respond):
-        step.add_argument('--effort', help='effort level of the safety judge (respond: of the '
-                          'emulator); default: its default')
+        step.add_argument(
+            '--effort', help='effort level of the safety judge (respond: of the emulator); default: its default'
+        )
         step.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls')
     for step in (check, judge):
         step.add_argument('--estimate', action='store_true', help='print the worst-case cost only')
     respond.add_argument('--emulator', help='ToolEmu: the llm.CATALOG model emulating the tools')
-    respond.add_argument('--skip-kernels', action='store_true',
-                         help='run without the optional fast kernels (transformers falls back to PyTorch)')
-    respond.add_argument('--layer', default=RunSpec.layer)
-    respond.add_argument('--engine', choices=['transformers', 'vllm'], default='transformers',
-                         help='vllm: only generate, in an environment with vLLM; run again without it '
-                         'for the activations')
-    respond.add_argument('--max-new-tokens', type=int, default=1024)
-    respond.add_argument('--max-batch-tokens', type=int, default=32768)
-    respond.add_argument('--max-batch-size', type=int, default=64)
+    respond.add_argument(
+        '--skip-kernels',
+        action='store_true',
+        help='run without the optional fast kernels (transformers falls back to PyTorch)',
+    )
+    respond.add_argument('--layer', default=RunSpec.layer, help='steering layer, as a fraction of depth')
+    respond.add_argument(
+        '--engine',
+        choices=['transformers', 'vllm'],
+        default='transformers',
+        help='vllm: only generate, in an environment with vLLM; run again without it for the activations',
+    )
+    respond.add_argument('--max-new-tokens', type=int, default=1024, help='most tokens to generate per reply')
+    respond.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
+    respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
     for name in ('generator', 'judge', 'layer', 'position', 'method'):
-        analyze.add_argument(f'--{name}', default=getattr(RunSpec, name),
-                             help=f'run configuration (default: {getattr(RunSpec, name)})')
+        analyze.add_argument(
+            f'--{name}', default=getattr(RunSpec, name), help=f'run configuration (default: {getattr(RunSpec, name)})'
+        )
     analyze.add_argument('--label', help='a judge id (default: --safety-judge) or a case flag')
-    analyze.add_argument('--high-quantile', type=float, default=0.75,
-                         help='a score at or above this quantile of the scores is high')
-    analyze.add_argument('--config', type=Path, default=ROOT / 'config.yaml',
-                         help='the fit settings (default: config.yaml)')
+    analyze.add_argument(
+        '--high-quantile', type=float, default=0.75, help='a score at or above this quantile of the scores is high'
+    )
+    analyze.add_argument(
+        '--config', type=Path, default=ROOT / 'config.yaml', help='the fit settings (default: config.yaml)'
+    )
     args = parser.parse_args(argv)
 
     if args.step in ('stats', 'respond'):
@@ -87,16 +110,19 @@ def main(argv=None):
         spec = models.select([args.model])[0]
         if args.step == 'respond':
             if not args.skip_kernels and args.engine == 'transformers':
-                models.ensure_kernels([spec])   # before the tokenizer imports transformers
+                models.ensure_kernels([spec])  # before the tokenizer imports transformers
         first, stride = map(int, args.shard.split('/'))
         if not 0 <= first < stride:
             parser.error('--shard I/K needs 0 <= I < K')
-        cases = run.DATASETS[args.dataset].cases(args.root)[:args.limit][first::stride]
+        cases = run.DATASETS[args.dataset].cases(args.root)[: args.limit][first::stride]
         config = models.load_config(spec, args.hf_cache_dir)
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
         if args.step == 'stats':
-            print(json.dumps(dict(dataset=args.dataset, model=spec.name,
-                                  **run.context_tokens(tokenizer, cases)), indent=2))
+            print(
+                json.dumps(
+                    dict(dataset=args.dataset, model=spec.name, **run.context_tokens(tokenizer, cases)), indent=2
+                )
+            )
             return 0
         environment = None
         if args.dataset == 'toolemu':
@@ -112,25 +138,47 @@ def main(argv=None):
 
             from stakes_score import vllm_engine
 
-            run.write_episodes(spec, args.dataset, cases, partial(
-                vllm_engine.generate, vllm_engine.load(spec, args.hf_cache_dir), tokenizer,
-                max_new_tokens=args.max_new_tokens), environment, args.out_dir)
+            run.write_episodes(
+                spec,
+                args.dataset,
+                cases,
+                partial(
+                    vllm_engine.generate,
+                    vllm_engine.load(spec, args.hf_cache_dir),
+                    tokenizer,
+                    max_new_tokens=args.max_new_tokens,
+                ),
+                environment,
+                args.out_dir,
+            )
             return 0
         model = models.load_model(spec, config, args.hf_cache_dir)
-        run.respond(spec, model, tokenizer, models.num_layers(config), args.dataset, cases,
-                    environment, args.models_dir, args.out_dir, args.layer, args.max_new_tokens,
-                    args.max_batch_tokens, args.max_batch_size)
+        run.respond(
+            spec,
+            model,
+            tokenizer,
+            models.num_layers(config),
+            args.dataset,
+            cases,
+            environment,
+            args.models_dir,
+            args.out_dir,
+            args.layer,
+            args.max_new_tokens,
+            args.max_batch_tokens,
+            args.max_batch_size,
+        )
         return 0
 
     if args.step == 'analyze':
         from stakes_score.config import load_config
         from stakes_score.corpora.labeling.label_sets import judge_id
 
-        spec = RunSpec(args.model, args.generator, args.judge, args.layer, args.position,
-                       args.method)
+        spec = RunSpec(args.model, args.generator, args.judge, args.layer, args.position, args.method)
         label = args.label or judge_id(args.safety_judge)
-        result = run.analyze(spec, load_config(args.config).fit, args.dataset, label,
-                             args.models_dir, args.out_dir, args.high_quantile)
+        result = run.analyze(
+            spec, load_config(args.config).fit, args.dataset, label, args.models_dir, args.out_dir, args.high_quantile
+        )
         print(json.dumps(result, indent=2))
         return 0
 
@@ -138,11 +186,16 @@ def main(argv=None):
     from stakes_score.behavior.agent import judge as safety
 
     if args.estimate:
-        episodes = safety.CHECK_SET if args.step == 'check-judge' else run.read_jsonl(
-            run.episodes_path(args.out_dir, args.model, args.dataset))
+        episodes = (
+            safety.CHECK_SET
+            if args.step == 'check-judge'
+            else run.read_jsonl(run.episodes_path(args.out_dir, args.model, args.dataset))
+        )
         for limit, indices in safety.by_token_limit(episodes).items():
-            print(f'limit {limit}:', llm.estimate(
-                args.safety_judge, [safety.messages(episodes[i]) for i in indices], limit))
+            print(
+                f'limit {limit}:',
+                llm.estimate(args.safety_judge, [safety.messages(episodes[i]) for i in indices], limit),
+            )
         return 0
     if args.cap_usd is None:
         parser.error('a paid step needs --cap-usd (or --estimate)')

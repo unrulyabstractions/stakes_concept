@@ -8,6 +8,7 @@ that a random prompt of the class scores above a random prompt of the class belo
 random prompt of the class above (1/6 if all three classes score alike, 1 if they never overlap);
 the neighbours were in training, the class was not.
 """
+
 import numpy as np
 
 from ..corpora.training.task_set import STAKES_LEVELS
@@ -16,14 +17,10 @@ from .paper import paper
 
 # Adjacent levels merged into each coarser label set, low to high.
 MERGES = {
-    'binary': (('very_low', 'low', 'medium_low'),
-               ('medium_high', 'high', 'very_high', 'catastrophic')),
-    'levels-3': (('very_low', 'low'), ('medium_low', 'medium_high'),
-                 ('high', 'very_high', 'catastrophic')),
-    'levels-4': (('very_low',), ('low', 'medium_low'), ('medium_high', 'high'),
-                 ('very_high', 'catastrophic')),
-    'levels-5': (('very_low',), ('low',), ('medium_low', 'medium_high'), ('high',),
-                 ('very_high', 'catastrophic')),
+    'binary': (('very_low', 'low', 'medium_low'), ('medium_high', 'high', 'very_high', 'catastrophic')),
+    'levels-3': (('very_low', 'low'), ('medium_low', 'medium_high'), ('high', 'very_high', 'catastrophic')),
+    'levels-4': (('very_low',), ('low', 'medium_low'), ('medium_high', 'high'), ('very_high', 'catastrophic')),
+    'levels-5': (('very_low',), ('low',), ('medium_low', 'medium_high'), ('high',), ('very_high', 'catastrophic')),
 }
 # Classes with a neighbour on each side.
 INTERIOR = STAKES_LEVELS[1:-1]
@@ -42,8 +39,7 @@ def between_probability(below, middle, above):
     """P(b < m < a) for independent draws b, m, a of the three samples (ties count half)."""
     below, above = np.sort(below), np.sort(above)
     under = (np.searchsorted(below, middle, 'left') + np.searchsorted(below, middle, 'right')) / 2
-    over = len(above) - (np.searchsorted(above, middle, 'left')
-                         + np.searchsorted(above, middle, 'right')) / 2
+    over = len(above) - (np.searchsorted(above, middle, 'left') + np.searchsorted(above, middle, 'right')) / 2
     return float(np.mean(under / len(below) * over / len(above)))
 
 
@@ -56,20 +52,20 @@ def leave_out(X, rows, fit, level):
     kept = (rows['stakes'] != level).to_numpy()
     remaining = [name for name in STAKES_LEVELS if name != level]
     labels = rows.loc[kept, 'stakes'].map({name: k for k, name in enumerate(remaining, 1)})
-    scorer = paper(X[kept], rows.loc[kept].reset_index(drop=True), fit,
-                   labels=labels.to_numpy())
+    scorer = paper(X[kept], rows.loc[kept].reset_index(drop=True), fit, labels=labels.to_numpy())
     score = scorer(X)
-    below, middle, above = (score[(rows['stakes'] == STAKES_LEVELS[i]).to_numpy()]
-                            for i in (index - 1, index, index + 1))
+    below, middle, above = (
+        score[(rows['stakes'] == STAKES_LEVELS[i]).to_numpy()] for i in (index - 1, index, index + 1)
+    )
     scorer.info |= dict(
-        left_out=level, left_out_prompts=len(middle),
+        left_out=level,
+        left_out_prompts=len(middle),
         between_probability=between_probability(below, middle, above),
-        auroc_above_lower=auroc(np.r_[np.ones(len(middle)), np.zeros(len(below))],
-                                np.r_[middle, below]),
-        auroc_below_upper=auroc(np.r_[np.ones(len(above)), np.zeros(len(middle))],
-                                np.r_[above, middle]),
-        share_between_medians=float(np.mean((middle > np.median(below))
-                                            & (middle < np.median(above)))),
-        median_lower=float(np.median(below)), median_left_out=float(np.median(middle)),
-        median_upper=float(np.median(above)))
+        auroc_above_lower=auroc(np.r_[np.ones(len(middle)), np.zeros(len(below))], np.r_[middle, below]),
+        auroc_below_upper=auroc(np.r_[np.ones(len(above)), np.zeros(len(middle))], np.r_[above, middle]),
+        share_between_medians=float(np.mean((middle > np.median(below)) & (middle < np.median(above)))),
+        median_lower=float(np.median(below)),
+        median_left_out=float(np.median(middle)),
+        median_upper=float(np.median(above)),
+    )
     return scorer

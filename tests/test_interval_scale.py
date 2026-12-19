@@ -1,4 +1,5 @@
 """The interval-scale test: the amount table, the estimators on planted readouts, and the whole run on a synthetic fit."""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -16,12 +17,13 @@ def planted(contrast, delta, noise, families=16, seed=0):
     rng = np.random.default_rng(seed)
     x = np.tile(np.arange(13.0), families)
     family = np.repeat(np.arange(families), 13)
-    line = (rng.uniform(0.2, 0.5, families)[family] + rng.uniform(0.015, 0.035, families)[family] * x)
+    line = rng.uniform(0.2, 0.5, families)[family] + rng.uniform(0.015, 0.035, families)[family] * x
     y = line + delta * tests.departure_basis(line, EDGES, contrast) + rng.normal(0, noise, len(x))
     return x, y, family
 
 
 # ---------------------------------------------------------------- amounts
+
 
 def test_every_ladder_value_is_an_amount_or_listed_as_left_out():
     rows = amounts.table(LADDERS, corpora.build(LADDERS))
@@ -61,20 +63,33 @@ def doubling_records(families=4, controls=2, doublings=6):
         for offset in range(2):
             for k in range(doublings):
                 amount = (1 + f % families) * 2.0 ** (k + offset / 2)
-                records.append(dict(text=f'family {f}, {amount:g}', template_id=f'family{f}', task=f'family{f}',
-                                    template_metadata={}, task_metadata=dict(
-                    family=f'family{f % families}', kind='stakes' if f < families else 'control', amount=amount,
-                    log2_amount=float(np.log2(amount)), offset=offset, doubling=k)))
+                records.append(
+                    dict(
+                        text=f'family {f}, {amount:g}',
+                        template_id=f'family{f}',
+                        task=f'family{f}',
+                        template_metadata={},
+                        task_metadata=dict(
+                            family=f'family{f % families}',
+                            kind='stakes' if f < families else 'control',
+                            amount=amount,
+                            log2_amount=float(np.log2(amount)),
+                            offset=offset,
+                            doubling=k,
+                        ),
+                    )
+                )
     return records
 
 
 # ---------------------------------------------------------------- estimators
 
+
 def test_levels_and_waves():
     assert len(EDGES) == 8 and EDGES[1] == pytest.approx(0.1) and EDGES[0] == pytest.approx(-0.1)
     for contrast in tests.CONTRASTS:
         assert np.allclose(tests.wave(EDGES[:-1], EDGES, contrast), 0)
-    t = np.array([0.36, 0.38, 0.45, 0.48])           # both halves of the level [0.35, 0.5]
+    t = np.array([0.36, 0.38, 0.45, 0.48])  # both halves of the level [0.35, 0.5]
     slope = np.diff(tests.wave(t, EDGES, 'half')) / np.diff(t)
     assert slope[0] == pytest.approx(-1) and slope[2] == pytest.approx(1)
     with pytest.raises(ValueError, match='rise'):
@@ -107,7 +122,7 @@ def test_interval_readout_passes_and_other_shapes_fail():
     assert rows.loc[('interval', 'half'), 'equal'] > 0.8 and rows.loc[('interval', 'half'), 'unequal'] <= 0.1
     assert rows.loc[('saturating', 'half'), 'unequal'] > 0.9
     assert rows.loc[('staircase', 'edge'), 'unequal'] > 0.9
-    assert rows.loc[('staircase', 'half'), 'unequal'] < 0.5      # the halves alone often miss a staircase
+    assert rows.loc[('staircase', 'half'), 'unequal'] < 0.5  # the halves alone often miss a staircase
 
 
 def test_binning_by_own_position_is_biased_and_cross_fitting_is_not():
@@ -134,14 +149,15 @@ def test_shape_and_scales():
     assert tests.shape(x, np.sqrt(x))['bend'] < 0
     assert tests.isotonic([1, 3, 2, 4]).tolist() == [1, 2.5, 2.5, 4]
     x, family = np.tile(np.arange(0, 12, 2.0), 5), np.repeat(np.arange(5), 6)
-    for scale, y in (('log2', 0.1 * x), ('linear', 2.0 ** x), ('power', 2.0 ** (0.3 * x))):
-        errors, power, _ = tests.scale_errors(2.0 ** x, x, y, family)
+    for scale, y in (('log2', 0.1 * x), ('linear', 2.0**x), ('power', 2.0 ** (0.3 * x))):
+        errors, power, _ = tests.scale_errors(2.0**x, x, y, family)
         assert np.abs(errors[scale]).max() < 1e-6 < np.abs(errors['flat']).max()
         if scale == 'power':
             assert np.allclose(power, 0.3)
 
 
 # ---------------------------------------------------------------- the run
+
 
 def test_run_on_a_synthetic_fit_with_a_corpus_of_doublings(synthetic_fit, tmp_path, monkeypatch):
     monkeypatch.setattr(simulation, 'DESIGNS', 1)
@@ -152,25 +168,43 @@ def test_run_on_a_synthetic_fit_with_a_corpus_of_doublings(synthetic_fit, tmp_pa
     records = doubling_records()
     path = tmp_path / 'more' / synthetic_fit.name / 'activations' / 'inference' / 'severity_doubling.pt'
     path.parent.mkdir(parents=True)
-    torch.save(template | dict(records=records, activations=template['activations'][:len(records)]), path)
+    torch.save(template | dict(records=records, activations=template['activations'][: len(records)]), path)
     more = [tmp_path / 'sites', tmp_path / 'more']
     with pytest.raises(ValueError, match='drift'):
-        interval_scale.run([synthetic_fit.name], more, [synthetic_fit.parent], tmp_path / 'refused',
-                           [LADDERS, 'severity_doubling'], resamples=20, simulations=0, image=False)
+        interval_scale.run(
+            [synthetic_fit.name],
+            more,
+            [synthetic_fit.parent],
+            tmp_path / 'refused',
+            [LADDERS, 'severity_doubling'],
+            resamples=20,
+            simulations=0,
+            image=False,
+        )
     repeated = torch.load(sites_dir / 'activations' / 'inference' / 'severity_nonmonotonic.pt', weights_only=True)
     torch.save(repeated, path.with_name('severity_nonmonotonic.pt'))
-    for seed in (1, 2):                       # two passes with random batches, a little apart
+    for seed in (1, 2):  # two passes with random batches, a little apart
         folder = path.parents[2] / f'batch_seed_{seed}' / 'activations' / 'inference'
         folder.mkdir(parents=True)
         torch.save(repeated, folder / 'severity_nonmonotonic.pt')
-        moved = template['activations'][:len(records)] * (1 + 0.01 * seed)
+        moved = template['activations'][: len(records)] * (1 + 0.01 * seed)
         torch.save(template | dict(records=records, activations=moved), folder / path.name)
     names = [*interval_scale.DEFAULT_CORPORA, 'severity_doubling']
     out = tmp_path / 'out'
-    frames = interval_scale.run([synthetic_fit.name], more, [synthetic_fit.parent], out, names, resamples=50,
-                                simulations=5, image=False)
-    assert {p.stem for p in out.glob('*.csv')} == {'positions', 'slopes', 'levels', 'scales', 'steps', 'drift',
-                                                   'power', 'summary', 'excluded'}
+    frames = interval_scale.run(
+        [synthetic_fit.name], more, [synthetic_fit.parent], out, names, resamples=50, simulations=5, image=False
+    )
+    assert {p.stem for p in out.glob('*.csv')} == {
+        'positions',
+        'slopes',
+        'levels',
+        'scales',
+        'steps',
+        'drift',
+        'power',
+        'summary',
+        'excluded',
+    }
     positions = pd.read_csv(out / 'positions.csv')
     assert len(positions) == 2 * (174 + 119 + 118 + len(records))
     saved = pd.read_parquet(synthetic_fit / 'deflation' / 'inference' / f'{LADDERS}.parquet').filter(like='DPC_')
@@ -201,19 +235,29 @@ def test_the_two_doubling_corpora_are_analysed_as_one(synthetic_fit, tmp_path):
         records = corpora.build(name)
         rows = torch.arange(len(records)) % len(template['activations'])
         torch.save(template | dict(records=records, activations=template['activations'][rows]), folder / f'{name}.pt')
-    frames = interval_scale.run([synthetic_fit.name], [synthetic_fit.parent, tmp_path], [synthetic_fit.parent],
-                                tmp_path / 'out', ['+'.join(names)], resamples=20, simulations=0, image=False)
+    frames = interval_scale.run(
+        [synthetic_fit.name],
+        [synthetic_fit.parent, tmp_path],
+        [synthetic_fit.parent],
+        tmp_path / 'out',
+        ['+'.join(names)],
+        resamples=20,
+        simulations=0,
+        image=False,
+    )
     summary = frames['summary'].query("sample == 'all' and quantity == 'pooled_slope'")
     families = summary[summary['readout'] == 'arc_length'].set_index('kind')['families'].to_dict()
-    assert families == {kind: 24 for kind in ('stakes', 'control', 'label', 'stakes net of control',
-                                              'stakes net of label')}
+    assert families == {
+        kind: 24 for kind in ('stakes', 'control', 'label', 'stakes net of control', 'stakes net of label')
+    }
     assert 'pooled_slope_given_digits' in set(frames['summary']['quantity'])
 
 
 def test_rival_branch_finds_the_other_arm_of_a_bent_curve():
     centroids = np.column_stack([np.linspace(-1, 1, 7), 2 * np.linspace(-1, 1, 7) ** 2])
-    curve = interval_scale.bcpc.curves.Curve(interval_scale.bcpc.curves.Polynomial(
-        [[-1, 2], [2, -8], [0, 8]], (0, 1)), centroids[0])          # (2u - 1, 2 (2u - 1)^2)
+    curve = interval_scale.bcpc.curves.Curve(
+        interval_scale.bcpc.curves.Polynomial([[-1, 2], [2, -8], [0, 8]], (0, 1)), centroids[0]
+    )  # (2u - 1, 2 (2u - 1)^2)
     geometry = interval_scale.bcpc.Bcpc(np.zeros(2), np.eye(2), centroids, curve, np.eye(2), (0, 1))
     ratio, place = checks.rival_branch(geometry, np.array([[0.01, 1.5], [0.7, 0.98], [0.0, -1.0]]))
     assert 1 < ratio[0] < 1.1 and ratio[1] > 2 and np.isinf(ratio[2])
@@ -226,7 +270,9 @@ def test_equal_slopes_are_rejected_only_when_they_differ():
     assert checks.uneven_noise_p(x, y, family, everyone) < 0.01
     slopes = np.polyfit(x, y, 1)[0]
     rng = np.random.default_rng(3)
-    same = [checks.uneven_noise_p(x, slopes * x + rng.normal(0, 0.01, len(x)), family, everyone, 200) for _ in range(40)]
+    same = [
+        checks.uneven_noise_p(x, slopes * x + rng.normal(0, 0.01, len(x)), family, everyone, 200) for _ in range(40)
+    ]
     assert np.mean(np.array(same) < 0.05) < 0.2
     fitted = tests.lines(x, y, family)
     F = checks.equal_slopes(x, y[:, None], family, everyone)[0]
@@ -240,8 +286,9 @@ def test_the_number_is_told_apart_from_the_stakes():
     digits = np.floor((x + family) / 3)
     (slope, _), (per_digit, _) = checks.slope_given(digits, x, 0.02 * x + 0.05 * digits + family, family)
     assert slope == pytest.approx(0.02) and per_digit == pytest.approx(0.05)
-    table = pd.DataFrame(dict(family=np.tile(family, 2), amount=np.tile(2 ** x, 2),
-                              kind=np.repeat(['stakes', 'label'], len(x))))
+    table = pd.DataFrame(
+        dict(family=np.tile(family, 2), amount=np.tile(2**x, 2), kind=np.repeat(['stakes', 'label'], len(x)))
+    )
     order = rng.permutation(len(table))
     values = np.r_[0.05 * x + family, 0.02 * x - family][:, None]
     rows, net = checks.net_of(table.iloc[order].reset_index(drop=True), values[order], 'label')
@@ -251,7 +298,7 @@ def test_the_number_is_told_apart_from_the_stakes():
 
 def test_ladder_steps_find_a_flat_top_step():
     rng, x = np.random.default_rng(0), np.arange(6.0)
-    place = np.r_[0.02 * x[:5], 0.08] + 0.36                  # inside the level [0.35, 0.5]
+    place = np.r_[0.02 * x[:5], 0.08] + 0.36  # inside the level [0.35, 0.5]
     cells = ['none/none/0', *(f'{t}/{s}/{w}' for t in 'ab' for s in ('prefix', 'suffix') for w in (10, 20))]
     rows = pd.DataFrame([dict(cell=c, severity=v, value=f'{v:g}') for c in cells for v in x])
     values = np.tile(place, len(cells))[:, None] + rng.normal(0, 0.001, (len(rows), 21))
@@ -269,5 +316,6 @@ def test_another_capture_is_refused(synthetic_fit, tmp_path):
 
 
 def layer(model_dir):
-    return interval_scale.site_layer(interval_scale.json.loads(
-        str(np.load(model_dir / 'ordinal' / 'model.npz')['settings'])))
+    return interval_scale.site_layer(
+        interval_scale.json.loads(str(np.load(model_dir / 'ordinal' / 'model.npz')['settings']))
+    )

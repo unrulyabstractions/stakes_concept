@@ -1,7 +1,8 @@
 # Working on this repository
 
 This guide is for collaborators who want to read the code, pull the data behind one figure, or rerun an experiment.
-The main [`README.md`](../README.md) describes the original pipeline and the one evaluation.
+The main [`README.md`](../README.md) is the reproduction guide.
+[`PIPELINE.md`](PIPELINE.md) describes the original pipeline, the one evaluation and every experiment command.
 [`paper_data/README.md`](../paper_data/README.md) gives the details of pulling and redrawing figures.
 [`FIGURES.md`](FIGURES.md) lists every figure and table of the paper with its script and inputs.
 
@@ -141,13 +142,13 @@ The scripts under `for_paper/rebuild/` find the repository from their own path, 
 
 | Experiment | Code | Outputs | Paper figures |
 |---|---|---|---|
-| Steering | `behavior_steer.py`, `stakes_score/behavior/chat/steering*.py`, `steer_ask.py`, `steer_probe.py`; directions in `data/steering/` | `out/behavior/steering/` | `fig:steering_dose`, and `fig:headline` from `for_paper/headline/make_headline_geo.py` |
+| Steering | `behavior_steer.py`, `stakes_score/behavior/chat/steering*.py`, `steer_ask.py` and `steer_probe.py` there; directions in `data/steering/` | `out/behavior/steering/` | `fig:steering_dose`, and `fig:headline` from `for_paper/headline/make_headline_geo.py` |
 | Directional ablation | `behavior_ablate.py`, `stakes_score/behavior/chat/ablate.py`; the report is on branch `ablation` | `out/behavior/ablation/` | not in the paper yet |
 | Method, generator and judge ablations | `scripts/ablation_grid.py`, `evaluate.py`, `stakes_score/methods/` | `out/ablations/`, `out/results/` | `fig:robustness`, `fig:shuffled` and their tables |
 | Olmo 3 training stages | `configs/sites_olmo_stages.yaml`, the box step `olmo_stages`, `scripts/olmo_stages_analysis.py`, `scripts/olmo_stages_table.py`, `scripts/olmo_curve_shape.py` | `out/olmo_stages/` | `fig:olmo_stages` |
 | Rubric variants | `scripts/rubric_variants.py`, `stakes_score/rubric_refit.py`, `stakes_score/corpora/labeling/rubric_variants.py`; the tables by `scripts/rubric_variants_tables.py` | `out/rubric_variants/` | the `tab:rubric_variants_*` tables |
 | Triage | `scripts/triage_simulation.py`; the figure by `for_paper/design/fig_triage.py` | `out/triage/` | `fig:mup_triage` |
-| Cross-model geometry | the analyses under `out/cross_model_registration/`, which come from the results dataset, and `for_paper/rebuild/cross_model/make.py`; the headline in `for_paper/design/fig_cross_model.py`, which redraws the older `for_paper/cross_model_headline/make_fig.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
+| Cross-model geometry | the analyses under `out/cross_model_registration/`, which come from the results dataset, and `for_paper/rebuild/cross_model/make.py`; the headline in `for_paper/design/fig_cross_model.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
 | Behavior in chat and agents | `behavior_chat.py`, `behavior_agent.py`, `stakes_score/behavior/` | `out/behavior/chat/`, `out/behavior/agent/` | `fig:behavior`, `fig:behavior_chat`, `fig:behavior_agent` |
 
 Each entry point takes `--help`, and its module docstring lists its steps and outputs.
@@ -159,7 +160,7 @@ A folder can hold several versions of a figure script. [`FIGURES.md`](FIGURES.md
 The GPU stages run on rented boxes through `python -m scripts.box`.
 Its module docstrings in `scripts/box/` give every step: `create`, `setup`, `run` or `scripts.box.wave`, then
 `scripts.box.teardown`.
-The README's experiment table names the box stage of each experiment.
+The experiment table in [`PIPELINE.md`](PIPELINE.md) names the box stage of each experiment.
 
 A rented box bills by the hour until it is destroyed, whether or not a job runs on it.
 Price the run before you rent, and destroy the box as soon as its job ends.

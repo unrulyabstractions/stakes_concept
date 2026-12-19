@@ -1,4 +1,5 @@
 """Manifest parsing, selection, sha checks, pulling and code relocation for the paper's figure data. No network."""
+
 import hashlib
 import json
 import sys
@@ -24,15 +25,32 @@ def tiny(tmp_path):
     (root / 'out/a').mkdir(parents=True)
     (root / 'out/a/table.csv').write_bytes(a)
     (root / 'out/a/make.py').write_bytes(b)
-    m = {'version': 1, 'hf_dataset': 'someone/some-data', 'rewrite': [],
-         'restricted': {'out/behavior/agent/M/actions.csv': 'external benchmark text'},
-         'files': {'out/a/table.csv': {'bytes': len(a), 'sha256': _sha(a), 'kind': 'data'},
-                   'out/a/make.py': {'bytes': len(b), 'sha256': _sha(b), 'kind': 'code'}},
-         'entries': [{'label': 'fig:a', 'paper_file': 'figures/a/a.pdf', 'inputs': ['out/a/table.csv'],
-                      'code': ['out/a/make.py'], 'needs_restricted_data': []},
-                     {'label': 'fig:b', 'paper_file': 'figures/b/b.pdf',
-                      'inputs': ['out/a/table.csv', 'out/behavior/agent/M/actions.csv'], 'code': [],
-                      'needs_restricted_data': [{'path': 'out/behavior/agent/M/actions.csv', 'why': 'x'}]}]}
+    m = {
+        'version': 1,
+        'hf_dataset': 'someone/some-data',
+        'rewrite': [],
+        'restricted': {'out/behavior/agent/M/actions.csv': 'external benchmark text'},
+        'files': {
+            'out/a/table.csv': {'bytes': len(a), 'sha256': _sha(a), 'kind': 'data'},
+            'out/a/make.py': {'bytes': len(b), 'sha256': _sha(b), 'kind': 'code'},
+        },
+        'entries': [
+            {
+                'label': 'fig:a',
+                'paper_file': 'figures/a/a.pdf',
+                'inputs': ['out/a/table.csv'],
+                'code': ['out/a/make.py'],
+                'needs_restricted_data': [],
+            },
+            {
+                'label': 'fig:b',
+                'paper_file': 'figures/b/b.pdf',
+                'inputs': ['out/a/table.csv', 'out/behavior/agent/M/actions.csv'],
+                'code': [],
+                'needs_restricted_data': [{'path': 'out/behavior/agent/M/actions.csv', 'why': 'x'}],
+            },
+        ],
+    }
     path = tmp_path / 'MANIFEST.json'
     path.write_text(json.dumps(m))
     return root, path, m
@@ -121,15 +139,17 @@ def _fake_hub(served: dict[str, bytes], calls: list):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(served[filename])
         return str(dest)
+
     return hf_hub_download
 
 
 def test_download_checks_sha_and_keeps_local_edits(tiny, tmp_path, monkeypatch):
     import huggingface_hub
+
     root, _, m = tiny
     dest = tmp_path / 'clone'
     (dest / 'out/a').mkdir(parents=True)
-    (dest / 'out/a/make.py').write_bytes(b'my edit\n')          # a collaborator's own change
+    (dest / 'out/a/make.py').write_bytes(b'my edit\n')  # a collaborator's own change
     calls = []
     served = {'out/a/table.csv': (root / 'out/a/table.csv').read_bytes(), 'out/a/make.py': b'tampered\n'}
     monkeypatch.setattr(huggingface_hub, 'hf_hub_download', _fake_hub(served, calls))
@@ -144,18 +164,26 @@ def test_download_checks_sha_and_keeps_local_edits(tiny, tmp_path, monkeypatch):
 
 
 def test_rebuild_plan_and_rewrite(tmp_path):
-    entry = {'label': 'fig:x/y', 'run': {'steps': [
-        {'argv': ['{py}', '{mirror}/make.py', '{paper}'], 'env': {'PAPER': '{paper}'}}]}}
+    entry = {
+        'label': 'fig:x/y',
+        'run': {'steps': [{'argv': ['{py}', '{mirror}/make.py', '{paper}'], 'env': {'PAPER': '{paper}'}}]},
+    }
     values, steps = rb.plan(entry, tmp_path, '/usr/bin/python3')
     w = f'{tmp_path}/_entries/fig_x_y'
     assert steps[0]['argv'] == ['/usr/bin/python3', f'{w}/code/make.py', f'{w}/paper']
     assert steps[0]['env'] == {'PAPER': f'{w}/paper'} and steps[0]['cwd'] == str(fm.REPO)
     code = tmp_path / 'code'
     code.mkdir()
-    (code / 'make.py').write_text("P = '/home/me/papers/stakes/worktree/nine-models/figures'\n"
-                                  "R = '/home/me/repo/out/x.csv'\nS = '/tmp/sess/png/a.png'\n")
-    rules = [[r'/home/me/papers/stakes/worktree/[A-Za-z0-9_.-]+', '{paper}'], [r'/home/me/papers/stakes', '{paper}'],
-             [r'/home/me/repo', '{repo}'], [r'/tmp/sess', '{out}/scratch']]
+    (code / 'make.py').write_text(
+        "P = '/home/me/papers/stakes/worktree/nine-models/figures'\n"
+        "R = '/home/me/repo/out/x.csv'\nS = '/tmp/sess/png/a.png'\n"
+    )
+    rules = [
+        [r'/home/me/papers/stakes/worktree/[A-Za-z0-9_.-]+', '{paper}'],
+        [r'/home/me/papers/stakes', '{paper}'],
+        [r'/home/me/repo', '{repo}'],
+        [r'/tmp/sess', '{out}/scratch'],
+    ]
     made = rb.rewrite_code(code, rules, {**values, 'repo': '/r'})
     text = (code / 'make.py').read_text()
     assert f"P = '{w}/paper/figures'" in text and "R = '/r/out/x.csv'" in text
@@ -176,12 +204,14 @@ def test_shipped_rewrite_rules(tmp_path):
         "C = '/home/someone/work/papers/stakes/figures/a.pdf'\n"
         "D = '" + str(Path('/private', 'tmp/claude-7/s/123/scratchpad/tabs')) + "'\n"
         "E = '/tmp/claude-7/s/123/scratchpad'\n"
-        "F = '/home/someone/work/stakes_score_arxiv_old/x'\n")
+        "F = '/home/someone/work/stakes_score_arxiv_old/x'\n"
+    )
     values = {'out': '/o', 'paper': '/o/paper', 'repo': '/mirror'}
     rb.rewrite_code(code, fm.REWRITE, values)
     assert (code / 'make.py').read_text() == (
         "A = '/mirror/out/x.csv'\nB = Path('/o/paper') / 'figures'\nC = '/o/paper/figures/a.pdf'\n"
-        "D = '/o/scratch/tabs'\nE = '/o/scratch'\nF = '/home/someone/work/stakes_score_arxiv_old/x'\n")
+        "D = '/o/scratch/tabs'\nE = '/o/scratch'\nF = '/home/someone/work/stakes_score_arxiv_old/x'\n"
+    )
 
 
 def test_build_mirror_copies_relocated_and_links_the_rest(tmp_path):
@@ -197,7 +227,7 @@ def test_build_mirror_copies_relocated_and_links_the_rest(tmp_path):
     assert not (mirror / 'out').is_symlink() and not (mirror / 'out/key').is_symlink()
     assert (mirror / 'out/key/data.csv').is_symlink() and (mirror / 'out/other').is_symlink()
     assert (mirror / 'stakes_score').resolve() == (repo / 'stakes_score').resolve()
-    (mirror / 'out/key/paper/make.py').write_text('x = 2\n')     # edits to the copy never reach the repo
+    (mirror / 'out/key/paper/make.py').write_text('x = 2\n')  # edits to the copy never reach the repo
     assert (repo / 'out/key/paper/make.py').read_text() == 'x = 1\n'
     with pytest.raises(FileNotFoundError):
         rb.build_mirror(['out/absent'], tmp_path / 'm2', repo)

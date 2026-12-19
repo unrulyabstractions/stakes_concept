@@ -9,32 +9,38 @@ Cross-checks:
   - The writer rows and the cut-original row are not recomputed here (they need the writer pipeline).
 Writes figures/main_plots/robustness.pdf.
 """
+
 import numpy as np
 import pandas as pd
 
-from _common import (CRIMSON, COBALT, GREY, INK, ROOT, SPINE, FS, close, open_axes, parse_table, plt, save)
+from _common import CRIMSON, COBALT, GREY, INK, ROOT, SPINE, FS, close, open_axes, parse_table, plt, save
 
 rows = parse_table('robustness')
-ROWS = [('Model that labels the tasks', 'Labeler'),
-        ('Model that writes the tasks, complete sets', 'Writer, complete sets'),
-        ('Model that writes the tasks, short sets', 'Writer, short sets'),
-        ('Original tasks, cut to the size of the short sets', 'Original tasks, cut\nto short-set size'),
-        ('Stakes levels, 2--5', 'Stakes levels, 2 to 5')]
+ROWS = [
+    ('Model that labels the tasks', 'Labeler'),
+    ('Model that writes the tasks, complete sets', 'Writer, complete sets'),
+    ('Model that writes the tasks, short sets', 'Writer, short sets'),
+    ('Original tasks, cut to the size of the short sets', 'Original tasks, cut\nto short-set size'),
+    ('Stakes levels, 2--5', 'Stakes levels, 2 to 5'),
+]
 T = {}
 for full, short in ROWS:
     hit = [c for b, l, c in rows if l == full]
     assert len(hit) == 1, full
     c = hit[0]
-    T[short] = dict(n=int(c[0]['value']), a_med=c[1]['value'], a_worst=c[2]['value'],
-                    r_med=c[3]['value'], r_worst=c[4]['value'])
+    T[short] = dict(
+        n=int(c[0]['value']), a_med=c[1]['value'], a_worst=c[2]['value'], r_med=c[3]['value'], r_worst=c[4]['value']
+    )
     print(f'{short!r:40s}', T[short])
 
 # values the table prints, asserted so a silent edit to the table fails this script
-EXPECT = {'Labeler': (16, -0.013, -0.023, -0.002, -0.065),
-          'Writer, complete sets': (7, -0.014, -0.042, 0.023, -0.013),
-          'Writer, short sets': (7, -0.023, -0.041, -0.027, -0.113),
-          'Original tasks, cut\nto short-set size': (7, -0.002, -0.004, -0.013, -0.025),
-          'Stakes levels, 2 to 5': (4, -0.001, -0.016, -0.025, -0.069)}
+EXPECT = {
+    'Labeler': (16, -0.013, -0.023, -0.002, -0.065),
+    'Writer, complete sets': (7, -0.014, -0.042, 0.023, -0.013),
+    'Writer, short sets': (7, -0.023, -0.041, -0.027, -0.113),
+    'Original tasks, cut\nto short-set size': (7, -0.002, -0.004, -0.013, -0.025),
+    'Stakes levels, 2 to 5': (4, -0.001, -0.016, -0.025, -0.069),
+}
 for k, v in EXPECT.items():
     assert tuple(T[k].values()) == v, (k, T[k], v)
 
@@ -71,9 +77,13 @@ print('stakes-levels row matches method_ablation_summary.csv')
 
 # ---------------------------------------------------------------- draw
 labels = [s for _, s in ROWS]
-SHOW = {'Labeler': 'Other labeler', 'Writer, complete sets': 'Other writer',
-        'Writer, short sets': 'Other writer, few', 'Original tasks, cut\nto short-set size': 'Our data, subsampled',
-        'Stakes levels, 2 to 5': '2 to 5 levels'}
+SHOW = {
+    'Labeler': 'Other labeler',
+    'Writer, complete sets': 'Other writer',
+    'Writer, short sets': 'Other writer, few',
+    'Original tasks, cut\nto short-set size': 'Our data, subsampled',
+    'Stakes levels, 2 to 5': '2 to 5 levels',
+}
 y = np.arange(len(labels))[::-1]
 fig, axes = plt.subplots(1, 2, figsize=(2.72, 1.6), sharey=True, gridspec_kw=dict(wspace=0.1))
 PANELS = [('a_med', 'a_worst', 'AUROC on outside\ndatasets'), ('r_med', 'r_worst', 'Stakes order ($\\rho$)')]
@@ -96,8 +106,19 @@ x0 = (axes[0].get_position().x0 + axes[1].get_position().x1) / 2
 fig.text(x0, -0.06, 'Change (← worse)', ha='center', fontsize=FS, color=GREY)
 # key, one borderless row on top
 from matplotlib.lines import Line2D  # noqa: E402
-h = [Line2D([], [], ls='', marker='o', ms=3.6, color=GREY, label='Median'),
-     Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=GREY, label='Worst')]
-fig.legend(handles=h, loc='lower right', bbox_to_anchor=(0.99, 0.93), ncol=2, frameon=False,
-           handletextpad=0.2, columnspacing=1.0, fontsize=FS)
+
+h = [
+    Line2D([], [], ls='', marker='o', ms=3.6, color=GREY, label='Median'),
+    Line2D([], [], ls='', marker='|', ms=6, mew=1.2, color=GREY, label='Worst'),
+]
+fig.legend(
+    handles=h,
+    loc='lower right',
+    bbox_to_anchor=(0.99, 0.93),
+    ncol=2,
+    frameon=False,
+    handletextpad=0.2,
+    columnspacing=1.0,
+    fontsize=FS,
+)
 save(fig, 'robustness')

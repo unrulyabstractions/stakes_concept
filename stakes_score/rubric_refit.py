@@ -33,6 +33,7 @@ flipped). p values are Holm-corrected across models x metrics within each rubric
 the original labels (quadratic weighted kappa, Spearman) has a task-bootstrap 95% interval. The noise
 floor is R0, our rubric relabeled: a difference that R0 shows too is labeler noise, not the rubric.
 """
+
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -43,7 +44,7 @@ from scipy.stats import rankdata, spearmanr
 from sklearn.metrics import cohen_kappa_score
 
 from . import runs
-from .corpora.training.task_set import STAKES_LEVELS, STAKES_SCORES
+from .corpora.training.task_set import STAKES_LEVELS
 from .evaluation.corpora import score_corpora
 from .evaluation.guttman import TEMPLATE, sign_changes
 from .evaluation.sections import EXTERNAL
@@ -60,6 +61,7 @@ LEVEL_SCORES = np.arange(1, len(STAKES_LEVELS) + 1)
 
 
 # ------------------------------------------------------------------------------------- the fits
+
 
 class ModelFit:
     """The label-free stages of one model: training rows, PCA and deflation, evaluation data and
@@ -98,32 +100,45 @@ class ModelFit:
     def cell(self, name, scores, reference_weight=None):
         """The metrics and resampling units of the probe fitted on {task: score}."""
         y, K, unlabeled = self.labels(scores)
-        fit = replace(self.fit, ordinal_exclude_tasks=tuple(
-            dict.fromkeys((*self.fit.ordinal_exclude_tasks, *unlabeled))))
+        fit = replace(
+            self.fit, ordinal_exclude_tasks=tuple(dict.fromkeys((*self.fit.ordinal_exclude_tasks, *unlabeled)))
+        )
         # Unlabeled tasks weigh 0 in the held-out loss that picks lambda too, not only in the fits.
         weigh = labeled_weights(unlabeled)
         probe, info = select_probe(fit, self.rows, self.stages.D, y, weigh)
         scorer = linear_scorer(self.stages, probe, info)
         weight = readout_model(self.stages, probe)['weight']
-        frames = {n: r.assign(**{SCORE: np.asarray(scorer(X), np.float64)})
-                  for n, (r, X) in self.evaluation.items()}
+        frames = {n: r.assign(**{SCORE: np.asarray(scorer(X), np.float64)}) for n, (r, X) in self.evaluation.items()}
         scored, errors = score_corpora(frames)
         spec = replace(self.spec, judge=f'rubric-{name.replace(":", "-")}')
-        row = make_row(spec, scored, errors, len(self.rows), self.rows['task'].nunique(),
-                       {n: len(f) for n, f in frames.items()})
-        units = dict(ladders=ladder_units(frames), external=external_units(frames),
-                     heldout=self.heldout(fit, y, K, info['lam'], set(unlabeled)))
-        out = dict(cell=name, model=self.spec.model, n_classes=K, n_unlabeled=len(unlabeled),
-                   lam=info['lam'], converged=info['converged'], errors=row['errors'],
-                   ladder_rho=row['ladder_rho'],
-                   **{f'{s}_auroc': row[f'{s}_auroc'] for s in EXTERNAL},
-                   ext_auroc=float(np.mean([row[f'{s}_auroc'] for s in EXTERNAL])),
-                   pair_rank=pair_rank(units['heldout'], 'original'),
-                   pair_rank_own=pair_rank(units['heldout'], 'own'),
-                   cosine=(np.nan if reference_weight is None else
-                           float(weight @ reference_weight
-                                 / np.linalg.norm(weight) / np.linalg.norm(reference_weight))),
-                   **self.geometry(y, K, weigh(self.rows, None)))
+        row = make_row(
+            spec, scored, errors, len(self.rows), self.rows['task'].nunique(), {n: len(f) for n, f in frames.items()}
+        )
+        units = dict(
+            ladders=ladder_units(frames),
+            external=external_units(frames),
+            heldout=self.heldout(fit, y, K, info['lam'], set(unlabeled)),
+        )
+        out = dict(
+            cell=name,
+            model=self.spec.model,
+            n_classes=K,
+            n_unlabeled=len(unlabeled),
+            lam=info['lam'],
+            converged=info['converged'],
+            errors=row['errors'],
+            ladder_rho=row['ladder_rho'],
+            **{f'{s}_auroc': row[f'{s}_auroc'] for s in EXTERNAL},
+            ext_auroc=float(np.mean([row[f'{s}_auroc'] for s in EXTERNAL])),
+            pair_rank=pair_rank(units['heldout'], 'original'),
+            pair_rank_own=pair_rank(units['heldout'], 'own'),
+            cosine=(
+                np.nan
+                if reference_weight is None
+                else float(weight @ reference_weight / np.linalg.norm(weight) / np.linalg.norm(reference_weight))
+            ),
+            **self.geometry(y, K, weigh(self.rows, None)),
+        )
         return out, units, weight
 
     def heldout(self, fit, y, K, lam, unlabeled=()):
@@ -134,15 +149,19 @@ class ModelFit:
         for k in np.unique(self.fold):
             train = self.fold != k
             w = ordinal_weights(fit, self.rows, mask=train)
-            present = np.unique(y[w > 0])      # a fold can miss a rare level: renumber over the rest
+            present = np.unique(y[w > 0])  # a fold can miss a rare level: renumber over the rest
             yk = np.searchsorted(present, np.clip(y, present[0], present[-1])) + 1
             probe = ordinal.path(self.stages.D, yk, w, [lam], len(present))[lam]
             test = ~train
             eta = pd.Series(probe.score(self.stages.D[test])).groupby(tasks[test]).mean()
             own = pd.Series(y[test]).groupby(tasks[test]).first()
             for task, value in eta.items():
-                out[task] = (int(k), float(value), int(self.original[task]),
-                             np.nan if task in unlabeled else int(own[task]))
+                out[task] = (
+                    int(k),
+                    float(value),
+                    int(self.original[task]),
+                    np.nan if task in unlabeled else int(own[task]),
+                )
         return out
 
     def geometry(self, y, K, mask):
@@ -157,14 +176,14 @@ class ModelFit:
             model = fit_bcpc(self.fit, rows, self.stages.D, weights)
             arc = model.arc_length(model.centroids)
             orders = bool(np.all(np.diff(arc) > 0))
-        except ValueError:          # bcpc.REQUIRE_ORDER: catastrophic does not lie beyond very_low
+        except ValueError:  # bcpc.REQUIRE_ORDER: catastrophic does not lie beyond very_low
             return nan | dict(curve_orders=False)
         profiles = model.centroids[:, :3]
         changes = tuple(sign_changes(profiles[:, j]) for j in range(3))
-        fit_ = float(np.mean([abs(np.corrcoef(profiles[:, j], TEMPLATE[:, j])[0, 1])
-                              for j in range(3)]))
-        return dict(curve_orders=orders, arch=changes == (1, 2, 3), arch_fit=fit_,
-                    sign_changes='-'.join(map(str, changes)))
+        fit_ = float(np.mean([abs(np.corrcoef(profiles[:, j], TEMPLATE[:, j])[0, 1]) for j in range(3)]))
+        return dict(
+            curve_orders=orders, arch=changes == (1, 2, 3), arch_fit=fit_, sign_changes='-'.join(map(str, changes))
+        )
 
 
 def labeled_weights(unlabeled):
@@ -173,10 +192,12 @@ def labeled_weights(unlabeled):
 
     def weigh(rows, multiplicity=None):
         return register_weights(rows, multiplicity) * ~rows['task'].isin(unlabeled).to_numpy()
+
     return weigh
 
 
 # ------------------------------------------------------------------------------- resampling units
+
 
 def ladder_units(frames):
     """{ladder: rho} of the unambiguous calibration ladders (their mean is ladder_rho)."""
@@ -186,8 +207,11 @@ def ladder_units(frames):
 
 def external_units(frames):
     """{set: (high-stakes flags, scores)} of the four external sets."""
-    return {name: ((frames[name][M + 'labels'] == 'high-stakes').to_numpy(),
-                   frames[name][SCORE].to_numpy()) for name in EXTERNAL if name in frames}
+    return {
+        name: ((frames[name][M + 'labels'] == 'high-stakes').to_numpy(), frames[name][SCORE].to_numpy())
+        for name in EXTERNAL
+        if name in frames
+    }
 
 
 def concordance(fold, score, truth):
@@ -204,12 +228,14 @@ def concordance(fold, score, truth):
 
 
 def heldout_arrays(heldout, tasks=None):
+    """Tasks, folds, scores, original labels and own labels of the held-out results."""
     tasks = sorted(heldout) if tasks is None else tasks
     a = np.array([heldout[t] for t in tasks], dtype=float)
     return tasks, a[:, 0].astype(int), a[:, 1], a[:, 2], a[:, 3]
 
 
 def pair_rank(heldout, against):
+    """Pairwise concordance of the held-out scores with the original or own labels."""
     _, fold, score, original, own = heldout_arrays(heldout)
     return float(concordance(fold, score, original if against == 'original' else own))
 
@@ -236,6 +262,7 @@ def within_ranks(values, groups=None):
 
 # ----------------------------------------------------------------------------- paired statistics
 
+
 def paired_ladders(a, b, rng, n=B):
     """(difference of mean rho b - a, CI low, CI high, permutation p) over the shared ladders."""
     names = sorted(k for k in set(a) & set(b) if a[k] is not None and b[k] is not None)
@@ -255,8 +282,9 @@ def paired_external(a, b, rng, n=B):
         diffs, pdiffs = [], []
         for s in sets:
             pos, ra, rb = ranked[s]
-            idx = np.concatenate([rng.choice(np.flatnonzero(pos), pos.sum()),
-                                  rng.choice(np.flatnonzero(~pos), (~pos).sum())])
+            idx = np.concatenate(
+                [rng.choice(np.flatnonzero(pos), pos.sum()), rng.choice(np.flatnonzero(~pos), (~pos).sum())]
+            )
             diffs.append(auc(pos[idx], rb[idx]) - auc(pos[idx], ra[idx]))
             swap = rng.random(len(pos)) < 0.5
             pdiffs.append(auc(pos, np.where(swap, ra, rb)) - auc(pos, np.where(swap, rb, ra)))
@@ -279,8 +307,7 @@ def paired_pairs(a, b, rng, n=B):
         idx = np.concatenate([rng.choice(f, len(f)) for f in by_fold])
         boots[i] = concordance(fold[idx], rb[idx], truth[idx]) - concordance(fold[idx], ra[idx], truth[idx])
         swap = rng.random(len(tasks)) < 0.5
-        perms[i] = (concordance(fold, np.where(swap, ra, rb), truth)
-                    - concordance(fold, np.where(swap, rb, ra), truth))
+        perms[i] = concordance(fold, np.where(swap, ra, rb), truth) - concordance(fold, np.where(swap, rb, ra), truth)
     return observed, *np.percentile(boots, [2.5, 97.5]), permutation_p(observed, perms)
 
 
@@ -301,8 +328,11 @@ def holm(p):
     return out
 
 
-PAIRED = {'ladder_rho': ('ladders', paired_ladders), 'ext_auroc': ('external', paired_external),
-          'pair_rank': ('heldout', paired_pairs)}
+PAIRED = {
+    'ladder_rho': ('ladders', paired_ladders),
+    'ext_auroc': ('external', paired_external),
+    'pair_rank': ('heldout', paired_pairs),
+}
 
 
 def probe_differences(units, cells, reference='original', n=B, seed=SEED):
@@ -317,8 +347,18 @@ def probe_differences(units, cells, reference='original', n=B, seed=SEED):
         base = units[(model, reference)]
         for metric, (unit, test) in PAIRED.items():
             d, lo, hi, p = test(base[unit], u[unit], rng, n)
-            rows.append(dict(model=model, cell=cell, rubric=cell.split(':')[0], metric=metric,
-                             difference=d, ci_low=lo, ci_high=hi, p=p))
+            rows.append(
+                dict(
+                    model=model,
+                    cell=cell,
+                    rubric=cell.split(':')[0],
+                    metric=metric,
+                    difference=d,
+                    ci_low=lo,
+                    ci_high=hi,
+                    p=p,
+                )
+            )
     table = pd.DataFrame(rows)
     table['p_holm'] = np.nan
     for _, idx in table.groupby('cell').groups.items():
@@ -327,6 +367,7 @@ def probe_differences(units, cells, reference='original', n=B, seed=SEED):
 
 
 # ------------------------------------------------------------------------------- label agreement
+
 
 def agreement(scores, original, n=B, seed=SEED):
     """{n, kappa, kappa_low, kappa_high, spearman, spearman_low, spearman_high, exact, within_one,
@@ -344,12 +385,22 @@ def agreement(scores, original, n=B, seed=SEED):
     kappa, rho = stats(np.arange(len(tasks)))
     boots = np.array([stats(rng.integers(0, len(tasks), len(tasks))) for _ in range(n)])
     (kl, rl), (kh, rh) = np.nanpercentile(boots, [2.5, 97.5], axis=0)
-    return dict(n=len(tasks), kappa=kappa, kappa_low=kl, kappa_high=kh, spearman=rho,
-                spearman_low=rl, spearman_high=rh, exact=float(np.mean(a == b)),
-                within_one=float(np.mean(np.abs(a - b) <= 1)), bias=float(np.mean(b - a)))
+    return dict(
+        n=len(tasks),
+        kappa=kappa,
+        kappa_low=kl,
+        kappa_high=kh,
+        spearman=rho,
+        spearman_low=rl,
+        spearman_high=rh,
+        exact=float(np.mean(a == b)),
+        within_one=float(np.mean(np.abs(a - b) <= 1)),
+        bias=float(np.mean(b - a)),
+    )
 
 
 def write_json(path, value):
+    """Write a value as JSON through a temporary file."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix('.tmp')

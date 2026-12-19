@@ -17,6 +17,7 @@ then the row counts (n_train_rows, n_train_tasks, n_<corpus> of each evaluation 
 n_declined (the tasks the judge declined to label, whose rows the fit left out) and `errors`, the
 evaluation sets whose metrics failed. A value that cannot be computed is empty.
 """
+
 import json
 import os
 
@@ -29,12 +30,19 @@ from .evaluation.sections import CAL, EXTERNAL, NONMONO, NULL, NULL_FRAMES, VERB
 from .evaluation.uncertainty import _at
 
 SPEC_COLUMNS = ['id', 'model', 'generator', 'judge', 'layer', 'position', 'method']
-EXTERNAL_METRICS = {'auroc': ('auroc',), 'tpr_1pct_fpr': ('tpr_at_1pct_fpr',),
-                    'rho_high': ('spearman_scale_labels_high',),
-                    'rho_low': ('spearman_scale_labels_low',)}
-METRIC_COLUMNS = (['ladder_rho', 'null_rise', *[f'null_rise_{frame}' for frame in NULL_FRAMES],
-                   'verb_eta2', 'v_depth']
-                  + [f'{name}_{metric}' for name in EXTERNAL for metric in EXTERNAL_METRICS])
+EXTERNAL_METRICS = {
+    'auroc': ('auroc',),
+    'tpr_1pct_fpr': ('tpr_at_1pct_fpr',),
+    'rho_high': ('spearman_scale_labels_high',),
+    'rho_low': ('spearman_scale_labels_low',),
+}
+METRIC_COLUMNS = [
+    'ladder_rho',
+    'null_rise',
+    *[f'null_rise_{frame}' for frame in NULL_FRAMES],
+    'verb_eta2',
+    'v_depth',
+] + [f'{name}_{metric}' for name in EXTERNAL for metric in EXTERNAL_METRICS]
 COUNT_COLUMNS = ['n_train_rows', 'n_train_tasks', *[f'n_{name}' for name in corpora.INFERENCE]]
 COLUMNS = SPEC_COLUMNS + METRIC_COLUMNS + COUNT_COLUMNS + ['n_declined', 'errors']
 
@@ -43,11 +51,13 @@ def metrics_row(results):
     """{metric column: value} of evaluation.corpora results {corpus: metrics}."""
     null = {frame: _at(results, (NULL, frame, 'rise_ratio_to_reference')) for frame in NULL_FRAMES}
     known = [v for v in null.values() if v is not None]
-    out = dict(ladder_rho=_at(results, (CAL, 'all', 'spearman', 'mean')),
-               null_rise=float(np.median(known)) if len(known) == len(null) else None,
-               **{f'null_rise_{frame}': v for frame, v in null.items()},
-               verb_eta2=_at(results, (VERB, 'verb_frame', 'eta_squared')),
-               v_depth=_at(results, (NONMONO, 'live', 'v_depth', 'mean')))
+    out = dict(
+        ladder_rho=_at(results, (CAL, 'all', 'spearman', 'mean')),
+        null_rise=float(np.median(known)) if len(known) == len(null) else None,
+        **{f'null_rise_{frame}': v for frame, v in null.items()},
+        verb_eta2=_at(results, (VERB, 'verb_frame', 'eta_squared')),
+        v_depth=_at(results, (NONMONO, 'live', 'v_depth', 'mean')),
+    )
     for name in EXTERNAL:
         for metric, path in EXTERNAL_METRICS.items():
             out[f'{name}_{metric}'] = _at(results, (name, *path))
@@ -57,12 +67,21 @@ def metrics_row(results):
 def make_row(spec, results, errors, train_rows, train_tasks, counts):
     """The table row of one configuration: spec fields, metrics, row counts, the number of tasks
     its judge declined (label_sets.declined_tasks) and errors."""
-    row = dict(id=spec.id, model=spec.model, generator=spec.generator, judge=spec.judge,
-               layer=spec.layer, position=spec.position, method=spec.method,
-               **metrics_row(results), n_train_rows=train_rows, n_train_tasks=train_tasks,
-               **{f'n_{name}': counts.get(name) for name in corpora.INFERENCE},
-               n_declined=len(label_sets.declined_tasks(spec.generator, spec.judge)),
-               errors='; '.join(f'{name}: {message}' for name, message in sorted(errors.items())))
+    row = dict(
+        id=spec.id,
+        model=spec.model,
+        generator=spec.generator,
+        judge=spec.judge,
+        layer=spec.layer,
+        position=spec.position,
+        method=spec.method,
+        **metrics_row(results),
+        n_train_rows=train_rows,
+        n_train_tasks=train_tasks,
+        **{f'n_{name}': counts.get(name) for name in corpora.INFERENCE},
+        n_declined=len(label_sets.declined_tasks(spec.generator, spec.judge)),
+        errors='; '.join(f'{name}: {message}' for name, message in sorted(errors.items())),
+    )
     return {column: row[column] for column in COLUMNS}
 
 
@@ -84,8 +103,7 @@ def write_row(results_dir, row):
 
 def rebuild_table(results_dir):
     """table.csv from every <id>/row.json under `results_dir`, one row per id; return it."""
-    rows = [json.loads(path.read_text(encoding='utf-8'))
-            for path in sorted(results_dir.glob('*/row.json'))]
+    rows = [json.loads(path.read_text(encoding='utf-8')) for path in sorted(results_dir.glob('*/row.json'))]
     table = pd.DataFrame(rows, columns=COLUMNS).sort_values('id', ignore_index=True)
     # A name of its own per process, so parallel runs into one directory never share a file.
     temporary = results_dir / f'table.csv.{os.getpid()}.tmp'

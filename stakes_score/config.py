@@ -1,14 +1,17 @@
 """Load and validate config.yaml and the configs in configs/."""
+
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 import yaml
 
-RANDOM_INIT_SUFFIX = '-random-init'    # model folder of a capture of randomly initialised weights
+RANDOM_INIT_SUFFIX = '-random-init'  # model folder of a capture of randomly initialised weights
 
 
 @dataclass(frozen=True)
 class CacheConfig:
+    """Settings of the activation cache stage."""
+
     max_batch_tokens: int
     max_batch_size: int
     delete_weights: bool
@@ -18,51 +21,58 @@ class CacheConfig:
 @dataclass(frozen=True)
 class CaptureConfig:
     """Multi-site capture: every listed block at every listed position, in one forward pass."""
-    layers: str | tuple             # 'all', or layer names ('0.7', 'L12') and block indices
-    positions: tuple[str, ...]      # position names (sites.py)
-    limit: int | None               # prompts kept per training and external corpus; None: all
-    extra_corpora: tuple[str, ...] = ()   # corpora of corpora.EXTRA to cache too
-    corpora: tuple[str, ...] = ()   # cache only these, of corpora.KINDS or STANDALONE; (): all of KINDS
-    batch_seeds: tuple[int, ...] = ()     # one more capture per seed, its batches drawn at random
+
+    layers: str | tuple  # 'all', or layer names ('0.7', 'L12') and block indices
+    positions: tuple[str, ...]  # position names (sites.py)
+    limit: int | None  # prompts kept per training and external corpus; None: all
+    extra_corpora: tuple[str, ...] = ()  # corpora of corpora.EXTRA to cache too
+    corpora: tuple[str, ...] = ()  # cache only these, of corpora.KINDS or STANDALONE; (): all of KINDS
+    batch_seeds: tuple[int, ...] = ()  # one more capture per seed, its batches drawn at random
 
 
 @dataclass(frozen=True)
 class FitConfig:
+    """Settings of the fit stage."""
+
     pca_components: int
     min_between_task: float
     deflation_shrinkage: float
     bcpc_components: int
-    curve_degree: tuple[int, ...]       # one per BCPC
+    curve_degree: tuple[int, ...]  # one per BCPC
     curve_smoothing: tuple[float, ...]  # one per BCPC
-    curve_extension: str                # 'polynomial' or 'ray': the curve past the end centroids
+    curve_extension: str  # 'polynomial' or 'ray': the curve past the end centroids
     readout_shrinkage: float
     readout_iterations: int
     ordinal_exclude_tasks: tuple[str, ...]  # scored, but left out of the ordinal probe's fits
-    bootstrap_replicates: int           # 0: no bootstrap refits
+    bootstrap_replicates: int  # 0: no bootstrap refits
     bootstrap_seed: int
 
 
 @dataclass(frozen=True)
 class EvaluateConfig:
-    test_resamples: int                 # 0: no test resamples
-    level: float                        # confidence level of the intervals
-    seed: int                           # seed of the test resamples and the permutations
-    permutations: int                   # label permutations per model, Guttman control
-    variants: bool                      # the Bayesian and fixed-k bootstrap check
-    workers: int | None                 # processes for the test resamples; None: every CPU
+    """Settings of the evaluation stage."""
+
+    test_resamples: int  # 0: no test resamples
+    level: float  # confidence level of the intervals
+    seed: int  # seed of the test resamples and the permutations
+    permutations: int  # label permutations per model, Guttman control
+    variants: bool  # the Bayesian and fixed-k bootstrap check
+    workers: int | None  # processes for the test resamples; None: every CPU
 
 
 @dataclass(frozen=True)
 class Config:
+    """The pipeline config, read from config.yaml."""
+
     output_dir: Path
     hf_cache_dir: Path | None
     cache: CacheConfig
     fit: FitConfig
     evaluate: EvaluateConfig
-    capture: CaptureConfig | None = None   # None: the paper's legacy cache of one block at 'last'
-    models: tuple[str, ...] = ()           # names, slugs or labels (models.select); (): the paper's
+    capture: CaptureConfig | None = None  # None: the paper's legacy cache of one block at 'last'
+    models: tuple[str, ...] = ()  # names, slugs or labels (models.select); (): the paper's
     activations_dirs: tuple[Path, ...] = ()  # models dirs to read caches from; (): output_dir
-    init_seed: int | None = None           # set by capture.py --random-init: untrained weights
+    init_seed: int | None = None  # set by capture.py --random-init: untrained weights
 
     def model_dir(self, spec):
         """<output_dir>/<slug>, and <slug>-random-init for a capture of untrained weights."""
@@ -77,13 +87,15 @@ class Config:
         for root in self.activations_dirs:
             if (root / spec.slug / 'activations').is_dir():
                 return root / spec.slug
-        raise FileNotFoundError(f'No {spec.slug}/activations under any of '
-                                f'{[str(d) for d in self.activations_dirs]}.')
+        raise FileNotFoundError(f'No {spec.slug}/activations under any of {[str(d) for d in self.activations_dirs]}.')
 
     def without_bootstrap(self):
         """No bootstrap refits, test resamples or bootstrap variants: no intervals."""
-        return replace(self, fit=replace(self.fit, bootstrap_replicates=0),
-                       evaluate=replace(self.evaluate, test_resamples=0, variants=False))
+        return replace(
+            self,
+            fit=replace(self.fit, bootstrap_replicates=0),
+            evaluate=replace(self.evaluate, test_resamples=0, variants=False),
+        )
 
 
 KEYS = {'output_dir', 'hf_cache_dir', 'cache', 'fit', 'evaluate'}
@@ -94,13 +106,12 @@ EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
 FIT_KEYS = {'pca_components', 'deflation', 'bcpc', 'ordinal', 'bootstrap'}
 DEFLATION_KEYS = {'min_between_task', 'shrinkage'}
-BCPC_KEYS = {'components', 'curve_degree', 'smoothing', 'extension', 'readout_shrinkage',
-             'readout_iterations'}
+BCPC_KEYS = {'components', 'curve_degree', 'smoothing', 'extension', 'readout_shrinkage', 'readout_iterations'}
 ORDINAL_KEYS = {'exclude_tasks'}
 BOOTSTRAP_KEYS = {'replicates', 'seed'}
 CURVE_EXTENSIONS = ('polynomial', 'ray')
-MAX_BCPC = 6           # one fewer than the stakes classes
-MAX_CURVE_DEGREE = 5   # the curve is fitted to 7 centroids
+MAX_BCPC = 6  # one fewer than the stakes classes
+MAX_CURVE_DEGREE = 5  # the curve is fitted to 7 centroids
 
 
 def _check_keys(mapping, required, where, optional=frozenset()):
@@ -124,8 +135,7 @@ def _nonnegative_int(value, where):
 
 
 def _number(value, where, low, high=float('inf'), low_open=False):
-    if (type(value) not in (int, float) or value > high
-            or (value <= low if low_open else value < low)):
+    if type(value) not in (int, float) or value > high or (value <= low if low_open else value < low):
         raise ValueError(f'{where} must be a number in {"(" if low_open else "["}{low}, {high}].')
     return float(value)
 
@@ -146,8 +156,11 @@ def _path(value, where, base):
 def _str_list(value, where):
     if value is None:
         return ()
-    if (not isinstance(value, list) or len(set(value)) != len(value)
-            or not all(isinstance(v, str) and v.strip() for v in value)):
+    if (
+        not isinstance(value, list)
+        or len(set(value)) != len(value)
+        or not all(isinstance(v, str) and v.strip() for v in value)
+    ):
         raise ValueError(f'{where} must be a list of distinct nonempty strings.')
     return tuple(value)
 
@@ -169,18 +182,17 @@ def _capture(raw):
     _check_keys(raw, CAPTURE_KEYS, 'capture', CAPTURE_OPTIONAL_KEYS)
     layers = raw['layers']
     if layers != 'all':
-        if (not isinstance(layers, list) or not layers
-                or not all(type(v) in (int, str) for v in layers)):
-            raise ValueError("capture.layers must be 'all' or a nonempty list of layer names "
-                             "('0.7', 'L12') and block indices.")
+        if not isinstance(layers, list) or not layers or not all(type(v) in (int, str) for v in layers):
+            raise ValueError(
+                "capture.layers must be 'all' or a nonempty list of layer names ('0.7', 'L12') and block indices."
+            )
         for layer in layers:
             sites.layer_index(layer, 10**6)
         layers = tuple(layers)
     positions = _str_list(raw['positions'], 'capture.positions')
     if not positions:
         raise ValueError('capture.positions must list at least one position.')
-    sites.check_positions([p for p in positions
-                           if sites.split_normed(p)[0] not in MODEL_NAMES])
+    sites.check_positions([p for p in positions if sites.split_normed(p)[0] not in MODEL_NAMES])
     extra = _str_list(raw.get('extra_corpora'), 'capture.extra_corpora')
     if set(extra) - set(EXTRA):
         raise ValueError(f'capture.extra_corpora must be among {sorted(EXTRA)}.')
@@ -191,8 +203,13 @@ def _capture(raw):
     if not isinstance(seeds, list) or len(set(seeds)) != len(seeds):
         raise ValueError('capture.batch_seeds must be a list of distinct integers.')
     return CaptureConfig(
-        batch_seeds=tuple(_nonnegative_int(seed, 'capture.batch_seeds') for seed in seeds), layers=layers, positions=tuple(positions), extra_corpora=extra, corpora=only,
-        limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'))
+        batch_seeds=tuple(_nonnegative_int(seed, 'capture.batch_seeds') for seed in seeds),
+        layers=layers,
+        positions=tuple(positions),
+        extra_corpora=extra,
+        corpora=only,
+        limit=None if raw['limit'] is None else _positive_int(raw['limit'], 'capture.limit'),
+    )
 
 
 def _cache(raw):
@@ -207,22 +224,29 @@ def _cache(raw):
 
 def _fit(raw):
     _check_keys(raw, FIT_KEYS, 'fit')
-    for name, keys in (('deflation', DEFLATION_KEYS), ('bcpc', BCPC_KEYS),
-                       ('ordinal', ORDINAL_KEYS), ('bootstrap', BOOTSTRAP_KEYS)):
+    for name, keys in (
+        ('deflation', DEFLATION_KEYS),
+        ('bcpc', BCPC_KEYS),
+        ('ordinal', ORDINAL_KEYS),
+        ('bootstrap', BOOTSTRAP_KEYS),
+    ):
         _check_keys(raw[name], keys, f'fit.{name}')
     deflation, bcpc, bootstrap = raw['deflation'], raw['bcpc'], raw['bootstrap']
 
     components = _positive_int(bcpc['components'], 'fit.bcpc.components')
     if components > MAX_BCPC:
-        raise ValueError(f'fit.bcpc.components must be at most {MAX_BCPC}, one fewer than the '
-                         'stakes classes.')
-    curve_degree = tuple(_positive_int(d, 'fit.bcpc.curve_degree') for d in
-                         _per_bcpc(bcpc['curve_degree'], components, 'fit.bcpc.curve_degree'))
+        raise ValueError(f'fit.bcpc.components must be at most {MAX_BCPC}, one fewer than the stakes classes.')
+    curve_degree = tuple(
+        _positive_int(d, 'fit.bcpc.curve_degree')
+        for d in _per_bcpc(bcpc['curve_degree'], components, 'fit.bcpc.curve_degree')
+    )
     if max(curve_degree) > MAX_CURVE_DEGREE:
-        raise ValueError(f'fit.bcpc.curve_degree must be at most {MAX_CURVE_DEGREE}: the curve '
-                         'is fitted to 7 centroids.')
-    curve_smoothing = tuple(_number(v, 'fit.bcpc.smoothing', 0) for v in
-                            _per_bcpc(bcpc['smoothing'], components, 'fit.bcpc.smoothing'))
+        raise ValueError(
+            f'fit.bcpc.curve_degree must be at most {MAX_CURVE_DEGREE}: the curve is fitted to 7 centroids.'
+        )
+    curve_smoothing = tuple(
+        _number(v, 'fit.bcpc.smoothing', 0) for v in _per_bcpc(bcpc['smoothing'], components, 'fit.bcpc.smoothing')
+    )
     if bcpc['extension'] not in CURVE_EXTENSIONS:
         raise ValueError(f'fit.bcpc.extension must be one of {CURVE_EXTENSIONS}.')
     replicates = _nonnegative_int(bootstrap['replicates'], 'fit.bootstrap.replicates')
@@ -231,19 +255,15 @@ def _fit(raw):
 
     return FitConfig(
         pca_components=_positive_int(raw['pca_components'], 'fit.pca_components'),
-        min_between_task=_number(deflation['min_between_task'], 'fit.deflation.min_between_task',
-                                 0, 1, low_open=True),
+        min_between_task=_number(deflation['min_between_task'], 'fit.deflation.min_between_task', 0, 1, low_open=True),
         deflation_shrinkage=_number(deflation['shrinkage'], 'fit.deflation.shrinkage', 0),
         bcpc_components=components,
         curve_degree=curve_degree,
         curve_smoothing=curve_smoothing,
         curve_extension=bcpc['extension'],
-        readout_shrinkage=_number(bcpc['readout_shrinkage'], 'fit.bcpc.readout_shrinkage', 0, 1,
-                                  low_open=True),
-        readout_iterations=_positive_int(bcpc['readout_iterations'],
-                                         'fit.bcpc.readout_iterations'),
-        ordinal_exclude_tasks=_str_list(raw['ordinal']['exclude_tasks'],
-                                        'fit.ordinal.exclude_tasks'),
+        readout_shrinkage=_number(bcpc['readout_shrinkage'], 'fit.bcpc.readout_shrinkage', 0, 1, low_open=True),
+        readout_iterations=_positive_int(bcpc['readout_iterations'], 'fit.bcpc.readout_iterations'),
+        ordinal_exclude_tasks=_str_list(raw['ordinal']['exclude_tasks'], 'fit.ordinal.exclude_tasks'),
         bootstrap_replicates=replicates,
         bootstrap_seed=_nonnegative_int(bootstrap['seed'], 'fit.bootstrap.seed'),
     )
@@ -273,8 +293,7 @@ def load_config(path):
     base = path.resolve().parent
     return Config(
         output_dir=_path(raw['output_dir'], 'output_dir', base),
-        hf_cache_dir=(None if raw['hf_cache_dir'] is None
-                      else _path(raw['hf_cache_dir'], 'hf_cache_dir', base)),
+        hf_cache_dir=(None if raw['hf_cache_dir'] is None else _path(raw['hf_cache_dir'], 'hf_cache_dir', base)),
         cache=_cache(raw['cache']),
         fit=_fit(raw['fit']),
         evaluate=_evaluate(raw['evaluate']),

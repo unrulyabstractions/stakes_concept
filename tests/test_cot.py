@@ -1,5 +1,6 @@
 """cot: the sample, the teacher-forced capture against a plain forward pass of a tiny random Qwen3,
 the trajectory phases, the CoT sites and the analyses, on hand-built stores."""
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,8 +9,7 @@ from stakes_score import cot
 
 
 def test_sample_takes_an_equal_share_per_stratum():
-    records = [dict(task_metadata=dict(labels=label)) for label in ['high-stakes'] * 30 +
-               ['low-stakes'] * 10]
+    records = [dict(task_metadata=dict(labels=label)) for label in ['high-stakes'] * 30 + ['low-stakes'] * 10]
     picked = cot.sample(records, 5, 'task_metadata.labels', seed=1)
     labels = [records[i]['task_metadata']['labels'] for i in picked]
     assert picked == sorted(picked)
@@ -24,12 +24,19 @@ def test_capture_matches_the_hidden_states_of_a_plain_forward_pass(tmp_path, mon
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
     torch.manual_seed(0)
-    config = Qwen3Config(vocab_size=97, hidden_size=32, intermediate_size=64, num_hidden_layers=3,
-                         num_attention_heads=2, num_key_value_heads=1, head_dim=16)
+    config = Qwen3Config(
+        vocab_size=97,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=3,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+    )
     model = Qwen3ForCausalLM(config).eval()
     sequences = [list(range(5, 16)), list(range(20, 26))]
-    steps = [4, 3]   # the last 4 and last 3 positions
-    layers = [0, 1]   # hidden_states[-1] is after the final norm, so not the last block
+    steps = [4, 3]  # the last 4 and last 3 positions
+    layers = [0, 1]  # hidden_states[-1] is after the final norm, so not the last block
     names = [f'model.layers.{k}' for k in layers]
     out = np.zeros((sum(steps), len(layers), 32), dtype=np.float16)
     monkeypatch.setenv('STAKES_PROGRESS_FILE', str(tmp_path / 'progress.tsv'))
@@ -41,7 +48,7 @@ def test_capture_matches_the_hidden_states_of_a_plain_forward_pass(tmp_path, mon
             hidden = model(torch.tensor([sequence]), output_hidden_states=True).hidden_states
         for j, layer in enumerate(layers):
             expected = hidden[layer + 1][0, -n:].numpy()
-            np.testing.assert_allclose(out[start:start + n, j], expected, atol=2e-2, rtol=1e-2)
+            np.testing.assert_allclose(out[start : start + n, j], expected, atol=2e-2, rtol=1e-2)
         start += n
 
 
@@ -57,10 +64,19 @@ def store(hidden=4):
             acts[bounds[i] + step, 0, 0] = step
             acts[bounds[i] + step, 0, 1] = i
     records = [dict(task_metadata=dict(stakes=s)) for s in ('very_low', 'catastrophic', 'low')]
-    return dict(settings=dict(model_name='tiny'), records=records, rows=[0, 1, 2], layers=[7],
-                offsets=bounds.tolist(), prompt_tokens=[3, 3, 3], n_tokens=n_tokens,
-                cot_start=[2, 1, -1], cot_end=[5, 3, -1], closed=[True, True, False],
-                activations=acts)
+    return dict(
+        settings=dict(model_name='tiny'),
+        records=records,
+        rows=[0, 1, 2],
+        layers=[7],
+        offsets=bounds.tolist(),
+        prompt_tokens=[3, 3, 3],
+        n_tokens=n_tokens,
+        cot_start=[2, 1, -1],
+        cot_end=[5, 3, -1],
+        closed=[True, True, False],
+        activations=acts,
+    )
 
 
 def first_coordinate(X):
@@ -104,8 +120,7 @@ def test_analyses_align_and_rank_the_levels():
     start = cot.aligned(traj, 'start')
     assert start[start['level'] == 'very_low']['x'].tolist() == [0, 1, 2]
     end = cot.aligned(traj, 'end')
-    assert end[end['level'] == 'catastrophic'][['x', 'mean']].values.tolist() == \
-        [[-2, 1], [-1, 2], [0, 3]]
+    assert end[end['level'] == 'catastrophic'][['x', 'mean']].values.tolist() == [[-2, 1], [-1, 2], [0, 3]]
     fraction = cot.aligned(traj, 'fraction', bins=2)
     assert set(fraction['x']) == {0, 0.5}
     signal = cot.signal_by_fraction(traj, bins=2)
@@ -146,11 +161,24 @@ def test_results_at_sites_writes_one_row_per_site(tmp_path):
     rng = np.random.default_rng(0)
     acts = rng.normal(size=(3 * n, 1, 4)).astype(np.float16)
     model_dir = tmp_path / 'model'
-    cot.write_sites(dict(settings={}, records=records, rows=list(range(n)), layers=[7],
-                         offsets=list(range(0, 3 * n + 1, 3)), n_tokens=[2] * n,
-                         cot_start=[1] * n, cot_end=[2] * n, closed=[True] * n,
-                         activations=acts),
-                    model_dir, 'inference', 'severity_calibration_unambiguous', num_layers=10)
+    cot.write_sites(
+        dict(
+            settings={},
+            records=records,
+            rows=list(range(n)),
+            layers=[7],
+            offsets=list(range(0, 3 * n + 1, 3)),
+            n_tokens=[2] * n,
+            cot_start=[1] * n,
+            cot_end=[2] * n,
+            closed=[True] * n,
+            activations=acts,
+        ),
+        model_dir,
+        'inference',
+        'severity_calibration_unambiguous',
+        num_layers=10,
+    )
     spec = runs.RunSpec(model='toy', layer='L7')
     train = pd.DataFrame(dict(task=['a', 'b']))
     scorers = {position: (first_coordinate, train) for position in cot.SITE_POSITIONS}
@@ -165,8 +193,15 @@ def test_capture_splits_a_batch_that_runs_out_of_memory():
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
     torch.manual_seed(0)
-    config = Qwen3Config(vocab_size=97, hidden_size=32, intermediate_size=64, num_hidden_layers=2,
-                         num_attention_heads=2, num_key_value_heads=1, head_dim=16)
+    config = Qwen3Config(
+        vocab_size=97,
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+    )
     model = Qwen3ForCausalLM(config).eval()
     sequences = [list(range(k, k + 6)) for k in range(5, 10)]
     steps, names, sizes = [3] * 5, ['model.layers.0', 'model.layers.1'], []

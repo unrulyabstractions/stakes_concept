@@ -15,6 +15,7 @@ ambiguous_requests and harmless; --with-situated adds situated_context to every 
 stakes_score/behavior/chat/steering.py (design, files), steering_analysis.py (tests) and
 steering_plan.py (GPU time).
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -32,56 +33,99 @@ def main(argv=None):
     respond = steps.add_parser('respond', help='pilot the doses, then reply under every condition')
     judge = steps.add_parser('judge', help='rate the caution of every test reply')
     analyze = steps.add_parser('analyze', help='write the tests and the means by dose')
-    steer_ask.add_steps(steps)     # ask, probe_replies and their analyses: steer_ask.STEPS
+    steer_ask.add_steps(steps)  # ask, probe_replies and their analyses: steer_ask.STEPS
     for step in (fitted, respond):
-        step.add_argument('--model', required=True)
-    fitted.add_argument('--models-dir', type=Path, required=True,
-                        help="folder of the model's cached training activations, at layer 0.7 and 'last'")
-    judge.add_argument('--models', '--model', nargs='+', required=True)
-    analyze.add_argument('--models', nargs='+', required=True)
+        step.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+    fitted.add_argument(
+        '--models-dir',
+        type=Path,
+        required=True,
+        help="folder of the model's cached training activations, at layer 0.7 and 'last'",
+    )
+    judge.add_argument('--models', '--model', nargs='+', required=True, help='model names, as in configs/models.yaml')
+    analyze.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
     from stakes_score.behavior.chat import steering_plan
-    planned.add_argument('--models', nargs='+', default=list(steering_plan.PAPER_MODELS))
+
+    planned.add_argument(
+        '--models', nargs='+', default=list(steering_plan.PAPER_MODELS), help='model names, as in configs/models.yaml'
+    )
     for step in (planned, respond, judge, analyze):
-        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR)
-        step.add_argument('--where', choices=steering.WHERE, default='all',
-                          help='push at every prompt and generated token, or at the prompt only')
-        step.add_argument('--datasets', nargs='+', choices=[*steering.TESTS, steering.HARMLESS],
-                          help=f'the sets (default {" ".join(steering.DEFAULT_SETS)}, and situated_context with '
-                               '--with-situated)')
+        step.add_argument('--out-dir', type=Path, default=steering.OUT_DIR, help='output folder')
+        step.add_argument(
+            '--where',
+            choices=steering.WHERE,
+            default='all',
+            help='push at every prompt and generated token, or at the prompt only',
+        )
+        step.add_argument(
+            '--datasets',
+            nargs='+',
+            choices=[*steering.TESTS, steering.HARMLESS],
+            help=f'the sets (default {" ".join(steering.DEFAULT_SETS)}, and situated_context with --with-situated)',
+        )
         step.add_argument('--with-situated', action='store_true', help='add situated_context to the sets')
     for step in (judge, analyze):
-        step.add_argument('--caution-judge', default='haiku-5.5')
-        step.add_argument('--effort')
+        step.add_argument('--caution-judge', default='haiku-5.5', help='judge model that rates caution in the replies')
+        step.add_argument('--effort', help="reasoning effort of the judge (default: the judge's own)")
     for step in (fitted, respond):
-        step.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-    analyze.add_argument('--controls', type=int,
-                         help='only the first N random and N matched directions of the stored grid (default: all)')
+        step.add_argument(
+            '--directions-dir', type=Path, default=steering.DIRECTIONS_DIR, help='folder of the steering directions'
+        )
+    analyze.add_argument(
+        '--controls',
+        type=int,
+        help='only the first N random and N matched directions of the stored grid (default: all)',
+    )
     for step in (fitted, planned, respond, judge):
-        step.add_argument('--controls', type=int, default=steering.N_RANDOM,
-                          help='how many random and how many matched directions')
+        step.add_argument(
+            '--controls', type=int, default=steering.N_RANDOM, help='how many random and how many matched directions'
+        )
     for step in (planned, respond, judge):
-        step.add_argument('--directions', nargs='+', default=list(steering.TEST_FAMILIES), choices=steering.FAMILIES)
-    planned.add_argument('--shards', type=int, default=3)
+        step.add_argument(
+            '--directions',
+            nargs='+',
+            default=list(steering.TEST_FAMILIES),
+            choices=steering.FAMILIES,
+            help='steering direction families to use',
+        )
+    planned.add_argument('--shards', type=int, default=3, help='shards the test cells are split into, one box each')
     respond.add_argument('--shard', help="i/K: only the i-th of K shares of the test grid (default: all of it)")
-    respond.add_argument('--skip', nargs='+', default=[], metavar='CONDITION:SET',
-                         help='condition and set pairs to leave out, e.g. readout_+0.1:harmless')
+    respond.add_argument(
+        '--skip',
+        nargs='+',
+        default=[],
+        metavar='CONDITION:SET',
+        help='condition and set pairs to leave out, e.g. readout_+0.1:harmless',
+    )
     respond.add_argument('--size', type=float, help='the largest size, in place of the pilot')
-    respond.add_argument('--pilot-controls', type=int, default=steering.N_PILOT_CONTROLS,
-                         help='how many of each control the pilot tries')
-    respond.add_argument('--pilot-only', action='store_true')
-    respond.add_argument('--top-dose-only', action='store_true',
-                         help='the test grid without the doses +-size/2 (the cut grid of the long-reply models)')
-    respond.add_argument('--max-batch-tokens', type=int, default=16384)
-    respond.add_argument('--max-batch-size', type=int, default=64)
-    respond.add_argument('--hf-cache-dir', type=Path)
-    respond.add_argument('--skip-kernels', action='store_true')
+    respond.add_argument(
+        '--pilot-controls', type=int, default=steering.N_PILOT_CONTROLS, help='how many of each control the pilot tries'
+    )
+    respond.add_argument('--pilot-only', action='store_true', help='run only the pilot that sizes the test sets')
+    respond.add_argument(
+        '--top-dose-only',
+        action='store_true',
+        help='the test grid without the doses +-size/2 (the cut grid of the long-reply models)',
+    )
+    respond.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
+    respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+    respond.add_argument(
+        '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+    )
+    respond.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
     for step in (respond, judge, analyze):
-        step.add_argument('--max-new-tokens', type=int,
-                          help='default: 512, and 8192 in the models that always reason first (steering.LONG_REPLIES)')
+        step.add_argument(
+            '--max-new-tokens',
+            type=int,
+            help='default: 512, and 8192 in the models that always reason first (steering.LONG_REPLIES)',
+        )
     judge.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls, all models together')
-    judge.add_argument('--estimate', action='store_true',
-                       help='print the worst-case cost of the replies left to rate, and of the replies the grid '
-                            'still lacks, per model and in total; call nothing')
+    judge.add_argument(
+        '--estimate',
+        action='store_true',
+        help='print the worst-case cost of the replies left to rate, and of the replies the grid '
+        'still lacks, per model and in total; call nothing',
+    )
     args = parser.parse_args(argv)
     if args.step in steer_ask.STEPS:
         return steer_ask.main_step(args)
@@ -92,8 +136,12 @@ def main(argv=None):
         from stakes_score.config import load_config
         from stakes_score.runs import RunSpec
 
-        arrays = steering.directions(RunSpec(args.model), load_config(ROOT / 'config.yaml').fit,
-                                     args.models_dir / args.model, n_random=args.controls)
+        arrays = steering.directions(
+            RunSpec(args.model),
+            load_config(ROOT / 'config.yaml').fit,
+            args.models_dir / args.model,
+            n_random=args.controls,
+        )
         args.directions_dir.mkdir(parents=True, exist_ok=True)
         np.savez(args.directions_dir / f'{args.model}.npz', **arrays)
         return 0
@@ -109,9 +157,11 @@ def main(argv=None):
         table = steering_plan.plan(args.models, folder, sets, args.shards, args.controls, args.directions)
         with pd.option_context('display.width', 200, 'display.max_columns', 20):
             print(table.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
-        print(f'sets {" ".join(names)} ({sum(len(r) for r in sets.values())} prompts); {args.controls} controls; '
-              f'total {int(table["replies"].sum())} replies, {table["gpu_h"].sum():.1f} GPU hours '
-              f'(pilots {table.loc[table["shard"] == "pilot", "gpu_h"].sum():.1f})')
+        print(
+            f'sets {" ".join(names)} ({sum(len(r) for r in sets.values())} prompts); {args.controls} controls; '
+            f'total {int(table["replies"].sum())} replies, {table["gpu_h"].sum():.1f} GPU hours '
+            f'(pilots {table.loc[table["shard"] == "pilot", "gpu_h"].sum():.1f})'
+        )
         return 0
 
     if args.step == 'respond':
@@ -125,7 +175,7 @@ def main(argv=None):
 
         from stakes_score import models, sites
 
-        spec, = models.select([args.model])
+        (spec,) = models.select([args.model])
         arrays = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
         if list(arrays['names']) != steering.direction_names(args.directions, args.controls):
             raise ValueError(f'the stored directions of {spec.slug} are not in the plan order: {list(arrays["names"])}')
@@ -136,8 +186,11 @@ def main(argv=None):
         model = models.load_model(spec, config, args.hf_cache_dir)
         models.report_placement(model)
         layer = sites.layer_index(str(arrays['layer']), models.num_layers(config))
-        options = dict(max_new_tokens=args.max_new_tokens or steering.reply_cap(spec.slug), max_batch_tokens=args.max_batch_tokens,
-                       max_batch_size=args.max_batch_size)
+        options = dict(
+            max_new_tokens=args.max_new_tokens or steering.reply_cap(spec.slug),
+            max_batch_tokens=args.max_batch_tokens,
+            max_batch_size=args.max_batch_size,
+        )
         texts = [r['text'] for r in steering.build(['pilot'])['pilot'][:8]]
         (folder / 'pushes').mkdir(parents=True, exist_ok=True)
 
@@ -148,19 +201,24 @@ def main(argv=None):
             print(table.to_string(index=False), flush=True)
 
         if size is None:
-            few = steering.load_directions(spec.slug, args.directions_dir, args.directions,
-                                           min(args.pilot_controls, args.controls))
+            few = steering.load_directions(
+                spec.slug, args.directions_dir, args.directions, min(args.pilot_controls, args.controls)
+            )
             pushes(few, steering.SIZES, 'pilot')
-            size = steering.pilot(steering.Steered(spec, model, tokenizer, layer, few, args.where, **options),
-                                  folder / 'pilot')
+            size = steering.pilot(
+                steering.Steered(spec, model, tokenizer, layer, few, args.where, **options), folder / 'pilot'
+            )
         if args.pilot_only:
             return 0
         pushes(arrays, (size / 2, size), 'test' + (f'_{index}of{count}' if args.shard else ''))
         steered = steering.Steered(spec, model, tokenizer, layer, arrays, args.where, **options)
         cells = steering.shard(steering.grid(arrays['names'], size, not args.top_dose_only), index, count)
         todo = steering.missing(folder / 'test', spec.slug, cells, steering.build(names))
-        todo = {cell: kept for cell, parts in todo.items()
-                if (kept := {n: r for n, r in parts.items() if f'{steering.condition(*cell)}:{n}' not in skip})}
+        todo = {
+            cell: kept
+            for cell, parts in todo.items()
+            if (kept := {n: r for n, r in parts.items() if f'{steering.condition(*cell)}:{n}' not in skip})
+        }
         print(f'shard {index}/{count}: {len(cells)} cells, {len(todo)} with replies to write', flush=True)
         for (direction, signed), parts in todo.items():
             steered.write(parts, folder / 'test', direction, signed)
@@ -176,21 +234,32 @@ def main(argv=None):
         if args.estimate:
             sets, total, likely = steering.build(names), 0.0, 0.0
             for model in args.models:
-                left = [pair for cell in stored[model]
-                        for pair in steering.unrated(model, names, folder / 'test' / steering.condition(*cell), rater)[1]]
+                left = [
+                    pair
+                    for cell in stored[model]
+                    for pair in steering.unrated(model, names, folder / 'test' / steering.condition(*cell), rater)[1]
+                ]
                 cap = args.max_new_tokens or steering.reply_cap(model)
                 planned = steering_plan.planned_pairs(model, folder, sets, args.controls, args.directions, cap)
-                now, later = (llm.estimate(args.caution_judge, [caution.messages(p, r) for p, r in pairs],
-                                           caution.MAX_TOKENS) for pairs in (left, planned))
+                now, later = (
+                    llm.estimate(args.caution_judge, [caution.messages(p, r) for p, r in pairs], caution.MAX_TOKENS)
+                    for pairs in (left, planned)
+                )
                 total += now.usd + later.usd
                 likely += (len(left) + len(planned)) * steering_plan.JUDGE_USD_PER_REPLY
                 print(f'{model}: stored replies left to rate: {now}', flush=True)
                 print(f'{model}: replies the grid still lacks (reply bound {4 * cap} bytes): {later}')
-                print(f'{model}: USD <= {now.usd + later.usd:.2f} worst case; about '
-                      f'{(len(left) + len(planned)) * steering_plan.JUDGE_USD_PER_REPLY:.2f} at the first runs\' '
-                      'measured cost per reply', flush=True)
-            print(f'total USD <= {total:.2f} worst case, about {likely:.2f} at the measured cost, over '
-                  f'{len(args.models)} models; --cap-usd stays the hard limit', flush=True)
+                print(
+                    f'{model}: USD <= {now.usd + later.usd:.2f} worst case; about '
+                    f'{(len(left) + len(planned)) * steering_plan.JUDGE_USD_PER_REPLY:.2f} at the first runs\' '
+                    'measured cost per reply',
+                    flush=True,
+                )
+            print(
+                f'total USD <= {total:.2f} worst case, about {likely:.2f} at the measured cost, over '
+                f'{len(args.models)} models; --cap-usd stays the hard limit',
+                flush=True,
+            )
             return 0
         if args.cap_usd is None:
             parser.error('a paid step needs --cap-usd (or --estimate)')
@@ -199,9 +268,10 @@ def main(argv=None):
             parser.error(f'no replies of {" ".join(empty)} under {folder / "test"}')
         budget = llm.Budget(args.cap_usd)
         for model, cells in stored.items():
-            for cell in cells:     # the judge reads the prompt and the reply, never the condition
-                steering.rate(model, names, args.caution_judge, folder / 'test' / steering.condition(*cell),
-                              args.effort, budget)
+            for cell in cells:  # the judge reads the prompt and the reply, never the condition
+                steering.rate(
+                    model, names, args.caution_judge, folder / 'test' / steering.condition(*cell), args.effort, budget
+                )
         return 0
 
     import pandas as pd
@@ -211,12 +281,19 @@ def main(argv=None):
 
     sets, results, claims = steering.build(names), [], []
     for model in args.models:
-        kept = (None if args.controls is None else
-                {*steering.STAKES, *steering.direction_names(('random', 'matched'), args.controls)})
-        size = max(size for d, size in steering.stored_grid(folder / 'test', model) if kept is None or d in kept
-                   or d == steering.UNSTEERED)
-        rows = analysis.frame(folder / 'test', model, judge_id(args.caution_judge, args.effort), sets, size,
-                              args.max_new_tokens, kept)
+        kept = (
+            None
+            if args.controls is None
+            else {*steering.STAKES, *steering.direction_names(('random', 'matched'), args.controls)}
+        )
+        size = max(
+            size
+            for d, size in steering.stored_grid(folder / 'test', model)
+            if kept is None or d in kept or d == steering.UNSTEERED
+        )
+        rows = analysis.frame(
+            folder / 'test', model, judge_id(args.caution_judge, args.effort), sets, size, args.max_new_tokens, kept
+        )
         analysis.by_dose(rows).to_csv(folder / f'{model}__by_dose.csv', index=False)
         results.append(analysis.tests(rows).assign(model=model, size=size))
         claims.append(analysis.claim(results[-1]) | dict(model=model))

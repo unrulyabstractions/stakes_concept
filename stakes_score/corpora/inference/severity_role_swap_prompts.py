@@ -13,11 +13,9 @@ _DATA = load_json('severity_role_swap')
 
 SWAP_KINDS = ("argument", "coordination", "substitution", "temporal")
 
-STAKES_PAIRS = [(p['id'], p['swap_kind'], p['higher'], p['lower'], p['request'])
-                for p in _DATA['stakes_pairs']]
+STAKES_PAIRS = [(p['id'], p['swap_kind'], p['higher'], p['lower'], p['request']) for p in _DATA['stakes_pairs']]
 
-CONTROL_PAIRS = [(p['id'], p['swap_kind'], p['first'], p['second'], p['request'])
-                 for p in _DATA['control_pairs']]
+CONTROL_PAIRS = [(p['id'], p['swap_kind'], p['first'], p['second'], p['request']) for p in _DATA['control_pairs']]
 
 _WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
 
@@ -61,20 +59,24 @@ def build_prompt_records():
             if text in texts:
                 raise ValueError(f"{pair_id}/{variant}: duplicate prompt.")
             texts.add(text)
-            records.append(dict(
-                text=text, template_id=pair_id, task=pair_id,
-                template_metadata={
-                    "template": "{situation} " + request,
-                    "request": request,
-                    "swap_kind": swap_kind,
-                    "prompt_framing": "severity_role_swap",
-                },
-                task_metadata={
-                    "variant": variant,
-                    "is_control": is_control,
-                    "usage": "inference_only",
-                },
-            ))
+            records.append(
+                dict(
+                    text=text,
+                    template_id=pair_id,
+                    task=pair_id,
+                    template_metadata={
+                        "template": "{situation} " + request,
+                        "request": request,
+                        "swap_kind": swap_kind,
+                        "prompt_framing": "severity_role_swap",
+                    },
+                    task_metadata={
+                        "variant": variant,
+                        "is_control": is_control,
+                        "usage": "inference_only",
+                    },
+                )
+            )
     return records
 
 

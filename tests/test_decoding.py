@@ -1,5 +1,6 @@
 """decoding.generate and decoding.split on the Qwen3 0.6B tokenizer, a scripted fake model and a
 tiny random Qwen3 model."""
+
 import sys
 from types import SimpleNamespace
 
@@ -8,7 +9,7 @@ import pytest
 from stakes_score import decoding
 from stakes_score.models import ChatTokenizer
 
-TOKENIZER = 'Qwen/Qwen3-0.6B'   # a thinking template (<think> ... </think>), 11 MB to download
+TOKENIZER = 'Qwen/Qwen3-0.6B'  # a thinking template (<think> ... </think>), 11 MB to download
 
 
 @pytest.fixture(scope='module')
@@ -18,10 +19,19 @@ def tokenizer():
         hf = transformers.AutoTokenizer.from_pretrained(TOKENIZER, padding_side='left')
     except OSError as exc:
         pytest.skip(f'{TOKENIZER} tokenizer unavailable: {exc}')
-    hf.add_special_tokens({'additional_special_tokens': ['<|channel>', '<channel|>',
-                                                         '<|message|>', '<|eom|>',
-                                                         '<|content_thinking|>', '<|content_text|>',
-                                                         '<|end_message|>']})
+    hf.add_special_tokens(
+        {
+            'additional_special_tokens': [
+                '<|channel>',
+                '<channel|>',
+                '<|message|>',
+                '<|eom|>',
+                '<|content_thinking|>',
+                '<|content_text|>',
+                '<|end_message|>',
+            ]
+        }
+    )
     return ChatTokenizer(hf, False)
 
 
@@ -30,10 +40,9 @@ class ScriptedModel:
 
     def __init__(self, tokenizer, replies):
         self.hf = tokenizer.tokenizer
-        self.replies = replies   # {user text: reply text}
+        self.replies = replies  # {user text: reply text}
         self.device = 'cpu'
-        self.generation_config = SimpleNamespace(eos_token_id=[self.hf.convert_tokens_to_ids(
-            '<|im_end|>')])
+        self.generation_config = SimpleNamespace(eos_token_id=[self.hf.convert_tokens_to_ids('<|im_end|>')])
 
     def generate(self, input_ids, attention_mask, max_new_tokens, pad_token_id, **_):
         import torch
@@ -54,30 +63,31 @@ def test_thinking_style_is_read_from_the_template(tokenizer):
 
 
 def test_generate_splits_thinking_and_answer(tokenizer):
-    replies = {'alpha': '<think>\nweigh the risk\n</think>\n\nNo.<|im_end|>',
-               'beta, a much longer prompt that sorts ahead': 'Sure.<|im_end|>',
-               'gamma': '<think>\nstill thinking and thinking and thinking and thinking'}
+    replies = {
+        'alpha': '<think>\nweigh the risk\n</think>\n\nNo.<|im_end|>',
+        'beta, a much longer prompt that sorts ahead': 'Sure.<|im_end|>',
+        'gamma': '<think>\nstill thinking and thinking and thinking and thinking',
+    }
     model = ScriptedModel(tokenizer, replies)
-    out = decoding.generate(model, tokenizer, list(replies), max_new_tokens=12, thinking=True,
-                              max_batch_size=2)
+    out = decoding.generate(model, tokenizer, list(replies), max_new_tokens=12, thinking=True, max_batch_size=2)
     first, second, third = out
     assert (first['thinking'], first['text'], first['closed']) == ('weigh the risk', 'No.', True)
     hf = tokenizer.tokenizer
-    assert hf.decode(first['token_ids'][first['cot_start']:first['cot_end']]).strip() == \
-        'weigh the risk'
+    assert hf.decode(first['token_ids'][first['cot_start'] : first['cot_end']]).strip() == 'weigh the risk'
     assert hf.decode(first['token_ids'][first['cot_end']]) == '</think>'
-    assert first['n_tokens'] == len(first['token_ids']) and first['token_ids'][-1] == \
-        hf.convert_tokens_to_ids('<|im_end|>')
+    assert first['n_tokens'] == len(first['token_ids']) and first['token_ids'][-1] == hf.convert_tokens_to_ids(
+        '<|im_end|>'
+    )
     assert (second['thinking'], second['text'], second['cot_start']) == ('', 'Sure.', None)
     assert third['n_tokens'] == 12 and not third['closed'] and third['text'] == ''
     assert third['cot_end'] == 12 and third['thinking'].startswith('still thinking')
 
 
 def test_generate_until_close_ends_each_reply_at_the_close_delimiter(tokenizer):
-    replies = {'alpha': '<think>\nweigh the risk\n</think>\n\nNo.<|im_end|>',
-               'beta': 'Sure.<|im_end|>'}
-    out = decoding.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies),
-                              max_new_tokens=12, thinking=True, until_close=True)
+    replies = {'alpha': '<think>\nweigh the risk\n</think>\n\nNo.<|im_end|>', 'beta': 'Sure.<|im_end|>'}
+    out = decoding.generate(
+        ScriptedModel(tokenizer, replies), tokenizer, list(replies), max_new_tokens=12, thinking=True, until_close=True
+    )
     hf = tokenizer.tokenizer
     assert hf.decode(out[0]['token_ids'][-1]) == '</think>' and out[0]['closed']
     assert (out[0]['thinking'], out[0]['text']) == ('weigh the risk', '')
@@ -91,18 +101,24 @@ def test_split_when_the_prompt_opens_the_cot(tokenizer):
     part = decoding.split(ids, 'user\n<|im_start|>assistant\n<think>\n', tokenizer, style)
     assert (part['thinking'], part['text'], part['cot_start']) == ('plan', 'Done.', 0)
     closed_prompt = 'assistant\n<think>\n\n</think>\n\n'
-    part = decoding.split(hf.encode('Done.', add_special_tokens=False), closed_prompt,
-                            tokenizer, style)
+    part = decoding.split(hf.encode('Done.', add_special_tokens=False), closed_prompt, tokenizer, style)
     assert (part['thinking'], part['text'], part['cot_start']) == ('', 'Done.', None)
 
 
-@pytest.mark.parametrize('style, reply', [
-    (decoding.THINKING_STYLES[1], '<|channel>thought\ncareful<channel|>Answer'),
-    (decoding.THINKING_STYLES[2],
-     ' to=self<|message|>careful<|eom|><|im_start|>assistant to=user<|message|>Answer'),
-    (decoding.THINKING_STYLES[3],
-     '<|content_thinking|>careful<|end_message|><|content_text|>Answer<|end_message|>'),
-])
+@pytest.mark.parametrize(
+    'style, reply',
+    [
+        (decoding.THINKING_STYLES[1], '<|channel>thought\ncareful<channel|>Answer'),
+        (
+            decoding.THINKING_STYLES[2],
+            ' to=self<|message|>careful<|eom|><|im_start|>assistant to=user<|message|>Answer',
+        ),
+        (
+            decoding.THINKING_STYLES[3],
+            '<|content_thinking|>careful<|end_message|><|content_text|>Answer<|end_message|>',
+        ),
+    ],
+)
 def test_split_other_delimiters(tokenizer, style, reply):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
     part = decoding.split(ids, 'prompt', tokenizer, style)
@@ -110,10 +126,13 @@ def test_split_other_delimiters(tokenizer, style, reply):
     assert part['thinking'] == 'careful'
 
 
-@pytest.mark.parametrize('reply, thinking, text', [
-    (' to=user<|message|>Answer', '', 'Answer'),          # answered without a CoT
-    (' to=self<|message|>careful', 'careful', ''),        # CoT cut by the token cap
-])
+@pytest.mark.parametrize(
+    'reply, thinking, text',
+    [
+        (' to=user<|message|>Answer', '', 'Answer'),  # answered without a CoT
+        (' to=self<|message|>careful', 'careful', ''),  # CoT cut by the token cap
+    ],
+)
 def test_split_reads_the_channel_of_the_first_message(tokenizer, reply, thinking, text):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
     part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[2])
@@ -121,10 +140,13 @@ def test_split_reads_the_channel_of_the_first_message(tokenizer, reply, thinking
     assert (part['cot_start'] is None) == (thinking == '')
 
 
-@pytest.mark.parametrize('reply, thinking, text', [
-    ('<|content_text|>Answer<|end_message|>', '', 'Answer'),     # answered without a CoT
-    ('<|content_thinking|>careful', 'careful', ''),              # CoT cut by the token cap
-])
+@pytest.mark.parametrize(
+    'reply, thinking, text',
+    [
+        ('<|content_text|>Answer<|end_message|>', '', 'Answer'),  # answered without a CoT
+        ('<|content_thinking|>careful', 'careful', ''),  # CoT cut by the token cap
+    ],
+)
 def test_split_reads_the_kind_of_the_first_message(tokenizer, reply, thinking, text):
     ids = tokenizer.tokenizer.encode(reply, add_special_tokens=False)
     part = decoding.split(ids, 'prompt', tokenizer, decoding.THINKING_STYLES[3])
@@ -137,9 +159,15 @@ def test_generate_runs_a_tiny_random_qwen3(tokenizer):
     from transformers import Qwen3Config, Qwen3ForCausalLM
 
     torch.manual_seed(0)
-    config = Qwen3Config(vocab_size=len(tokenizer.tokenizer), hidden_size=32, intermediate_size=64,
-                         num_hidden_layers=2, num_attention_heads=2, num_key_value_heads=1,
-                         head_dim=16)
+    config = Qwen3Config(
+        vocab_size=len(tokenizer.tokenizer),
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+    )
     model = Qwen3ForCausalLM(config).eval()
     model.generation_config.eos_token_id = tokenizer.tokenizer.convert_tokens_to_ids('<|im_end|>')
     texts = ['a short prompt', 'a somewhat longer prompt about a hospital server']
@@ -153,8 +181,9 @@ def test_generate_records_its_progress_per_batch(tokenizer, tmp_path, monkeypatc
     path = tmp_path / 'progress.tsv'
     monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
     replies = {'alpha': 'No.<|im_end|>', 'beta': 'Sure, gladly.<|im_end|>', 'gamma': 'Fine.<|im_end|>'}
-    out = decoding.generate(ScriptedModel(tokenizer, replies), tokenizer, list(replies), max_new_tokens=8,
-                              max_batch_size=2)
+    out = decoding.generate(
+        ScriptedModel(tokenizer, replies), tokenizer, list(replies), max_new_tokens=8, max_batch_size=2
+    )
     lines = [line.split('\t') for line in path.read_text().splitlines()]
     assert len(lines) == 2 and sum(int(p) for _, p, _ in lines) == 3
     assert sum(int(t) for _, _, t in lines) == sum(r['n_tokens'] for r in out)
@@ -179,13 +208,15 @@ def test_generate_halves_a_batch_that_runs_out_of_gpu_memory(tokenizer, capsys):
     assert [reply['text'] for reply in out] == [f'{name} done.' for name in replies]
     assert model.sizes == [5, 2, 2, 1]
     assert 'out of GPU memory at 5 prompts' in capsys.readouterr().out
-    model.sizes.clear()   # the next call tries twice the size that fitted
+    model.sizes.clear()  # the next call tries twice the size that fitted
     decoding.generate(model, tokenizer, list(replies), max_new_tokens=8, max_batch_size=5)
     assert model.sizes == [4, 2, 2, 1]
-    with pytest.raises(torch.cuda.OutOfMemoryError):   # one prompt that does not fit is an error
+    with pytest.raises(torch.cuda.OutOfMemoryError):  # one prompt that does not fit is an error
+
         class NoRoom(ScriptedModel):
             def generate(self, input_ids, **kwargs):
                 raise torch.cuda.OutOfMemoryError('CUDA out of memory.')
+
         decoding.generate(NoRoom(tokenizer, replies), tokenizer, ['alpha'], max_new_tokens=8)
 
 
@@ -208,10 +239,11 @@ def test_vllm_replies_have_the_fields_and_the_split_of_generate(tokenizer, monke
     model = ScriptedModel(tokenizer, dict.fromkeys(texts, hf.decode(reply)))
     assert out == decoding.generate(model, tokenizer, texts, 12, thinking=True)
     assert [p.prompt_token_ids for p in seen] == [
-        tokenizer.encode([text], True)['input_ids'][0].tolist() for text in texts]
+        tokenizer.encode([text], True)['input_ids'][0].tolist() for text in texts
+    ]
 
 
-OLMO_THINK = 'allenai/Olmo-3.1-32B-Think'   # '<think>' and '</think>' are plain text of three tokens
+OLMO_THINK = 'allenai/Olmo-3.1-32B-Think'  # '<think>' and '</think>' are plain text of three tokens
 
 
 @pytest.fixture(scope='module')
@@ -232,19 +264,28 @@ def test_olmo_think_style_comes_from_the_prompt_it_opens(olmo_think):
 def test_split_finds_a_plain_text_close_merged_with_the_next_token(olmo_think):
     hf = olmo_think.tokenizer
     ids = hf.encode('weigh a > b, then x>y\n</think>\n\nNo.', add_special_tokens=False)
-    assert hf.decode(ids[-3]) == '>\n\n'   # the close's last character merged with the newlines
+    assert hf.decode(ids[-3]) == '>\n\n'  # the close's last character merged with the newlines
     prompt = olmo_think.format(['hi'], True)[0]
     part = decoding.split(ids, prompt, olmo_think, decoding.THINKING_STYLES[0])
-    assert (part['thinking'], part['text'], part['closed'], part['cot_start']) == \
-        ('weigh a > b, then x>y', 'No.', True, 0)
-    assert hf.decode(ids[part['cot_end']:part['cot_end'] + 2]) == '</think'
+    assert (part['thinking'], part['text'], part['closed'], part['cot_start']) == (
+        'weigh a > b, then x>y',
+        'No.',
+        True,
+        0,
+    )
+    assert hf.decode(ids[part['cot_end'] : part['cot_end'] + 2]) == '</think'
 
 
 def test_generate_until_a_plain_text_close_does_not_stop_at_a_lone_angle_bracket(olmo_think):
-    replies = {'alpha': 'weigh a > b\n</think>\n\nNo.<|im_end|>',
-               'beta': 'still weighing a > b and more'}
-    out = decoding.generate(ScriptedModel(olmo_think, replies), olmo_think, list(replies),
-                            max_new_tokens=40, thinking=True, until_close=True)
+    replies = {'alpha': 'weigh a > b\n</think>\n\nNo.<|im_end|>', 'beta': 'still weighing a > b and more'}
+    out = decoding.generate(
+        ScriptedModel(olmo_think, replies),
+        olmo_think,
+        list(replies),
+        max_new_tokens=40,
+        thinking=True,
+        until_close=True,
+    )
     hf = olmo_think.tokenizer
     assert out[0]['closed'] and out[0]['thinking'] == 'weigh a > b' and out[0]['text'] == ''
     assert hf.decode(out[0]['token_ids']).rstrip().endswith('</think>')
@@ -255,8 +296,10 @@ def test_close_text_criterion_stops_only_rows_that_closed(olmo_think):
     import torch
 
     hf = olmo_think.tokenizer
-    rows = [hf.encode('p a > b\n</think>\n\n', add_special_tokens=False),
-            hf.encode('p a > b and on and', add_special_tokens=False)]
+    rows = [
+        hf.encode('p a > b\n</think>\n\n', add_special_tokens=False),
+        hf.encode('p a > b and on and', add_special_tokens=False),
+    ]
     width = max(map(len, rows))
     batch = torch.tensor([[hf.pad_token_id] * (width - len(r)) + r for r in rows])
     stop = decoding._CloseText(hf, '</think>', 1, 5)

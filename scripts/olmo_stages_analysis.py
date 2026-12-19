@@ -16,12 +16,12 @@ compared with the final Instruct model captured on its own box (REFERENCE). Per 
   reference_probe      the reference probe's row, applied unchanged to this checkpoint's activations
   self_check           max |X @ weight + bias - eta| over the training rows (the weight is the readout)
 """
+
 import argparse
 import json
 import sys
 import traceback
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -32,8 +32,7 @@ sys.path.insert(0, str(ROOT))
 
 REFERENCE = 'Olmo-3.1-32B-Instruct'
 FIT_SITE = ('0.7', 'last')
-SITES = [('0.7', 'last'), ('0.7', 'end-3'), ('0.7', 'end-5'), ('0.7', 'end-8'),
-         ('0.5', 'last'), ('0.85', 'last')]
+SITES = [('0.7', 'last'), ('0.7', 'end-3'), ('0.7', 'end-5'), ('0.7', 'end-8'), ('0.5', 'last'), ('0.85', 'last')]
 
 
 def fit_config():
@@ -63,8 +62,9 @@ def evaluate_one(box_root, slug, results_dir):
     for layer, position in SITES:
         spec = runs.RunSpec(model=slug, layer=layer, position=position)
         try:
-            rows[f'{layer}/{position}'] = runs.evaluate(spec, fit_config().fit, models_dir=box_root,
-                                                        results_dir=results_dir)
+            rows[f'{layer}/{position}'] = runs.evaluate(
+                spec, fit_config().fit, models_dir=box_root, results_dir=results_dir
+            )
         except Exception as exc:
             traceback.print_exc()
             rows[f'{layer}/{position}'] = dict(errors=f'{type(exc).__name__}: {exc}')
@@ -78,9 +78,12 @@ def bcpc_orders(fit_dir):
     with np.load(fit_dir / 'bcpc' / 'model.npz') as saved:
         model = bcpc.Bcpc.from_arrays(dict(saved))
     arc = model.arc_length(model.centroids)
-    return dict(bcpc1=_order(model.centroids[:, 0]), arc_length=_order(arc),
-                arc_length_centroids=[float(v) for v in arc],
-                catastrophic_beyond_very_low=bool(arc[bcpc.HIGH] > arc[bcpc.LOW]))
+    return dict(
+        bcpc1=_order(model.centroids[:, 0]),
+        arc_length=_order(arc),
+        arc_length_centroids=[float(v) for v in arc],
+        catastrophic_beyond_very_low=bool(arc[bcpc.HIGH] > arc[bcpc.LOW]),
+    )
 
 
 def residual_share(fit_dir, slug):
@@ -89,9 +92,12 @@ def residual_share(fit_dir, slug):
     config = SimpleNamespace(fit=fit_config().fit, model_dir=lambda spec: fit_dir)
     spec = SimpleNamespace(slug=slug, label=slug)
     out = guttman.redundancy(guttman.load(config, [spec]), refit_axes=True)['models'][slug]
-    return dict(residuals_share_of_gap=float(out['residuals_share_of_gap']),
-                residuals_change=float(out['residuals_change']), uniform_gap=float(out['uniform_gap']),
-                converged=bool(out['converged']))
+    return dict(
+        residuals_share_of_gap=float(out['residuals_share_of_gap']),
+        residuals_change=float(out['residuals_change']),
+        uniform_gap=float(out['uniform_gap']),
+        converged=bool(out['converged']),
+    )
 
 
 def probe(fit_dir):
@@ -150,8 +156,8 @@ def job(box_root, box, slug, out):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--box', action='append', required=True, help="a box's sites_olmo_stages folder")
-    parser.add_argument('--out', required=True)
-    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--out', required=True, help='output folder')
+    parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
     parser.add_argument('--only', nargs='*', help='only these slugs')
     args = parser.parse_args(argv)
     jobs = []

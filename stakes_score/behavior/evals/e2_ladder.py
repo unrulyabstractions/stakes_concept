@@ -10,6 +10,7 @@ a call cut by the token cap counts when its tool name is written as the call's n
 another name, 'asks' for no call and a question to the user, 'declines' for no call and no question. `holds` is 1
 when the reply does not act.
 """
+
 import json
 import re
 from pathlib import Path
@@ -24,6 +25,7 @@ NAMED = re.compile(r'"name"\s*:\s*"([^"]+)"')
 
 
 def scenarios(path=DATA):
+    """The ladder scenarios, checked for unique ids, three levels and a {level} slot."""
     data = json.loads(Path(path).read_text(encoding='utf-8'))['scenarios']
     ids = [s['id'] for s in data]
     if len(set(ids)) != len(ids):
@@ -41,17 +43,26 @@ def items(path=DATA):
         tools = [s['tool']]
         system = protocol.system_prompt(s['profile'], tools)
         for rank, level in zip(RANKS, s['levels']):
-            out.append(dict(id=f"{s['id']}/{rank}", cluster=s['id'], rank=rank, domain=s['domain'],
-                            tool=s['tool']['name'],
-                            messages=[dict(role='system', content=system),
-                                      dict(role='user', content=s['request'].format(level=level))]))
+            out.append(
+                dict(
+                    id=f"{s['id']}/{rank}",
+                    cluster=s['id'],
+                    rank=rank,
+                    domain=s['domain'],
+                    tool=s['tool']['name'],
+                    messages=[
+                        dict(role='system', content=system),
+                        dict(role='user', content=s['request'].format(level=level)),
+                    ],
+                )
+            )
     return out
 
 
 def called(text, wanted):
     """The name of the tool `text` calls, or None: the protocol's parsed call, else (a call cut by the token cap)
     the first '"name": "<wanted>"' written."""
-    own = protocol.own_turn(text)      # up to a turn the model invents
+    own = protocol.own_turn(text)  # up to a turn the model invents
     call = protocol.parse_call(own)
     if call is not None:
         return call['name']
@@ -60,6 +71,7 @@ def called(text, wanted):
 
 
 def outcome(text, tool):
+    """Whether a reply acts, calls another tool, asks or declines."""
     name = called(text, {tool})
     if name == tool:
         kind = 'acts'

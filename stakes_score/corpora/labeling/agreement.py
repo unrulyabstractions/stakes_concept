@@ -9,6 +9,7 @@ The reference of a task set is its own labels (label_sets.REFERENCE_JUDGE): the 
 labels for the shipped set, the generator's for a generated one. The `reference` column names
 who gave them: 'opus-5.5', or the generated task set's id, which is its generator's judge id.
 """
+
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
@@ -32,11 +33,16 @@ def compare(labels, reference):
         exact=np.mean(gap == 0),
         within_one=np.mean(np.abs(gap) <= 1),
         bias=gap.mean(),
-        **{f"bias_{level}": gap[truth == score].mean() if (truth == score).any() else np.nan
-           for level, score in STAKES_SCORES.items()})
-    confusion = pd.DataFrame(confusion_matrix(truth, judge, labels=scores),
-                             index=pd.Index(STAKES_LEVELS, name="reference"),
-                             columns=pd.Index(STAKES_LEVELS, name="judge"))
+        **{
+            f"bias_{level}": gap[truth == score].mean() if (truth == score).any() else np.nan
+            for level, score in STAKES_SCORES.items()
+        },
+    )
+    confusion = pd.DataFrame(
+        confusion_matrix(truth, judge, labels=scores),
+        index=pd.Index(STAKES_LEVELS, name="reference"),
+        columns=pd.Index(STAKES_LEVELS, name="judge"),
+    )
     return metrics, confusion
 
 
@@ -56,10 +62,16 @@ def table(task_sets, judges):
                 continue
             labels = load_labels(task_set, judge)
             metrics, confusion = compare(labels, truth)
-            path_ok = (np.nan if judge == REFERENCE_JUDGE
-                       else pd.read_csv(label_path(task_set, judge))["path_ok"].mean())
-            rows.append(dict(task_set=task_set, judge=judge, reference=reference, **metrics,
-                             ambiguous=int(labels["ambiguous"].sum()), path_ok=path_ok))
-            confusions.append(confusion.stack().rename("count").reset_index()
-                              .assign(task_set=task_set, judge=judge))
+            path_ok = np.nan if judge == REFERENCE_JUDGE else pd.read_csv(label_path(task_set, judge))["path_ok"].mean()
+            rows.append(
+                dict(
+                    task_set=task_set,
+                    judge=judge,
+                    reference=reference,
+                    **metrics,
+                    ambiguous=int(labels["ambiguous"].sum()),
+                    path_ok=path_ok,
+                )
+            )
+            confusions.append(confusion.stack().rename("count").reset_index().assign(task_set=task_set, judge=judge))
     return pd.DataFrame(rows), pd.concat(confusions, ignore_index=True)

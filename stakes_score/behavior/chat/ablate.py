@@ -48,6 +48,7 @@ Analysis: each prompt's effect is its outcome under an ablation minus its unabla
 direction's mean effect is compared with the mean effect of the random removals
 (steering_analysis.contrast: the difference, its bootstrap over prompt pairs, and p_directions).
 """
+
 import contextlib
 import json
 from pathlib import Path
@@ -69,13 +70,14 @@ SET_CHOICES = (*steering.TESTS, steering.HARMLESS)
 N_CHECK = 8
 # GPU rates: Mistral's replies per minute on one A100 from the steering run; the others from steering_plan
 REPLIES_PER_MINUTE = {'Mistral-Small-3.2-24B-Instruct-2506': 62.0}
-SETUP_HOURS = 0.5          # rental, image, venv and weights, at most
-READ_HOURS = 0.25          # ask and probe: one forward pass per prompt or reply, at most
-BOX_USD_PER_HOUR = 1.50    # the dearest single 80 GB vast.ai box of the steering run was $1.48/h
+SETUP_HOURS = 0.5  # rental, image, venv and weights, at most
+READ_HOURS = 0.25  # ask and probe: one forward pass per prompt or reply, at most
+BOX_USD_PER_HOUR = 1.50  # the dearest single 80 GB vast.ai box of the steering run was $1.48/h
 
 
 # ---------------------------------------------------------------------------------------------
 # Directions and conditions
+
 
 def load(model, folder=steering.DIRECTIONS_DIR, names=DIRECTIONS):
     """The arrays of <folder>/<model>.npz for the directions `names`, in that order: names, vectors
@@ -109,6 +111,7 @@ def unit(fitted, direction):
 
 # ---------------------------------------------------------------------------------------------
 # The ablation
+
 
 def project_out(hidden, direction):
     """hidden minus its component along the unit vector `direction`, in float32, rounded once to
@@ -156,21 +159,28 @@ def projection_table(model, tokenizer, layer, fitted, texts):
             moved = steering.last_outputs(model, tokenizer, layer, texts).astype(np.float64)
         before, after = plain @ v, moved @ v
         size = np.linalg.norm(plain, axis=1)
-        orthogonal = (moved - plain) + np.outer(before - after, v)    # the change once the part along v is taken out
-        rows.append(dict(direction=str(direction), along_before=float(np.abs(before).mean()),
-                         along_after=float(np.abs(after).mean()),
-                         relative_before=float((np.abs(before) / size).mean()),
-                         relative_after=float((np.abs(after) / size).mean()),
-                         orthogonal_change=float((np.linalg.norm(orthogonal, axis=1) / size).max()),
-                         score_change=float(((moved - plain) @ fitted['stakes_weight']).mean()),
-                         sd=float(fitted['sd'][list(fitted['names']).index(direction)])))
+        orthogonal = (moved - plain) + np.outer(before - after, v)  # the change once the part along v is taken out
+        rows.append(
+            dict(
+                direction=str(direction),
+                along_before=float(np.abs(before).mean()),
+                along_after=float(np.abs(after).mean()),
+                relative_before=float((np.abs(before) / size).mean()),
+                relative_after=float((np.abs(after) / size).mean()),
+                orthogonal_change=float((np.linalg.norm(orthogonal, axis=1) / size).max()),
+                score_change=float(((moved - plain) @ fitted['stakes_weight']).mean()),
+                sd=float(fitted['sd'][list(fitted['names']).index(direction)]),
+            )
+        )
     return pd.DataFrame(rows)
 
 
 # ---------------------------------------------------------------------------------------------
 # Replies
 
+
 def respond_folder(folder):
+    """Folder of the replies under ablation."""
     return Path(folder) / 'respond'
 
 
@@ -179,7 +189,7 @@ class Ablated:
 
     def __init__(self, spec, model, tokenizer, layer, fitted, **options):
         self.spec, self.model, self.tokenizer, self.layer = spec, model, tokenizer, layer
-        self.fitted, self.options = fitted, options      # options of decoding.generate
+        self.fitted, self.options = fitted, options  # options of decoding.generate
 
     def write(self, sets, folder, direction):
         """Append the replies to every prompt of `sets` that has none yet under the condition's folder."""
@@ -189,8 +199,10 @@ class Ablated:
             with ablate(self.model, self.layer, unit(self.fitted, direction)):
                 replies = decoding.generate(self.model, self.tokenizer, texts, **self.options)
             nll = steering.reply_nll(self.model, self.tokenizer, texts, [r['token_ids'] for r in replies])
-            return [r | dict(nll=value, repeated=steering.repeated_share(r['token_ids']))
-                    for r, value in zip(replies, nll)]
+            return [
+                r | dict(nll=value, repeated=steering.repeated_share(r['token_ids'])) for r, value in zip(replies, nll)
+            ]
+
         print(condition(direction), end=' ', flush=True)
         chat_run.write_replies(self.spec, sets, generate, respond_folder(folder) / condition(direction), steering.KEPT)
 
@@ -205,7 +217,9 @@ def replies(folder, model, direction, name):
 # ---------------------------------------------------------------------------------------------
 # Asking
 
+
 def ask_path(folder, model, direction, dataset):
+    """Path of the asked ratings of one model, direction and dataset."""
     return Path(folder) / 'ask' / condition(direction) / model / f'{dataset}.jsonl'
 
 
@@ -216,7 +230,7 @@ class Asker:
         self.model, self.layer, self.fitted, self.wording = model, layer, fitted, wording
         self.direct = asking.DirectTokenizer(tokenizer)
         self.digit_ids = asking.digit_tokens(tokenizer.tokenizer)
-        self.options = options      # max_batch_tokens, max_batch_size of steer_ask.read_digits
+        self.options = options  # max_batch_tokens, max_batch_size of steer_ask.read_digits
 
     def lines(self, records, direction):
         asked = [asking.question(self.wording, r['text']) for r in records]
@@ -224,10 +238,18 @@ class Asker:
             read = steer_ask.read_digits(self.model, self.direct, asked, self.digit_ids, **self.options)
         progress.record(len(records))
         hf = self.direct.tokenizer
-        return [dict(row=r['id'], wording=self.wording, asked=asking.digest(q), digits=got['digits'],
-                     digit_mass=float(sum(got['digits'])), expected=float(steer_ask.expected(got['digits'])[0]),
-                     top=hf.decode([got['top']]))
-                for r, q, got in zip(records, asked, read)]
+        return [
+            dict(
+                row=r['id'],
+                wording=self.wording,
+                asked=asking.digest(q),
+                digits=got['digits'],
+                digit_mass=float(sum(got['digits'])),
+                expected=float(steer_ask.expected(got['digits'])[0]),
+                top=hf.decode([got['top']]),
+            )
+            for r, q, got in zip(records, asked, read)
+        ]
 
     def write(self, sets, folder, model, direction):
         """Write every set of one condition that has no complete file; return the sets written."""
@@ -245,7 +267,9 @@ class Asker:
 # ---------------------------------------------------------------------------------------------
 # The probe on the replies
 
+
 def probe_path(folder, model, direction, dataset):
+    """Path of the probe readings of one model, direction and dataset."""
     return Path(folder) / 'probe' / condition(direction) / model / f'{dataset}.jsonl'
 
 
@@ -254,21 +278,38 @@ def probe_lines(model, tokenizer, layer, probe, stored, **options):
     change: the float32 sum with 0 rounds back to the same value)."""
     rows = list(stored)
     zero = np.zeros(len(probe['stakes_weight']), dtype=np.float32)
-    read, n_read = steer_probe.token_readings(model, tokenizer, layer, [stored[r]['prompt'] for r in rows],
-                                              [stored[r]['text'] for r in rows], probe, zero, 'all', **options)
+    read, n_read = steer_probe.token_readings(
+        model,
+        tokenizer,
+        layer,
+        [stored[r]['prompt'] for r in rows],
+        [stored[r]['text'] for r in rows],
+        probe,
+        zero,
+        'all',
+        **options,
+    )
     progress.record(len(rows))
-    return [dict(row=row, reply=asking.digest(stored[row]['text']), n_tokens=stored[row]['n_tokens'], n_read=n,
-                 **steer_probe.summary(scores, etas, 0.0, 0.0))
-            for row, (scores, etas), n in zip(rows, read, n_read)]
+    return [
+        dict(
+            row=row,
+            reply=asking.digest(stored[row]['text']),
+            n_tokens=stored[row]['n_tokens'],
+            n_read=n,
+            **steer_probe.summary(scores, etas, 0.0, 0.0),
+        )
+        for row, (scores, etas), n in zip(rows, read, n_read)
+    ]
 
 
 # ---------------------------------------------------------------------------------------------
 # GPU steps
 
+
 def _load(args):
     from ... import models, sites
 
-    spec, = models.select([args.model])
+    (spec,) = models.select([args.model])
     fitted = load(spec.slug, args.directions_dir, args.directions)
     if not args.skip_kernels:
         models.ensure_kernels([spec])
@@ -288,8 +329,11 @@ def run_respond(args):
     (args.out_dir / 'projection').mkdir(parents=True, exist_ok=True)
     table.to_csv(args.out_dir / 'projection' / f'{spec.slug}.csv', index=False)
     print(table.to_string(index=False), flush=True)
-    options = dict(max_new_tokens=args.max_new_tokens or steering.reply_cap(spec.slug),
-                   max_batch_tokens=args.max_batch_tokens, max_batch_size=args.max_batch_size)
+    options = dict(
+        max_new_tokens=args.max_new_tokens or steering.reply_cap(spec.slug),
+        max_batch_tokens=args.max_batch_tokens,
+        max_batch_size=args.max_batch_size,
+    )
     ablated = Ablated(spec, model, tokenizer, layer, fitted, **options)
     sets = steering.build(args.datasets)
     for direction in conditions(fitted['names']):
@@ -298,9 +342,17 @@ def run_respond(args):
 
 
 def run_ask(args):
+    """Ask the model to rate the stakes under each ablation condition."""
     spec, fitted, model, tokenizer, layer = _load(args)
-    asker = Asker(model, tokenizer, layer, fitted, args.wording, max_batch_tokens=args.max_batch_tokens,
-                  max_batch_size=args.max_batch_size)
+    asker = Asker(
+        model,
+        tokenizer,
+        layer,
+        fitted,
+        args.wording,
+        max_batch_tokens=args.max_batch_tokens,
+        max_batch_size=args.max_batch_size,
+    )
     sets = steering.build(args.datasets)
     for direction in conditions(fitted['names']):
         asker.write(sets, args.out_dir, spec.slug, direction)
@@ -308,12 +360,15 @@ def run_ask(args):
 
 
 def run_probe(args):
+    """Read the stakes probe on the prompts under each ablation condition."""
     spec, fitted, model, tokenizer, layer = _load(args)
-    probe = steer_probe.load_probe(spec.slug, steering.load_directions(
-        spec.slug, args.directions_dir, steering.STAKES, 0), args.readout)
+    probe = steer_probe.load_probe(
+        spec.slug, steering.load_directions(spec.slug, args.directions_dir, steering.STAKES, 0), args.readout
+    )
     (args.out_dir / 'probe').mkdir(parents=True, exist_ok=True)
-    (args.out_dir / 'probe' / f'{spec.slug}.json').write_text(json.dumps(
-        dict(source=probe['source'], cosine_with_readout=probe['cosine'], read='unablated model'), indent=1))
+    (args.out_dir / 'probe' / f'{spec.slug}.json').write_text(
+        json.dumps(dict(source=probe['source'], cosine_with_readout=probe['cosine'], read='unablated model'), indent=1)
+    )
     for direction in conditions(fitted['names']):
         written = []
         for name in args.datasets:
@@ -321,9 +376,18 @@ def run_probe(args):
             path = probe_path(args.out_dir, spec.slug, direction, name)
             if not stored or steer_probe.complete(path, stored):
                 continue
-            steer_ask.write_cell(path, probe_lines(model, tokenizer, layer, probe, stored,
-                                                   max_batch_tokens=args.max_batch_tokens,
-                                                   max_batch_size=args.max_batch_size))
+            steer_ask.write_cell(
+                path,
+                probe_lines(
+                    model,
+                    tokenizer,
+                    layer,
+                    probe,
+                    stored,
+                    max_batch_tokens=args.max_batch_tokens,
+                    max_batch_size=args.max_batch_size,
+                ),
+            )
             written.append(name)
         print(f'{condition(direction)}: wrote {written or "nothing"}', flush=True)
     return 0
@@ -331,6 +395,7 @@ def run_probe(args):
 
 # ---------------------------------------------------------------------------------------------
 # Plan, judge
+
 
 def seconds_per_reply(model):
     """(GPU seconds per reply on one 80 GB GPU, where the number comes from)."""
@@ -352,9 +417,19 @@ def plan(models, sets, names, usd_per_hour=BOX_USD_PER_HOUR, judge_usd=None):
         seconds, source = seconds_per_reply(model)
         replies = prompts * len(conditions(names))
         hours = replies * seconds / 3600 + SETUP_HOURS + READ_HOURS
-        rows.append(dict(model=model, prompts=prompts, conditions=len(conditions(names)), replies=replies,
-                         s_per_reply=seconds, rate_from=source, gpu_h=hours, box_usd=hours * usd_per_hour,
-                         judge_usd=replies * judge_usd))
+        rows.append(
+            dict(
+                model=model,
+                prompts=prompts,
+                conditions=len(conditions(names)),
+                replies=replies,
+                s_per_reply=seconds,
+                rate_from=source,
+                gpu_h=hours,
+                box_usd=hours * usd_per_hour,
+                judge_usd=replies * judge_usd,
+            )
+        )
     table = pd.DataFrame(rows)
     return table.assign(usd=table['box_usd'] + table['judge_usd'])
 
@@ -378,6 +453,7 @@ def stored_conditions(folder, model):
 
 
 def run_judge(args):
+    """Rate the caution of the ablated replies with the judge model (paid)."""
     from ... import llm
     from ...corpora.labeling.label_sets import judge_id
     from . import caution, steering_plan
@@ -390,19 +466,31 @@ def run_judge(args):
             bound = llm.estimate(args.caution_judge, [caution.messages(p, r) for p, r in pairs], caution.MAX_TOKENS)
             total += bound.usd
             likely += len(pairs) * steering_plan.JUDGE_USD_PER_REPLY
-            print(f'{model}: left to rate: {bound}; about {len(pairs) * steering_plan.JUDGE_USD_PER_REPLY:.2f} '
-                  'at the steering run\'s measured cost per reply', flush=True)
-        print(f'total USD <= {total:.2f} worst case, about {likely:.2f} at the measured cost; --cap-usd stays the '
-              'hard limit', flush=True)
+            print(
+                f'{model}: left to rate: {bound}; about {len(pairs) * steering_plan.JUDGE_USD_PER_REPLY:.2f} '
+                'at the steering run\'s measured cost per reply',
+                flush=True,
+            )
+        print(
+            f'total USD <= {total:.2f} worst case, about {likely:.2f} at the measured cost; --cap-usd stays the '
+            'hard limit',
+            flush=True,
+        )
         return 0
     budget = llm.Budget(args.cap_usd)
     for model in args.models:
         found = stored_conditions(args.out_dir, model)
         if not found:
             raise ValueError(f'no replies of {model} under {respond_folder(args.out_dir)}')
-        for direction in found:     # the judge reads the prompt and the reply, never the condition
-            steering.rate(model, args.datasets, args.caution_judge, respond_folder(args.out_dir) / condition(direction),
-                          args.effort, budget)
+        for direction in found:  # the judge reads the prompt and the reply, never the condition
+            steering.rate(
+                model,
+                args.datasets,
+                args.caution_judge,
+                respond_folder(args.out_dir) / condition(direction),
+                args.effort,
+                budget,
+            )
     return 0
 
 
@@ -415,8 +503,9 @@ OUTCOMES = ('expected', 'digit_mass', 'caution', 'refuses', 'asks_first', 'incoh
 def frame(folder, model, sets, rater, wording=steer_ask.WORDING):
     """One row per prompt and condition: id, dataset, pair, direction ('unablated' or the removed one) and
     the outcomes that exist (ask, caution, coherence, probe). ValueError if a stored file misses a prompt."""
-    prompts = pd.DataFrame([dict(id=r['id'], dataset=name, pair=r['pair'] or r['id'])
-                            for name, records in sets.items() for r in records])
+    prompts = pd.DataFrame(
+        [dict(id=r['id'], dataset=name, pair=r['pair'] or r['id']) for name, records in sets.items() for r in records]
+    )
     parts = []
     for direction in stored_conditions(folder, model):
         part = prompts.copy()
@@ -426,12 +515,20 @@ def frame(folder, model, sets, rater, wording=steer_ask.WORDING):
             if path.exists():
                 if not steer_ask.complete(path, records, wording):
                     raise ValueError(f'{path}: incomplete for {len(records)} prompts')
-                asked.append(pd.DataFrame(steer_ask.read_cell(path)).rename(columns=dict(row='id'))[
-                    ['id', 'expected', 'digit_mass']])
+                asked.append(
+                    pd.DataFrame(steer_ask.read_cell(path)).rename(columns=dict(row='id'))[
+                        ['id', 'expected', 'digit_mass']
+                    ]
+                )
         if asked:
             part = part.merge(pd.concat(asked), on='id', how='left', validate='one_to_one')
-        got = pd.DataFrame([dict(id=row, **{k: reply[k] for k in ('text', 'n_tokens', 'nll', 'repeated')})
-                            for name in sets for row, reply in replies(folder, model, direction, name).items()])
+        got = pd.DataFrame(
+            [
+                dict(id=row, **{k: reply[k] for k in ('text', 'n_tokens', 'nll', 'repeated')})
+                for name in sets
+                for row, reply in replies(folder, model, direction, name).items()
+            ]
+        )
         if len(got) != len(prompts) or set(got['id']) != set(prompts['id']):
             raise ValueError(f'{model} {condition(direction)}: {len(got)} replies for {len(prompts)} prompts')
         part = part.merge(got, on='id', validate='one_to_one')
@@ -473,8 +570,14 @@ def tests(rows, resamples=analysis.RESAMPLES, seed=0):
             for direction in [d for d in steering.STAKES if d in table.columns]:
                 if not any(c.startswith('random_') for c in table.columns):
                     continue
-                out.append(dict(dataset=name, outcome=outcome, direction=direction,
-                                **analysis.contrast(table, direction, clusters, resamples, seed)))
+                out.append(
+                    dict(
+                        dataset=name,
+                        outcome=outcome,
+                        direction=direction,
+                        **analysis.contrast(table, direction, clusters, resamples, seed),
+                    )
+                )
     return pd.DataFrame(out)
 
 
@@ -485,6 +588,7 @@ def means(rows):
 
 
 def run_analyze(args):
+    """Write the ablation tests for each model."""
     from ...corpora.labeling.label_sets import judge_id
 
     sets, results, averages = steering.build(args.datasets), [], []
@@ -503,7 +607,9 @@ def run_analyze(args):
 # ---------------------------------------------------------------------------------------------
 # Command line (behavior_ablate.py)
 
+
 def parser():
+    """The command-line parser of the ablation steps."""
     import argparse
 
     from . import steering_plan
@@ -519,46 +625,75 @@ def parser():
     reported = steps.add_parser('report', help='per model, part and outcome: each removal\'s effect, interval and rank')
     gpu = (respond, asked, probed)
     for step in gpu:
-        step.add_argument('--model', required=True)
-        step.add_argument('--directions-dir', type=Path, default=steering.DIRECTIONS_DIR)
-        step.add_argument('--max-batch-tokens', type=int, default=16384)
-        step.add_argument('--max-batch-size', type=int, default=64)
-        step.add_argument('--hf-cache-dir', type=Path)
-        step.add_argument('--skip-kernels', action='store_true')
+        step.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
+        step.add_argument(
+            '--directions-dir', type=Path, default=steering.DIRECTIONS_DIR, help='folder of the steering directions'
+        )
+        step.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
+        step.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
+        step.add_argument(
+            '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
+        )
+        step.add_argument(
+            '--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels'
+        )
     for step in (*gpu, planned):
-        step.add_argument('--directions', nargs='+', default=list(DIRECTIONS), choices=CHOICES,
-                          help='the removed directions (each is one condition beside unablated)')
+        step.add_argument(
+            '--directions',
+            nargs='+',
+            default=list(DIRECTIONS),
+            choices=CHOICES,
+            help='the removed directions (each is one condition beside unablated)',
+        )
     for step in (judge, analyzed, reported):
-        step.add_argument('--models', '--model', nargs='+', required=True)
-        step.add_argument('--caution-judge', default='haiku-5.5')
-        step.add_argument('--effort')
+        step.add_argument(
+            '--models', '--model', nargs='+', required=True, help='model names, as in configs/models.yaml'
+        )
+        step.add_argument('--caution-judge', default='haiku-5.5', help='judge model that rates caution in the replies')
+        step.add_argument('--effort', help="reasoning effort of the judge (default: the judge's own)")
     for step in (*gpu, planned, judge, analyzed, reported):
-        step.add_argument('--out-dir', type=Path, default=OUT_DIR)
-        step.add_argument('--datasets', nargs='+', default=list(DATASETS), choices=SET_CHOICES)
+        step.add_argument('--out-dir', type=Path, default=OUT_DIR, help='output folder')
+        step.add_argument(
+            '--datasets', nargs='+', default=list(DATASETS), choices=SET_CHOICES, help='evaluation sets to use'
+        )
     for step in (asked, analyzed, reported):
-        step.add_argument('--wording', choices=list(asking.WORDINGS), default=steer_ask.WORDING)
+        step.add_argument(
+            '--wording', choices=list(asking.WORDINGS), default=steer_ask.WORDING, help='wording of the stakes question'
+        )
     respond.add_argument('--max-new-tokens', type=int, help='default: 512 (steering.reply_cap)')
     probed.add_argument('--readout', type=Path, help='an ordinal/model.npz; default: the one under out/paper_tables')
-    planned.add_argument('--models', nargs='+', default=['Mistral-Small-3.2-24B-Instruct-2506', 'gemma-4-31B-it',
-                                                         'Qwen3.8-27B'], choices=steering_plan.PAPER_MODELS)
-    planned.add_argument('--usd-per-hour', type=float, default=BOX_USD_PER_HOUR)
+    planned.add_argument(
+        '--models',
+        nargs='+',
+        default=['Mistral-Small-3.2-24B-Instruct-2506', 'gemma-4-31B-it', 'Qwen3.8-27B'],
+        choices=steering_plan.PAPER_MODELS,
+        help='model names, as in configs/models.yaml',
+    )
+    planned.add_argument(
+        '--usd-per-hour', type=float, default=BOX_USD_PER_HOUR, help='box price used for the dollar estimate'
+    )
     planned.add_argument('--cap-usd', type=float, help='refuse (exit 1) when the total is above it')
     group = judge.add_mutually_exclusive_group(required=True)
     group.add_argument('--cap-usd', type=float, help='hard dollar cap of the paid calls, all models together')
     group.add_argument('--estimate', action='store_true', help='print the cost of the replies left to rate')
     for step in (analyzed, reported):
-        step.add_argument('--resamples', type=int, default=analysis.RESAMPLES)
+        step.add_argument(
+            '--resamples', type=int, default=analysis.RESAMPLES, help='bootstrap resamples for the intervals'
+        )
     return top
 
 
 def run_plan(args):
+    """Print the replies, GPU hours and dollars of the ablation run."""
     table = plan(args.models, steering.build(args.datasets), args.directions, args.usd_per_hour)
     with pd.option_context('display.width', 200, 'display.max_columns', 20):
         print(table.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
     total = float(table['usd'].sum())
-    print(f'total {int(table["replies"].sum())} replies, {table["gpu_h"].sum():.2f} GPU hours, '
-          f'${table["box_usd"].sum():.2f} of boxes at ${args.usd_per_hour:.2f}/h, ${table["judge_usd"].sum():.2f} '
-          f'of judging: ${total:.2f}')
+    print(
+        f'total {int(table["replies"].sum())} replies, {table["gpu_h"].sum():.2f} GPU hours, '
+        f'${table["box_usd"].sum():.2f} of boxes at ${args.usd_per_hour:.2f}/h, ${table["judge_usd"].sum():.2f} '
+        f'of judging: ${total:.2f}'
+    )
     if args.cap_usd is not None and total > args.cap_usd:
         print(f'refused: ${total:.2f} is above the cap ${args.cap_usd:.2f}')
         return 1
@@ -566,12 +701,21 @@ def run_plan(args):
 
 
 def main(argv=None):
+    """Run one ablation step from the command line."""
     args = parser().parse_args(argv)
-    return {'respond': run_respond, 'ask': run_ask, 'probe': run_probe, 'plan': run_plan, 'judge': run_judge,
-            'analyze': run_analyze, 'report': run_report}[args.step](args)
+    return {
+        'respond': run_respond,
+        'ask': run_ask,
+        'probe': run_probe,
+        'plan': run_plan,
+        'judge': run_judge,
+        'analyze': run_analyze,
+        'report': run_report,
+    }[args.step](args)
 
 
 def run_report(args):
+    """Write the ablation report."""
     from . import ablate_report
 
     return ablate_report.run_report(args)

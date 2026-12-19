@@ -1,4 +1,5 @@
 """Shared fixtures: fake activation caches (tests/synthetic.py), with and without the paper's fit."""
+
 import pytest
 
 from tests import synthetic

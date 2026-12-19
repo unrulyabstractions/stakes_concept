@@ -25,6 +25,7 @@ For each fit it records
                           sign-change pattern, all under the fit's labels
 p = (1 + #{null >= observed}) / (1 + N); for cv_nll, where lower is better, #{null <= observed}.
 """
+
 import hashlib
 
 import numpy as np
@@ -67,6 +68,7 @@ def permutations(rows, excluded, n, seed):
 
 
 def labels_hash(y):
+    """Short hash of a label vector, to key its permutation results."""
     return hashlib.sha1(np.asarray(y, np.int8).tobytes()).hexdigest()[:12]
 
 
@@ -75,10 +77,12 @@ def guttman_statistics(D, rows, y, weights):
     codes, _ = pd.factorize(rows['task'])
     task_class = pd.Series(np.asarray(y) - 1).groupby(codes).first().to_numpy()
     stats = guttman.statistics(*guttman.between_class(D, task_class, codes, weights))
-    return dict(guttman_between_class_share=stats['between_class_share'],
-                guttman_cosine_fit=stats['cosine_fit'],
-                guttman_pattern=float(stats['pattern']),
-                guttman_sign_changes='-'.join(map(str, stats['sign_changes'])))
+    return dict(
+        guttman_between_class_share=stats['between_class_share'],
+        guttman_cosine_fit=stats['cosine_fit'],
+        guttman_pattern=float(stats['pattern']),
+        guttman_sign_changes='-'.join(map(str, stats['sign_changes'])),
+    )
 
 
 def cv_rho(fit, rows, D, y, lam):
@@ -89,8 +93,7 @@ def cv_rho(fit, rows, D, y, lam):
     values = []
     for k in range(int(fold.max()) + 1):
         test = (fold == k) & scored
-        probe = ordinal.path(D, y, ordinal_weights(fit, rows, mask=fold != k), [lam],
-                             N_CLASSES)[lam]
+        probe = ordinal.path(D, y, ordinal_weights(fit, rows, mask=fold != k), [lam], N_CLASSES)[lam]
         value = spearman(probe.score(D[test]), y[test])
         values.append(np.nan if value is None else value)
     return float(np.mean(values))
@@ -109,12 +112,19 @@ def fit_once(fit, rows, D, y, evaluate, weights=None):
         return (probe.score(D_any) - low) / (high - low)
 
     weights = register_weights(rows) if weights is None else weights
-    return dict(lam=float(lam), cv_nll=float(chosen['cv_nll']), converged=bool(probe.converged),
-                cv_rho=cv_rho(fit, rows, D, y, lam), **evaluate(score),
-                **guttman_statistics(D, rows, y, weights), labels=labels_hash(y))
+    return dict(
+        lam=float(lam),
+        cv_nll=float(chosen['cv_nll']),
+        converged=bool(probe.converged),
+        cv_rho=cv_rho(fit, rows, D, y, lam),
+        **evaluate(score),
+        **guttman_statistics(D, rows, y, weights),
+        labels=labels_hash(y),
+    )
 
 
 def p_value(observed, null, lower_is_better=False):
+    """Permutation p value of an observed statistic against its null draws."""
     null = np.asarray(null, float)
     if not np.isfinite(null).all() or not np.isfinite(observed):
         raise ValueError('a non-finite observed or null value')
@@ -128,11 +138,16 @@ def summary_table(observed, null, metrics):
     for metric in metrics:
         values = null[metric].to_numpy(float)
         lower = metric in LOWER_IS_BETTER
-        out.append(dict(metric=metric, observed=float(observed[metric]),
-                        null_mean=float(values.mean()),
-                        null_p95=float(np.quantile(values, 0.95)),
-                        null_p99=float(np.quantile(values, 0.99)),
-                        p=p_value(observed[metric], values, lower),
-                        n_permutations=len(values),
-                        direction='lower' if lower else 'higher'))
+        out.append(
+            dict(
+                metric=metric,
+                observed=float(observed[metric]),
+                null_mean=float(values.mean()),
+                null_p95=float(np.quantile(values, 0.95)),
+                null_p99=float(np.quantile(values, 0.99)),
+                p=p_value(observed[metric], values, lower),
+                n_permutations=len(values),
+                direction='lower' if lower else 'higher',
+            )
+        )
     return pd.DataFrame(out)

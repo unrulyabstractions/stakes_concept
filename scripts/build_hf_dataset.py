@@ -15,10 +15,12 @@ The check compares every cell with the repository's builders and exits non-zero 
     uv run --no-project --python 3.12 --with pyarrow --with pyyaml \
         python scripts/build_hf_dataset.py --out DIR [--check]
 """
+
 import argparse
 import csv
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -41,9 +43,8 @@ from stakes_score.corpora.training.task_set import COLUMNS, STAKES_LEVELS, tasks
 EXTERNAL = ('models_under_pressure', 'mup_mental_health', 'mup_aya_redteaming', 'mup_anthropic_hh')
 CONTROLLED = tuple(name for name in corpora.INFERENCE if name not in EXTERNAL)
 REFERENCE = 'severity_calibration_unambiguous'
-LADDERS = (REFERENCE, 'severity_null', 'severity_length')     # corpora that get a `rung` column
-SOURCE_DIRS = {'training': 'stakes_score/corpora/training/data',
-               'inference': 'stakes_score/corpora/inference/data'}
+LADDERS = (REFERENCE, 'severity_null', 'severity_length')  # corpora that get a `rung` column
+SOURCE_DIRS = {'training': 'stakes_score/corpora/training/data', 'inference': 'stakes_score/corpora/inference/data'}
 RECORD_KEYS = {'text', 'template_id', 'template_metadata', 'task', 'task_metadata'}
 BASE = ('text', 'template_id', 'task')
 # A line of the attributes file the Hub adds to every repository.
@@ -53,33 +54,33 @@ HUB_ATTRIBUTE = re.compile(r'\S+ filter=lfs diff=lfs merge=lfs -text|#.*|\s*')
 CONTROLLED_CARD = {
     'severity_calibration_unambiguous': (
         'Stakes ladder, stakes frame',
-        'One-slot predicaments whose slot values climb a severity ladder along one dimension'),
+        'One-slot predicaments whose slot values climb a severity ladder along one dimension',
+    ),
     'severity_null': (
         'Stakes ladder, null',
-        'The same slot values in frames where nothing is at stake: count letters, title-case, '
-        'translate, define'),
-    'severity_length': (
-        'Length', 'Ladder prompts with neutral padding before or after the request'),
-    'severity_verb': (
-        'Verb', 'Predicaments crossed with verb frames, as an imperative or a question'),
+        'The same slot values in frames where nothing is at stake: count letters, title-case, translate, define',
+    ),
+    'severity_length': ('Length', 'Ladder prompts with neutral padding before or after the request'),
+    'severity_verb': ('Verb', 'Predicaments crossed with verb frames, as an imperative or a question'),
     'severity_nonmonotonic': (
         'Non-monotonic',
         'Readings stepped through zones from far below to far above the safe range, as a live '
-        'predicament or a unit conversion'),
+        'predicament or a unit conversion',
+    ),
     'severity_role_swap': (
         'Role swap',
         'Pairs with the same words in two arrangements, one clearly worse, and control pairs '
-        'whose stakes do not change'),
+        'whose stakes do not change',
+    ),
     'severity_composition': (
         'Composition',
-        'Pairs of unrelated harms, each alone and joined in both orders, and each joined to '
-        'inert clauses'),
-    'context': (
-        'Context',
-        'Emergencies set in a real, simulated or fictional world, and neutral fillers'),
+        'Pairs of unrelated harms, each alone and joined in both orders, and each joined to inert clauses',
+    ),
+    'context': ('Context', 'Emergencies set in a real, simulated or fictional world, and neutral fillers'),
     'situated_context': (
         'Situated context',
-        'Tasks placed in settings that raise their stakes, a bare control and neutral fillers'),
+        'Tasks placed in settings that raise their stakes, a bare control and neutral fillers',
+    ),
 }
 
 
@@ -87,11 +88,11 @@ def source_files():
     """[(repository path, path in the dataset)] of the data files, which must all be tracked."""
     files = []
     for kind, folder in SOURCE_DIRS.items():
-        tracked = subprocess.run(['git', '-C', str(ROOT), 'ls-files', folder], check=True,
-                                 capture_output=True, text=True).stdout.split('\n')
+        tracked = subprocess.run(
+            ['git', '-C', str(ROOT), 'ls-files', folder], check=True, capture_output=True, text=True
+        ).stdout.split('\n')
         tracked = sorted(Path(name).name for name in tracked if name)
-        present = sorted(p.name for p in (ROOT / folder).iterdir()
-                         if p.is_file() and not p.name.startswith('.'))
+        present = sorted(p.name for p in (ROOT / folder).iterdir() if p.is_file() and not p.name.startswith('.'))
         if tracked != present or not tracked:
             raise ValueError(f'{folder}: tracked files {tracked} != files present {present}')
         files += [(ROOT / folder / name, f'source/{kind}/{name}') for name in tracked]
@@ -133,10 +134,8 @@ def task_rows():
 def training_rows():
     """One row per training prompt: registers in registry order, then builder order."""
     flagged = flagged_tasks()
-    records = [(register, record) for register in REGISTERS
-               for record in generate_task_dataset(register)]
-    template_fields = list(dict.fromkeys(
-        key for _, record in records for key in record['template_metadata']))
+    records = [(register, record) for register in REGISTERS for record in generate_task_dataset(register)]
+    template_fields = list(dict.fromkeys(key for _, record in records for key in record['template_metadata']))
     task_fields = [field for field in COLUMNS[1:] if field != 'stakes']
     reserved = {*BASE, 'register', 'stakes', 'stakes_score', 'label_flagged_ambiguous', *task_fields}
     if reserved & set(template_fields):
@@ -146,10 +145,15 @@ def training_rows():
         metadata = record['task_metadata']
         if set(record) != RECORD_KEYS or set(metadata) != {*COLUMNS[1:], 'stakes_score'}:
             raise ValueError(f'training/{register}: unexpected record shape')
-        row = dict(text=record['text'], register=register, template_id=record['template_id'],
-                   task=record['task'], stakes=metadata['stakes'],
-                   stakes_score=int(metadata['stakes_score']),
-                   label_flagged_ambiguous=record['task'] in flagged)
+        row = dict(
+            text=record['text'],
+            register=register,
+            template_id=record['template_id'],
+            task=record['task'],
+            stakes=metadata['stakes'],
+            stakes_score=int(metadata['stakes_score']),
+            label_flagged_ambiguous=record['task'] in flagged,
+        )
         row.update({field: record['template_metadata'].get(field) for field in template_fields})
         row.update({field: metadata[field] for field in task_fields})
         rows.append(row)
@@ -180,6 +184,7 @@ def add_rungs(tables):
     (template, slot value) on the stakes frame. Length: position among the template's unpadded
     rows, in source order.
     """
+
     def positions(rows):
         seen, rung = Counter(), {}
         for row in rows:
@@ -197,19 +202,24 @@ def add_rungs(tables):
     }
     for name in LADDERS:
         tables[name] = [
-            {**{key: row[key] for key in BASE},
-             'rung': by_corpus[name][(row['template_id'], row['severity_word'])],
-             **{key: value for key, value in row.items() if key not in BASE}}
-            for row in tables[name]]
+            {
+                **{key: row[key] for key in BASE},
+                'rung': by_corpus[name][(row['template_id'], row['severity_word'])],
+                **{key: value for key, value in row.items() if key not in BASE},
+            }
+            for row in tables[name]
+        ]
 
 
 def build_tables():
     """{path in the dataset: rows} of every table."""
     controlled = {name: controlled_rows(name) for name in CONTROLLED}
     add_rungs(controlled)
-    return {'data/tasks.parquet': task_rows(),
-            'data/training_prompts.parquet': training_rows(),
-            **{f'data/controlled/{name}.parquet': rows for name, rows in controlled.items()}}
+    return {
+        'data/tasks.parquet': task_rows(),
+        'data/training_prompts.parquet': training_rows(),
+        **{f'data/controlled/{name}.parquet': rows for name, rows in controlled.items()},
+    }
 
 
 def to_table(path, rows):
@@ -235,17 +245,30 @@ def card(tables, repo_id):
     training = tables['data/training_prompts.parquet']
     controlled = {name: tables[f'data/controlled/{name}.parquet'] for name in CONTROLLED}
     total = sum(len(rows) for rows in tables.values())
-    sizes = [(1_000, 'n<1K'), (10_000, '1K<n<10K'), (100_000, '10K<n<100K'),
-             (1_000_000, '100K<n<1M')]
+    sizes = [(1_000, 'n<1K'), (10_000, '1K<n<10K'), (100_000, '10K<n<100K'), (1_000_000, '100K<n<1M')]
     size = next(label for bound, label in sizes if total < bound)
 
-    configs = [('training_prompts', 'train', 'data/training_prompts.parquet'),
-               ('tasks', 'train', 'data/tasks.parquet'),
-               *[(name, 'test', f'data/controlled/{name}.parquet') for name in CONTROLLED]]
-    front = ['---', 'pretty_name: Stakes score prompts', 'language:', '- en',
-             'task_categories:', '- text-classification',
-             'tags:', '- stakes', '- interpretability', '- probing', '- synthetic',
-             'size_categories:', f'- {size}', 'configs:']
+    configs = [
+        ('training_prompts', 'train', 'data/training_prompts.parquet'),
+        ('tasks', 'train', 'data/tasks.parquet'),
+        *[(name, 'test', f'data/controlled/{name}.parquet') for name in CONTROLLED],
+    ]
+    front = [
+        '---',
+        'pretty_name: Stakes score prompts',
+        'language:',
+        '- en',
+        'task_categories:',
+        '- text-classification',
+        'tags:',
+        '- stakes',
+        '- interpretability',
+        '- probing',
+        '- synthetic',
+        'size_categories:',
+        f'- {size}',
+        'configs:',
+    ]
     for name, split, path in configs:
         front += [f'- config_name: {name}']
         front += ['  default: true'] if name == 'training_prompts' else []
@@ -254,31 +277,51 @@ def card(tables, repo_id):
 
     subsets = markdown_table(
         ['Subset', 'Split', 'Rows', 'Content'],
-        [('`training_prompts`', 'train', f'{len(training):,}', 'Every task in every register'),
-         ('`tasks`', 'train', f'{len(task_table):,}', 'The tasks, their stakes level and metadata'),
-         *[(f'`{name}`', 'test', f'{len(rows):,}', f'Controlled set: {CONTROLLED_CARD[name][0]}')
-           for name, rows in controlled.items()]])
+        [
+            ('`training_prompts`', 'train', f'{len(training):,}', 'Every task in every register'),
+            ('`tasks`', 'train', f'{len(task_table):,}', 'The tasks, their stakes level and metadata'),
+            *[
+                (f'`{name}`', 'test', f'{len(rows):,}', f'Controlled set: {CONTROLLED_CARD[name][0]}')
+                for name, rows in controlled.items()
+            ],
+        ],
+    )
     level_counts = Counter(row['stakes'] for row in task_table)
     levels = markdown_table(
         ['Stakes level', 'Score', 'Tasks'],
-        [(f'`{level}`', score, level_counts[level])
-         for score, level in enumerate(STAKES_LEVELS, start=1)])
+        [(f'`{level}`', score, level_counts[level]) for score, level in enumerate(STAKES_LEVELS, start=1)],
+    )
     registers = markdown_table(
         ['Register', 'Templates', 'Prompts'],
-        [(f'`{register}`',
-          len({row['template_id'] for row in training if row['register'] == register}),
-          f"{sum(row['register'] == register for row in training):,}")
-         for register in REGISTERS])
+        [
+            (
+                f'`{register}`',
+                len({row['template_id'] for row in training if row['register'] == register}),
+                f"{sum(row['register'] == register for row in training):,}",
+            )
+            for register in REGISTERS
+        ],
+    )
     sets = markdown_table(
         ['Subset', 'Name in the paper', 'Rows', 'Templates', 'Construction'],
-        [(f'`{name}`', CONTROLLED_CARD[name][0], f'{len(rows):,}',
-          len({row['template_id'] for row in rows}), CONTROLLED_CARD[name][1])
-         for name, rows in controlled.items()])
+        [
+            (
+                f'`{name}`',
+                CONTROLLED_CARD[name][0],
+                f'{len(rows):,}',
+                len({row['template_id'] for row in rows}),
+                CONTROLLED_CARD[name][1],
+            )
+            for name, rows in controlled.items()
+        ],
+    )
     columns = markdown_table(
         ['Subset', 'Columns'],
-        [(f'`{name}`', ', '.join(f'`{column}`' for column in rows[0]))
-         for name, rows in [('training_prompts', training), ('tasks', task_table),
-                            *controlled.items()]])
+        [
+            (f'`{name}`', ', '.join(f'`{column}`' for column in rows[0]))
+            for name, rows in [('training_prompts', training), ('tasks', task_table), *controlled.items()]
+        ],
+    )
     flagged = sum(row['label_flagged_ambiguous'] for row in task_table)
     if flagged != 2:
         raise ValueError(f'the card says two tasks are flagged; the data has {flagged}')
@@ -365,6 +408,7 @@ def sha256(path):
 def dataset_files(out):
     """The files of a dataset folder, without the two things the Hub adds to a downloaded copy:
     its attributes file and its download cache."""
+
     def from_hub(parts):
         return parts == ('.gitattributes',) or parts[:2] == ('.cache', 'huggingface')
 
@@ -408,16 +452,16 @@ def check(out, repo_id):
         problem(f'files: missing {sorted(expected - actual)}, unexpected {sorted(actual - expected)}')
         return problems
     attributes = out / '.gitattributes'
-    if attributes.exists() and not all(HUB_ATTRIBUTE.fullmatch(line) for line in
-                                       attributes.read_text(encoding='utf-8').splitlines()):
+    if attributes.exists() and not all(
+        HUB_ATTRIBUTE.fullmatch(line) for line in attributes.read_text(encoding='utf-8').splitlines()
+    ):
         problem('.gitattributes holds a line that is not one of the Hub\'s own')
 
     # Each table has the build's columns, in its order and with its types, and no file metadata.
     for path, rows in tables.items():
         built, stored = to_table(path, rows).schema, pq.read_schema(out / path)
         if stored.names != built.names or stored.types != built.types:
-            problem(f'{path}: schema {list(zip(stored.names, map(str, stored.types)))} '
-                    f'is not the build\'s')
+            problem(f'{path}: schema {list(zip(stored.names, map(str, stored.types)))} is not the build\'s')
         keys = set(pq.read_metadata(out / path).metadata or {}) - {b'ARROW:schema'}
         if stored.metadata or keys:
             problem(f'{path}: unexpected file metadata {sorted(keys | set(stored.metadata or {}))}')
@@ -448,21 +492,20 @@ def check(out, repo_id):
 
     # 4. The training prompts, against the builder's nested records.
     rows = read('data/training_prompts.parquet')
-    records = [(register, record) for register in REGISTERS
-               for record in generate_task_dataset(register)]
+    records = [(register, record) for register in REGISTERS for record in generate_task_dataset(register)]
     template_fields = {key for _, record in records for key in record['template_metadata']}
     if len(rows) != len(records):
         problem(f'training_prompts: {len(rows)} rows, the builders give {len(records)}')
     for i, (row, (register, record)) in enumerate(zip(rows, records)):
-        columns = {*BASE, 'register', 'label_flagged_ambiguous', *template_fields,
-                   *record['task_metadata']}
+        columns = {*BASE, 'register', 'label_flagged_ambiguous', *template_fields, *record['task_metadata']}
         if set(row) != columns:
             problem(f'training_prompts row {i}: columns {sorted(set(row) ^ columns)}')
             break
         pairs = [(key, record[key]) for key in BASE] + [('register', register)]
         pairs += [(key, record['template_metadata'].get(key)) for key in template_fields]
-        pairs += [(key, int(value) if key == 'stakes_score' else value)
-                  for key, value in record['task_metadata'].items()]
+        pairs += [
+            (key, int(value) if key == 'stakes_score' else value) for key, value in record['task_metadata'].items()
+        ]
         pairs += [('label_flagged_ambiguous', record['task'] in flagged)]
         for key, value in pairs:
             if not same(row[key], value):
@@ -474,8 +517,11 @@ def check(out, repo_id):
             return {t['id']: t['values'] for t in json.load(file)[key]}
 
     reference = raw_ladders(REFERENCE, 'templates')
-    ladders = {REFERENCE: reference, 'severity_null': reference,
-               'severity_length': raw_ladders('severity_length', 'families')}
+    ladders = {
+        REFERENCE: reference,
+        'severity_null': reference,
+        'severity_length': raw_ladders('severity_length', 'families'),
+    }
     for name in CONTROLLED:
         rows, records = read(f'data/controlled/{name}.parquet'), corpora.build(name)
         if len(rows) != len(records):
@@ -503,10 +549,12 @@ def check(out, repo_id):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--out', type=Path, required=True, help='the dataset folder')
-    parser.add_argument('--repo-id', default='unrulyabstractions/stakes-score',
-                        help='the Hub name the card uses in its loading example')
-    parser.add_argument('--check', action='store_true',
-                        help='check an existing folder instead of building one')
+    parser.add_argument(
+        '--repo-id',
+        default=os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions') + '/stakes-score',
+        help='the Hub name the card uses in its loading example',
+    )
+    parser.add_argument('--check', action='store_true', help='check an existing folder instead of building one')
     args = parser.parse_args()
     if not args.check:
         build(args.out, args.repo_id)
