@@ -37,11 +37,11 @@ OUT = os.path.join(
 ORDER = list(T.MODELS)
 PAIRS = [('olmo', 'gemma'), ('inkling', 'qwen4'), ('mistral', 'nemotron'), ('llama', 'muse'), ('gemma', 'llama')]
 COND = [
-    ('Matched prompts', ('similarity', 'true')),
-    ('Level means only', ('baseline_A_stakes_means', '-')),
-    ('Shuffled prompts', ('similarity', 'shuf_all')),
+    ('Other model', ('similarity', 'true')),
+    ('Stakes label only', ('baseline_A_stakes_means', '-')),
+    ('Shuffled pairs', ('similarity', 'shuf_all')),
 ]
-MEAS = [('r2_heldout', 'Whole activation map'), ('r2_heldout_probe_dir', 'Along the probe')]
+MEAS = [('r2_heldout', 'All directions'), ('r2_heldout_probe_dir', 'Stakes direction')]
 
 
 # ---------------------------------------------------------------- data (identical to the old builder)
@@ -93,7 +93,7 @@ def compute():
         for col, _ in MEAS:
             val[(lab, col)] = np.array([g.loc[(a, b, meth, nul), col] for b, a in PAIRS])
     F = pd.read_csv(f'{ROOT}/out/cross_model_paper/figure_data.csv')
-    fmap = {'Matched prompts': 'true', 'Level means only': 'label_only', 'Shuffled prompts': 'shuf_all'}
+    fmap = {'Other model': 'true', 'Stakes label only': 'label_only', 'Shuffled pairs': 'shuf_all'}
     for lab, _ in COND:
         for col, _ in MEAS:
             assert np.allclose(F[F.cond == fmap[lab]][col].to_numpy(), val[(lab, col)]), (lab, col)
@@ -288,9 +288,9 @@ def draw(XY, MXY, val):
 
     # ---------------- b: held-out R^2, two small multiples on one x range
     rows = [lab for lab, _ in COND]
-    yb = {lab: k for k, lab in enumerate(rows[::-1])}  # Matched prompts on top
+    yb = {lab: k for k, lab in enumerate(rows[::-1])}  # Other model on top
     # the two conditions the panel compares get two hues of equal weight; the null stays grey
-    color = {'Matched prompts': T.ACCENT, 'Level means only': T.SERIES[1], 'Shuffled prompts': T.CONTEXT_DARK}
+    color = {'Other model': T.ACCENT, 'Stakes label only': T.SERIES[1], 'Shuffled pairs': T.CONTEXT_DARK}
     lab_w = max(_text_w(fig, r, T.FS_LABEL) for r in rows)
     col_w = 0.04  # margin right of each sub-panel
     l0 = lab_w + 0.07
@@ -316,7 +316,7 @@ def draw(XY, MXY, val):
             off = _swarm(v * x_in, d, d * 0.6) / row_in
             axb.scatter(v, y + off, s=ms**2, color=color[lab], edgecolors='none', alpha=0.85, zorder=4)
             med = float(np.median(v))
-            if lab != 'Shuffled prompts':
+            if lab != 'Shuffled pairs':
                 # median: a black tick over the dots, taller than the swarm so it shows above and below
                 axb.plot([med, med], [y - 0.47, y + 0.47], color=T.INK, lw=1.0, solid_capstyle='butt', zorder=5)
         axb.set_xlim(xlo, xhi)
@@ -330,13 +330,13 @@ def draw(XY, MXY, val):
     fig.text(
         (lefts[0] + lefts[1] + sp_w) / 2 / W,
         0.0 / H,
-        r'Held-out $R^2$',
+        r'Share explained on new prompts ($R^2$)',
         ha='center',
         va='bottom',
         size=T.FS_LABEL,
         color=T.INK_2,
     )
-    title(fig, 0.0, b_title, 'b', 'Predicting one model from another')
+    title(fig, 0.0, b_title, 'b', 'How well one model predicts another')
     print(f'panel a plot box {a_w:.2f} x {a_h:.2f} in, {unit:.3f} in per unit on both axes; figure {W} x {H:.2f} in')
     return fig
 
