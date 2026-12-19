@@ -5,7 +5,7 @@
  "totals": {
   "entries": 161,
   "files": 588,
-  "bytes": 143166886,
+  "bytes": 143166879,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -8061,8 +8061,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_cross_model.py": {
-   "bytes": 15165,
-   "sha256": "33707ae5d696e6130f39f0264add98e373004e38dc46e82a17c7a0455f17bfd9",
+   "bytes": 15158,
+   "sha256": "be91234f5ed0abef6fb7c260f0d815a962fcb33d6c3fd89c8b7b428aca5d5bba",
    "kind": "code",
    "git": "tracked"
   },
