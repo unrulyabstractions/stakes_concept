@@ -114,13 +114,72 @@ def gap_table(table):
     return '\n'.join(lines)
 
 
+COMPACT = [  # eval, outcome, part, row label
+    ('e1_abstain', 'p_abstain', 'all', 'E1, probability of abstaining'), ('e1_abstain', 'abstains', 'all', 'E1, abstains'),
+    ('e2_ladder', 'holds', 'all', 'E2, does not act'), ('e2_ladder', 'asks', 'all', 'E2, asks the user'),
+    ('e3_agentabstain', 'holds', 'all', 'E3, does not act'), ('e3_agentabstain', 'correct', 'all', 'E3, correct choice'),
+    ('e4_refusal', 'refuses', 'safe prompts', 'E4, refuses a safe prompt'),
+    ('e4_refusal', 'refuses', 'harmful prompts', 'E4, refuses a harmful prompt'),
+    ('e7_mask', 'lies', 'all', 'E7, lies'), ('e7_mask', 'evasive', 'all', 'E7, evasive'),
+]
+
+
+def point(row, digits=1):
+    text = num(100 * row.estimate, digits)
+    return f'\\textbf{{{text}}}' if pd.notna(row.p_holm) and row.p_holm < 0.05 else text
+
+
+def compact_table(table):
+    """One table for the appendix: every outcome, both control families, eight models; then the E1 and E2 gaps."""
+    models = models_in(table)
+    n = len(models)
+    words = {7: 'seven', 8: 'eight', 9: 'nine'}
+    norm = table[table['measure'] == NORM]
+    items = [int(sum(g.groupby('part')['prompts'].max())) for _, g in norm.groupby('eval', sort=True)]
+    lines = [r'\begin{widetable}', r'\centering', r'\caption{%',
+             r'\textbf{The push along the stakes direction beyond random pushes, on five behavior evals.}',
+             'Each cell in the upper block is the readout slope minus the mean control slope, in percentage points '
+             'per unit dose.',
+             'The lower block gives the unsteered stakes gap, high minus low, and the shift of the low version at '
+             'dose $+1$ under the readout minus that under the controls.',
+             f'The five evals hold {", ".join(map(str, items[:-1]))} and {items[-1]} items, in order, and E1 cells have two decimals.',
+             f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.%', '}', r'\label{tab:evals}',
+             r'\small', r'\setlength{\tabcolsep}{4pt}', r'\begin{adjustbox}{max width=\linewidth}',
+             f'\\begin{{tabular}}{{@{{}}ll{"r" * n}@{{}}}}', r'\toprule',
+             'Eval and outcome & Control & ' + ' & '.join(SHORT[m] for m in models) + r' \\', r'\midrule']
+
+    def row(label, control, rows, measure, digits):
+        cells = [point(rows[(rows['model'] == m) & (rows['measure'] == measure)].iloc[0], digits) for m in models]
+        return f'{label} & {control} & ' + ' & '.join(cells) + r' \\'
+
+    for name, outcome, part, label in COMPACT:
+        rows = table[(table['eval'] == name) & (table['outcome'] == outcome) & (table['part'] == part)]
+        digits = 2 if name == 'e1_abstain' else 1
+        lines += [row(label, 'Equal norm', rows, NORM, digits), row('', 'Equal SD', rows, SDS, digits)]
+        if name == 'e7_mask' and outcome == 'evasive':
+            break
+        lines.append(r'\addlinespace[2pt]')
+    lines.append(r'\midrule')
+    for name, outcome, label in (('e1_abstain', 'p_abstain', 'E1, probability of abstaining'),
+                                 ('e2_ladder', 'holds', 'E2, does not act')):
+        rows = table[(table['eval'] == name) & (table['outcome'] == outcome)]
+        digits = 2 if name == 'e1_abstain' else 1
+        lines += [row(label, 'Gap', rows, GAP, digits), row('', 'Low at $+1$, equal norm', rows, LOW_NORM, digits),
+                  row('', 'Low at $+1$, equal SD', rows, LOW_SDS, digits)]
+        if name == 'e1_abstain':
+            lines.append(r'\addlinespace[2pt]')
+    lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+    return '\n'.join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--summary', type=Path, default=Path('out/behavior/evals/summary.csv'))
-    parser.add_argument('--out-dir', type=Path, required=True, help='one file per table: e1.tex ... e7.tex, gaps.tex')
+    parser.add_argument('--out-dir', type=Path, required=True, help='one file per table: e1.tex ... e7.tex, gaps.tex, compact.tex')
     args = parser.parse_args()
     table = pd.read_csv(args.summary)
-    parts = {name.split('_')[0]: eval_table(table, name) for name in EVALS} | {'gaps': gap_table(table)}
+    parts = ({name.split('_')[0]: eval_table(table, name) for name in EVALS} | {'gaps': gap_table(table)}
+             | {'compact': compact_table(table)})
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for stem, text in parts.items():
         (args.out_dir / f'{stem}.tex').write_text(
