@@ -1,4 +1,4 @@
-"""Download the inputs and code of the paper's figures and tables from the private Hugging Face dataset.
+"""Download the inputs and code of the paper's figures and tables from the public Hugging Face dataset.
 
 Reads paper_data/MANIFEST.json, picks the files the chosen figures need (all of them by default), downloads each
 one the local copy lacks, checks its sha256 and puts it at its manifest path under the repository root (`out/...`,
@@ -6,7 +6,7 @@ one the local copy lacks, checks its sha256 and puts it at its manifest path und
 Files that are never shared (human ratings, other groups' dataset text) are not on the Hub; the figures that read
 them are listed at the end as needing restricted data.
 
-Needs a Hugging Face login with read access to the dataset (`hf auth login`).
+The dataset is public, so no Hugging Face login is needed.
 
 Run:
   .venv/bin/python scripts/pull_figure_data.py                       # every figure and table

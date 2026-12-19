@@ -12,7 +12,7 @@ A collaborator can pull only the inputs one figure needs, redraw it, and change 
 | `MANIFEST.json` | Every paper figure and table: its LaTeX label, its script, its run steps, and the bytes and sha256 of every input and code file. The pull and rebuild scripts read it. |
 | `sources.json` | The same entries without sizes and hashes. Edit it by hand when a figure changes. |
 
-The inputs live in the private Hugging Face dataset `unrulyabstractions/stakes-score-results`.
+The inputs live in the public Hugging Face dataset `unrulyabstractions/stakes-score-results`.
 Each file sits there at its path in this repository, such as `out/ask_model/table.csv`.
 One prefix stands for files that are not in this repository.
 
@@ -30,7 +30,7 @@ Its rebuild has the same numbers in the same order, but other colours, shading o
 
 ## Pull the data
 
-You need read access to the dataset and a Hugging Face login (`hf auth login`).
+The dataset is public, so a pull needs no login.
 From the repository root:
 
 ```
@@ -88,7 +88,7 @@ hf upload unrulyabstractions/stakes-score-results /tmp/stage . --repo-type datas
 
 `build` hashes every file again, so rerun it whenever an input changes.
 Then rerun `.venv/bin/python scripts/figures_doc.py`, which writes `docs/FIGURES.md` from the new manifest.
-Keep the dataset private, and keep `MANIFEST.json` in this folder in step with the copy on the Hub.
+Keep `MANIFEST.json` in this folder in step with the copy on the Hub.
 `figure_manifest.py import` rebuilds `sources.json` from the inventory files that first listed the figures.
 
 ## Data we never share

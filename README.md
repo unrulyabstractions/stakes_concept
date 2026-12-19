@@ -21,9 +21,9 @@ PyTorch index. The figure check needs `pdftoppm` (poppler) and `rsvg-convert` (l
 
 The inputs of every figure and table sit in a Hugging Face dataset, each file at its path in this repository.
 `paper_data/MANIFEST.json` lists them with their sha256. A pull checks every file and never overwrites a local edit.
+The dataset is public under CC BY 4.0, so a pull needs no login.
 
 ```
-hf auth login
 .venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 142 MB
 .venv/bin/python scripts/pull_figure_data.py --figure fig:robustness  # one figure
 ```

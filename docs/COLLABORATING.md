@@ -35,7 +35,7 @@ The figure scripts mostly need numpy, pandas, scipy and matplotlib.
 `.venv` has no matplotlib, so we add it per run with `uv run --with matplotlib`, as the commands below show.
 We have not tested a lighter install for figures alone.
 
-To pull data you also need a Hugging Face login with read access to our private datasets: `hf auth login`.
+Both datasets are public, so a pull needs no login.
 
 Run the tests with `.venv/bin/python -m pytest -q`.
 They need no GPU and make no paid calls.
@@ -62,7 +62,7 @@ The parts of it that the paper's figures read are on the Hugging Face results da
 
 ## Datasets
 
-Both datasets are private. Ask the first author for read access.
+Both datasets are public under CC BY 4.0. Only the first author can upload to them.
 
 | Dataset | What it holds | Built by |
 |---|---|---|
@@ -134,7 +134,7 @@ The scripts under `for_paper/rebuild/` find the repository from their own path, 
 5. Redraw the new entry with `scripts/rebuild_figures.py --figure <label>` and compare it with the paper's copy.
 6. Upload the staged inputs, which only the dataset owner can do:
    `hf upload unrulyabstractions/stakes-score-results /tmp/stage . --repo-type dataset`.
-   Check that the dataset is still private first.
+   Check first that the stage holds no private paths and no text of other groups' datasets.
 7. Commit `sources.json`, `MANIFEST.json` and `docs/FIGURES.md` together.
    `tests/test_figures_doc.py` fails when `docs/FIGURES.md` is out of step with the manifest.
 
