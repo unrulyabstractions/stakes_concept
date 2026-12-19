@@ -25,7 +25,7 @@ Definitions (N prompts, H of them high-stakes):
     aurbc@B         mean recall over every budget m/N, m = 1..ceil(B N): area under the
                     recall-budget curve up to B, divided by B (random gives about B/2)
     rating@k        mean 1-10 rating of the reviewed prompts
-    recall10@k      share of the prompts rated 10 among the reviewed ones (the worst cases)
+    recall10@k      share of the prompts rated 10 (the worst cases) that get reviewed
     random          the expected value under a random ranking; oracle, a ranking by the rating
     probe metrics   computed per seed, then averaged over the 3 seeds, as the paper does
     best probe      per model, set and metric, the dedicated probe (normalized input) with the
