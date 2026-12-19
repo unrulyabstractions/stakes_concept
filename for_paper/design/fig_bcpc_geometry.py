@@ -622,7 +622,7 @@ def build_col(data: dict, stem: str = OUT):
         else:
             T.level_axis(ax)
             ax.tick_params(axis="x", labelsize=T.FS_TICK, labelcolor=TICK_INK)
-    title(XB0, TITLE2, "b", "Same three shapes")
+    title(XB0, TITLE2, "b", "Axes 1–3 in each model")
     fig.text((xb + wb / 2) / W, XLAB_Y / H, "Stakes level", ha="center", va="baseline", size=T.FS_LABEL,
              color=T.INK_2)
 

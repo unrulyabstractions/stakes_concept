@@ -150,7 +150,7 @@ ax_b = size_panel(
     1.50,
     1.17,
     "b",
-    "Stakes order rises to 27B; AUROC gains little after 4B",
+    "Stakes order and AUROC by model size",
     [("ladder_rho", ORDER_B), ("cv_rho", UNSEEN_B), ("mean_external_auroc", AUROC_B)],
     (0.6, 1.0),
     [0.6, 0.7, 0.8, 0.9, 1.0],
