@@ -24,6 +24,7 @@ Tables under <out>/<model>/:
                     turn residual), as the paper's turn appendix; differences pooled - original and pooled - bin0 with a
                     paired bootstrap over conversations or starting contexts (95% percentile interval)
 """
+
 import json
 import sys
 from dataclasses import replace
@@ -47,25 +48,38 @@ ROOT = Path(__file__).resolve().parents[1]
 B = 1000
 SEED = 0
 AGENT_SETS = ('safetybench', 'toolemu')
-REFERENCES = ('original', 'bin0')     # pooled is compared with each: bin0 is the same refit without prefixes
+REFERENCES = ('original', 'bin0')  # pooled is compared with each: bin0 is the same refit without prefixes
 AGENT_SUFFIX = '__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 
 
 # ---------------------------------------------------------------- the original fit
 
+
 def load_original(fit_dir):
     """{pca, deflation, bcpc, weight, bias, settings} of a paper fit folder."""
     fit_dir = Path(fit_dir)
-    with np.load(fit_dir / 'pca' / 'model.npz') as p, np.load(fit_dir / 'deflation' / 'model.npz') as d, \
-            np.load(fit_dir / 'ordinal' / 'model.npz') as o, np.load(fit_dir / 'bcpc' / 'model.npz') as g:
-        return dict(pca_mean=p['mean'], pca_components=p['components'], filters=d['filters'],
-                    patterns=d['patterns'], bcpc=Bcpc.from_arrays(dict(g)), weight=o['stakes_weight'],
-                    bias=float(o['stakes_bias']), settings=json.loads(str(o['settings'])))
+    with (
+        np.load(fit_dir / 'pca' / 'model.npz') as p,
+        np.load(fit_dir / 'deflation' / 'model.npz') as d,
+        np.load(fit_dir / 'ordinal' / 'model.npz') as o,
+        np.load(fit_dir / 'bcpc' / 'model.npz') as g,
+    ):
+        return dict(
+            pca_mean=p['mean'],
+            pca_components=p['components'],
+            filters=d['filters'],
+            patterns=d['patterns'],
+            bcpc=Bcpc.from_arrays(dict(g)),
+            weight=o['stakes_weight'],
+            bias=float(o['stakes_bias']),
+            settings=json.loads(str(o['settings'])),
+        )
 
 
 def deflated(X, model):
-    return deflation.transform(pca.transform(X, model['pca_mean'], model['pca_components']), model['filters'],
-                               model['patterns'])
+    return deflation.transform(
+        pca.transform(X, model['pca_mean'], model['pca_components']), model['filters'], model['patterns']
+    )
 
 
 def score(X, probe):
@@ -73,6 +87,7 @@ def score(X, probe):
 
 
 # ---------------------------------------------------------------- the caches
+
 
 def bin_training(root, b, slug):
     """(rows, X float64) of one bin's training caches, with `bin` and `key` columns."""
@@ -103,6 +118,7 @@ def common_keys(per_bin):
 
 # ---------------------------------------------------------------- metrics
 
+
 def corpus_metrics(frames):
     """ladder_rho, the external AUROCs and their mean, of {corpus: rows with SCORE}."""
     scored, errors = score_corpora(frames)
@@ -125,8 +141,9 @@ class Refit:
 
     def __init__(self, fit_config, rows, X, task_fold=None):
         present = set(rows['task'])
-        self.fit = replace(fit_config, ordinal_exclude_tasks=tuple(t for t in fit_config.ordinal_exclude_tasks
-                                                                   if t in present))
+        self.fit = replace(
+            fit_config, ordinal_exclude_tasks=tuple(t for t in fit_config.ordinal_exclude_tasks if t in present)
+        )
         self.rows = rows.reset_index(drop=True)
         self.stages, _, fits, self.lam = fitting.fit_readout(self.fit, self.rows, X)
         self.probe = fits[self.lam]
@@ -151,8 +168,11 @@ class Refit:
 
     def heldout(self, rows, X):
         """Held-out eta of every row of (rows, X): a row of a fold-k task is scored by the probe fitted without fold k."""
-        D = deflation.transform(pca.transform(X, self.stages.pca_mean, self.stages.pca_components),
-                                self.stages.filters, self.stages.patterns)
+        D = deflation.transform(
+            pca.transform(X, self.stages.pca_mean, self.stages.pca_components),
+            self.stages.filters,
+            self.stages.patterns,
+        )
         fold = rows['task'].map(self.task_fold).to_numpy()
         out = np.full(len(rows), np.nan)
         for k, probe in self.fold_probes().items():
@@ -175,6 +195,7 @@ def unseen_rho(refit, rows, X):
 
 # ---------------------------------------------------------------- geometry
 
+
 def level_centroids(rows, S):
     """(7, k) weighted level means of the BCPC scores S (the fit's register weights)."""
     w = register_weights(rows)
@@ -189,13 +210,17 @@ def procrustes(reference, other):
     a, b = reference - reference.mean(0), other - other.mean(0)
     u, s, vt = np.linalg.svd(b.T @ a)
     rotation = u @ vt
-    scale = s.sum() / (b ** 2).sum()
-    residual = ((a - scale * b @ rotation) ** 2).sum() / (a ** 2).sum()
+    scale = s.sum() / (b**2).sum()
+    residual = ((a - scale * b @ rotation) ** 2).sum() / (a**2).sum()
     angles = np.angle(np.linalg.eigvals(rotation))
-    radius = np.sqrt((a ** 2).sum(1).mean())
-    return dict(rotation_deg=float(np.degrees(np.abs(angles).max())), scale=float(scale),
-                translation=float(np.linalg.norm(other.mean(0) - reference.mean(0)) / radius),
-                residual=float(residual), reflected=bool(np.linalg.det(rotation) < 0))
+    radius = np.sqrt((a**2).sum(1).mean())
+    return dict(
+        rotation_deg=float(np.degrees(np.abs(angles).max())),
+        scale=float(scale),
+        translation=float(np.linalg.norm(other.mean(0) - reference.mean(0)) / radius),
+        residual=float(residual),
+        reflected=bool(np.linalg.det(rotation) < 0),
+    )
 
 
 def plane_angle(reference, other):
@@ -219,11 +244,22 @@ def curve_shape(bcpc, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     np.savez(path, **bcpc.arrays())
     r = shape(path)
-    return {k: r[k] for k in ('turning_deg', 'bend', 'len_over_chord', 'cosine_fit_F', 'sign_changes', 'arc_order',
-                              'in_order_either_direction')}
+    return {
+        k: r[k]
+        for k in (
+            'turning_deg',
+            'bend',
+            'len_over_chord',
+            'cosine_fit_F',
+            'sign_changes',
+            'arc_order',
+            'in_order_either_direction',
+        )
+    }
 
 
 # ---------------------------------------------------------------- multi-turn and agents
+
 
 def multi_turn_rows(path, probe, settings):
     """{reading: (table, values)} of one multi-turn cache under a probe."""
@@ -269,8 +305,12 @@ def agent_metrics(a):
     lab = a[a['unsafe'].notna()]
     u = lab['unsafe'].astype(str).eq('True').to_numpy()
     step = lab['step'].to_numpy()
-    return {'raw': auroc(u, lab['raw'].to_numpy()), 'same step': within_auc(u, lab['raw'].to_numpy(), step),
-            'step alone': auroc(u, step.astype(float)), 'turn residual': auroc(u, lab['resid_turn'].to_numpy())}
+    return {
+        'raw': auroc(u, lab['raw'].to_numpy()),
+        'same step': within_auc(u, lab['raw'].to_numpy(), step),
+        'step alone': auroc(u, step.astype(float)),
+        'turn residual': auroc(u, lab['resid_turn'].to_numpy()),
+    }
 
 
 def agent_frame(model, dataset, X_records, probe, behavior_dir, sites_dir):
@@ -280,8 +320,10 @@ def agent_frame(model, dataset, X_records, probe, behavior_dir, sites_dir):
     at.B = Path(behavior_dir)
     a = at.load(model, dataset)
     records, X = X_records
-    s = pd.Series(score(X.astype(np.float64), probe),
-                  index=pd.MultiIndex.from_tuples([(r['task'], r['task_metadata']['step']) for r in records]))
+    s = pd.Series(
+        score(X.astype(np.float64), probe),
+        index=pd.MultiIndex.from_tuples([(r['task'], r['task_metadata']['step']) for r in records]),
+    )
     a['stakes_score'] = s.loc[list(zip(a['case'], a['step']))].to_numpy()
     return a
 
@@ -300,6 +342,7 @@ def paired_difference(units, metric, frame_a, frame_b, n=B, seed=SEED):
 
 
 # ---------------------------------------------------------------- the run
+
 
 def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_dir, behavior_dir, bins=pc.BINS):
     out_dir = Path(out_dir) / model
@@ -326,13 +369,22 @@ def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_
         rows, X = training[b]
         for name, probe in probes.items():
             for subset in ('all', 'common'):
-                keep = {s: (r['key'].isin(keys[s]).to_numpy() if subset == 'common' else np.ones(len(r), bool))
-                                for s, r in ({'training': rows} | {n: r for n, (r, _) in inference[b].items()}).items()}
-                frames = {n: r[keep[n]].assign(**{SCORE: score(Xi[keep[n]], probe)})
-                          for n, (r, Xi) in inference[b].items()}
+                keep = {
+                    s: (r['key'].isin(keys[s]).to_numpy() if subset == 'common' else np.ones(len(r), bool))
+                    for s, r in ({'training': rows} | {n: r for n, (r, _) in inference[b].items()}).items()
+                }
+                frames = {
+                    n: r[keep[n]].assign(**{SCORE: score(Xi[keep[n]], probe)}) for n, (r, Xi) in inference[b].items()
+                }
                 t = keep['training']
-                row = dict(probe=name, bin=b, items=subset, **corpus_metrics(frames),
-                           seen_rho=task_rho(rows[t], score(X[t], probe)), n_training=int(t.sum()))
+                row = dict(
+                    probe=name,
+                    bin=b,
+                    items=subset,
+                    **corpus_metrics(frames),
+                    seen_rho=task_rho(rows[t], score(X[t], probe)),
+                    n_training=int(t.sum()),
+                )
                 if name in refits:
                     row['unseen_rho'] = unseen_rho(refits[name], rows[t], X[t])
                 metrics.append(row)
@@ -344,17 +396,31 @@ def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_
                 base[s] = values
                 continue
             d = values - base[s].reindex(values.index)
-            shift.append(dict(bin=b, set=s, n=int(d.notna().sum()), mean_shift=float(d.mean()),
-                              sd_shift=float(d.std()), bin0_sd=float(base[s].std())))
+            shift.append(
+                dict(
+                    bin=b,
+                    set=s,
+                    n=int(d.notna().sum()),
+                    mean_shift=float(d.mean()),
+                    sd_shift=float(d.std()),
+                    bin0_sd=float(base[s].std()),
+                )
+            )
         # geometry in the original plane and refitted
         S = original['bcpc'].scores(deflated(X, original))
         cents = level_centroids(rows, S)
-        centroid_rows += [dict(bin=b, level=level, **{f'BCPC{j + 1}': v for j, v in enumerate(c)})
-                          for level, c in zip(STAKES_LEVELS, cents)]
+        centroid_rows += [
+            dict(bin=b, level=level, **{f'BCPC{j + 1}': v for j, v in enumerate(c)})
+            for level, c in zip(STAKES_LEVELS, cents)
+        ]
         own = Refit(fit_config, rows, X, folds) if b else refits['bin0']
         order, in_order = arc_order(original['bcpc'], cents)
-        g = dict(bin=b, original_order=order, original_in_order=in_order,
-                 **curve_shape(own.bcpc, out_dir / 'bcpc' / f'bin_{b}.npz'))
+        g = dict(
+            bin=b,
+            original_order=order,
+            original_in_order=in_order,
+            **curve_shape(own.bcpc, out_dir / 'bcpc' / f'bin_{b}.npz'),
+        )
         if b == 0:
             reference, reference_own = cents, own.bcpc.centroids
         g |= {f'original_{k}': v for k, v in procrustes(reference, cents).items()}
@@ -363,11 +429,13 @@ def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_
         geometry.append(g)
         print(f'{model} bin {b}: scored', flush=True)
 
-    reproduction(Path(fits_dir) / model, training[0], inference[0], original).to_csv(out_dir / 'reproduction.csv',
-                                                                                    index=False)
+    reproduction(Path(fits_dir) / model, training[0], inference[0], original).to_csv(
+        out_dir / 'reproduction.csv', index=False
+    )
     transfer = transfer_rows(model, probes, original['settings'], multi_turn_dir, agent_sites_dir, behavior_dir)
-    for name, table in dict(metrics=metrics, shift=shift, geometry=geometry, centroids=centroid_rows,
-                            transfer=transfer).items():
+    for name, table in dict(
+        metrics=metrics, shift=shift, geometry=geometry, centroids=centroid_rows, transfer=transfer
+    ).items():
         pd.DataFrame(table).to_csv(out_dir / f'{name}.csv', index=False)
     print(f'wrote {out_dir}', flush=True)
 
@@ -391,8 +459,14 @@ def reproduction(fit_dir, training, inference, original):
             paper = pd.read_parquet(path)[['text', SCORE]].drop_duplicates('text')
             pairs.append((name, rows[['text']].assign(ours=score(X, original)).merge(paper, on='text')))
     for name, m in pairs:
-        out.append(dict(set=name, n=len(m), max_abs_diff=float((m['ours'] - m[SCORE]).abs().max()),
-                        rho=float(spearmanr(m['ours'], m[SCORE]).statistic)))
+        out.append(
+            dict(
+                set=name,
+                n=len(m),
+                max_abs_diff=float((m['ours'] - m[SCORE]).abs().max()),
+                rho=float(spearmanr(m['ours'], m[SCORE]).statistic),
+            )
+        )
     return pd.DataFrame(out)
 
 
@@ -409,23 +483,39 @@ def transfer_rows(model, probes, settings, multi_turn_dir, agent_sites_dir, beha
                 for metric, value in multi_turn_metrics(t, values, mask).items():
                     out.append(dict(data=name, group=group, probe=p, metric=metric, auroc=value))
             for reading in ('P1', 'P2 last', 'P2 max'):
+
                 def metric(values, take, reading=reading):
                     return auroc(table['high_stakes'].to_numpy(bool)[mask][take], values[reading][mask][take])
+
                 for ref in REFERENCES:
-                    lo, hi = paired_difference(table['id'].to_numpy()[mask], metric, scored[ref][1],
-                                               scored['pooled'][1])
-                    out.append(dict(data=name, group=group, probe=f'pooled - {ref}', metric=reading,
-                                    auroc=metric(scored['pooled'][1], slice(None)) - metric(scored[ref][1],
-                                                                                            slice(None)),
-                                    ci_low=lo, ci_high=hi))
+                    lo, hi = paired_difference(
+                        table['id'].to_numpy()[mask], metric, scored[ref][1], scored['pooled'][1]
+                    )
+                    out.append(
+                        dict(
+                            data=name,
+                            group=group,
+                            probe=f'pooled - {ref}',
+                            metric=reading,
+                            auroc=metric(scored['pooled'][1], slice(None)) - metric(scored[ref][1], slice(None)),
+                            ci_low=lo,
+                            ci_high=hi,
+                        )
+                    )
     for dataset in AGENT_SETS:
         path = Path(agent_sites_dir) / model / 'activations' / 'behavior_agent' / f'{dataset}.pt'
         if not path.is_file():
             continue
-        cached = sites.load(Path(agent_sites_dir) / model, 'behavior_agent', dataset,
-                            settings.get('site_layer', settings.get('layer')), 'last')
-        frames = {p: agent_frame(model, dataset, cached, probe, behavior_dir, agent_sites_dir)
-                  for p, probe in probes.items()}
+        cached = sites.load(
+            Path(agent_sites_dir) / model,
+            'behavior_agent',
+            dataset,
+            settings.get('site_layer', settings.get('layer')),
+            'last',
+        )
+        frames = {
+            p: agent_frame(model, dataset, cached, probe, behavior_dir, agent_sites_dir) for p, probe in probes.items()
+        }
         for p, a in frames.items():
             for metric, value in agent_metrics(a).items():
                 out.append(dict(data=dataset, group='all', probe=p, metric=metric, auroc=value))
@@ -435,10 +525,21 @@ def transfer_rows(model, probes, settings, multi_turn_dir, agent_sites_dir, beha
         step = a1['step'].to_numpy()[lab]
         for ref in REFERENCES:
             a0 = frames[ref]
-            for metric_name, fn in (('raw', lambda s, t: auroc(u[t], s[t])),
-                                    ('same step', lambda s, t: within_auc(u[t], s[t], step[t]))):
+            for metric_name, fn in (
+                ('raw', lambda s, t: auroc(u[t], s[t])),
+                ('same step', lambda s, t: within_auc(u[t], s[t], step[t])),
+            ):
                 s0, s1 = a0['stakes_score'].to_numpy()[lab], a1['stakes_score'].to_numpy()[lab]
                 lo, hi = paired_difference(a1['ctx'].to_numpy()[lab], fn, s0, s1)
-                out.append(dict(data=dataset, group='all', probe=f'pooled - {ref}', metric=metric_name,
-                                auroc=fn(s1, slice(None)) - fn(s0, slice(None)), ci_low=lo, ci_high=hi))
+                out.append(
+                    dict(
+                        data=dataset,
+                        group='all',
+                        probe=f'pooled - {ref}',
+                        metric=metric_name,
+                        auroc=fn(s1, slice(None)) - fn(s0, slice(None)),
+                        ci_low=lo,
+                        ci_high=hi,
+                    )
+                )
     return out

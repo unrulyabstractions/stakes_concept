@@ -12,6 +12,7 @@ bin 0's RMS radius), residual (share of bin 0's centred sum of squares left), re
 Run:  .venv/bin/python scripts/prefix_context_common_geometry.py [--models ...]
 Writes out/prefix_context/geometry_common_items.csv.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -24,9 +25,17 @@ sys.path.insert(0, str(ROOT))
 from stakes_score import multi_turn_analysis, prefix_context as pc  # noqa: E402
 from stakes_score import prefix_context_analysis as pca_  # noqa: E402
 
-MODELS = ('Qwen3.8-27B', 'Mistral-Small-3.2-24B-Instruct-2506', 'gemma-4-31B-it', 'Inkling-2-Mini',
-          'Llama-3.3-70B-Instruct', 'Muse-Glimmer-30B', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
-          'Olmo-3.1-32B-Instruct', 'Qwen4-35B-A3B')
+MODELS = (
+    'Qwen3.8-27B',
+    'Mistral-Small-3.2-24B-Instruct-2506',
+    'gemma-4-31B-it',
+    'Inkling-2-Mini',
+    'Llama-3.3-70B-Instruct',
+    'Muse-Glimmer-30B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
+    'Olmo-3.1-32B-Instruct',
+    'Qwen4-35B-A3B',
+)
 FITS = [ROOT / 'out' / 'paper_tables' / d for d in ('core', 'anchor', '.', 'llama')]
 
 
@@ -49,8 +58,7 @@ def model_rows(model, root, fits_dirs):
         c, n = centroids(b, True)
         out.append(dict(model=model, bin=b, items='common', n_training=n, **pca_.procrustes(reference, c)))
     c, n = centroids(0, False)
-    out.append(dict(model=model, bin=0, items='all vs common (bin 0)', n_training=n,
-                    **pca_.procrustes(reference, c)))
+    out.append(dict(model=model, bin=0, items='all vs common (bin 0)', n_training=n, **pca_.procrustes(reference, c)))
     print(f'{model}: bins {bins}, {len(common)} common keys, {n0} common rows at bin 0', flush=True)
     return out
 

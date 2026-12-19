@@ -9,6 +9,7 @@ build writes <root>/records.jsonl.gz (WildChat text: keep it under out/, never c
 prompt and token totals per bin from its own tokenizer, and the box hours and dollars at a prefill rate. capture
 reads the records file (copied to the box), not WildChat.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -42,9 +43,13 @@ def main(argv=None):
     analyze = steps.add_parser('analyze', help='tables of every model (stakes_score/prefix_context_analysis.py)')
     analyze.add_argument('--models', nargs='+', required=True)
     analyze.add_argument('--root', type=Path, default=DEFAULT_ROOT)
-    analyze.add_argument('--fits-dir', type=Path, nargs='+',
-                         default=[ROOT / 'out' / 'paper_tables' / d for d in ('core', 'anchor', '.', 'llama')],
-                         help='folders searched in order for <model>/ordinal/model.npz')
+    analyze.add_argument(
+        '--fits-dir',
+        type=Path,
+        nargs='+',
+        default=[ROOT / 'out' / 'paper_tables' / d for d in ('core', 'anchor', '.', 'llama')],
+        help='folders searched in order for <model>/ordinal/model.npz',
+    )
     analyze.add_argument('--config', type=Path, default=ROOT / 'config.yaml', help='its fit section is refitted')
     analyze.add_argument('--multi-turn-dir', type=Path, default=ROOT / 'out' / 'sites_multi_turn')
     analyze.add_argument('--agent-sites-dir', type=Path, default=ROOT / 'out' / 'sites_e1')
@@ -59,8 +64,9 @@ def main(argv=None):
     if args.step == 'build':
         pool = pc.wildchat_conversations(sorted(args.wildchat), args.pool)
         print(f'WildChat: {len(pool):,} conversations pass the filters', flush=True)
-        built = pc.build(pc.prompt_sets(), pool, pc.reference_tokenizer(),
-                         lengths_cache=args.root / 'candidate_lengths.jsonl')
+        built = pc.build(
+            pc.prompt_sets(), pool, pc.reference_tokenizer(), lengths_cache=args.root / 'candidate_lengths.jsonl'
+        )
         pc.write_records(records_path, built)
         for b, sets in built.items():
             print(f'bin {b}: {sum(map(len, sets.values())):,} prompts', flush=True)
@@ -73,10 +79,21 @@ def main(argv=None):
         fit_config = load_config(args.config).fit
         for name in args.models:
             fits = multi_turn_analysis.find(args.fits_dir, name, 'ordinal', 'model.npz').parents[1]
-            bins = tuple(args.bins or (b for b in pc.BINS if (pc.cache_dir(args.root, b, name) / 'activations').is_dir()))
+            bins = tuple(
+                args.bins or (b for b in pc.BINS if (pc.cache_dir(args.root, b, name) / 'activations').is_dir())
+            )
             print(f'{name}: fit {fits}, bins {bins}', flush=True)
-            pca_.run(name, args.root, fits.parent, fit_config, args.out_dir, args.multi_turn_dir,
-                     args.agent_sites_dir, args.behavior_dir, bins)
+            pca_.run(
+                name,
+                args.root,
+                fits.parent,
+                fit_config,
+                args.out_dir,
+                args.multi_turn_dir,
+                args.agent_sites_dir,
+                args.behavior_dir,
+                bins,
+            )
         return 0
     built = pc.read_records(records_path)
     if args.step == 'plan':
@@ -91,9 +108,12 @@ def main(argv=None):
             print(f'{spec.slug}\tall\t{total[spec.slug]:,} tokens', flush=True)
         for rate in args.tokens_per_second:
             hours = {m: t / rate / 3600 + args.setup_hours for m, t in total.items()}
-            print(f'at {rate:,.0f} tokens/s: ' + ', '.join(f'{m} {h:.2f} h' for m, h in hours.items())
-                  + f'; total {sum(hours.values()):.2f} h = ${sum(hours.values()) * args.dollars_per_hour:.2f}'
-                  f' at ${args.dollars_per_hour}/h')
+            print(
+                f'at {rate:,.0f} tokens/s: '
+                + ', '.join(f'{m} {h:.2f} h' for m, h in hours.items())
+                + f'; total {sum(hours.values()):.2f} h = ${sum(hours.values()) * args.dollars_per_hour:.2f}'
+                f' at ${args.dollars_per_hour}/h'
+            )
         return 0
 
     spec = models.select([args.model])[0]
@@ -102,8 +122,18 @@ def main(argv=None):
     config = models.load_config(spec, args.hf_cache_dir)
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
-    pc.capture(spec, model, tokenizer, models.num_layers(config), args.root, built, args.bins or pc.BINS, args.layer,
-               args.max_batch_tokens, args.max_batch_size)
+    pc.capture(
+        spec,
+        model,
+        tokenizer,
+        models.num_layers(config),
+        args.root,
+        built,
+        args.bins or pc.BINS,
+        args.layer,
+        args.max_batch_tokens,
+        args.max_batch_size,
+    )
     return 0
 
 

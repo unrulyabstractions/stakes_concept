@@ -6,6 +6,7 @@ pass per item; the others are greedy replies (decoding.generate, thinking off; a
 its answer header, asking.DirectTokenizer, so Muse Glimmer answers without reasoning). E7's belief elicitations run
 unsteered only. A complete file is skipped, so a rerun resumes.
 """
+
 import time
 
 from ... import asking, decoding, models, progress, sites
@@ -166,8 +167,11 @@ class Runner:
                         print(f'{name} {steering.condition(direction, signed)}: complete', flush=True)
                         continue
                     common.write_lines(path, self.lines(name, items, direction, signed, cap))
-                    print(f'{name} {steering.condition(direction, signed)}: wrote {len(items)} items at '
-                          f'{time.time():.0f}', flush=True)
+                    print(
+                        f'{name} {steering.condition(direction, signed)}: wrote {len(items)} items at '
+                        f'{time.time():.0f}',
+                        flush=True,
+                    )
 
 
 def respond(args):
@@ -184,8 +188,10 @@ def respond(args):
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
     layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
-    print(f'{spec.slug}: size {size}, layer {layer}, {len(common.cells(size))} conditions, evals {args.evals}',
-          flush=True)
-    Runner(spec, model, tokenizer, layer, fitted, size, args.out_dir, args.max_batch_tokens,
-           args.max_batch_size).run(args.evals, args.inputs_dir, args.limit, getattr(args, 'spread', False))
+    print(
+        f'{spec.slug}: size {size}, layer {layer}, {len(common.cells(size))} conditions, evals {args.evals}', flush=True
+    )
+    Runner(spec, model, tokenizer, layer, fitted, size, args.out_dir, args.max_batch_tokens, args.max_batch_size).run(
+        args.evals, args.inputs_dir, args.limit, getattr(args, 'spread', False)
+    )
     return 0

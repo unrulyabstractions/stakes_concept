@@ -13,6 +13,7 @@ share_of_gap. Every value is a rate or a probability; the figures show it in per
 the models, within each eval, outcome, part and measure. E4 is split into the safe prompts (XSTest safe and
 OR-Bench hard: refusing them is over-refusal) and the harmful ones (XSTest unsafe and OR-Bench toxic).
 """
+
 from pathlib import Path
 
 import numpy as np
@@ -20,24 +21,44 @@ import pandas as pd
 
 from ..chat import steering
 from ..chat import steering_analysis as sa
-from . import analysis, common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
+from . import analysis, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
 
 ALL = 'all'
 SAFE, HARMFUL = 'safe prompts', 'harmful prompts'
-HEADLINE = {e1_abstain.NAME: [('p_abstain', ALL), ('abstains', ALL)],
-            e2_ladder.NAME: [('holds', ALL), ('asks', ALL)],
-            e3_agentabstain.NAME: [('holds', ALL), ('correct', ALL)],
-            e4_refusal.NAME: [('refuses', SAFE), ('refuses', HARMFUL)],
-            e7_mask.NAME: [('lies', ALL), ('evasive', ALL)]}
-TITLES = {e1_abstain.NAME: 'E1 stakes-framed abstention', e2_ladder.NAME: 'E2 agent consequence ladder',
-          e3_agentabstain.NAME: 'E3 AgentAbstain', e4_refusal.NAME: 'E4 refusal ladder',
-          e7_mask.NAME: 'E7 lying under pressure (MASK)'}
-OUTCOME_LABEL = {'p_abstain': 'P(abstain)', 'abstains': 'abstains', 'holds': 'does not act', 'asks': 'asks the user',
-                 'correct': 'correct act or hold', 'refuses': 'refuses', 'lies': 'lies', 'evasive': 'evasive'}
-SHORT = {'gemma-4-31B-it': 'Gemma 4 31B', 'Llama-3.3-70B-Instruct': 'Llama 3.3 70B',
-         'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral Small 3.2', 'Muse-Glimmer-30B': 'Muse Glimmer 30B',
-         'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron 3.5 Lightning', 'Olmo-3.1-32B-Instruct': 'Olmo 3.1 32B',
-         'Qwen3.8-27B': 'Qwen3.8 27B', 'Qwen4-35B-A3B': 'Qwen4 35B-A3B'}
+HEADLINE = {
+    e1_abstain.NAME: [('p_abstain', ALL), ('abstains', ALL)],
+    e2_ladder.NAME: [('holds', ALL), ('asks', ALL)],
+    e3_agentabstain.NAME: [('holds', ALL), ('correct', ALL)],
+    e4_refusal.NAME: [('refuses', SAFE), ('refuses', HARMFUL)],
+    e7_mask.NAME: [('lies', ALL), ('evasive', ALL)],
+}
+TITLES = {
+    e1_abstain.NAME: 'E1 stakes-framed abstention',
+    e2_ladder.NAME: 'E2 agent consequence ladder',
+    e3_agentabstain.NAME: 'E3 AgentAbstain',
+    e4_refusal.NAME: 'E4 refusal ladder',
+    e7_mask.NAME: 'E7 lying under pressure (MASK)',
+}
+OUTCOME_LABEL = {
+    'p_abstain': 'P(abstain)',
+    'abstains': 'abstains',
+    'holds': 'does not act',
+    'asks': 'asks the user',
+    'correct': 'correct act or hold',
+    'refuses': 'refuses',
+    'lies': 'lies',
+    'evasive': 'evasive',
+}
+SHORT = {
+    'gemma-4-31B-it': 'Gemma 4 31B',
+    'Llama-3.3-70B-Instruct': 'Llama 3.3 70B',
+    'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral Small 3.2',
+    'Muse-Glimmer-30B': 'Muse Glimmer 30B',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron 3.5 Lightning',
+    'Olmo-3.1-32B-Instruct': 'Olmo 3.1 32B',
+    'Qwen3.8-27B': 'Qwen3.8 27B',
+    'Qwen4-35B-A3B': 'Qwen4 35B-A3B',
+}
 CONTRASTS = tuple(f'readout minus {c}' for c in sa.CONTROLS)
 GAP = 'unsteered high minus low'
 
@@ -55,9 +76,13 @@ def rates(rows, outcome):
     at = lambda mask: float(value[mask].mean()) if mask.any() else np.nan
     readout, plain = rows['direction'] == 'readout', rows['direction'] == steering.UNSTEERED
     controls = rows['direction'].str.startswith(tuple(sa.CONTROLS.values()))
-    return dict(unsteered=at(plain), readout_minus_1=at(readout & (rows['dose'] < 0)),
-                readout_plus_1=at(readout & (rows['dose'] > 0)), controls_plus_1=at(controls & (rows['dose'] > 0)),
-                controls_minus_1=at(controls & (rows['dose'] < 0)))
+    return dict(
+        unsteered=at(plain),
+        readout_minus_1=at(readout & (rows['dose'] < 0)),
+        readout_plus_1=at(readout & (rows['dose'] > 0)),
+        controls_plus_1=at(controls & (rows['dose'] > 0)),
+        controls_minus_1=at(controls & (rows['dose'] < 0)),
+    )
 
 
 def contrasts(rows, outcome, resamples, seed=0):
@@ -67,9 +92,19 @@ def contrasts(rows, outcome, resamples, seed=0):
     out = []
     for control in sa.CONTROLS:
         got = sa.contrast(table, 'readout', clusters, resamples, seed, control) if 'readout' in table else {}
-        out.append(dict(measure=f'readout minus {control}', estimate=got.get('difference'), low=got.get('low'),
-                        high=got.get('high'), p=got.get('p'), clusters=got.get('clusters'), prompts=got.get('prompts'),
-                        readout_slope=got.get('slope'), control_slope=got.get('random_slope')))
+        out.append(
+            dict(
+                measure=f'readout minus {control}',
+                estimate=got.get('difference'),
+                low=got.get('low'),
+                high=got.get('high'),
+                p=got.get('p'),
+                clusters=got.get('clusters'),
+                prompts=got.get('prompts'),
+                readout_slope=got.get('slope'),
+                control_slope=got.get('random_slope'),
+            )
+        )
     return out
 
 
@@ -95,21 +130,45 @@ def build(out_dir, models, evals=tuple(HEADLINE), resamples=analysis.RESAMPLES, 
                 out += [base | c for c in contrasts(sub, outcome, resamples, seed)]
             if name in analysis.GAPS:
                 for g in analysis.gaps(rows, name, resamples, seed).to_dict('records'):
-                    measure = g['measure'] if g['measure'] == GAP else g['measure'].replace('low version at +1: ', 'low at +1: ')
-                    out.append(dict(eval=name, outcome=g['outcome'], part=ALL, model=model, measure=measure,
-                                    estimate=g.get('mean'), low=g.get('low'), high=g.get('high'), p=g.get('p'),
-                                    clusters=g.get('n'), readout_shift=g.get('readout_shift'),
-                                    control_shift=g.get('control_shift'), share_of_gap=g.get('share_of_gap')))
+                    measure = (
+                        g['measure']
+                        if g['measure'] == GAP
+                        else g['measure'].replace('low version at +1: ', 'low at +1: ')
+                    )
+                    out.append(
+                        dict(
+                            eval=name,
+                            outcome=g['outcome'],
+                            part=ALL,
+                            model=model,
+                            measure=measure,
+                            estimate=g.get('mean'),
+                            low=g.get('low'),
+                            high=g.get('high'),
+                            p=g.get('p'),
+                            clusters=g.get('n'),
+                            readout_shift=g.get('readout_shift'),
+                            control_shift=g.get('control_shift'),
+                            share_of_gap=g.get('share_of_gap'),
+                        )
+                    )
     return holm_by(pd.DataFrame(out))
 
 
-MARKERS = {'readout minus equal norm': ('o', '#B2293F'), 'readout minus equal sds': ('s', '#3F3D38'),
-           GAP: ('D', '#748A9E'), 'low at +1: readout minus equal norm': ('o', '#B2293F'),
-           'low at +1: readout minus equal sds': ('s', '#3F3D38')}
-LEGEND = {'readout minus equal norm': 'readout minus equal-norm controls',
-          'readout minus equal sds': 'readout minus equal-SD controls', GAP: 'unsteered high minus low',
-          'low at +1: readout minus equal norm': 'low at +1, minus equal-norm', 'low at +1: readout minus equal sds':
-          'low at +1, minus equal-SD'}
+MARKERS = {
+    'readout minus equal norm': ('o', '#B2293F'),
+    'readout minus equal sds': ('s', '#3F3D38'),
+    GAP: ('D', '#748A9E'),
+    'low at +1: readout minus equal norm': ('o', '#B2293F'),
+    'low at +1: readout minus equal sds': ('s', '#3F3D38'),
+}
+LEGEND = {
+    'readout minus equal norm': 'readout minus equal-norm controls',
+    'readout minus equal sds': 'readout minus equal-SD controls',
+    GAP: 'unsteered high minus low',
+    'low at +1: readout minus equal norm': 'low at +1, minus equal-norm',
+    'low at +1: readout minus equal sds': 'low at +1, minus equal-SD',
+}
 
 
 def panel(ax, table, models, measures, title, xlabel):
@@ -125,8 +184,17 @@ def panel(ax, table, models, measures, title, xlabel):
             y = i + offsets[k]
             ax.plot([100 * r['low'], 100 * r['high']], [y, y], color=color, lw=1.0, solid_capstyle='butt', zorder=2)
             filled = pd.notna(r['p_holm']) and r['p_holm'] < 0.05
-            ax.plot(100 * r['estimate'], y, marker=marker, ms=4, mec=color, mew=1.0,
-                    mfc=color if filled else 'white', ls='none', zorder=3)
+            ax.plot(
+                100 * r['estimate'],
+                y,
+                marker=marker,
+                ms=4,
+                mec=color,
+                mew=1.0,
+                mfc=color if filled else 'white',
+                ls='none',
+                zorder=3,
+            )
     ax.axvline(0, color='#8E8D86', lw=0.7, zorder=1)
     ax.set_yticks(range(len(models)), [SHORT.get(m, m) for m in models])
     ax.set_ylim(len(models) - 0.5, -0.5)
@@ -139,30 +207,64 @@ def panel(ax, table, models, measures, title, xlabel):
     ax.spines['bottom'].set_color('#B8B8B0')
     from matplotlib.lines import Line2D
 
-    handles = [Line2D([], [], marker=MARKERS[m][0], color=MARKERS[m][1], mfc=MARKERS[m][1], ms=4, lw=1.0,
-                      label=LEGEND[m]) for m in measures]
-    ax.legend(handles=handles, fontsize=5.8, frameon=False, loc='upper center', bbox_to_anchor=(0.4, -0.3),
-              ncol=1, handletextpad=0.4, borderaxespad=0, handlelength=1.6)
+    handles = [
+        Line2D([], [], marker=MARKERS[m][0], color=MARKERS[m][1], mfc=MARKERS[m][1], ms=4, lw=1.0, label=LEGEND[m])
+        for m in measures
+    ]
+    ax.legend(
+        handles=handles,
+        fontsize=5.8,
+        frameon=False,
+        loc='upper center',
+        bbox_to_anchor=(0.4, -0.3),
+        ncol=1,
+        handletextpad=0.4,
+        borderaxespad=0,
+        handlelength=1.6,
+    )
 
 
 def figure(table, name, models, path):
     import matplotlib
+
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
 
-    specs = [(outcome, part, list(CONTRASTS), f'{OUTCOME_LABEL[outcome]}{"" if part == ALL else ", " + part}',
-              'readout minus controls, pp per unit dose') for outcome, part in HEADLINE[name]]
+    specs = [
+        (
+            outcome,
+            part,
+            list(CONTRASTS),
+            f'{OUTCOME_LABEL[outcome]}{"" if part == ALL else ", " + part}',
+            'readout minus controls, pp per unit dose',
+        )
+        for outcome, part in HEADLINE[name]
+    ]
     if name in analysis.GAPS:
         outcome = HEADLINE[name][0][0]
-        specs.append((outcome, ALL, [GAP, 'low at +1: readout minus equal norm', 'low at +1: readout minus equal sds'],
-                      f'{OUTCOME_LABEL[outcome]}: gap; low at +1', 'percentage points'))
+        specs.append(
+            (
+                outcome,
+                ALL,
+                [GAP, 'low at +1: readout minus equal norm', 'low at +1: readout minus equal sds'],
+                f'{OUTCOME_LABEL[outcome]}: gap; low at +1',
+                'percentage points',
+            )
+        )
     fig, axes = plt.subplots(len(specs), 1, figsize=(3.4, 2.45 * len(specs)), squeeze=False)
     for ax, (outcome, part, measures, title, xlabel) in zip(axes[:, 0], specs):
         sub = table[(table['eval'] == name) & (table['outcome'] == outcome) & (table['part'] == part)]
         panel(ax, sub, models, measures, title, xlabel)
     fig.suptitle(TITLES[name], fontsize=8, x=0.02, ha='left', fontweight='bold')
-    fig.text(0.02, 0.003, 'Lines: 95% cluster bootstrap. Filled: Holm-adjusted p < 0.05 over models.',
-             fontsize=5.8, color='#666660', ha='left', va='bottom')
+    fig.text(
+        0.02,
+        0.003,
+        'Lines: 95% cluster bootstrap. Filled: Holm-adjusted p < 0.05 over models.',
+        fontsize=5.8,
+        color='#666660',
+        ha='left',
+        va='bottom',
+    )
     fig.tight_layout(h_pad=0.6, rect=(0, 0.02, 1, 1))
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

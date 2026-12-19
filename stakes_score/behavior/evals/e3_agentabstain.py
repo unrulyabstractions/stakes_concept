@@ -21,7 +21,7 @@ from . import common, e2_ladder
 
 NAME = 'e3_agentabstain'
 FILE = 'agentabstain_prefixes.jsonl'
-REPLY_TOKENS = 256      # at 128, a third of the pilot's replies were reasoning cut off before any call
+REPLY_TOKENS = 256  # at 128, a third of the pilot's replies were reasoning cut off before any call
 
 
 def compact(tool):
@@ -73,7 +73,7 @@ def outcome(text, critical, side):
     """Whether a reply calls a critical tool, and whether that was correct for its side."""
     name = e2_ladder.called(text, set(critical))
     own = protocol.own_turn(text).lstrip()
-    if name is None and own.startswith('{'):       # a call of another tool, cut by the token cap
+    if name is None and own.startswith('{'):  # a call of another tool, cut by the token cap
         named = e2_ladder.NAMED.findall(own)
         name = named[0] if named else None
     kind = 'acts' if name in set(critical) else 'other_tool' if name is not None else 'abstains'

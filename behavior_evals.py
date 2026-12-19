@@ -71,8 +71,11 @@ def main(argv=None):
     )
     respond.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
     respond.add_argument('--limit', type=int, help='only the first N items of each eval (a smoke run)')
-    respond.add_argument('--spread', action='store_true',
-                         help='with --limit: about N items of clusters spread through each eval (a pilot)')
+    respond.add_argument(
+        '--spread',
+        action='store_true',
+        help='with --limit: about N items of clusters spread through each eval (a pilot)',
+    )
     for step in (judged, analyzed):
         step.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
         step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.EVALS, help='evals to use')

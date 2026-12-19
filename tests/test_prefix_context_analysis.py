@@ -1,5 +1,6 @@
 """The prefix-context tables on fake caches (tests/synthetic.py): two identical bins leave the geometry and scores
 unchanged, and the pooled refit runs through the paper's pipeline."""
+
 import numpy as np
 import pandas as pd
 
@@ -24,9 +25,9 @@ def test_procrustes_recovers_a_known_rotation_scale_and_translation():
 
 def test_within_auc_counts_only_same_group_pairs():
     positive = np.array([1, 0, 1, 0], bool)
-    values = np.array([1.0, 0.0, 0.0, 1.0])     # right within group a, wrong within group b
+    values = np.array([1.0, 0.0, 0.0, 1.0])  # right within group a, wrong within group b
     assert pca_.within_auc(positive, values, np.array(['a', 'a', 'b', 'b'])) == 0.5
-    assert np.isnan(pca_.within_auc(positive, values, np.array(['a', 'b', 'a', 'b'])))   # no group has both labels
+    assert np.isnan(pca_.within_auc(positive, values, np.array(['a', 'b', 'a', 'b'])))  # no group has both labels
     assert pca_.within_auc(positive, np.array([1.0, 0.0, 1.0, 0.0]), np.array(['a', 'a', 'b', 'b'])) == 1.0
 
 
@@ -36,8 +37,17 @@ def test_identical_bins_change_nothing(tmp_path):
         synthetic.write_caches(pc.cache_dir(root, b, model))
     fits = tmp_path / 'fits'
     fit.run_model(synthetic.fit_config(), fits / model, source_dir=pc.cache_dir(root, 0, model))
-    pca_.run(model, root, fits, synthetic.fit_config(), tmp_path / 'out', tmp_path / 'none', tmp_path / 'none',
-             tmp_path / 'none', bins=(0, 250))
+    pca_.run(
+        model,
+        root,
+        fits,
+        synthetic.fit_config(),
+        tmp_path / 'out',
+        tmp_path / 'none',
+        tmp_path / 'none',
+        tmp_path / 'none',
+        bins=(0, 250),
+    )
     out = tmp_path / 'out' / model
     metrics = pd.read_csv(out / 'metrics.csv')
     assert set(metrics['probe']) == {'original', 'bin0', 'pooled'} and set(metrics['bin']) == {0, 250}
@@ -61,7 +71,7 @@ def test_identical_bins_change_nothing(tmp_path):
 def test_inference_keys_are_unique_where_task_ids_repeat(tmp_path):
     root, model = tmp_path / 'study', 'synthetic'
     synthetic.write_caches(pc.cache_dir(root, 0, model))
-    sets = pca_.bin_inference(root, 0, model, 7)        # the synthetic caches hold block 7
+    sets = pca_.bin_inference(root, 0, model, 7)  # the synthetic caches hold block 7
     assert sets
     for name, (rows, _) in sets.items():
         assert rows['key'].is_unique, name

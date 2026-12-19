@@ -10,6 +10,7 @@ Writes out/representation_drift/sites/<slug>__<kind>__<site>.npz (one file per s
 
 Run from anywhere: python for_paper/design/c_drift_compute.py [--workers 4]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,10 +28,17 @@ ACTS = REPO / 'out' / 'hf_stage' / 'activations'
 SWEEPS = REPO / 'out' / 'sweeps'
 OUT = REPO / 'out' / 'representation_drift' / 'sites'
 
-SLUGS = {'gemma-4-31B-it': 'Gemma', 'Inkling-2-Mini': 'Inkling', 'Llama-3.3-70B-Instruct': 'Llama',
-         'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral', 'Muse-Glimmer-30B': 'Muse',
-         'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron', 'Olmo-3.1-32B-Instruct': 'Olmo',
-         'Qwen3.8-27B': 'Qwen3.8', 'Qwen4-35B-A3B': 'Qwen4'}
+SLUGS = {
+    'gemma-4-31B-it': 'Gemma',
+    'Inkling-2-Mini': 'Inkling',
+    'Llama-3.3-70B-Instruct': 'Llama',
+    'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
+    'Muse-Glimmer-30B': 'Muse',
+    'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
+    'Olmo-3.1-32B-Instruct': 'Olmo',
+    'Qwen3.8-27B': 'Qwen3.8',
+    'Qwen4-35B-A3B': 'Qwen4',
+}
 POSITION_LAYER = '0.7'
 
 
@@ -52,6 +60,7 @@ def path_of(slug, kind, layer, position):
 def fit_site(slug, kind, layer, position):
     from stakes_score import corpora, fit as F, sites
     from stakes_score.config import load_config
+
     target = path_of(slug, kind, layer, position)
     if target.exists():
         return str(target), 'cached'
@@ -73,9 +82,15 @@ def fit_site(slug, kind, layer, position):
     counts = np.bincount(y, minlength=7)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_suffix('.tmp.npz')
-    np.savez(tmp, centroids=centroids.astype(np.float32), weight=model['weight'].astype(np.float64),
-             lam=np.asarray(lam), deflated=np.asarray(stages.filters.shape[1]), counts=counts,
-             n=np.asarray(len(rows)))
+    np.savez(
+        tmp,
+        centroids=centroids.astype(np.float32),
+        weight=model['weight'].astype(np.float64),
+        lam=np.asarray(lam),
+        deflated=np.asarray(stages.filters.shape[1]),
+        counts=counts,
+        n=np.asarray(len(rows)),
+    )
     tmp.replace(target)
     return str(target), 'fitted'
 

@@ -31,6 +31,7 @@ active count and has no asked point.
 Run:  PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with numpy --with pandas \
           --with scipy python for_paper/design/fig_efficiency.py [out_stem]
 """
+
 from __future__ import annotations
 
 import glob
@@ -53,18 +54,19 @@ SHORT = {slug: short for short, slug in RUN.items()}
 EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
 
 # Parameters active per token, in billions. Dense: tables/models/models.tex. MoE: the name's A3B.
-ACTIVE = {'Gemma': 31, 'Llama': 71, 'Mistral': 24, 'Muse': 30, 'Olmo': 32, 'Qwen3.8': 28,
-          'Nemotron': 3, 'Qwen4': 3}
-THEIR_COST = {'last_token': ('d', 2), 'softmax': ('dT', 2), 'rolling_max': ('dT', 2),
-              'attention': ('dT', 4)}
+ACTIVE = {'Gemma': 31, 'Llama': 71, 'Mistral': 24, 'Muse': 30, 'Olmo': 32, 'Qwen3.8': 28, 'Nemotron': 3, 'Qwen4': 3}
+THEIR_COST = {'last_token': ('d', 2), 'softmax': ('dT', 2), 'rolling_max': ('dT', 2), 'attention': ('dT', 4)}
 
 
 def e5_params() -> float:
     """Non-embedding parameters of multilingual-e5-base, from its config: per layer the four
     attention maps and the two feed-forward maps (biases dropped)."""
-    path = glob.glob(os.path.expanduser(
-        '~/.cache/huggingface/hub/models--intfloat--multilingual-e5-base/snapshots/'
-        'd128750597153bb5987e10b1c3493a34e5a4502a/config.json'))[0]
+    path = glob.glob(
+        os.path.expanduser(
+            '~/.cache/huggingface/hub/models--intfloat--multilingual-e5-base/snapshots/'
+            'd128750597153bb5987e10b1c3493a34e5a4502a/config.json'
+        )
+    )[0]
     c = json.loads(Path(path).read_text())
     h, f, layers = c['hidden_size'], c['intermediate_size'], c['num_hidden_layers']
     return layers * (4 * h * h + 2 * h * f)
@@ -75,8 +77,9 @@ def table() -> pd.DataFrame:
     tok = pd.read_csv(CACHE / 'tokens.csv')
     assert set(tok.test_set) == set(EXTERNAL) and len(tok) == 36
     tok['short'] = tok.model.map(SHORT)
-    per = tok.groupby('short').agg(d=('block_width', 'first'), T=('prompt_tokens', 'mean'),
-                                   T_asked=('asked_tokens', 'mean'))
+    per = tok.groupby('short').agg(
+        d=('block_width', 'first'), T=('prompt_tokens', 'mean'), T_asked=('asked_tokens', 'mean')
+    )
     rows = []
     metrics = pd.read_csv(ROOT / 'out' / 'text_baselines' / 'metrics.csv')
     for r in metrics[metrics.kind == 'model'].itertuples():
@@ -89,8 +92,7 @@ def table() -> pd.DataFrame:
             continue
         m = per.loc[SHORT[slug]]
         unit, k = THEIR_COST[probe]
-        rows.append(dict(method=probe, model=SHORT[slug], auroc=auroc,
-                         flops=k * m.d * (m['T'] if unit == 'dT' else 1)))
+        rows.append(dict(method=probe, model=SHORT[slug], auroc=auroc, flops=k * m.d * (m['T'] if unit == 'dT' else 1)))
     ask = pd.read_csv(ROOT / 'out' / 'ask_model' / 'table.csv')
     ask = ask[(ask.wording == 'definition') & (ask.reading == 'expected') & (ask['mode'] == 'direct')]
     assert len(ask) == 9
@@ -99,16 +101,17 @@ def table() -> pd.DataFrame:
         if short not in ACTIVE:
             continue
         auroc = np.mean([getattr(r, f'{s}_auroc') for s in EXTERNAL])
-        rows.append(dict(method='asked', model=short, auroc=auroc,
-                         flops=2 * ACTIVE[short] * 1e9 * per.loc[short, 'T_asked']))
+        rows.append(
+            dict(method='asked', model=short, auroc=auroc, flops=2 * ACTIVE[short] * 1e9 * per.loc[short, 'T_asked'])
+        )
     feats = pd.read_csv(CACHE / 'text_features.csv').set_index('test_set').loc[list(EXTERNAL)].mean()
     text = metrics[metrics.kind == 'text'].set_index('scorer').mean_auroc
-    rows += [dict(method='word_count', model='-', auroc=text['word_count'], flops=feats.words),
-             dict(method='tfidf_word', model='-', auroc=text['tfidf_word'],
-                  flops=2 * feats.tfidf_word_nnz * 256),
-             dict(method='tfidf_char', model='-', auroc=text['tfidf_char'],
-                  flops=2 * feats.tfidf_char_nnz * 256),
-             dict(method='e5', model='-', auroc=text['e5'], flops=2 * e5_params() * feats.e5_tokens)]
+    rows += [
+        dict(method='word_count', model='-', auroc=text['word_count'], flops=feats.words),
+        dict(method='tfidf_word', model='-', auroc=text['tfidf_word'], flops=2 * feats.tfidf_word_nnz * 256),
+        dict(method='tfidf_char', model='-', auroc=text['tfidf_char'], flops=2 * feats.tfidf_char_nnz * 256),
+        dict(method='e5', model='-', auroc=text['e5'], flops=2 * e5_params() * feats.e5_tokens),
+    ]
     out = pd.DataFrame(rows)
     assert (out.method == 'stakes').sum() == 9 and (out.method == 'asked').sum() == 8
     return out
@@ -128,22 +131,35 @@ TEXT = {'word_count': 'Word count', 'tfidf_word': 'TF-IDF', 'tfidf_char': 'TF-ID
 # Label of each family mean: offset of the text from the mean (pt), alignment, and whether a thin
 # leader joins them. The pooling probes stack to the right of their points, the two cheap probes
 # to the left of theirs.
-MEAN_LABELS = {'stakes': (-14, 7, 'right', True), 'last_token': (-14, -8, 'right', True),
-               'attention': (36, 9, 'left', True), 'softmax': (36, 0, 'left', True),
-               'rolling_max': (36, -9, 'left', True), 'asked': (0, -9, 'center', False)}
+MEAN_LABELS = {
+    'stakes': (-14, 7, 'right', True),
+    'last_token': (-14, -8, 'right', True),
+    'attention': (36, 9, 'left', True),
+    'softmax': (36, 0, 'left', True),
+    'rolling_max': (36, -9, 'left', True),
+    'asked': (0, -9, 'center', False),
+}
 # Text baselines: the methods a label names, the point its text is offset from, (dx pt, dy pt, ha,
 # va), and for each point that gets a thin leader, where the line leaves the text (box fractions).
-TEXT_LABELS = [('Word count', ('word_count',), 'word_count', (5, 0, 'left', 'center'), {}),
-               ('TF-IDF', ('tfidf_word', 'tfidf_char'), 'tfidf_word', (14, -1, 'left', 'center'),
-                {'tfidf_word': (0, 0.5), 'tfidf_char': (0.5, 1)}),
-               ('E5', ('e5',), 'e5', (0, -6, 'center', 'top'), {})]
+TEXT_LABELS = [
+    ('Word count', ('word_count',), 'word_count', (5, 0, 'left', 'center'), {}),
+    (
+        'TF-IDF',
+        ('tfidf_word', 'tfidf_char'),
+        'tfidf_word',
+        (14, -1, 'left', 'center'),
+        {'tfidf_word': (0, 0.5), 'tfidf_char': (0.5, 1)},
+    ),
+    ('E5', ('e5',), 'e5', (0, -6, 'center', 'top'), {}),
+]
 
 
 def means(data: pd.DataFrame) -> pd.DataFrame:
     """Mean over models per family: AUROC arithmetic, FLOPs geometric (the axis is log)."""
     fam = data[data.method.isin(FAMILY)]
-    return fam.groupby('method').agg(n=('auroc', 'size'), auroc=('auroc', 'mean'),
-                                     flops=('flops', lambda f: float(np.exp(np.log(f).mean()))))
+    return fam.groupby('method').agg(
+        n=('auroc', 'size'), auroc=('auroc', 'mean'), flops=('flops', lambda f: float(np.exp(np.log(f).mean())))
+    )
 
 
 def draw(data: pd.DataFrame, stem: str):
@@ -158,50 +174,101 @@ def draw(data: pd.DataFrame, stem: str):
     for method, (_, color, marker) in FAMILY.items():
         pts = data[data.method == method]
         small = T.CONTEXT if method == 'asked' else T.tint(color, 0.6)
-        ax.scatter(pts.flops, pts.auroc, s=T.MS_SMALL ** 2, marker=marker, color=small,
-                   linewidths=0.4, edgecolors=T.SURFACE, zorder=3 if method == 'stakes' else 2)
+        ax.scatter(
+            pts.flops,
+            pts.auroc,
+            s=T.MS_SMALL**2,
+            marker=marker,
+            color=small,
+            linewidths=0.4,
+            edgecolors=T.SURFACE,
+            zorder=3 if method == 'stakes' else 2,
+        )
     for method, (_, color, marker) in FAMILY.items():
         # the last-token probe costs what ours costs, so its mean sits on ours: draw it smaller, on top
         big = {'stakes': 7.0, 'last_token': 4.4}.get(method, 5.2)
-        ax.scatter([mean.loc[method, 'flops']], [mean.loc[method, 'auroc']], s=big ** 2,
-                   marker=marker, color=color, linewidths=0.7, edgecolors=T.SURFACE,
-                   zorder={'stakes': 6, 'last_token': 7}.get(method, 5))
+        ax.scatter(
+            [mean.loc[method, 'flops']],
+            [mean.loc[method, 'auroc']],
+            s=big**2,
+            marker=marker,
+            color=color,
+            linewidths=0.7,
+            edgecolors=T.SURFACE,
+            zorder={'stakes': 6, 'last_token': 7}.get(method, 5),
+        )
     for method, (dx, dy, ha, leader) in MEAN_LABELS.items():
         xy = (mean.loc[method, 'flops'], mean.loc[method, 'auroc'])
-        label = ax.annotate(FAMILY[method][0], xy, xytext=(dx, dy), textcoords='offset points',
-                            ha=ha, va='center' if leader else 'top', size=T.FS_LABEL, color=T.INK,
-                            weight='bold' if method == 'stakes' else 'normal')
+        label = ax.annotate(
+            FAMILY[method][0],
+            xy,
+            xytext=(dx, dy),
+            textcoords='offset points',
+            ha=ha,
+            va='center' if leader else 'top',
+            size=T.FS_LABEL,
+            color=T.INK,
+            weight='bold' if method == 'stakes' else 'normal',
+        )
         if leader:
             start = (1, 0.5) if ha == 'right' else (0, 0.5)
-            ax.annotate('', xy, xytext=start, textcoords=label,
-                        arrowprops=dict(arrowstyle='-', lw=0.5, color=T.INK_3, shrinkA=1,
-                                        shrinkB=4.5 if method == 'stakes' else 3.5))
+            ax.annotate(
+                '',
+                xy,
+                xytext=start,
+                textcoords=label,
+                arrowprops=dict(
+                    arrowstyle='-', lw=0.5, color=T.INK_3, shrinkA=1, shrinkB=4.5 if method == 'stakes' else 3.5
+                ),
+            )
     text = data[data.method.isin(TEXT)].set_index('method')
     assert sorted(text.index) == sorted(TEXT)
-    ax.scatter(text.flops, text.auroc, s=T.MS ** 2, color=T.CONTEXT_DARK, linewidths=T.RING,
-               edgecolors=T.SURFACE, zorder=4)
+    ax.scatter(
+        text.flops, text.auroc, s=T.MS**2, color=T.CONTEXT_DARK, linewidths=T.RING, edgecolors=T.SURFACE, zorder=4
+    )
     assert sorted(m for _, ms, *_ in TEXT_LABELS for m in ms) == sorted(TEXT)
     for name, methods, anchor, (dx, dy, ha, va), leaders in TEXT_LABELS:
-        label = ax.annotate(name, (text.loc[anchor, 'flops'], text.loc[anchor, 'auroc']),
-                            xytext=(dx, dy), textcoords='offset points', ha=ha, va=va,
-                            size=T.FS_LABEL, color=T.INK)
+        label = ax.annotate(
+            name,
+            (text.loc[anchor, 'flops'], text.loc[anchor, 'auroc']),
+            xytext=(dx, dy),
+            textcoords='offset points',
+            ha=ha,
+            va=va,
+            size=T.FS_LABEL,
+            color=T.INK,
+        )
         for m, start in leaders.items():
-            ax.annotate('', (text.loc[m, 'flops'], text.loc[m, 'auroc']), xytext=start,
-                        textcoords=label, arrowprops=dict(arrowstyle='-', lw=0.5, color=T.INK_3,
-                                                          shrinkA=1, shrinkB=2.5))
+            ax.annotate(
+                '',
+                (text.loc[m, 'flops'], text.loc[m, 'auroc']),
+                xytext=start,
+                textcoords=label,
+                arrowprops=dict(arrowstyle='-', lw=0.5, color=T.INK_3, shrinkA=1, shrinkB=2.5),
+            )
     # the FLOPs arrow: Llama's asked rating against Llama's stakes probe
     llama = data[data.model == FOCUS].set_index('method')
     probe, asked = llama.loc['stakes'], llama.loc['asked']
     ratio = asked.flops / probe.flops
     y = 1.0
-    ax.annotate('', xy=(probe.flops, y), xytext=(asked.flops, y),
-                arrowprops=dict(arrowstyle='-|>', lw=0.8, color=T.INK_2, shrinkA=0, shrinkB=0,
-                                mutation_scale=6))
+    ax.annotate(
+        '',
+        xy=(probe.flops, y),
+        xytext=(asked.flops, y),
+        arrowprops=dict(arrowstyle='-|>', lw=0.8, color=T.INK_2, shrinkA=0, shrinkB=0, mutation_scale=6),
+    )
     exp = int(np.floor(np.log10(ratio)))
-    mant = ratio / 10 ** exp
-    ax.annotate(rf'${mant:.1f}\times10^{{{exp}}}$ fewer FLOPs (Llama)',
-                (np.sqrt(probe.flops * asked.flops), y), xytext=(0, 2.5), textcoords='offset points',
-                ha='center', va='bottom', size=T.FS_LABEL, color=T.INK_2)
+    mant = ratio / 10**exp
+    ax.annotate(
+        rf'${mant:.1f}\times10^{{{exp}}}$ fewer FLOPs (Llama)',
+        (np.sqrt(probe.flops * asked.flops), y),
+        xytext=(0, 2.5),
+        textcoords='offset points',
+        ha='center',
+        va='bottom',
+        size=T.FS_LABEL,
+        color=T.INK_2,
+    )
     ax.set_xlim(5, 2e14)
     ax.set_ylim(0.44, 1.045)
     ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
@@ -214,8 +281,11 @@ def draw(data: pd.DataFrame, stem: str):
 
 
 def main():
-    stem = sys.argv[1] if len(sys.argv) > 1 else str(
-        Path(os.environ.get('DESIGN_FIGS', '/tmp/stakes_design/figs')) / 'efficiency')
+    stem = (
+        sys.argv[1]
+        if len(sys.argv) > 1
+        else str(Path(os.environ.get('DESIGN_FIGS', '/tmp/stakes_design/figs')) / 'efficiency')
+    )
     data = table()
     (pdf, png), ratio = draw(data, stem)
     data.to_csv(CACHE / 'values.csv', index=False)

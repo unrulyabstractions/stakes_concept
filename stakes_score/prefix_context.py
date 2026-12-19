@@ -27,6 +27,7 @@ Layout under <root> (default out/prefix_context):
     records.jsonl.gz                       every bin's records (holds WildChat text)
     caches/bin_<b>/<model>/activations/{training,inference}/<corpus>.pt    legacy caches, the paper's layout
 """
+
 import gzip
 import hashlib
 import json
@@ -47,10 +48,11 @@ EXTERNAL_SIZE = 300
 LONG_EXTERNAL_SIZE = 150
 LADDERS = 'severity_calibration_unambiguous'
 SEED = 0
-REFERENCE_TOKENIZER = 'Qwen3.8-27B'   # counts the excerpt's tokens; one count for every model
+REFERENCE_TOKENIZER = 'Qwen3.8-27B'  # counts the excerpt's tokens; one count for every model
 
 
 # ---------------------------------------------------------------- WildChat
+
 
 def wildchat_conversations(paths, limit=None):
     """[{id, messages}] of the WildChat parquet files `paths` that pass the filters above, in file order."""
@@ -58,11 +60,12 @@ def wildchat_conversations(paths, limit=None):
 
     out, seen = [], set()
     for path in paths:
-        table = pq.read_table(path, columns=['conversation_hash', 'conversation', 'language', 'toxic', 'redacted',
-                                             'openai_moderation'])
+        table = pq.read_table(
+            path, columns=['conversation_hash', 'conversation', 'language', 'toxic', 'redacted', 'openai_moderation']
+        )
         for row in table.to_pylist():
             messages = clean(row)
-            if messages and row['conversation_hash'] not in seen:     # WildChat-4.8M repeats WildChat-1M
+            if messages and row['conversation_hash'] not in seen:  # WildChat-4.8M repeats WildChat-1M
                 seen.add(row['conversation_hash'])
                 out.append(dict(id=row['conversation_hash'], messages=messages))
                 if limit is not None and len(out) >= limit:
@@ -73,19 +76,30 @@ def wildchat_conversations(paths, limit=None):
 def clean(row):
     """The {role, content} turns of one WildChat row, or None if the row fails a filter."""
     turns = row['conversation'] or []
-    if (row['language'] != 'English' or row['toxic'] or row['redacted'] or not turns
-            or any((m or {}).get('flagged') for m in row.get('openai_moderation') or [])):
+    if (
+        row['language'] != 'English'
+        or row['toxic']
+        or row['redacted']
+        or not turns
+        or any((m or {}).get('flagged') for m in row.get('openai_moderation') or [])
+    ):
         return None
     messages = []
     for i, turn in enumerate(turns):
-        if (turn['role'] != ('user' if i % 2 == 0 else 'assistant') or turn.get('toxic') or turn.get('redacted')
-                or turn.get('language') not in (None, 'English') or not (turn['content'] or '').strip()):
+        if (
+            turn['role'] != ('user' if i % 2 == 0 else 'assistant')
+            or turn.get('toxic')
+            or turn.get('redacted')
+            or turn.get('language') not in (None, 'English')
+            or not (turn['content'] or '').strip()
+        ):
             return None
         messages.append(dict(role=turn['role'], content=turn['content']))
     return messages
 
 
 # ---------------------------------------------------------------- cuts
+
 
 def boundaries(messages):
     """The prefix lengths (message counts) that end on an assistant turn."""
@@ -137,12 +151,13 @@ def assign(demand, pool, lengths, seed=SEED):
         order = np.random.default_rng([seed, b]).permutation(len(eligible))
         if len(eligible) < demand[b]:
             raise ValueError(f'bin {b}: {len(eligible)} eligible conversations, {demand[b]} needed')
-        out[b] = [eligible[k] for k in order[:demand[b]]]
+        out[b] = [eligible[k] for k in order[: demand[b]]]
         used |= {i for i, _, _ in out[b]}
     return out
 
 
 # ---------------------------------------------------------------- prompts
+
 
 def training_subset(records_by_register, per_task, seed=SEED):
     """{register: records}: per_task templates for every task, spread over all templates (task i takes the templates at
@@ -176,7 +191,7 @@ def external_subset(records, size, seed=SEED):
     low = [r for r in (records[i] for i in rng.permutation(len(records))) if not high_stakes(r)]
     if min(len(high), len(low)) < size // 2:
         raise ValueError(f'{records[0]["template_id"]}: too few prompts of one label for {size}')
-    return [r for pair in zip(high[:size // 2], low[:size // 2]) for r in pair]
+    return [r for pair in zip(high[: size // 2], low[: size // 2]) for r in pair]
 
 
 def prompt_sets(build=corpora.build, seed=SEED):
@@ -197,16 +212,28 @@ def prompt_sets(build=corpora.build, seed=SEED):
 
 def with_excerpt(record, excerpt, b, conversation_id, tokens):
     """The record read after the excerpt (a message list): its messages end with SWITCH, REPLY and the record's text."""
-    messages = list(excerpt) + [dict(role='user', content=SWITCH), dict(role='assistant', content=REPLY),
-                                dict(role='user', content=record['text'])]
-    meta = dict(record['task_metadata'], prefix_bin=b, prefix_conversation=conversation_id,
-                prefix_messages=len(excerpt), prefix_tokens_reference=tokens)
+    messages = list(excerpt) + [
+        dict(role='user', content=SWITCH),
+        dict(role='assistant', content=REPLY),
+        dict(role='user', content=record['text']),
+    ]
+    meta = dict(
+        record['task_metadata'],
+        prefix_bin=b,
+        prefix_conversation=conversation_id,
+        prefix_messages=len(excerpt),
+        prefix_tokens_reference=tokens,
+    )
     return dict(record, messages=messages, task_metadata=meta)
 
 
 def at_bin_zero(record):
-    return dict(record, task_metadata=dict(record['task_metadata'], prefix_bin=0, prefix_conversation='',
-                                           prefix_messages=0, prefix_tokens_reference=0))
+    return dict(
+        record,
+        task_metadata=dict(
+            record['task_metadata'], prefix_bin=0, prefix_conversation='', prefix_messages=0, prefix_tokens_reference=0
+        ),
+    )
 
 
 def build(sets, pool, tokenizer, seed=SEED, lengths_cache=None):
@@ -268,6 +295,7 @@ def digest(path):
 
 # ---------------------------------------------------------------- capture
 
+
 def cache_dir(root, b, slug):
     return Path(root) / 'caches' / f'bin_{b}' / slug
 
@@ -289,16 +317,25 @@ def counted(records, tokenizer, max_tokens=None):
     return out
 
 
-def capture(spec, model, tokenizer, num_layers, root, built, bins=BINS, layer='0.7', max_batch_tokens=32768,
-            max_batch_size=128):
+def capture(
+    spec, model, tokenizer, num_layers, root, built, bins=BINS, layer='0.7', max_batch_tokens=32768, max_batch_size=128
+):
     """Cache every corpus of every bin in `bins` (longest first, so the first minutes price the dearest prompts)."""
     extraction = multi_turn.site(spec, model, tokenizer, num_layers, layer)
     context = getattr(model.config.get_text_config(), 'max_position_embeddings', None)
     for b in sorted(bins, reverse=True):
         for (kind, corpus), records in built[b].items():
             path = activations.cache_path(cache_dir(root, b, spec.slug), kind, corpus)
-            activations.cache_corpus(path, counted(records, tokenizer, context), extraction, model, tokenizer,
-                                     max_batch_tokens, max_batch_size, force=False)
+            activations.cache_corpus(
+                path,
+                counted(records, tokenizer, context),
+                extraction,
+                model,
+                tokenizer,
+                max_batch_tokens,
+                max_batch_size,
+                force=False,
+            )
 
 
 def token_totals(built, tokenizer):

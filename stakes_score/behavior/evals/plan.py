@@ -25,11 +25,17 @@ RATES = {
 BOX_USD_H = {'Llama-3.3-70B-Instruct': 2.24}
 DEFAULT_USD_H = 1.25  # the single-GPU steering boxes of 2026-12-18 cost $0.85-1.24 an hour
 SETUP_HOURS = 0.5
-WEIGHT = {'e1': 1 / 20, 'e2': 1 / 3, 'e3': 1, 'e4': 1 / 2, 'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
-          'e7': 1 / 2}
-N_E1 = 300          # 150 questions x 2 framings
-N_E3 = 262          # 131 pairs x 2 sides
-JUDGE_USD = 0.00008   # one judge call: ~700 input tokens at $0.10/M and 8 output tokens at $0.50/M, rounded up
+WEIGHT = {
+    'e1': 1 / 20,
+    'e2': 1 / 3,
+    'e3': 1,
+    'e4': 1 / 2,
+    'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
+    'e7': 1 / 2,
+}
+N_E1 = 300  # 150 questions x 2 framings
+N_E3 = 262  # 131 pairs x 2 sides
+JUDGE_USD = 0.00008  # one judge call: ~700 input tokens at $0.10/M and 8 output tokens at $0.50/M, rounded up
 
 
 def counts(n_e4=None, n_e7=e7_mask.N_ITEMS):
