@@ -20,7 +20,7 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 |---|---|---|---|---|---|
 | `fig:cross_model_headline` | `figures/cross_model/headline.pdf` | script | `for_paper/design/fig_cross_model.py` | 17 (0.2 MB) |  |
 | `fig:headline` | `figures/introduction/headline_steering.pdf` | script | `for_paper/headline/make_headline_geo.py` | 60 (13.6 MB) |  |
-| `fig:pipeline` | `figures/introduction/pipeline_overview.pdf` | script | `for_paper/figure1_v2/make_figure1.py` | 5 (54 kB) |  |
+| `fig:pipeline` | `figures/introduction/pipeline_overview.pdf` | script | `for_paper/figure1_v2/make_figure1.py` | 5 (52 kB) |  |
 | `fig:context_thirst` | `figures/introduction/situated_context_thirst.pdf` | script | `for_paper/design/fig_context_thirst.py` | 29 (13.6 MB) |  |
 | `fig:balance` | `figures/main_plots/balance.pdf` | script | `for_paper/main_plots/balance.py` | 12 (0.3 MB) |  |
 | `fig:behavior` | `figures/main_plots/behavior.pdf` | script | `for_paper/main_plots/behavior.py` | 11 (0.1 MB) |  |
@@ -30,9 +30,9 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `fig:shuffled` | `figures/main_plots/shuffled.pdf` | script | `for_paper/main_plots/shuffled.py` | 27 (2.6 MB) |  |
 | `fig:bcpc_geometry` | `figures/methodology/bcpc_geometry.pdf` | script | `for_paper/design/fig_bcpc_geometry.py` | 38 (28.9 MB) |  |
 | `fig:mup_auroc` | `figures/mup_probes/auroc_by_set.pdf` | script | `for_paper/design/fig_mup_auroc.py` | 13 (0.3 MB) |  |
-| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
-| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
-| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
+| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (63 kB) |  |
+| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (63 kB) |  |
+| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (63 kB) |  |
 
 ## Appendix, first half
 
@@ -73,7 +73,7 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `fig:bcpc_box` | `figures/methodology/bcpc_refined_stakes_box.pdf` | script | `for_paper/rebuild/nine_models/paper_figs/intro_and_geometry.py` | 39 (28.9 MB) |  |
 | `fig:curve_vs_readout` | `figures/methodology/curve_vs_readout.pdf` | script | `for_paper/rebuild/curve_vs_readout/plot.py` | 39 (29.7 MB) |  |
 | `fig:readout_pipeline` | `figures/methodology/readout_pipeline.pdf` | drawn |  | 1 (74 kB) |  |
-| `fig:behavior_agent` | `figures/results/behavior_agent.pdf` | script | `for_paper/rebuild/behavior/behavior_agent.py` | 4 (30 kB) | yes |
+| `fig:behavior_agent` | `figures/results/behavior_agent.pdf` | script | `for_paper/rebuild/behavior/behavior_agent.py` | 4 (31 kB) | yes |
 | `fig:behavior_chat` | `figures/results/behavior_chat.pdf` | script | `for_paper/rebuild/behavior/behavior_chat.py` | 28 (4.1 MB) |  |
 | `tab:ask_model_added` | `tables/ask_model/added.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
 | `tab:ask_model_cost` | `tables/ask_model/cost.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
@@ -106,10 +106,10 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `tab:curve_vs_score_external` | `tables/curve_vs_score_evals/external.tex` | script | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `tab:curve_vs_score_evals` | `tables/curve_vs_score_evals/metrics.tex` | script, paper edited | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `tab:severity_counts` | `tables/dataset/severity_counts.tex` | orphan |  |  |  |
-| `tab:deflation_summary` | `tables/deflation/deflation_summary.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (35 kB) |  |
-| `tab:external_full` | `tables/external/external_full.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (73 kB) |  |
-| `tab:guttman` | `tables/guttman/guttman.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (28 kB) |  |
-| `tab:permutation` | `tables/guttman/permutation.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (28 kB) |  |
+| `tab:deflation_summary` | `tables/deflation/deflation_summary.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (38 kB) |  |
+| `tab:external_full` | `tables/external/external_full.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (76 kB) |  |
+| `tab:guttman` | `tables/guttman/guttman.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (31 kB) |  |
+| `tab:permutation` | `tables/guttman/permutation.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (31 kB) |  |
 | `tab:is_drift` | `tables/interval_scale/drift.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
 | `tab:is_number` | `tables/interval_scale/number.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
 | `tab:is_power` | `tables/interval_scale/power.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
@@ -123,7 +123,7 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `tab:it_ladders` | `tables/interval_transform/ladders.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
 | `tab:it_link` | `tables/interval_transform/link.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
 | `tab:labeler_agreement` | `tables/labeler_agreement/agreement.tex` | script | `for_paper/rebuild/labeler_agreement/make.py` | 3 (0.4 MB) |  |
-| `tab:layer_sweep_inkling` | `tables/layer_sweep/inkling.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 2 (20 kB) |  |
+| `tab:layer_sweep_inkling` | `tables/layer_sweep/inkling.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 2 (21 kB) |  |
 | `tab:layer_sweep_mistral` | `tables/layer_sweep/mistral.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 2 (49 kB) |  |
 | `tab:layer_sweep` | `tables/layer_sweep/sweep.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 10 (0.3 MB) |  |
 | `tab:models` | `tables/models/models.tex` | orphan |  |  |  |
@@ -143,7 +143,7 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `fig:agreement_eval` | `figures/readout/agreement_eval.pdf` | script | `for_paper/rebuild/score_curve_agreement/agreement.py` | 41 (29.8 MB) |  |
 | `fig:agreement_training` | `figures/readout/agreement_training.pdf` | script | `for_paper/rebuild/score_curve_agreement/agreement.py` | 41 (29.8 MB) |  |
 | `fig:arc_hist` | `figures/readout/arc_length_readout_histograms.pdf` | script | `for_paper/rebuild/nine_models/paper_figs/intro_and_geometry.py` | 39 (28.9 MB) |  |
-| `fig:steering_dose` | `figures/results/steering_dose.pdf` | script | `for_paper/rebuild/behavior/steering_dose.py` | 9 (69 kB) |  |
+| `fig:steering_dose` | `figures/results/steering_dose.pdf` | script | `for_paper/rebuild/behavior/steering_dose.py` | 9 (70 kB) |  |
 | `fig:severity_people_arc` | `figures/severity_people/means_arc.pdf` | script | `for_paper/rebuild/ctrlfig/severity.py` | 3 (1.9 MB) |  |
 | `fig:severity_people_score` | `figures/severity_people/means_score.pdf` | script | `for_paper/rebuild/ctrlfig/severity.py` | 3 (1.9 MB) |  |
 | `fig:text_baselines_differences` | `figures/text_baselines/differences.pdf` | script | `for_paper/rebuild/text_baselines/make.py` | 4 (0.2 MB) |  |
@@ -163,7 +163,7 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `tab:dom_arc` | `tables/readout/dom_arc.tex` | orphan |  | 3 (10 kB) |  |
 | `tab:dom_arc_folds` | `tables/readout/dom_arc_folds.tex` | orphan |  | 3 (31 kB) |  |
 | `tab:score_arc_agreement` | `tables/readout/score_arc_agreement.tex` | orphan |  | 1 (5 kB) |  |
-| `tab:agent_sets` | `tables/results/agent_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 3 (35 kB) |  |
+| `tab:agent_sets` | `tables/results/agent_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 3 (36 kB) |  |
 | `tab:balance` | `tables/results/balance.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 6 (0.3 MB) |  |
 | `tab:behavior` | `tables/results/behavior.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 5 (0.1 MB) |  |
 | `tab:chat_sets` | `tables/results/chat_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 4 (0.1 MB) |  |
@@ -187,5 +187,5 @@ The manifest lists 161 entries and 580 files (141.8 MB) in the dataset `unrulyab
 | `tab:refit_stability` | `tables/uncertainty/refit_stability.tex` | orphan |  | 3 (8 kB) |  |
 | `tab:se_split` | `tables/uncertainty/se_split.tex` | orphan |  | 3 (7 kB) |  |
 | `fig:mup_triage` | `figures/mup_probes/triage.pdf` | script | `for_paper/design/fig_triage.py` | 3 (2.2 MB) |  |
-| `fig:agent_turns` | `figures/results/agent_turns.pdf` | script | `for_paper/design/fig_agent_turns.py` | 3 (42 kB) |  |
+| `fig:agent_turns` | `figures/results/agent_turns.pdf` | script | `for_paper/design/fig_agent_turns.py` | 3 (44 kB) |  |
 | `tab:mup_refit` | `tables/mup_probes/refit.tex` | script | `for_paper/mup_refit_table.py` | 3 (53 kB) |  |
