@@ -159,7 +159,10 @@ def prepare(cks):
     _, ref_rows, _, ref_lv = load(REF)
     rng = np.random.default_rng(SEED)  # the same prompts in every panel
     idx = np.concatenate(
-        [rng.choice(np.flatnonzero(ref_lv == k), round(N_CLOUD * (ref_lv == k).mean()), replace=False) for k in range(7)]
+        [
+            rng.choice(np.flatnonzero(ref_lv == k), round(N_CLOUD * (ref_lv == k).mean()), replace=False)
+            for k in range(7)
+        ]
     )
     rng.shuffle(idx)  # no level is drawn on top of the others
     out = {}
@@ -175,8 +178,16 @@ def prepare(cks):
         within = np.sqrt(((P - cent[lv]) ** 2).sum(1).mean())
         between = np.sqrt(((cent - cent.mean(0)) ** 2).sum(1).mean())
         out[ck] = dict(
-            cloud=f(xy[idx]), lv=lv[idx], cent=cent, curve=cc, u=u, knots=knots, ordered=ordered,
-            bend2d=float(np.abs(cc[:, 1]).max()), spread=float(within / between), box=box_of(ck),
+            cloud=f(xy[idx]),
+            lv=lv[idx],
+            cent=cent,
+            curve=cc,
+            u=u,
+            knots=knots,
+            ordered=ordered,
+            bend2d=float(np.abs(cc[:, 1]).max()),
+            spread=float(within / between),
+            box=box_of(ck),
         )
     Y = out[REF]["cent"] if REF in out else None
     for ck in cks:
@@ -217,7 +228,9 @@ def draw_panel(ax, d, ck, xl, yl, ref_curve, lw=ARCH_LW, ms=DOT_MS):
     rgba = np.array([to_rgba(T.LEVELS[k]) for k in lv])
     for a in range(1, 7):
         sel = step == a
-        ax.scatter(xy[sel, 0], xy[sel, 1], s=CLOUD_S, c=rgba[sel, :3], alpha=CLOUD_ALPHA * a / 6, linewidths=0, zorder=1)
+        ax.scatter(
+            xy[sel, 0], xy[sel, 1], s=CLOUD_S, c=rgba[sel, :3], alpha=CLOUD_ALPHA * a / 6, linewidths=0, zorder=1
+        )
     if ref_curve is not None and ck != BASE:
         ax.plot(*ref_curve.T, color=REF_C, lw=lw, solid_capstyle="round", zorder=2)
     u, knots, cxy = d["u"], d["knots"], d["curve"]
@@ -236,8 +249,19 @@ def draw_panel(ax, d, ck, xl, yl, ref_curve, lw=ARCH_LW, ms=DOT_MS):
     for (cx, cy), col in zip(d["cent"], T.LEVELS):
         ax.plot(cx, cy, "o", ms=ms, mfc=col, mec="white", mew=DOT_MEW, zorder=6)
     for i, line in enumerate(reversed(shape_note(ck).split("\n"))):  # the last line sits at the panel's foot
-        ax.annotate(line, (0.5, 0.03), xycoords="axes fraction", xytext=(0, 7.2 * i), textcoords="offset points",
-                    fontsize=FS, color=T.INK_3, ha="center", va="bottom", zorder=7, path_effects=HALO)
+        ax.annotate(
+            line,
+            (0.5, 0.03),
+            xycoords="axes fraction",
+            xytext=(0, 7.2 * i),
+            textcoords="offset points",
+            fontsize=FS,
+            color=T.INK_3,
+            ha="center",
+            va="bottom",
+            zorder=7,
+            path_effects=HALO,
+        )
 
 
 def key_line(fig, bg, x, y, width_avail, lw=ARCH_LW, ms=DOT_MS):
@@ -371,8 +395,10 @@ def main():
     assert [c for c in allc if not data[c]["ordered"]] == [PRE + "0"]
     bends = np.array([data[c]["bend2d"] for c in allc])
     csvb = SHAPE.loc[allc, "bend"].to_numpy()
-    print(f"in-plane bend vs csv 6-D bend: Pearson r = {np.corrcoef(bends, csvb)[0, 1]:.3f}, "
-          f"max |diff| = {np.abs(bends - csvb).max():.3f}")
+    print(
+        f"in-plane bend vs csv 6-D bend: Pearson r = {np.corrcoef(bends, csvb)[0, 1]:.3f}, "
+        f"max |diff| = {np.abs(bends - csvb).max():.3f}"
+    )
 
     lims = view(data, allc)  # one view for all three figures
     clip = {c: clipped(data[c], *lims) for c in allc}
@@ -382,13 +408,33 @@ def main():
     figs = {
         "olmo_geometry_instruct": (
             [PRETRAIN[0:4], PRETRAIN[4:8], [MID, BASE, SFT, REF]],
-            T.COL, 4, {(0, 0): HEAD_PRE, (2, 2): HEAD_POST}, {2: 2}, 0.0, ARCH_LW, DOT_MS,
+            T.COL,
+            4,
+            {(0, 0): HEAD_PRE, (2, 2): HEAD_POST},
+            {2: 2},
+            0.0,
+            ARCH_LW,
+            DOT_MS,
         ),
         "olmo_geometry_think": (
-            [THINK_SHOWN], T.COL, 3, {(0, 0): HEAD_PRE, (0, 1): "Think path"}, {0: 1}, 0.07, ARCH_LW, DOT_MS,
+            [THINK_SHOWN],
+            T.COL,
+            3,
+            {(0, 0): HEAD_PRE, (0, 1): "Think path"},
+            {0: 1},
+            0.07,
+            ARCH_LW,
+            DOT_MS,
         ),
         "olmo_geometry_wide": (
-            [WIDE], T.FULL, 6, {(0, 0): HEAD_PRE, (0, 4): HEAD_POST}, {0: 4}, 0.07, ARCH_LW_W, DOT_MS_W,
+            [WIDE],
+            T.FULL,
+            6,
+            {(0, 0): HEAD_PRE, (0, 4): HEAD_POST},
+            {0: 4},
+            0.07,
+            ARCH_LW_W,
+            DOT_MS_W,
         ),
     }
     shown = {name: [c for row in spec[0] for c in row] for name, spec in figs.items()}
