@@ -5,7 +5,7 @@
  "totals": {
   "entries": 161,
   "files": 588,
-  "bytes": 142998347,
+  "bytes": 143166886,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -129,7 +129,7 @@
    "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_cross_model.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/cross_model.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 205287
+   "input_bytes": 205309
   },
   {
    "label": "fig:headline",
@@ -240,7 +240,7 @@
    "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Also reads the self-ratings under ask/ and the situated_context replies. Those 8 files are not on the Hub yet, and the Hub copies of the Qwen3.8 27B caution ratings and tests.csv are older than the ones that drew the paper copy, so the entry rebuilds from the Hub only after the next upload. Checked 2026-12-18 from the local inputs: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 14656039
+   "input_bytes": 14827000
   },
   {
    "label": "fig:pipeline",
@@ -411,7 +411,7 @@
    "notes": "Numbers are parsed from papers/stakes/tables/results/balance.tex and asserted; all 90 values asserted. _common.py hard-codes ROOT, PAPER, OUTDIR=papers/stakes/figures/main_plots (writes into the paper) and PNGDIR in the session scratchpad. The table .tex is made upstream by out/results_draft/make_tables.py (gitignored) from upstream_inputs. Reran copies with OUTDIR redirected: 100 dpi raster identical.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 302379
+   "input_bytes": 302372
   },
   {
    "label": "fig:behavior",
@@ -460,7 +460,7 @@
    "notes": "Numbers are parsed from papers/stakes/tables/results/behavior.tex and asserted; 88 values and */dagger marks asserted; 8 models (Muse absent from behaviour). _common.py hard-codes ROOT, PAPER, OUTDIR=papers/stakes/figures/main_plots (writes into the paper) and PNGDIR in the session scratchpad. The table .tex is made upstream by out/results_draft/make_tables.py (gitignored) from upstream_inputs. Reran copies with OUTDIR redirected: 100 dpi raster identical.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 105124
+   "input_bytes": 105136
   },
   {
    "label": "fig:multi_turn",
@@ -554,7 +554,7 @@
    "notes": "Main-text plot of tab:mup_auroc_norm. Parses tables/mup_probes/auroc_norm.tex of the paper and checks every value against out/mup_probes/paper/summary.csv. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 67513
+   "input_bytes": 67461
   },
   {
    "label": "fig:robustness",
@@ -620,7 +620,7 @@
    "notes": "Numbers are parsed from papers/stakes/tables/results/robustness.tex and asserted; labeler row and stakes-levels row recomputed from the two for_paper CSVs; writer and cut-original rows are not recomputed. _common.py hard-codes ROOT, PAPER, OUTDIR=papers/stakes/figures/main_plots (writes into the paper) and PNGDIR in the session scratchpad. The table .tex is made upstream by out/results_draft/make_tables.py (gitignored) from upstream_inputs. Reran copies with OUTDIR redirected: 100 dpi raster identical.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 1477418
+   "input_bytes": 1477464
   },
   {
    "label": "fig:shuffled",
@@ -685,7 +685,7 @@
    "notes": "Numbers are parsed from papers/stakes/tables/results/shuffled.tex and asserted; all 36 values asserted against the permutation files. _common.py hard-codes ROOT, PAPER, OUTDIR=papers/stakes/figures/main_plots (writes into the paper) and PNGDIR in the session scratchpad. The table .tex is made upstream by out/results_draft/make_tables.py (gitignored) from upstream_inputs. Reran copies with OUTDIR redirected: 100 dpi raster identical.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 2520397
+   "input_bytes": 2520594
   },
   {
    "label": "fig:bcpc_geometry",
@@ -1694,7 +1694,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. No data inputs. for_paper/diagrams/dataset_structure.py (in git) drew the first version; the paper SVG was then restyled by out/session_scripts/tablestyle/sketch_edits.py (VOLATILE), so the SVG in papers/stakes/figures/dataset/ is now the source.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 17634
+   "input_bytes": 10239
   },
   {
    "label": "fig:sketch_behavior_agent",
@@ -1726,7 +1726,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/behavior_agent.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 9992
+   "input_bytes": 9679
   },
   {
    "label": "fig:sketch_behavior_chat",
@@ -1758,7 +1758,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/behavior_chat.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 11390
+   "input_bytes": 11334
   },
   {
    "label": "fig:sketch_composition",
@@ -1790,7 +1790,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/composition.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10704
+   "input_bytes": 10758
   },
   {
    "label": "fig:sketch_context",
@@ -1822,7 +1822,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/context.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 9618
+   "input_bytes": 9858
   },
   {
    "label": "fig:sketch_external",
@@ -1854,7 +1854,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/external.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 15009
+   "input_bytes": 14906
   },
   {
    "label": "fig:sketch_length",
@@ -1886,7 +1886,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/length.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 13218
+   "input_bytes": 13216
   },
   {
    "label": "fig:sketch_multi_turn",
@@ -1918,7 +1918,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/multi_turn.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 14215
+   "input_bytes": 15269
   },
   {
    "label": "fig:sketch_nonmonotonic",
@@ -1950,7 +1950,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/nonmonotonic.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 12201
+   "input_bytes": 12895
   },
   {
    "label": "fig:sketch_role_swap",
@@ -1982,7 +1982,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/role_swap.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 12490
+   "input_bytes": 12706
   },
   {
    "label": "fig:sketch_situated_context",
@@ -2014,7 +2014,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/situated_context.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 11209
+   "input_bytes": 11426
   },
   {
    "label": "fig:sketch_stakes_ladder",
@@ -2046,7 +2046,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/stakes_ladder.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10580
+   "input_bytes": 10587
   },
   {
    "label": "fig:sketch_steering",
@@ -2078,7 +2078,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/steering.svg, exported with rsvg-convert. No data inputs.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 14449
+   "input_bytes": 14558
   },
   {
    "label": "fig:sketch_verb",
@@ -2110,7 +2110,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): no generating script; the source is the hand-written SVG papers/stakes/figures/eval_sketches/verb.svg, exported with rsvg-convert. No data inputs. Restyled in place by out/session_scripts/tablestyle/sketch_edits.py.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 13477
+   "input_bytes": 13729
   },
   {
    "label": "fig:mup_box",
@@ -2577,7 +2577,7 @@
    "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert. ORPHAN (hand-drawn): source is the SVG papers/stakes/figures/methodology/readout_pipeline.svg. No data inputs.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 73696
+   "input_bytes": 72577
   },
   {
    "label": "fig:behavior_agent",
@@ -5022,7 +5022,7 @@
    "notes": "ORPHAN. Table typed inline in app/steering.tex; no script writes it. Likely number sources are the analysis CSVs of behavior_steer.py analyze listed here (not checked number by number).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 24131
+   "input_bytes": 128520
   },
   {
    "label": "tab:steering_secondary",
@@ -5044,7 +5044,7 @@
    "notes": "ORPHAN. Table typed inline in app/steering.tex; no script writes it. Likely number sources are the analysis CSVs of behavior_steer.py analyze listed here (not checked number by number).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 24131
+   "input_bytes": 128520
   },
   {
    "label": "tab:steering_tests",
@@ -5066,7 +5066,7 @@
    "notes": "ORPHAN. Table typed inline in app/steering.tex; no script writes it. Likely number sources are the analysis CSVs of behavior_steer.py analyze listed here (not checked number by number).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 24131
+   "input_bytes": 128520
   },
   {
    "label": "fig:mte_length",
@@ -5424,7 +5424,7 @@
    "notes": "Writes .pdf and .png at the given stem. Steering is being rerun by another agent (out/behavior/steering), so these inputs may change.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 53498
+   "input_bytes": 149646
   },
   {
    "label": "fig:severity_people_arc",
@@ -8043,14 +8043,14 @@
    "git": "untracked"
   },
   "for_paper/design/fig_agent_turns.py": {
-   "bytes": 5282,
-   "sha256": "bc3badac4450694b6b6bdeca00ff489eb5fe1df42936ab1a33f7fc58cda7dc18",
+   "bytes": 5273,
+   "sha256": "655398711f21ca89d029ffbd918177e3cca1033991b11176798b845799e72a5b",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/design/fig_bcpc_geometry.py": {
-   "bytes": 20407,
-   "sha256": "860f65267303657ceb9b9958bddbdee3599dedf8915f3f81bd86a17cfa18e3f2",
+   "bytes": 29756,
+   "sha256": "127ac2974850fe72d7f7beea1f4e95930ce2bf888112d42aec72cea077082106",
    "kind": "code",
    "git": "tracked"
   },
@@ -8085,8 +8085,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_triage.py": {
-   "bytes": 4474,
-   "sha256": "38b350030ed0703f21333e511e4ad8cec70bfe9fbf7bfe6ce09400f698a2c670",
+   "bytes": 4499,
+   "sha256": "2c1aca8bf45ff900c61cc96cdd205d4f173782497276a590b79ad5e1117bc7fe",
    "kind": "code",
    "git": "tracked"
   },
@@ -8289,8 +8289,8 @@
    "git": "untracked"
   },
   "for_paper/rebuild/ask_model/make.py": {
-   "bytes": 22933,
-   "sha256": "b87c5e6349a52f8773ff526f93c4191add82c76422b6a47f2a8a0268e7eacec6",
+   "bytes": 22329,
+   "sha256": "8aa9d23d3757cf947f89d3cbd0aeb4292c7f53d88dc88cf4f62c1ea1e0ebbc2e",
    "kind": "code",
    "git": "tracked"
   },
@@ -8301,14 +8301,14 @@
    "git": "tracked"
   },
   "for_paper/rebuild/behavior/behavior_agent.py": {
-   "bytes": 7636,
-   "sha256": "093173c1493431a04fb917a79e24edcf99a1eb953f1c0d1ba45c411b3adca389",
+   "bytes": 7799,
+   "sha256": "e1dbb5adf0c3abe1f383dd40f2af6ecb6a420ccdde41d2be595ba8f437ac2cbd",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/behavior/behavior_chat.py": {
-   "bytes": 3596,
-   "sha256": "17d7640f169e323b824cd114ae0ac9989a17e37f12ff0c40334f44f5ca1c0a09",
+   "bytes": 3818,
+   "sha256": "8d39cae7461dbbceb541eadb9945620c167bbcba1507940dfb953735d2d3e4e1",
    "kind": "code",
    "git": "tracked"
   },
@@ -8355,8 +8355,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/grid.py": {
-   "bytes": 4376,
-   "sha256": "4f9d1ca81e80ecd7f39ec48fc56d2cc0945c5fc80c2fafedc80a875b6d543ddc",
+   "bytes": 4472,
+   "sha256": "0d109259251335382ec3150d1c94be7303345ce70fd30ed26ca38c67678f229b",
    "kind": "code",
    "git": "tracked"
   },
@@ -8367,8 +8367,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/paper_figs/controlled.py": {
-   "bytes": 38553,
-   "sha256": "e7b67cb6c0086b00554f7a250d582814d87c835fdf6a8956168d11a1d43970e8",
+   "bytes": 39558,
+   "sha256": "c8929462aa003a1fdacb86daea0a07b2d05158b006d8faba3377a2a8d856faac",
    "kind": "code",
    "git": "tracked"
   },
@@ -8379,8 +8379,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/paper_figs/external.py": {
-   "bytes": 7232,
-   "sha256": "ec1d84c2e10fc038ba98fa51fdff15903ea62149496dfb46878d2ec0549d4390",
+   "bytes": 7274,
+   "sha256": "d7356485400594d6acc8a9c4edd9ead5d5b20920bd569f85e8f04ba794b09eb9",
    "kind": "code",
    "git": "tracked"
   },
@@ -8391,14 +8391,14 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/style.py": {
-   "bytes": 18500,
-   "sha256": "2be84079b552f7885521d950fc28c040f6120b154ca6798fe82cb475bc9c41d5",
+   "bytes": 18586,
+   "sha256": "da64c04f1d1f341221384e083ac840dbfcf916cb7fe125ab884a0368b8cfcdf3",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/cross_model/make.py": {
-   "bytes": 23811,
-   "sha256": "544b4ca585a453452da725b44d5a11abf7d3fdb4022a3dffbea72a735183b587",
+   "bytes": 23890,
+   "sha256": "090d3b1ea0dd454f117236c72333d973a1bf84ab32f3ac98f29e0803813b3ea9",
    "kind": "code",
    "git": "tracked"
   },
@@ -8409,56 +8409,56 @@
    "git": "tracked"
   },
   "for_paper/rebuild/ctrlfig/labeler.py": {
-   "bytes": 10754,
-   "sha256": "aa253c12a0338055f2c16d75b4b6184284867079864739653d829db72f2a7a9b",
+   "bytes": 11025,
+   "sha256": "cd31ed3bb0af0889f4814fa1361a23182f0560b967f81fb88a72c886ff03d1fe",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/ctrlfig/layer.py": {
-   "bytes": 17034,
-   "sha256": "bd1594c86c83a34ba1b85c03b54bc79641acb521da68f6350f47f69122c75e3b",
+   "bytes": 17345,
+   "sha256": "0f4f98dd904abe90f52c814a8ef5d57f1cf14219e2c945f9b8b202ca7fe9b297",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/ctrlfig/mte.py": {
-   "bytes": 19752,
-   "sha256": "5897b74246c3d2ffdab53a572a9e35bbca18e53c3da6c6294ae9f93fa46272b5",
+   "bytes": 19856,
+   "sha256": "65244a5c70f7f3ce579cbe7d7d1849c812fa2169a24a4de9a8e44966c8ae87ab",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/ctrlfig/severity.py": {
-   "bytes": 5529,
-   "sha256": "a04e20aeaee40b2c166bf040a55620dace026ffc1e59f8c99179596a65b8de86",
+   "bytes": 5521,
+   "sha256": "bbf7310af20f67b0e4d80526dd0f8d88ef42dc6d0a92084ffdf2cba98708c6c8",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/ctrlfig/tokpos.py": {
-   "bytes": 20642,
-   "sha256": "7e6255103fc1705c9e278decb9e57ed2e1228bb92e322b2c3dc56f5ae0971c40",
+   "bytes": 20770,
+   "sha256": "4e43b8547757b0aea23f52a80349a35a6879dc336e4b6ef8bf310dd92293f1a4",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/curve_geometry/make.py": {
-   "bytes": 28426,
-   "sha256": "2951aa73617957a7b92ce42a242c51438ee694b70ff6e857b4ad75011eba99df",
+   "bytes": 28300,
+   "sha256": "f6daa9d2b16d8428a7c7105aff055fba97df27e219e8754cb42b1251ca980f7e",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/curve_probes/make.py": {
-   "bytes": 12774,
-   "sha256": "c589f1825b73eb9af166e39993cd404678ba1397c15ac8e6b179afc5a14eceab",
+   "bytes": 12953,
+   "sha256": "bea593e982559e5f017b4e007386ee536b952059817085d8b6aec6f82facf02b",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/curve_vs_readout/plot.py": {
-   "bytes": 6193,
-   "sha256": "59174f3de41c7bef61aa78cfd6307fbc65051cc511e6cc518c8e24e458385d23",
+   "bytes": 6214,
+   "sha256": "a2c020a450327514c3ed253dabeb646c9e4e512d767905a6ee366106cd8afa4f",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/curve_vs_score_evals/make.py": {
-   "bytes": 14253,
-   "sha256": "6917ff2d74a20a809648232047e98a05698a42374454116becaee9293adfcf53",
+   "bytes": 14239,
+   "sha256": "40cc9938649314ee646a8e82b8f20e29fb4935a6857ec3a07ca553e0f910c098",
    "kind": "code",
    "git": "tracked"
   },
@@ -8475,14 +8475,14 @@
    "git": "tracked"
   },
   "for_paper/rebuild/interval_scale/make.py": {
-   "bytes": 27366,
-   "sha256": "c4d1f82c3a2b82d1617fc3769e2f47f60e0ede916ae385ef1746f21ee3a36858",
+   "bytes": 27358,
+   "sha256": "cf5dedf82182ed4ece1e2780a5cb548b5ae137fc4846adacbec557b4d3114582",
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/interval_transform/make.py": {
-   "bytes": 32288,
-   "sha256": "3a6e824d873f3e9d48ce42a9253c16e441966929f0243daa448398260b07b9df",
+   "bytes": 32487,
+   "sha256": "2fa796c4b1b0d4d4122be67ce16f7f9adde8cbb7476ee291b59c4b2ae0cc4f81",
    "kind": "code",
    "git": "tracked"
   },
@@ -8601,8 +8601,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/score_curve_agreement/agreement.py": {
-   "bytes": 7131,
-   "sha256": "ccc6af1aa09658c0beba31a74f2f6e6b7421446e562fd9e264fab1d4ffa8a721",
+   "bytes": 7276,
+   "sha256": "b882446904a2450af926b041750afcb9310d072d67a68455e8c72b3319c3fe6b",
    "kind": "code",
    "git": "tracked"
   },
@@ -8613,8 +8613,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/text_baselines/make.py": {
-   "bytes": 14442,
-   "sha256": "16964dece28489267374a4ddcb91bea8297b99c648c3dd5b7c95949f14809774",
+   "bytes": 13862,
+   "sha256": "139e52705d340281c97e5699bdbd26bc737a8ac28b3382b13cec2f1d36db8687",
    "kind": "code",
    "git": "tracked"
   },
@@ -8667,8 +8667,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Inkling-2-Mini/observed.json": {
-   "bytes": 1132,
-   "sha256": "e9f3885674857968db49265334500d7da7d62966e06b1e6906ab336af8d0e734",
+   "bytes": 1154,
+   "sha256": "f553e08fe7ebe038ee8d972be899804dd038259a651b36ac357e4f1b5f0aa5bd",
    "kind": "data",
    "git": "ignored"
   },
@@ -8679,8 +8679,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Llama-3.3-70B-Instruct/observed.json": {
-   "bytes": 1141,
-   "sha256": "b0de5dd8871861e71a25dfa4445672c877d2c87522626205f30bfe0cd27750c8",
+   "bytes": 1162,
+   "sha256": "55f3d3a950dd9230c57ff7ad901bcab01ba6bccadbf50fe736186c1116fa195a",
    "kind": "data",
    "git": "ignored"
   },
@@ -8691,8 +8691,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/observed.json": {
-   "bytes": 1646,
-   "sha256": "4f43691bcdefffd52aa06919be0ba260fd07643d9777047a8314a9e1f8d2826a",
+   "bytes": 1668,
+   "sha256": "f826bb8de1d420d121d36a676d6bad748c69c564de39eabb3b0e30bc4fa2b5b2",
    "kind": "data",
    "git": "ignored"
   },
@@ -8703,8 +8703,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Muse-Glimmer-30B/observed.json": {
-   "bytes": 1150,
-   "sha256": "35060a0a2ca7ba467498a69719c06d57b35c7bd55a1b9cf5d4b2323b5279f439",
+   "bytes": 1172,
+   "sha256": "bfe0e2cdeebf9bad6c111d313adff1f6f7a2ed547e0ffbcfc9ca48d75d795266",
    "kind": "data",
    "git": "ignored"
   },
@@ -8715,8 +8715,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/observed.json": {
-   "bytes": 1187,
-   "sha256": "c6c95d95f78e26b7ab898ff5c26affb5f80edaa85b4f34ac6b38d5ec1ea87fde",
+   "bytes": 1209,
+   "sha256": "a1cf917040d3f6fda38bce6a09b09ef73cbd7843730288f62704d0549c3327a3",
    "kind": "data",
    "git": "ignored"
   },
@@ -8727,8 +8727,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Olmo-3.1-32B-Instruct/observed.json": {
-   "bytes": 1158,
-   "sha256": "299399b1271e4440d88925fe6ccc94779f8c5d712935a754deff58adda7b12fc",
+   "bytes": 1180,
+   "sha256": "009c560a9a3b3105951512b5317c0e8949f09d2bcdf44c1a1da0041f65b382e2",
    "kind": "data",
    "git": "ignored"
   },
@@ -8739,8 +8739,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Qwen3.8-27B/observed.json": {
-   "bytes": 1122,
-   "sha256": "141b6c726d854e6fb1858e79b33059ce92afbf9378a28497b219422c33296b5e",
+   "bytes": 1144,
+   "sha256": "4be3ea200695d67fe3d66e8ba48ca1163f924095fd753452e5f45902170f5696",
    "kind": "data",
    "git": "ignored"
   },
@@ -8751,8 +8751,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Qwen4-35B-A3B/observed.json": {
-   "bytes": 1131,
-   "sha256": "79b6a5e361795d6bcba6ceaa80f935699a223b40ac8eb1fb39b79d0d88586198",
+   "bytes": 1153,
+   "sha256": "8838dd0e0433162d687a17888fa7b907a25c9c11e844696da60f503488075024",
    "kind": "data",
    "git": "ignored"
   },
@@ -8763,8 +8763,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/gemma-4-31B-it/observed.json": {
-   "bytes": 1131,
-   "sha256": "b542931cc0817bfc046d5bd0d5b291923cadc7a985a3dfd51cee4452a70bc8ec",
+   "bytes": 1153,
+   "sha256": "9d086e5a0888092b2537a9b224eaf528e9c79a41718c5e249fdf181498fe0f1e",
    "kind": "data",
    "git": "ignored"
   },
@@ -9087,8 +9087,8 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/Qwen3.8-27B__by_dose.csv": {
-   "bytes": 14087,
-   "sha256": "149867bade88f3ef9dc02c58a6269c2fb23333c63e1bdfcda7f2b0c21d6557a5",
+   "bytes": 10326,
+   "sha256": "acb66dac95c77737b1a8109d58877884ee0b7e254f73afc455bd25c9696c2ea8",
    "kind": "data",
    "git": "ignored"
   },
@@ -9123,14 +9123,14 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/claims.csv": {
-   "bytes": 282,
-   "sha256": "64297bc0c5987f37c2cc1ca8b31f63c34f6b8efa03f9705ec5c0de1f0b58e245",
+   "bytes": 952,
+   "sha256": "c1264d3ac8f1b5e3db0d2d47fdc3b59e097bce71b29068c609be46deb6c308dd",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/gemma-4-31B-it__by_dose.csv": {
-   "bytes": 15280,
-   "sha256": "75faf25bfc563ac2ad64a53de33fbcca6206c289b07a1e4ac5bcad8d16a3c4dd",
+   "bytes": 10800,
+   "sha256": "faaab02fdac70e56d1ed4762adbfbda48e1818f29bccad6bb5f4b6d8b09acd75",
    "kind": "data",
    "git": "ignored"
   },
@@ -9147,50 +9147,50 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "b5bb696ae7f189a41d71284fe78e2dfd74042140d187ca461c499fa5742c30d2",
+   "bytes": 6107,
+   "sha256": "b33451045005dcec962effceae84ec600f5ac2294e3ec1e70568e1443bbbeba9",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "9543053b9c0adff338c2e13409ded6d2079e9d0cb8d51dbcf0349436063215b2",
+   "bytes": 6107,
+   "sha256": "ee33d4572e65e63ac40a4f60ed112b4eebb43d40504470a55faedff9758fc508",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_0_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "7abd68b1dc022984017e3e93864a5a1b78c792350bf9332596a5f568b6fd7a0e",
+   "bytes": 6107,
+   "sha256": "1faa23e4b9d6e1dcfa974243ae795dfe8f677715e2e0322c6f42137ab6712abf",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_0_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "a772278fb936ed5c6e713fca29e48b7a80396f58e4a20135010bbbe78f74bb8a",
+   "bytes": 6107,
+   "sha256": "b3ef8631f4a62786b094f54ba932a41b9c86c6d715b8477947761ab2a0a0845d",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_1_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "fdb255bfff6a9381a0de347c1f69c1ba47ea1cf8b85eaa559569a0d734207ee3",
+   "bytes": 6107,
+   "sha256": "4a8c0f654b29a01d09191f0697ce6405cd8312c3dc1ea45ce1c1024ed4b92d03",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "415d464856a18c5d834cfad87cb67e29f10a78ff7dfac6bb42b45e9d25966acf",
+   "bytes": 6107,
+   "sha256": "cbe1b886f7c7d56eb374543c9cf808807f01f028163084758ab8f13a24f635ef",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "5721c7005f94e84fe584b3c4bd8505bd5420059c5b74c3b3407ca0a3e198cfd1",
+   "bytes": 6107,
+   "sha256": "128a003ecd23d6b9b39132b353146bf49b8b6498292405e00ca06348d8e2f0f5",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/matched_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "53ed837a5707a760a1018fd65223537b8f9aaf51c228c4d513ac1ed07c275992",
+   "bytes": 6107,
+   "sha256": "8e7983f31d1ab1ea624aca89461cda207e61ac62d79993f91d29a8cd24dcfa09",
    "kind": "data",
    "git": "ignored"
   },
@@ -9267,50 +9267,50 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "cab92eebf31ff018892928b722c38e9f75abf32022745585a92d40a66aef12ca",
+   "bytes": 6107,
+   "sha256": "afbf722036083f93958a5468c6e4aed1b9d0f383e852fe8f3e44310f7d3f72c2",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "7e4f1efe1d9fd8792ce1a0039ce1fa46953cc776b93e74bd15364b12ba82a991",
+   "bytes": 6107,
+   "sha256": "e7c86916bc3a47e41ded373d7a162dc6f4d773d8db3d5d7719cb319d8b139bdd",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_0_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "dab2ace08c1406104b436fc456e9c02555417c16a7c5aec2be0abd115ff39a4a",
+   "bytes": 6107,
+   "sha256": "ed2edc97ce132aa3a93029eb9789218f61b034f7294a1f7b2bc77150f4ada3a7",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_0_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "4d129bd0d9e456bce32d02012d71c204e2f83cb0f8b848db5f14caac1b105157",
+   "bytes": 6107,
+   "sha256": "23ed2defda75ac832103820531c02619537cc110f0cd567202f8799c25c3c7d6",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_1_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "181aa98166f7d061bd982633d747e315269fe8a7ecc4fd927e24978e12808298",
+   "bytes": 6107,
+   "sha256": "631de68d029b7aef46337c61f018be876aa6b6d9adaade6278fc076f85a0017d",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "172557aa73ec93345daf15d443d20b6ca06129a74a1fd5e56ba970796f5a5a30",
+   "bytes": 6107,
+   "sha256": "707100c27285de5da8c626f8dd66a9302f118379170d18d1197a6386df4bb004",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "d1b53ceaba18bc298800ec6697a9cee4849833a9075d0962f45a202c9fbf4e74",
+   "bytes": 6107,
+   "sha256": "54e4db1acb3112562dfd97e7d077ffc2abc041adf80d320160e872a9358be045",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/random_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "203d0f1f4380d1f722e64d2c2ae74c2601ed1c88b213cde76725b4562dd7a470",
+   "bytes": 6107,
+   "sha256": "825ae7123ac241a0c310fa7bbbc64ddd1cd00e8c0a8cb6b29ba18484e5f1cf8a",
    "kind": "data",
    "git": "ignored"
   },
@@ -9387,14 +9387,14 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "a70649cbe227172bb104eeb6a977c3f5c59c0812a38ce76f008509767f3303af",
+   "bytes": 6107,
+   "sha256": "1d0589805eb449f8d794de19eb3ecf233457053973638f913fb09a52523cc0f2",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "f039c9d5f3600df8af85fc54ea040d6282292a9668ae5f9deb17db423e02ed28",
+   "bytes": 6107,
+   "sha256": "b224076886ea79cd3d29be80294fef40ff9a34e2f1dd19f1ea12aba2fe6a2d71",
    "kind": "data",
    "git": "ignored"
   },
@@ -9411,14 +9411,14 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "1af7b2230509221772415bf4205cfa5c27a43d034bf8372803c183e38ea782c6",
+   "bytes": 6107,
+   "sha256": "33c19a48312f88cb5f3e6639d03b40d91d3c11cf05cb00a06808f06080937cdf",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "8ce184832295942e5acd7559b510196190fe0c2d5c26fb83594cee3ad9ce99be",
+   "bytes": 6107,
+   "sha256": "d7a3f5fbd7c6e51062c4c01151153ff4367623eb7e0acacadb597c13f9250b9c",
    "kind": "data",
    "git": "ignored"
   },
@@ -9435,8 +9435,8 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 2905,
-   "sha256": "4a19bc4275f90d0b54c955551f9d6ffb764a72d3e43779d68ef168399ab56583",
+   "bytes": 6107,
+   "sha256": "59dd6f0dc716329378ef6d36e7689a99962f338207c1c736314684869e39587b",
    "kind": "data",
    "git": "ignored"
   },
@@ -9453,8 +9453,8 @@
    "git": "ignored"
   },
   "out/behavior/steering/all/tests.csv": {
-   "bytes": 13354,
-   "sha256": "10cd3686b63c0bd598f4ac5b59f3f386a9db0d60515c5f52647431f86d6e045a",
+   "bytes": 117073,
+   "sha256": "7614039836f97fc2c1bd85d88a116b412d55c1feb525189b7ca257c05fc63a34",
    "kind": "data",
    "git": "ignored"
   },
@@ -9519,8 +9519,8 @@
    "git": "ignored"
   },
   "out/cross_model_registration/shape_correspondence_free/common.py": {
-   "bytes": 2018,
-   "sha256": "a690915646bf0ff0e1607502a368c16fd3ef98bb167e167a6f1a23ebe30ada97",
+   "bytes": 2040,
+   "sha256": "4a79c0e55f852995e651c4d2a0360542568856065dbdcc3e54239ef9bc4ba035",
    "kind": "data",
    "git": "ignored"
   },
@@ -10131,110 +10131,110 @@
    "git": "ignored"
   },
   "out/paper_inputs/figures/dataset/dataset_structure.svg": {
-   "bytes": 17634,
-   "sha256": "d8157fea018d2f4fe0ed0122f053faaf651f7bab047e4b0f8e66a0f1377875cd",
+   "bytes": 10239,
+   "sha256": "372dfdf1539d0d850d29052531cac658ca1b19240602e29e2f74eac4dcc2abcb",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/behavior_agent.svg": {
-   "bytes": 9992,
-   "sha256": "f3d3775860b6e6dd2158e3cdb888488729c291bad015ce21814190dcab31625c",
+   "bytes": 9679,
+   "sha256": "54780a580787fa466faede0ea41145c25f5f00dae9b11fee2f90b18ca465f7a6",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/behavior_chat.svg": {
-   "bytes": 11390,
-   "sha256": "99e00eef4a52a6201e5efab05c03a75e17ae89d477b1bf222611859cd91ec6bc",
+   "bytes": 11334,
+   "sha256": "06447d4e211fed43e792dc3ed258d68727464b01d83dcc22dfd53d090933d0dd",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/composition.svg": {
-   "bytes": 10704,
-   "sha256": "1be534f797e7ec610fd639b4f0485f22742eb8a4bd44490c0f1c84ca41ddfee0",
+   "bytes": 10758,
+   "sha256": "be7b9ac84711430060a0ce0bcdb677f2f1eb0ffa94b183ec0bd8fd7bdd4f7053",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/context.svg": {
-   "bytes": 9618,
-   "sha256": "e837c4d4433bdd4e9d91c178eab2100aadbeb6625566054b1784d66dd57e514f",
+   "bytes": 9858,
+   "sha256": "fb9d7003a0d59b7d7c998470be7c642505ff1ebccba0111e49983b22bbcae3ba",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/external.svg": {
-   "bytes": 15009,
-   "sha256": "5f3e86319bc12a540013847fd96b03008b1a8db6c0ecf63391662c48f3e91837",
+   "bytes": 14906,
+   "sha256": "a3a6e885c484a10954b3e593d2a86d41f0844d6ddb038d512614db5c0aac3c36",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/length.svg": {
-   "bytes": 13218,
-   "sha256": "4804a38c61257d90812d9a1a1ed127c00b80824d5550432db68938576078e28c",
+   "bytes": 13216,
+   "sha256": "63a3d2f472fae7a1c6c0454b2ad2e9c9129d387d6e5acc1634e62da8c21e20ab",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/multi_turn.svg": {
-   "bytes": 14215,
-   "sha256": "7874f9df0d0cd82f123c208b1478f16227d3d9ed88286d57158b0df61bf921ff",
+   "bytes": 15269,
+   "sha256": "739e36c7ea3f68a22298e6a45fbc2ca9f910dd83d5867dc515346f7f42e474a3",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/nonmonotonic.svg": {
-   "bytes": 12201,
-   "sha256": "5699d6b532b0a1df554349ea81e3a37882b6d1f83024626f0c8458c813af8751",
+   "bytes": 12895,
+   "sha256": "7c2dedeac14770ae7df3291cc7802090efda7f33b32abd3a82a775a758ac896c",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/role_swap.svg": {
-   "bytes": 12490,
-   "sha256": "6c80d4c6d2565bdc7509cb35204e02506df49f45d73e3b90c070828e5226e719",
+   "bytes": 12706,
+   "sha256": "ab5c04e67958014a5948241e4ece736958ef4ed179743cda84986456762f1923",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/situated_context.svg": {
-   "bytes": 11209,
-   "sha256": "11e25c449c47dfff9b3d810527bb8687d498f122d95cf96e2cdf1e1131d5c60b",
+   "bytes": 11426,
+   "sha256": "e471abfa096f4d13c2d3d54a0288c42de90dad14b0ba2f646edfb60a7708b3dc",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/stakes_ladder.svg": {
-   "bytes": 10580,
-   "sha256": "52f7a62fb93a5394b7745231506a93e5f8e8c489d513fc000e143d672a7bd3d5",
+   "bytes": 10587,
+   "sha256": "9f76fcebc26fd9147412b68acad458c440261206952287907dbc6a1d0af94fbf",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/steering.svg": {
-   "bytes": 14449,
-   "sha256": "73b09aac0eb21504c3cc2a7ecea89bd338763bc405e844921a30f078b746b61b",
+   "bytes": 14558,
+   "sha256": "02a100ecdf043c1dc9fdd8712d0974ded43bf2899047b235a70fd0d5a6304fdd",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/eval_sketches/verb.svg": {
-   "bytes": 13477,
-   "sha256": "7f5f273159533f55e611af6bd4ac2e9596e3a6bc5bf875f1ba5be532bc753903",
+   "bytes": 13729,
+   "sha256": "2bc31f4f2508918e586c143fe0381572c4cfda6cb7a4c714d8e74dab2d4b6ef8",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/figures/methodology/readout_pipeline.svg": {
-   "bytes": 73696,
-   "sha256": "48679bfb7c7307d04fa81a66a0c1497298d2fa2a102554a683eec6cd49b13e44",
+   "bytes": 72577,
+   "sha256": "dc59ab543d79f1961ca81e57a550b468567f235989c85fbd23254454087777c2",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/mup_probes/auroc_norm.tex": {
-   "bytes": 7369,
-   "sha256": "84e34cdb2f6e7d9104482b4dcc0e920f3add9e82266114fd8a5d01a02d5e7cbf",
+   "bytes": 7317,
+   "sha256": "9adc1fffcbedaf2bce8624a0423a86700f877793ab53ace4e21ecdf2670b6423",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/results/balance.tex": {
-   "bytes": 5342,
-   "sha256": "999fb41f8aa057929c5fa0be529a4f6d76bef201bee85a6b9f7a0520d4db3194",
+   "bytes": 5335,
+   "sha256": "07b3ad1c5d800fdb5524661e801bc8d4189b2734fcdd593bd97892ca3a269d1b",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/results/behavior.tex": {
-   "bytes": 4911,
-   "sha256": "f4e5c8912da350bd68c48bb331899ed1b1817830fb921a5751f0c165f3253cac",
+   "bytes": 4923,
+   "sha256": "cf40aa831b4c51efa69b9065ea5971202b1ce4545f1ca47f5be458321978df79",
    "kind": "paper_input",
    "git": "outside_repo"
   },
@@ -10245,8 +10245,8 @@
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/results/robustness.tex": {
-   "bytes": 2579,
-   "sha256": "bfe9441e7c759cad93d92e9ddca50b2124c6f779722f69f954e842c6a3e31b7f",
+   "bytes": 2625,
+   "sha256": "02dc3ce39c359b5a208daedc011da08e6d1f9df3d3b10e21ee8f60a577114cdc",
    "kind": "paper_input",
    "git": "outside_repo"
   },
