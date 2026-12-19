@@ -92,6 +92,7 @@ VIEW_Q = 0.97
 ARCH_LW, DOT_MS, DOT_MEW = 1.2, 2.4, 0.4
 ARCH_LW_W, DOT_MS_W = 1.6, 3.0  # wide variant
 LADDER_LW, LADDER_C = 0.45, T.INK_3
+TICK_LEN, TICK_LW = 0.06, 1.3  # out-of-order ticks: half length as a share of the view, width in points
 REF_C = "#CFCBC2"  # Base's curve, as a fixed reference
 FS = T.FS_TICK  # 6.5 pt: panel names, key, shape notes
 FS_HEAD = T.FS_LABEL  # 7 pt bold: section heads
@@ -128,10 +129,12 @@ def knots_and_curve(m):
     grid = np.linspace(dom[0], dom[1], 20001)
     p6 = poly(grid)
     knots = np.array([grid[((p6 - c) ** 2).sum(1).argmin()] for c in m["centroids"]])
-    u = np.linspace(knots[0], knots[-1], 600)
     d = np.diff(knots)
     ordered = bool(np.all(d > 0) or np.all(d < 0))
-    return knots, u, poly(u)[:, :2], ordered
+    # out of order, some knots fall beyond the end centroids: draw the curve over every knot
+    lo, hi = (knots[0], knots[-1]) if ordered else (knots.min(), knots.max())
+    u = np.linspace(lo, hi, 600)
+    return knots, u, poly(u)[:, :2], ordered, poly(knots)[:, :2]
 
 
 def chord_frame(X):
@@ -171,7 +174,7 @@ def prepare(cks):
         assert (rows == ref_rows).all(), ck  # the training rows are in the same order in every fit
         X = m["centroids"][:, :2]
         f = chord_frame(X)
-        knots, u, c2, ordered = knots_and_curve(m)
+        knots, u, c2, ordered, k2 = knots_and_curve(m)
         cent, cc = f(X), f(c2)
         assert np.allclose(cent[0], 0) and np.allclose(cent[-1], [1, 0])
         P = f(xy)  # all training prompts: rms spread about their level centroid over the centroids' rms spread
@@ -184,6 +187,7 @@ def prepare(cks):
             curve=cc,
             u=u,
             knots=knots,
+            knot_xy=f(k2),
             ordered=ordered,
             bend2d=float(np.abs(cc[:, 1]).max()),
             spread=float(within / between),
@@ -244,6 +248,14 @@ def draw_panel(ax, d, ck, xl, yl, ref_curve, lw=ARCH_LW, ms=DOT_MS):
     else:  # the levels are out of order along the curve: no level colour on it
         cols = T.INK_3
     ax.add_collection(LineCollection(seg, colors=cols, lw=lw, zorder=4, capstyle="round"))
+    if not d["ordered"]:  # each level's nearest point on the curve, a tick across it in the level's colour
+        span = max(xl[1] - xl[0], yl[1] - yl[0])
+        for (kx, ky), knot, col in zip(d["knot_xy"], knots, T.LEVELS):
+            j = min(np.searchsorted(u, knot), len(u) - 2)
+            tx, ty = cxy[j + 1] - cxy[j]
+            n = np.array([-ty, tx]) / np.hypot(tx, ty) * TICK_LEN * span
+            ax.plot([kx - n[0], kx + n[0]], [ky - n[1], ky + n[1]], color=col, lw=TICK_LW,
+                    solid_capstyle="butt", zorder=4.5)
     # the centroids joined in level order: a ladder once the order forms, a zigzag before
     ax.plot(*d["cent"].T, color=LADDER_C, lw=LADDER_LW, zorder=5, solid_joinstyle="round")
     for (cx, cy), col in zip(d["cent"], T.LEVELS):
@@ -345,7 +357,9 @@ CAPTION_COMMON = (
     "middle levels above the line between them. No checkpoint is fitted onto another. The bend under each "
     "panel is the curve's greatest distance from that line in all six BCPCs, over the distance between the "
     "two end centroids. At "
-    "every checkpoint but random initialisation the seven levels fall along the curve in their stakes order."
+    "every checkpoint but random initialisation the seven levels fall along the curve in their stakes order. "
+    "At random initialisation a tick in each level's colour marks that level's nearest point on the curve, "
+    "and the curve runs over all seven."
 )
 
 

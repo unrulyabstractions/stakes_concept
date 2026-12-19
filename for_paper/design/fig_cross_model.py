@@ -336,7 +336,7 @@ def draw(XY, MXY, val):
         size=T.FS_LABEL,
         color=T.INK_2,
     )
-    title(fig, 0.0, b_title, 'b', 'Level means suffice only along the probe')
+    title(fig, 0.0, b_title, 'b', 'Predicting one model from another')
     print(f'panel a plot box {a_w:.2f} x {a_h:.2f} in, {unit:.3f} in per unit on both axes; figure {W} x {H:.2f} in')
     return fig
 
