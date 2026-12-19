@@ -294,7 +294,11 @@ for part, (models, label) in enumerate(
 (TAB / 'full.tex').write_text('\n'.join(lines))
 
 # Figure 1: ladder rho and external AUROC by position, per model.
-fig, axes = plt.subplots(3, 3, figsize=(7.0, 6.6), sharey=True)
+# One column wide (3.25 in), 3 x 3 models. Only four sites are named on the axis (last user token,
+# final token, the two pools); the chat-template tokens between them are named in the tables.
+from matplotlib.lines import Line2D
+
+fig, axes = plt.subplots(3, 3, figsize=(3.25, 3.75), sharey=True)
 for ax, name in zip(axes.flat, ORDER):
     g = d[d.short == name]
     seq = pd.concat(
@@ -307,41 +311,40 @@ for ax, name in zip(axes.flat, ORDER):
     )
     pools = pd.concat([g[g.kind == 'mean'], g[g.kind == 'max']])
     x = np.arange(len(seq))
-    xp = len(seq) + 0.8 + np.arange(2)
-    for y, c, lab in (('ladder_rho', CRIMSON, r'Stakes order ($\rho$)'), ('ext', COBALT, 'AUROC on outside datasets')):
-        ax.plot(x, seq[y], '-o', color=c, ms=3.2, lw=1.2, label=lab, zorder=3)
-        ax.plot(xp, pools[y], 'D', color=c, ms=3.6, mfc='white', mew=1.2, zorder=3)
-        ax.plot(x[-1], seq[y].iloc[-1], 'o', ms=6.5, mfc='none', mec=c, mew=1.0, zorder=4)
-    ax.axvline(len(seq) - 0.1, color=SPINE, lw=0.6, ls=(0, (2, 2)))
-    labels = list(seq.display) + list(pools.display)
-    ax.set_xticks(list(x) + list(xp))
-    ax.set_xticklabels(labels, rotation=60, ha='right', fontsize=6.5, family='Menlo')
-    for t, kd in zip(ax.get_xticklabels(), list(seq.kind) + list(pools.kind)):
-        if kd in ('content', 'earlier', 'mean', 'max'):
-            t.set_family('Helvetica Neue')
-            t.set_style('italic')
-        if kd == 'last':
-            t.set_fontweight('bold')
-    ax.set_title(name, loc='left', color=INK)
-    ax.set_ylim(0.15, 1.0)
-    ax.grid(axis='y', color=GRID, lw=0.6)
+    xp = len(seq) + 0.9 + 1.1 * np.arange(2)
+    for y, c in (('ladder_rho', CRIMSON), ('ext', COBALT)):
+        ax.plot(x, seq[y], '-o', color=c, ms=2.2, lw=0.9, zorder=3)
+        ax.plot(xp, pools[y], 'D', color=c, ms=2.6, mfc='white', mew=0.9, zorder=3)
+        ax.plot(x[-1], seq[y].iloc[-1], 'o', ms=5.0, mfc='none', mec=c, mew=0.8, zorder=4)
+    ax.axvline(len(seq) - 0.1 + 0.25, color=SPINE, lw=0.5, ls=(0, (2, 2)))
+    ci = int(np.flatnonzero((seq.kind == 'content').to_numpy())[0])
+    ticks = [x[ci], x[-1], xp[0], xp[1]]
+    ax.set_xticks(ticks)
+    ax.set_xticklabels(['user', 'final', 'mean', 'max'], rotation=90, fontsize=6.5)
+    ax.get_xticklabels()[1].set_fontweight('bold')
+    ax.set_title(name, loc='left', color=INK, fontsize=7.5, pad=2.5)
+    ax.set_ylim(0.15, 1.02)
+    ax.set_yticks([0.25, 0.5, 0.75, 1.0])
+    ax.tick_params(axis='y', labelsize=6.5)
+    ax.grid(axis='y', color=GRID, lw=0.5)
     ax.set_axisbelow(True)
-    for s in ('top', 'right', 'left'):
-        ax.spines[s].set_visible(False)
-    ax.tick_params(axis='both', length=0)
+    for s_ in ('top', 'right', 'left'):
+        ax.spines[s_].set_visible(False)
+    ax.tick_params(axis='both', length=0, pad=1.5)
     ax.set_xlim(-0.6, xp[-1] + 0.6)
 for ax in axes[:, 0]:
-    ax.set_ylabel(r'Stakes order ($\rho$) or AUROC')
-from matplotlib.lines import Line2D
-
-h, l = axes[0, 0].get_legend_handles_labels()
-h += [
-    Line2D([], [], color=MUTED, marker='D', mfc='white', ls='none', ms=3.6, mew=1.2),
-    Line2D([], [], color=MUTED, marker='o', mfc='none', ls='none', ms=6.5, mew=1.0),
+    ax.set_yticklabels(['0.25', '0.50', '0.75', '1.00'])
+axes[1, 0].set_ylabel(r'Ladder $\rho$ or AUROC', fontsize=7)
+h = [
+    Line2D([], [], color=CRIMSON, marker='o', ms=2.2, lw=0.9),
+    Line2D([], [], color=COBALT, marker='o', ms=2.2, lw=0.9),
+    Line2D([], [], color=MUTED, marker='D', mfc='white', ls='none', ms=2.6, mew=0.9),
+    Line2D([], [], color=MUTED, marker='o', mfc='none', ls='none', ms=5.0, mew=0.8),
 ]
-l += ['Pooled over the user message', 'Final token (used in the paper)']
-fig.legend(h, l, loc='upper center', ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
-fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=0.6, w_pad=0.6)
+l = [r'Ladder $\rho$', 'External AUROC', 'Pool over user tokens', 'Final token (paper)']
+fig.legend(h, l, loc='upper center', ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=6.5,
+           handlelength=1.6, columnspacing=1.2, labelspacing=0.3)
+fig.tight_layout(rect=(0, 0, 1, 0.915), h_pad=0.5, w_pad=0.3)
 fig.savefig(FIG / 'by_position.pdf')
 fig.savefig(HERE / 'by_position.png', dpi=200)
 plt.close(fig)
@@ -449,100 +452,70 @@ dump = L[L.position.isin([p for p, _ in SITES] + ['bin 0.00', 'bin 0.50', 'bin 0
 dump.to_csv(HERE / 'cot_numbers.csv', index=False)
 
 # Figure 2: signal along the CoT.
+# One column wide (3.25 in): one row per model, ladder rho left and AUROC right.
 START = [f'start+{k}' for k in range(32)]
 BINS = [f'bin {k / 20:.2f}' for k in range(20)]
 CLOSE = [f'close-{k}' for k in range(32, 0, -1)] + ['close']
-xs = {'last-off': -4.2, 'last-on': -2.4}
+xs = {'last-off': -5.0, 'last-on': -2.6}
 xs.update({p: 0.0 + 6.0 * k / 31 for k, p in enumerate(START)})
 xs.update({p: 7.6 + 8.0 * (k + 0.5) / 20 for k, p in enumerate(BINS)})
 xs.update({p: 17.2 + 6.0 * k / 32 for k, p in enumerate(CLOSE)})
-fig, axes = plt.subplots(2, len(COT), figsize=(7.0, 3.9), sharey='row', sharex=True)
+fig, axes = plt.subplots(len(COT), 2, figsize=(3.25, 5.0), sharex=True, sharey='col')
 for j, m in enumerate(COT):
     g = L[L.model == m].set_index('position')
-    for i, (metric, key, c, ylab) in enumerate(
-        (
-            ('ladder_rho', 'ladder', SLATE, r'Stakes order ($\rho$)'),
-            ('auroc', 'auroc', SLATE, 'Models Under Pressure\nAUROC'),
-        )
-    ):
-        ax = axes[i, j]
+    for i, (metric, key, c) in enumerate((('ladder_rho', 'ladder', SLATE), ('auroc', 'auroc', SLATE))):
+        ax = axes[j, i]
         off = g.loc['last-off', metric]
-        ax.axhline(off, color=INK, lw=0.8, ls=(0, (3, 2)), zorder=1)
+        ax.axhline(off, color=INK, lw=0.7, ls=(0, (3, 2)), zorder=1)
         for seg in (START, BINS, CLOSE):
             xx = [xs[p] for p in seg]
             ax.fill_between(xx, g.loc[seg, key + '_lo'], g.loc[seg, key + '_hi'], color=c, alpha=0.13, lw=0)
-            ax.plot(xx, g.loc[seg, metric], color=c, lw=1.0)
-        ax.plot(xs['close'], g.loc['close', metric], 'o', color=c, ms=4, zorder=4)
-        ax.errorbar(
-            [xs['last-off']],
-            [off],
-            yerr=[[off - g.loc['last-off', key + '_lo']], [g.loc['last-off', key + '_hi'] - off]],
-            fmt='s',
-            color=INK,
-            ms=3.5,
-            lw=0.8,
-            capsize=0,
-            zorder=4,
-        )
-        on = g.loc['last-on', metric]
-        ax.errorbar(
-            [xs['last-on']],
-            [on],
-            yerr=[[on - g.loc['last-on', key + '_lo']], [g.loc['last-on', key + '_hi'] - on]],
-            fmt='s',
-            color=AMBER,
-            ms=3.5,
-            lw=0.8,
-            capsize=0,
-            zorder=4,
-        )
+            ax.plot(xx, g.loc[seg, metric], color=c, lw=0.8)
+        ax.plot(xs['close'], g.loc['close', metric], 'o', color=c, ms=3.2, zorder=4)
+        for site, col in (('last-off', INK), ('last-on', AMBER)):
+            v = g.loc[site, metric]
+            ax.errorbar(
+                [xs[site]],
+                [v],
+                yerr=[[v - g.loc[site, key + '_lo']], [g.loc[site, key + '_hi'] - v]],
+                fmt='s',
+                color=col,
+                ms=2.8,
+                lw=0.7,
+                capsize=0,
+                zorder=4,
+            )
         for b in (-1.0, 6.8, 16.4):
             ax.axvline(b, color=SPINE, lw=0.5)
-        ax.grid(axis='y', color=GRID, lw=0.6)
+        ax.grid(axis='y', color=GRID, lw=0.5)
         ax.set_axisbelow(True)
-        for s in ('top', 'right', 'left'):
-            ax.spines[s].set_visible(False)
-        ax.tick_params(axis='both', length=0)
+        for s_ in ('top', 'right', 'left'):
+            ax.spines[s_].set_visible(False)
+        ax.tick_params(axis='both', length=0, labelsize=6.5, pad=1.5)
         if i == 0:
-            ax.set_title(SHORT[m], loc='left', color=INK)
-        if j == 0:
-            ax.set_ylabel(ylab)
+            ax.set_title(SHORT[m], loc='left', color=INK, fontsize=7.5, pad=2.5)
 axes[0, 0].set_ylim(-0.3, 1.0)
-axes[1, 0].set_ylim(0.6, 1.0)
-for ax in axes[1]:
+axes[0, 0].set_yticks([0, 0.5, 1.0])
+axes[0, 1].set_ylim(0.6, 1.0)
+axes[0, 1].set_yticks([0.6, 0.8, 1.0])
+for ax, head in zip(axes[0], (r'Ladder $\rho$', 'MUP AUROC')):
+    ax.text(1.0, 1.0, head, transform=ax.transAxes, ha='right', va='bottom', fontsize=7, color=INK,
+            fontweight='bold')
+for ax in axes[-1]:
     ax.set_xticks([xs['last-off'], xs['last-on'], 3.0, 11.6, 20.2, xs['close']])
-    ax.set_xticklabels(
-        [
-            'thinking off',
-            'thinking on',
-            'first 32 tokens',
-            'fraction of the reasoning',
-            'last 32 tokens',
-            'end of reasoning',
-        ],
-        rotation=90,
-        ha='center',
-        fontsize=6.5,
-    )
+    ax.set_xticklabels(['off', 'on', 'first 32', 'twentieths', 'last 32', 'close'], rotation=90,
+                       ha='center', fontsize=6.5)
 from matplotlib.lines import Line2D
 
 handles = [
-    Line2D(
-        [],
-        [],
-        color=INK,
-        marker='s',
-        ls=(0, (3, 2)),
-        ms=3.5,
-        lw=0.8,
-        label='last token, thinking off (dashed: its level)',
-    ),
-    Line2D([], [], color=AMBER, marker='s', ls='none', ms=3.5, label='last token, thinking on'),
-    Line2D([], [], color=SLATE, lw=1.0, label='along the reasoning (band: 95% interval)'),
-    Line2D([], [], color=SLATE, marker='o', ls='none', ms=4, label='end-of-reasoning token'),
+    Line2D([], [], color=INK, marker='s', ls=(0, (3, 2)), ms=2.8, lw=0.7, label='Final token, thinking off'),
+    Line2D([], [], color=AMBER, marker='s', ls='none', ms=2.8, label='Final token, thinking on'),
+    Line2D([], [], color=SLATE, lw=0.8, label='Along the CoT (95% band)'),
+    Line2D([], [], color=SLATE, marker='o', ls='none', ms=3.2, label='Think-close token'),
 ]
-fig.legend(handles=handles, loc='upper center', ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=7)
-fig.tight_layout(rect=(0, 0, 1, 0.9), h_pad=0.5, w_pad=0.4)
+fig.legend(handles=handles, loc='upper center', ncol=2, frameon=False, bbox_to_anchor=(0.5, 1.0), fontsize=6.5,
+           handlelength=1.6, columnspacing=1.0, labelspacing=0.3)
+fig.tight_layout(rect=(0, 0, 1, 0.935), h_pad=0.35, w_pad=0.6)
 fig.savefig(FIG / 'along_cot.pdf')
 fig.savefig(HERE / 'along_cot.png', dpi=200)
 plt.close(fig)

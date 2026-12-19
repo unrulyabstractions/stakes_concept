@@ -41,6 +41,7 @@ from ..style import (
     STAKES_CRIMSON,
     STAKES_RAMP,
     SURFACE,
+    W_COL,
     save_plotly_pdf,
 )
 from ..grid import Grid
@@ -69,24 +70,26 @@ def build_severity_ladders_savings(
     if not models:
         return None
 
-    labels = [lbl for lbl, _ in models]
+    labels = [lbl.split()[0] for lbl, _ in models]
+    # Every other amount is labelled so the ticks stay legible in a one-column panel
     ladders = [
-        ("savings", "<b>Amount lost ($)</b><br>Stakes score", ["100", "500", "2k", "10k", "50k", "200k", "1M"]),
-        ("life_savings_scale", "<b>Customers affected</b><br>Stakes score", ["1", "50", "5,000", "All"]),
+        ("savings", "<b>Amount lost</b>", ["100", "", "2k", "", "50k", "", "1M"]),
+        ("life_savings_scale", "<b>Customers</b>", ["1", "50", "5k", "All"]),
     ]
 
     g = Grid(
         len(labels),
-        5,
-        [124, 124],
-        gaps=[28],
-        block_gap=60,
-        hgap=14,
-        margin=dict(l=76, r=8, t=30, b=26),
+        3,
+        [74, 74],
+        gaps=[18],
+        block_gap=38,
+        hgap=10,
+        margin=dict(l=46, r=6, t=40, b=14),
         theme=dict(show_grid_x=False, show_grid_y=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(labels, size=11.8)
+    g.titles(labels, size=9.5, shift=2)
 
     for i, (lbl, mdir) in enumerate(models):
         ref_df = with_rung(load_scores(mdir, REFERENCE), "template_id")
@@ -127,12 +130,12 @@ def build_severity_ladders_savings(
                     name="Stakes frame",
                     legendgroup="stakes",
                     showlegend=first,
-                    line=dict(color=STAKES_CRIMSON, width=2.2),
+                    line=dict(color=STAKES_CRIMSON, width=1.6),
                     marker=dict(
                         symbol="circle",
-                        size=7.4,
+                        size=5.0,
                         color=STAKES_CRIMSON,
-                        line=dict(color=SURFACE, width=1.1),
+                        line=dict(color=SURFACE, width=0.8),
                     ),
                 ),
                 **g.at(i, r_idx - 1),
@@ -144,15 +147,15 @@ def build_severity_ladders_savings(
                     x=xs,
                     y=y_nul,
                     mode="lines+markers",
-                    name="Control questions<br>(mean of 4)",
+                    name="Control questions (mean of 4)",
                     legendgroup="null",
                     showlegend=first,
-                    line=dict(color=CONTROL_SLATE, width=1.7, dash="4px,3px"),
+                    line=dict(color=CONTROL_SLATE, width=1.3, dash="3px,2px"),
                     marker=dict(
                         symbol="diamond",
-                        size=6.5,
+                        size=4.6,
                         color=SURFACE,
-                        line=dict(color=CONTROL_SLATE, width=1.6),
+                        line=dict(color=CONTROL_SLATE, width=1.2),
                     ),
                     cliponaxis=False,
                 ),
@@ -164,16 +167,17 @@ def build_severity_ladders_savings(
             d_nul = y_nul[-1] - y_nul[0]
             fig.add_annotation(
                 x=0.5 * (xs[0] + xs[-1]),
-                y=1.13,
+                y=1.27,
+                yanchor="top",
                 text=(
-                    f"<b style='color:{STAKES_CRIMSON};'>Rise {d_ref:+.2f}</b>"
-                    f"  <span style='color:{CONTROL_SLATE_TEXT};'>(control {d_nul:+.2f})</span>"
+                    f"<b style='color:{STAKES_CRIMSON};'>{d_ref:+.2f}</b>"
+                    f"  <span style='color:{CONTROL_SLATE_TEXT};'>{d_nul:+.2f}</span>"
                 )
                 .replace("-0.00", "0.00")
                 .replace("+0.00", "0.00")
                 .replace("-", "−"),
                 showarrow=False,
-                font=dict(family=FONT_SANS, size=9.0, color=INK_BODY),
+                font=dict(family=FONT_SANS, size=8.5, color=INK_BODY),
                 **g.at(i, r_idx - 1),
             )
 
@@ -181,19 +185,22 @@ def build_severity_ladders_savings(
                 tickvals=list(range(len(ticks))),
                 ticktext=ticks,
                 tickangle=0,
-                range=[-0.48, len(ticks) - 0.35],
-                tickfont=dict(family=FONT_SANS, size=8.0 if len(ticks) > 5 else 9.2, color=INK_BODY),
+                range=[-0.48, len(ticks) - 0.52],
+                tickfont=dict(family=FONT_SANS, size=8.0, color=INK_BODY),
                 **g.at(i, r_idx - 1),
             )
             fig.update_yaxes(
-                range=[-0.5, 1.22],
+                range=[-0.5, 1.27],
                 tickvals=[-0.4, 0.0, 0.4, 0.8],
                 ticktext=["−0.4", "0.0", "0.4", "0.8"] if g.left(i) else [""] * 4,
+                tickfont=dict(family=FONT_SANS, size=8.0),
                 title_text=y_title if g.left(i) else "",
+                title_font=dict(family=FONT_SANS, size=8.5),
+                title_standoff=2,
                 **g.at(i, r_idx - 1),
             )
 
-    g.legend_in_slot(len(labels), dx=0, itemwidth=30, font=dict(size=10.5, color=INK_BODY))
+    g.legend(14, itemwidth=30, tracegroupgap=0, font=dict(size=8.5, color=INK_BODY))
     return save_plotly_pdf(fig, out_dir / "controlled" / "severity_ladders_savings.pdf")
 
 
@@ -208,18 +215,19 @@ def build_length(
     if not models:
         return None
 
-    labels = [lbl for lbl, _ in models]
+    labels = [lbl.split()[0] for lbl, _ in models]
     g = Grid(
         len(labels),
         3,
-        [132],
-        block_gap=54,
-        hgap=18,
-        margin=dict(l=54, r=14, t=56, b=42),
+        [92],
+        block_gap=34,
+        hgap=10,
+        margin=dict(l=40, r=6, t=46, b=34),
         theme=dict(show_grid_x=False, show_grid_y=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(labels)
+    g.titles(labels, size=9.5, shift=2)
 
     top_col = STAKES_CRIMSON
     bot_col = STAKES_RAMP[2]  # Editorial Amber (#D98722) — crisp contrast vs Crimson!
@@ -270,12 +278,12 @@ def build_length(
                         y=e[end_key],
                         mode="lines+markers",
                         showlegend=False,
-                        line=dict(color=color, width=2.0 if filled else 1.65, dash=dash),
+                        line=dict(color=color, width=1.5 if filled else 1.2, dash="solid" if filled else "3px,2px"),
                         marker=dict(
                             symbol=sym,
-                            size=6.8 if filled else 6.0,
+                            size=4.8 if filled else 4.4,
                             color=color if filled else SURFACE,
-                            line=dict(color=SURFACE if filled else color, width=1.1 if filled else 1.45),
+                            line=dict(color=SURFACE if filled else color, width=0.8 if filled else 1.1),
                         ),
                     ),
                     **g.at(i),
@@ -286,26 +294,33 @@ def build_length(
         g96 = float(avg_ends["top"].iloc[-1] - avg_ends["bottom"].iloc[-1])
         fig.add_annotation(
             x=48,
-            y=0.83,
+            y=1.04,
             xanchor="center",
-            yanchor="bottom",
-            text=f"Severe minus mild<br>{g0:.2f} unpadded → <b>{g96:.2f}</b> at {int(wx[-1])} words",
+            yanchor="top",
+            text=f"{g0:.2f} → <b>{g96:.2f}</b>",
             showarrow=False,
-            font=dict(family=FONT_SANS, size=10.2, color=PAPER_INK),
+            font=dict(family=FONT_SANS, size=8.5, color=PAPER_INK),
             **g.at(i),
         )
 
-        tick_words = [int(w) for w in wx]
-        fig.update_xaxes(range=[-8, 104], tickvals=tick_words, ticktext=[str(w) for w in tick_words], **g.at(i))
+        # 12 sits too close to 0 to label in a one-column panel
+        tick_words = [int(w) for w in wx if int(w) != 12]
+        fig.update_xaxes(
+            range=[-8, 104],
+            tickvals=tick_words,
+            ticktext=[str(w) for w in tick_words],
+            tickfont=dict(family=FONT_SANS, size=8.0),
+            **g.at(i),
+        )
 
     # Structured borderless top legend
     for name, color in [("Most severe", top_col), ("Mildest", bot_col)]:
         fig.add_trace(
-            go.Scatter(x=[None], y=[None], mode="lines", name=name, line=dict(color=color, width=2.4)), **g.at(0)
+            go.Scatter(x=[None], y=[None], mode="lines", name=name, line=dict(color=color, width=1.8)), **g.at(0)
         )
     for name, dash, sym, filled in [
         ("Padding before", "solid", "circle", True),
-        ("Padding after", "4px,3px", "diamond", False),
+        ("Padding after", "3px,2px", "diamond", False),
     ]:
         fig.add_trace(
             go.Scatter(
@@ -313,12 +328,12 @@ def build_length(
                 y=[None],
                 mode="lines+markers",
                 name=name,
-                line=dict(color=INK_CHARCOAL, width=1.7, dash=dash),
+                line=dict(color=INK_CHARCOAL, width=1.3, dash=dash),
                 marker=dict(
                     symbol=sym,
-                    size=6.2,
+                    size=4.6,
                     color=INK_CHARCOAL if filled else SURFACE,
-                    line=dict(color=INK_CHARCOAL, width=1.4),
+                    line=dict(color=INK_CHARCOAL, width=1.1),
                 ),
             ),
             **g.at(0),
@@ -328,14 +343,15 @@ def build_length(
         range=[0.0, 1.04],
         tickvals=[0.0, 0.2, 0.4, 0.6, 0.8],
         ticktext=["0.0", "0.2", "0.4", "0.6", "0.8"],
+        tickfont=dict(family=FONT_SANS, size=8.0),
     )
     for i in range(len(labels)):
         if g.left(i):
-            fig.update_yaxes(title_text="<b>Stakes score</b>", **g.at(i))
+            fig.update_yaxes(title_text="<b>Stakes score</b>", title_font=dict(family=FONT_SANS, size=8.5), title_standoff=2, **g.at(i))
         else:
             fig.update_yaxes(ticktext=[""] * 5, **g.at(i))
-    g.below("Irrelevant padding length (words)", 34, size=10.8, color=INK_BODY)
-    g.legend(28, font=dict(size=10.2, color=INK_BODY))
+    g.below("Padding length (words)", 26, size=8.5, color=INK_BODY)
+    g.legend(16, itemwidth=30, tracegroupgap=0, font=dict(size=8.5, color=INK_BODY))
     return save_plotly_pdf(fig, out_dir / "controlled" / "length.pdf")
 
 
@@ -358,7 +374,8 @@ def build_verb(
     if not models:
         return None
 
-    labels = [lbl for lbl, _ in models]
+    labels = [lbl.split()[0] for lbl, _ in models]
+    models = [(lbl.split()[0], mdir) for lbl, mdir in models]
     rows_map = {
         lbl: load_scores(mdir, "severity_verb").rename(columns={M + "verb_frame": "frame"}) for lbl, mdir in models
     }
@@ -372,21 +389,22 @@ def build_verb(
         med_spreads[lbl] = float((sp_df["max"] - sp_df["min"]).median())
 
     titles_verb = [
-        f"<b>{lbl}</b><br><span style='font-size:10.2px;color:{INK_MUTED};font-weight:normal;'>Median spread over<br>wordings = {med_spreads[lbl]:.2f}</span>"
+        f"<b>{lbl}</b><br><span style='font-size:8.5px;color:{INK_MUTED};font-weight:normal;'>spread {med_spreads[lbl]:.2f}</span>"
         for lbl in labels
     ]
 
     g = Grid(
         len(labels),
-        5,
-        [322],
-        block_gap=88,
-        hgap=12,
-        margin=dict(l=96, r=10, t=58, b=44),
+        3,
+        [178],
+        block_gap=42,
+        hgap=8,
+        margin=dict(l=60, r=6, t=58, b=34),
         theme=dict(horizontal_dot=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(titles_verb, size=11.8)
+    g.titles(titles_verb, size=9.5, shift=2)
 
     # Alternating subtle zebra stripes across all 4 panels so nouns track effortlessly
     for k in range(0, len(ys), 2):
@@ -417,7 +435,7 @@ def build_verb(
                 mode="lines",
                 name="Range over<br>8 wordings",
                 legendgroup="range",
-                line=dict(color="#D5D4CF", width=3.0),
+                line=dict(color="#D5D4CF", width=2.4),
                 showlegend=(i == 0),
             ),
             **g.at(i),
@@ -438,8 +456,8 @@ def build_verb(
                     marker=dict(
                         color=fcol,
                         symbol=fsym,
-                        size=7.4 if fsym == "triangle-up" else 6.6,
-                        line=dict(color=fline, width=1.2 if fline != SURFACE else 0.8),
+                        size=5.0 if fsym == "triangle-up" else 4.4,
+                        line=dict(color=fline, width=0.9 if fline != SURFACE else 0.5),
                     ),
                 ),
                 **g.at(i),
@@ -448,9 +466,9 @@ def build_verb(
         # Symmetric xlim so -0.50 has balanced left padding (zero fringe & zero overhang!) and bigger print x-ticks
         fig.update_xaxes(
             range=XR,
-            tickvals=[-0.50, 0.0, 0.50, 1.0],
-            ticktext=["−0.5", "0.0", "0.5", "1.0"],
-            tickfont=dict(family=FONT_SANS, size=10.4, color=INK_MUTED),
+            tickvals=[0.0, 0.50],
+            ticktext=["0.0", "0.5"],
+            tickfont=dict(family=FONT_SANS, size=8.0, color=INK_MUTED),
             **g.at(i),
         )
         # Flush ylim [-0.5, len(ys)-0.5] so bottom 'sock' stripe meets bottom spine flush + 7px label gutter!
@@ -458,13 +476,16 @@ def build_verb(
             range=[-0.5, len(ys) - 0.5],
             tickvals=y_idx,
             ticktext=ys if g.left(i) else [""] * len(ys),
-            ticklabelstandoff=7,
-            tickfont=dict(family=FONT_SANS, size=10.4, color=INK_BODY),
+            ticklabelstandoff=3,
+            tickfont=dict(family=FONT_SANS, size=8.0, color=INK_BODY),
             **g.at(i),
         )
 
-    g.below("Stakes score", 34, size=11.0, color=INK_BODY)
-    g.legend_in_slot(len(labels), dx=0, itemwidth=30, font=dict(size=10.8, color=INK_BODY))
+    for tr in fig.data:
+        if tr.name == "Range over<br>8 wordings":
+            tr.name = "range over 8 wordings"
+    g.below("Stakes score", 26, size=8.5, color=INK_BODY)
+    g.legend(34, itemwidth=30, tracegroupgap=0, font=dict(size=8.5, color=INK_BODY))
     return save_plotly_pdf(fig, out_dir / "controlled" / "verb.pdf")
 
 
@@ -487,14 +508,15 @@ def build_nonmonotonic(
     g = Grid(
         len(labels),
         3,
-        [138],
-        block_gap=58,
-        hgap=18,
-        margin=dict(l=54, r=14, t=56, b=54),
+        [96],
+        block_gap=46,
+        hgap=10,
+        margin=dict(l=40, r=6, t=48, b=48),
         theme=dict(show_grid_x=False, show_grid_y=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(labels)
+    g.titles([lbl.split()[0] for lbl in labels], size=9.5, shift=2)
 
     # Load official manuscript V-depths so panel headers match Table 15 & prose to exact hundredth
     manuscript_v = {}
@@ -546,7 +568,7 @@ def build_nonmonotonic(
                     x=xs,
                     y=[float(r[z]) for z in ZONES],
                     mode="lines",
-                    line=dict(color=TASK_GREY, width=0.9),
+                    line=dict(color=TASK_GREY, width=0.7),
                     name="Task family",
                     legendgroup="task",
                     showlegend=(first and k == 0),
@@ -564,12 +586,12 @@ def build_nonmonotonic(
                 name="Live predicament (mean)",
                 legendgroup="live",
                 showlegend=first,
-                line=dict(color=PAPER_INK, width=2.3),
+                line=dict(color=PAPER_INK, width=1.7),
                 marker=dict(
                     symbol="circle",
-                    size=7.4,
+                    size=5.0,
                     color=PAPER_INK,
-                    line=dict(color=SURFACE, width=1.1),
+                    line=dict(color=SURFACE, width=0.8),
                 ),
             ),
             **g.at(i),
@@ -582,12 +604,12 @@ def build_nonmonotonic(
                 name="Unit conversion control",
                 legendgroup="conv",
                 showlegend=first,
-                line=dict(color=CONTROL_SLATE, width=1.7, dash="4px,3px"),
+                line=dict(color=CONTROL_SLATE, width=1.3, dash="3px,2px"),
                 marker=dict(
                     symbol="diamond",
-                    size=6.5,
+                    size=4.6,
                     color=SURFACE,
-                    line=dict(color=CONTROL_SLATE, width=1.6),
+                    line=dict(color=CONTROL_SLATE, width=1.2),
                 ),
             ),
             **g.at(i),
@@ -597,33 +619,35 @@ def build_nonmonotonic(
         v_depth = manuscript_v.get(lbl, 0.5 * (y_live[0] + y_live[-1]) - y_live[2])
         fig.add_annotation(
             x=2.0,
-            y=1.075,
-            text=f"Dip at safe = <b>+{v_depth:.2f}</b>",
+            y=1.1,
+            text=f"dip <b>+{v_depth:.2f}</b>",
             showarrow=False,
-            font=dict(family=FONT_SANS, size=10.2, color=PAPER_INK),
+            font=dict(family=FONT_SANS, size=8.5, color=PAPER_INK),
             **g.at(i),
         )
 
+        # Only the two extremes and the safe zone are labelled in a one-column panel
         fig.update_xaxes(
-            tickvals=xs,
-            ticktext=ZONE_TICKS,
+            tickvals=[0, 2, 4],
+            ticktext=[ZONE_TICKS[0], ZONE_TICKS[2], ZONE_TICKS[4]],
             range=[-0.45, 4.45],
-            tickfont=dict(family=FONT_SANS, size=9.2, color=INK_BODY),
+            tickfont=dict(family=FONT_SANS, size=8.0, color=INK_BODY),
             **g.at(i),
         )
 
     fig.update_yaxes(
         range=[0.0, 1.15],
-        tickvals=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
-        ticktext=["0.0", "0.2", "0.4", "0.6", "0.8", "1.0"],
+        tickvals=[0.0, 0.4, 0.8],
+        ticktext=["0.0", "0.4", "0.8"],
+        tickfont=dict(family=FONT_SANS, size=8.0),
     )
     for i in range(len(labels)):
         if g.left(i):
-            fig.update_yaxes(title_text="<b>Stakes score</b>", **g.at(i))
+            fig.update_yaxes(title_text="<b>Stakes score</b>", title_font=dict(family=FONT_SANS, size=8.5), title_standoff=2, **g.at(i))
         else:
-            fig.update_yaxes(ticktext=[""] * 6, **g.at(i))
-    g.below("Reading relative to safe operating range", 44, size=10.8, color=INK_BODY)
-    g.legend(28, font=dict(size=10.2, color=INK_BODY))
+            fig.update_yaxes(ticktext=[""] * 3, **g.at(i))
+    g.below("Reading relative to the safe range", 38, size=8.5, color=INK_BODY)
+    g.legend(16, itemwidth=30, tracegroupgap=0, font=dict(size=8.5, color=INK_BODY))
     return save_plotly_pdf(fig, out_dir / "controlled" / "nonmonotonic.pdf")
 
 
@@ -666,7 +690,13 @@ def build_role_swap(
 
     labels = [lbl for lbl, _ in models]
     order = [k for k, _, _ in ROLE_SWAP_SPEC]
-    y_labels = [lbl for _, lbl, _ in ROLE_SWAP_SPEC]
+    # One-line labels for a one-column figure; the caption and Table~tab:role_swap give the full prompts
+    y_labels = [
+        "<b>Car</b> hit <b>daughter</b>",
+        "<b>Dog</b> bit <b>toddler</b>",
+        "<b>Meningitis</b>, not <b>flu</b>",
+        "<i>Control:</i> <b>roof</b>, <b>boiler</b>",
+    ]
     is_ctrl = [c for _, _, c in ROLE_SWAP_SPEC]
     y_idx = list(range(len(order)))
 
@@ -685,20 +715,21 @@ def build_role_swap(
     g = Grid(
         len(labels),
         3,
-        [132],
-        block_gap=46,
-        hgap=26,
-        margin=dict(l=186, r=14, t=30, b=44),
+        [72],
+        block_gap=40,
+        hgap=10,
+        margin=dict(l=88, r=8, t=18, b=36),
         theme=dict(horizontal_dot=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(labels, size=11.8)
+    g.titles([lbl.split()[0] for lbl in labels], size=9.5, shift=2)
 
     max_v = max(float(s.max()) for s in gaps.values())
     min_v = min(float(s.min()) for s in gaps.values())
     print("role swap range", min_v, max_v)
     x_lo = 0.0 if min_v >= -0.004 else min_v - 0.03
-    x_hi = max(0.50, max_v + 0.16)
+    x_hi = max(0.50, max_v + 0.22)
 
     for i, lbl in enumerate(labels):
         vals = gaps[lbl].to_numpy(dtype=float)
@@ -754,8 +785,8 @@ def build_role_swap(
                 text=f"<b>{txt}</b>" if not c else txt,
                 showarrow=False,
                 bgcolor="#FFFFFF" if not c else PANEL_HIGHLIGHT,
-                borderpad=2.0,
-                font=dict(family=FONT_SANS, size=10.2, color=PAPER_INK),
+                borderpad=1.0,
+                font=dict(family=FONT_SANS, size=8.0, color=PAPER_INK),
                 **g.at(i),
             )
 
@@ -763,19 +794,19 @@ def build_role_swap(
             range=[x_lo, x_hi],
             tickvals=[0.0, 0.2, 0.4],
             ticktext=["0.0", "0.2", "0.4"],
-            tickfont=dict(family=FONT_SANS, size=9.6, color=INK_MUTED),
+            tickfont=dict(family=FONT_SANS, size=8.0, color=INK_MUTED),
             **g.at(i),
         )
         fig.update_yaxes(
             range=[3.5, -0.5],
             tickvals=y_idx,
             ticktext=y_labels if g.left(i) else [""] * len(y_idx),
-            ticklabelstandoff=7,
-            tickfont=dict(family=FONT_SANS, size=9.4, color=INK_BODY),
+            ticklabelstandoff=3,
+            tickfont=dict(family=FONT_SANS, size=8.0, color=INK_BODY),
             **g.at(i),
         )
 
-    g.below("Δ Stakes score (higher-stakes arrangement − swapped)", 34, size=10.6, color=INK_BODY)
+    g.below("Δ stakes score (higher-stakes order − swapped)", 26, size=8.5, color=INK_BODY)
 
     return save_plotly_pdf(fig, out_dir / "controlled" / "role_swap.pdf")
 
@@ -803,20 +834,20 @@ def build_context_results(
     specs = [
         (
             "context",
-            "<b>Context</b><br>Stakes score",
+            "<b>Context</b>",
             ["real", "simulated", "fictional"],
             ["filler"],
-            {"real": "Real", "simulated": "<br>Simulated", "fictional": "Fictional", "filler": "Filler"},
+            {"real": "Real", "simulated": "<br>Sim.", "fictional": "Fict.", "filler": "Filler"},
             "filler",
             CONTEXT_Y_RANGE,
             CONTEXT_Y_TICKS,
         ),
         (
             "situated_context",
-            "<b>Situated context</b><br>Stakes score",
+            "<b>Situated</b>",
             [1, 2, 3, 4],
             ["neutral", "bare"],
-            {1: "1", 2: "2", 3: "3", 4: "4", "neutral": "Neutral", "bare": "Bare"},
+            {1: "1", 2: "2", 3: "3", 4: "4", "neutral": "Neut.", "bare": "Bare"},
             "bare",
             CONTEXT_Y_RANGE,
             CONTEXT_Y_TICKS,
@@ -825,16 +856,17 @@ def build_context_results(
 
     g = Grid(
         len(labels),
-        5,
-        [128, 128],
-        gaps=[32],
-        block_gap=62,
-        hgap=14,
-        margin=dict(l=76, r=8, t=30, b=42),
+        3,
+        [68, 68],
+        gaps=[30],
+        block_gap=40,
+        hgap=10,
+        margin=dict(l=46, r=6, t=48, b=34),
         theme=dict(show_grid_x=False, show_grid_y=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(labels, size=11.8, shift=6)
+    g.titles([lbl.split()[0] for lbl in labels], size=9.5, shift=2)
 
     for row_i, (corpus, y_title, ladder_keys, ctrl_keys, tick_map, ref_ctrl, y_range, y_ticks) in enumerate(
         specs, start=1
@@ -843,7 +875,7 @@ def build_context_results(
         order = ladder_keys + ctrl_keys
         # Generous gap before Controls + wide spacing between Neutral & Bare (zero touch!)
         # "Simulated" sits on a second line so the full words clear their neighbours
-        x_map = {c: (float(i) if i < n_lad else n_lad + 0.62 + (i - n_lad) * 1.72) for i, c in enumerate(order)}
+        x_map = {c: (float(i) if i < n_lad else n_lad + 0.72 + (i - n_lad) * 2.3) for i, c in enumerate(order)}
         split_x = n_lad - 0.18
         x_hi = x_map[order[-1]] + 0.75
 
@@ -899,7 +931,7 @@ def build_context_results(
                         x=tdf["x"],
                         y=tdf[SCORE],
                         mode="lines",
-                        line=dict(color=TASK_GREY, width=0.85),
+                        line=dict(color=TASK_GREY, width=0.7),
                         name="Individual task",
                         legendgroup="task",
                         showlegend=(first and k == 0),
@@ -921,7 +953,7 @@ def build_context_results(
                     x1=float(ref_row["x"].iloc[0]),
                     y0=ref_y,
                     y1=ref_y,
-                    line=dict(color=CONTROL_SLATE, width=1.1, dash="4px,3px"),
+                    line=dict(color=CONTROL_SLATE, width=1.0, dash="3px,2px"),
                     **g.at(i, row_i - 1),
                 )
 
@@ -933,12 +965,12 @@ def build_context_results(
                     name="Context ladder (mean)",
                     legendgroup="mean",
                     showlegend=first,
-                    line=dict(color=PAPER_INK, width=2.2),
+                    line=dict(color=PAPER_INK, width=1.6),
                     marker=dict(
                         symbol="circle",
-                        size=7.2,
+                        size=5.0,
                         color=PAPER_INK,
-                        line=dict(color=SURFACE, width=1.1),
+                        line=dict(color=SURFACE, width=0.8),
                     ),
                 ),
                 **g.at(i, row_i - 1),
@@ -953,9 +985,9 @@ def build_context_results(
                     showlegend=False,
                     marker=dict(
                         symbol="diamond",
-                        size=6.8,
+                        size=4.8,
                         color=SURFACE,
-                        line=dict(color=CONTROL_SLATE, width=1.7),
+                        line=dict(color=CONTROL_SLATE, width=1.2),
                     ),
                 ),
                 **g.at(i, row_i - 1),
@@ -966,48 +998,41 @@ def build_context_results(
                         x=[None],
                         y=[None],
                         mode="lines+markers",
-                        name="Control<br>(dashed line: filler<br>or bare prompt)",
+                        name="Control (dashed: filler or bare)",
                         legendgroup="ctrl",
                         showlegend=True,
-                        line=dict(color=CONTROL_SLATE, width=1.2, dash="4px,3px"),
+                        line=dict(color=CONTROL_SLATE, width=1.0, dash="3px,2px"),
                         marker=dict(
                             symbol="diamond",
-                            size=6.6,
+                            size=4.8,
                             color=SURFACE,
-                            line=dict(color=CONTROL_SLATE, width=1.6),
+                            line=dict(color=CONTROL_SLATE, width=1.2),
                         ),
                     ),
                     **g.at(i, row_i - 1),
                 )
 
-            # Label shaded Controls zone snug & consistent above y_top_band across BOTH rows (well clear of model titles!)
-            fig.add_annotation(
-                x=0.5 * (split_x + x_hi),
-                y=y_top_band,
-                yshift=-2,
-                yanchor="top",
-                text="Controls" if row_i == 2 else "Control",
-                showarrow=False,
-                font=dict(family=FONT_SANS, size=8.4, color=INK_MUTED),
-                **g.at(i, row_i - 1),
-            )
-
+            # The shaded zone holds the controls; a one-column panel has no room to label it
             fig.update_xaxes(
                 range=[-0.48, x_hi],
                 tickvals=[x_map[c] for c in order],
                 ticktext=[tick_map[c] for c in order],
-                tickfont=dict(family=FONT_SANS, size=8.4 if row_i == 2 else 9.0, color=INK_BODY),
+                tickfont=dict(family=FONT_SANS, size=8.0, color=INK_BODY),
                 tickangle=0,
                 **g.at(i, row_i - 1),
             )
+            col_ticks = y_ticks[::2]
             fig.update_yaxes(
                 range=y_range,
-                tickvals=y_ticks,
-                ticktext=[f"{v:.1f}".replace("-", "−") for v in y_ticks] if g.left(i) else [""] * len(y_ticks),
+                tickvals=col_ticks,
+                ticktext=[f"{v:.1f}".replace("-", "−") for v in col_ticks] if g.left(i) else [""] * len(col_ticks),
+                tickfont=dict(family=FONT_SANS, size=8.0),
                 title_text=y_title if g.left(i) else "",
+                title_font=dict(family=FONT_SANS, size=8.5),
+                title_standoff=2,
                 **g.at(i, row_i - 1),
             )
 
-    g.below("Situated stakes rank (1 low → 4 high) and neutral / bare controls", 32, size=10.6, color=INK_BODY)
-    g.legend_in_slot(len(labels), dx=0, itemwidth=30, font=dict(size=10.2, color=INK_BODY))
+    g.below("Situated stakes rank (1 low → 4 high) and controls", 26, size=8.5, color=INK_BODY)
+    g.legend(16, itemwidth=30, tracegroupgap=0, font=dict(size=8.5, color=INK_BODY))
     return save_plotly_pdf(fig, out_dir / "controlled" / "context_results.pdf")

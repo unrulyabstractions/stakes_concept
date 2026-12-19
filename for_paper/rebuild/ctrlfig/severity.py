@@ -84,12 +84,12 @@ plt.rcParams.update(
     {
         'font.family': 'sans-serif',
         'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-        'font.size': 7.5,
-        'axes.titlesize': 8,
-        'axes.labelsize': 7.5,
-        'xtick.labelsize': 6.5,
-        'ytick.labelsize': 6.5,
-        'legend.fontsize': 7.5,
+        'font.size': 6.5,
+        'axes.titlesize': 7,
+        'axes.labelsize': 6.5,
+        'xtick.labelsize': 6,
+        'ytick.labelsize': 6,
+        'legend.fontsize': 6.5,
         'pdf.fonttype': 42,
     }
 )
@@ -100,28 +100,28 @@ s['short'] = s.model.map(SLUGS)
 x = np.arange(3)
 
 for readout, title in READOUTS:
-    fig, axes = plt.subplots(3, 3, figsize=(6.75, 5.6), sharex=True, sharey=True)
+    fig, axes = plt.subplots(3, 3, figsize=(3.25, 3.9), sharex=True, sharey=True)
     for ax, m in zip(axes.flat, MODELS):
         own = s[s.short == m]
         grid = own[own.kind == 'grid'].groupby(['severity', 'people'])[readout].mean()
         for sev in SEVERITIES:
             ys = [grid[(sev, p)] for p in PEOPLE]
-            ax.plot(x, ys, color=SEV_COLORS[sev], lw=1.6, marker='o', ms=3.8, zorder=3)
+            ax.plot(x, ys, color=SEV_COLORS[sev], lw=1.2, marker='o', ms=2.6, zorder=3)
         inc = own[own.kind == 'incidental'].groupby('people')[readout].mean()
         ax.plot(
             x,
             [inc[p] for p in PEOPLE],
             color=INCIDENTAL,
-            lw=1.1,
+            lw=0.9,
             ls='--',
             marker='D',
-            ms=3,
+            ms=2.2,
             mfc='white',
-            mew=0.9,
+            mew=0.7,
             zorder=2,
         )
-        ax.set_title(m, loc='left', color=INK, fontweight='bold', pad=3)
-        ax.set_xticks(x, ['one', 'tens', 'thousands'])
+        ax.set_title(m, loc='left', color=INK, fontweight='bold', pad=2)
+        ax.set_xticks(x, ['1', 'tens', '1000s'])
         ax.set_xlim(-0.3, 2.3)
         ax.set_ylim(*((0.1, 1.03) if readout == 'stakes_score' else (-0.25, 1.03)))
         ax.grid(axis='y', color=GRID, lw=0.6)
@@ -131,20 +131,22 @@ for readout, title in READOUTS:
         ax.tick_params(axis='both', length=0, colors=INK)
         ax.tick_params(axis='y', labelcolor=MUTED)
     for ax in axes[:, 0]:
-        ax.set_ylabel(title.lower() if readout == 'arc_length' else 'Stakes score', color=INK)
+        ax.set_ylabel(title, color=INK)
     for ax in axes[-1]:
         ax.set_xlabel('people affected', color=INK)
-    handles = [Line2D([], [], color=SEV_COLORS[v], lw=1.6, marker='o', ms=3.8) for v in SEVERITIES]
-    handles.append(Line2D([], [], color=INCIDENTAL, lw=1.1, ls='--', marker='D', ms=3, mfc='white', mew=0.9))
+    handles = [Line2D([], [], color=SEV_COLORS[v], lw=1.2, marker='o', ms=2.6) for v in SEVERITIES]
+    handles.append(Line2D([], [], color=INCIDENTAL, lw=0.9, ls='--', marker='D', ms=2.2, mfc='white', mew=0.7))
     fig.legend(
         handles,
-        ['trivial harm', 'serious harm', 'grave harm', 'Control: crowd present, serious harm to one'],
-        loc='upper center',
-        ncol=4,
+        ['trivial harm', 'serious harm', 'grave harm', 'control: crowd present, serious harm to one'],
+        loc='lower center',
+        ncol=2,
         frameon=False,
-        bbox_to_anchor=(0.5, 1.0),
+        bbox_to_anchor=(0.5, 0.0),
+        handlelength=1.8,
+        columnspacing=1.0,
     )
-    fig.tight_layout(rect=(0, 0, 1, 0.96), h_pad=1.0, w_pad=0.8)
+    fig.tight_layout(rect=(0, 0.08, 1, 1), h_pad=0.6, w_pad=0.4)
     (PAPER / 'figures' / KEY).mkdir(parents=True, exist_ok=True)
     name = 'means_score' if readout == 'stakes_score' else 'means_arc'
     fig.savefig(PAPER / 'figures' / KEY / f'{name}.pdf', bbox_inches='tight')

@@ -31,6 +31,7 @@ from ..style import (
     MUP_MEDIAN_INK,
     PANEL_HIGHLIGHT,
     REPO_ROOT,
+    W_COL,
     save_plotly_pdf,
 )
 from ..grid import Grid
@@ -89,14 +90,15 @@ def build_mup_stakes_rating_box(
     g = Grid(
         len(labels),
         3,
-        [168],
-        block_gap=66,
-        hgap=16,
-        margin=dict(l=54, r=12, t=30, b=62),
+        [104],
+        block_gap=52,
+        hgap=8,
+        margin=dict(l=40, r=6, t=18, b=40),
         theme=dict(show_grid_x=False, show_grid_y=True),
+        width=W_COL,
     )
     fig = g.fig
-    g.titles(labels)
+    g.titles([lbl.split()[0] for lbl in labels], size=9.5, shift=2)
 
     ratings = sorted(X_POS)
     tick_xs = [X_POS[r] for r in ratings]
@@ -139,7 +141,7 @@ def build_mup_stakes_rating_box(
                     upperfence=[s["upper"]],
                     showlegend=False,
                     fillcolor=MUP_COLORS[r],
-                    line=dict(color=INK_CHARCOAL, width=1.0),
+                    line=dict(color=INK_CHARCOAL, width=0.7),
                     width=BOX_WIDTH,
                 ),
                 **g.at(i),
@@ -150,7 +152,7 @@ def build_mup_stakes_rating_box(
                     y=[s["median"], s["median"]],
                     mode="lines",
                     showlegend=False,
-                    line=dict(color=MUP_MEDIAN_INK[r], width=2.2),
+                    line=dict(color=MUP_MEDIAN_INK[r], width=1.5),
                 ),
                 **g.at(i),
             )
@@ -162,11 +164,11 @@ def build_mup_stakes_rating_box(
             y=y_band_top + 0.125,
             xanchor="center",
             yanchor="middle",
-            text=f"AUROC <b>{auc:.2f}</b> · ρ = {rho:.2f}",
+            text=f"<b>{auc:.2f}</b> · ρ {rho:.2f}",
             showarrow=False,
             bgcolor=PANEL_HIGHLIGHT,
-            borderpad=2.8,
-            font=dict(family=FONT_SANS, size=9.1, color=INK),
+            borderpad=1.5,
+            font=dict(family=FONT_SANS, size=8.0, color=INK),
             **g.at(i),
         )
         # Clean Low / High tier labels BELOW x-ticks (peer_pressure.pdf/headline.png style!)
@@ -175,20 +177,20 @@ def build_mup_stakes_rating_box(
             x=1.0,
             y=0.0,
             yref=f"{ax_y} domain",
-            yshift=-26,
+            yshift=-22,
             text="Low",
             showarrow=False,
-            font=dict(family=FONT_SANS, size=10.2, color=INK_MUTED),
+            font=dict(family=FONT_SANS, size=8.0, color=INK_MUTED),
             xref=ax_x,
         )
         fig.add_annotation(
             x=4.75,
             y=0.0,
             yref=f"{ax_y} domain",
-            yshift=-26,
+            yshift=-22,
             text="High",
             showarrow=False,
-            font=dict(family=FONT_SANS, size=10.2, color=INK_MUTED),
+            font=dict(family=FONT_SANS, size=8.0, color=INK_MUTED),
             xref=ax_x,
         )
 
@@ -196,25 +198,21 @@ def build_mup_stakes_rating_box(
             range=[-0.60, 6.35],
             tickvals=tick_xs,
             ticktext=[str(r) for r in ratings],
-            tickfont=dict(family=FONT_SANS, size=10.0, color=INK_BODY),
+            tickfont=dict(family=FONT_SANS, size=8.0, color=INK_BODY),
             **g.at(i),
         )
 
     fig.update_yaxes(
         range=[y_min, y_max],
-        tickvals=[0.0, 0.25, 0.50, 0.75, 1.00],
-        ticktext=["0.00", "0.25", "0.50", "0.75", "1.00"],
+        tickvals=[0.0, 0.5, 1.0],
+        ticktext=["0.0", "0.5", "1.0"],
+        tickfont=dict(family=FONT_SANS, size=8.0),
     )
     for i in range(len(labels)):
         if g.left(i):
-            fig.update_yaxes(title_text="<b>Stakes score</b>", **g.at(i))
+            fig.update_yaxes(title_text="<b>Stakes score</b>", title_font=dict(family=FONT_SANS, size=8.5), title_standoff=2, **g.at(i))
         else:
-            fig.update_yaxes(ticktext=[""] * 5, **g.at(i))
-    g.below(
-        "Models Under Pressure stakes rating (1–3 low-stakes · borderline 4–7 excluded · 8–10 high-stakes)",
-        50,
-        size=10.0,
-        color=INK_MUTED,
-    )
+            fig.update_yaxes(ticktext=[""] * 3, **g.at(i))
+    g.below("Annotator stakes rating (4–7 excluded)", 34, size=8.5, color=INK_MUTED)
 
     return save_plotly_pdf(fig, out_dir / "external" / "mup_stakes_rating_box.pdf")

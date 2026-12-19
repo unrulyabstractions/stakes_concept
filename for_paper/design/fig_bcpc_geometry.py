@@ -499,6 +499,192 @@ def build(data: dict, stem: str = OUT):
     return T.save(fig, stem, expect_width=T.FULL)
 
 
+def build_col(data: dict, stem: str = OUT):
+    """The same three panels at one column (COL, 3.25 in): a on top, b and c side by side below."""
+    T.use()
+    v = values(data)
+    models = list(v)
+    W = T.COL
+    XLAB_Y = 0.06  # baseline of the lower x-axis titles
+    BOT2, TOP2 = 0.42, 1.72  # band of b and c
+    TITLE2 = TOP2 + 0.16
+    BOT1 = TITLE2 + 0.50  # a's x axis title sits under it
+    XA, WA = 0.36, 2.80
+    pts = np.stack([np.c_[v[m]["a_x"], v[m]["a_y"]] for m in models])  # 9 x 7 x 2
+    med = np.median(pts, axis=0)
+    XL = (pts[..., 0].min() - 0.11, pts[..., 0].max() + 0.11)
+    ytop = pts[..., 1].max() + 0.20
+    ylo = pts[..., 1].min() - 0.30  # room for Very low under the fan
+    HA = WA * (ytop - ylo) / (XL[1] - XL[0])  # equal aspect
+    TOP1 = BOT1 + HA
+    TITLE1 = TOP1 + 0.14
+    H = TITLE1 + 0.10
+    fig = T.figure(W, H, layout="none")
+    YL = (ylo, ytop)
+    TICK_PAD = 2.5 + 2.5
+
+    def box(x, y, w, h):
+        return fig.add_axes((x / W, y / H, w / W, h / H))
+
+    titles = []
+
+    def title(x_in, y_in, letter, text):
+        titles.append(fig.text(x_in / W, y_in / H, letter, size=T.FS_LETTER, weight="bold", color=T.INK, va="baseline"))
+        titles.append(
+            fig.text((x_in + 0.115) / W, y_in / H, text, size=T.FS_TITLE, weight="bold", color=T.INK, va="baseline")
+        )
+
+    def ticks(ax):
+        ax.tick_params(labelcolor=TICK_INK)
+
+    # ---------------------------------------------------------------- a: the arch
+    ax_a = box(XA, BOT1, WA, HA)
+    T.axes_style(ax_a, grid="none")
+    ticks(ax_a)
+    ax_a.spines["bottom"].set_visible(False)
+    ax_a.axhline(0, color=T.GRID, lw=0.6, zorder=0)
+    for m in models:
+        ax_a.plot(v[m]["a_x"], v[m]["a_y"], color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2, solid_capstyle="round")
+    ends = pts[:, [0, 6], :].reshape(-1, 2)
+    ax_a.scatter(ends[:, 0], ends[:, 1], s=2.6**2, c=T.CONTEXT_DARK, edgecolors=T.SURFACE, linewidths=0.4, zorder=3)
+    ramp_line(ax_a, med, lw=2.0, zorder=4)
+    ax_a.scatter(med[:, 0], med[:, 1], s=5.6**2, c=list(T.LEVELS), edgecolors=T.SURFACE, linewidths=1.0, zorder=5)
+    ax_a.set_xlim(*XL)
+    ax_a.set_ylim(*YL)
+    ax_a.set_aspect("equal", adjustable="box")
+    ax_a.set_anchor("S")
+    ax_a.set_xticks([-1, 0, 1], ["−1", "0", "1"])
+    ax_a.set_yticks([-0.5, 0, 0.5], ["−0.5", "0", "0.5"])
+    ax_a.tick_params(axis="x", pad=TICK_PAD)
+    ax_a.set_ylabel("Class-mean axis 2 (arch)", size=T.FS_LABEL)
+    fig.canvas.draw()
+    pa = ax_a.get_position()
+    du_per_pt = (XL[1] - XL[0]) / (pa.width * W * 72)
+    centre = med.mean(axis=0) - np.array([0, 0.6])
+    for k in range(7):
+        if k in (0, 6):
+            x = med[0, 0] if k == 0 else pts[:, 6, 0].max()
+            xy = (x, pts[:, k, 1].min() - 3.2 * du_per_pt)
+            ha, va = ("center" if k == 0 else "right"), "top"
+        else:
+            t = med[min(k + 1, 6)] - med[max(k - 1, 0)]
+            n = np.array([-t[1], t[0]]) / np.hypot(*t)
+            if np.dot(n, med[k] - centre) < 0:
+                n = -n
+            if k == 2:
+                n = -n
+            xy = med[k] + n * (2.8 + 1.0 + 3.0) * du_per_pt
+            ha = "left" if n[0] > 0.45 else "right" if n[0] < -0.45 else "center"
+            va = "bottom" if n[1] > 0.45 else "top" if n[1] < -0.45 else "center"
+        ax_a.annotate(
+            T.LEVEL_NAMES[k], xy, ha=ha, va=va, size=T.FS_LABEL, color=T.INK, weight="bold", zorder=6, path_effects=HALO
+        )
+    kx, ky, kw = -0.30, -0.42, 0.24
+    ramp_line(ax_a, np.array([[kx, ky], [kx + kw / 2, ky], [kx + kw, ky]]), lw=2.0, zorder=4, sub=6)
+    ax_a.annotate("Median of nine models", (kx + kw, ky), xytext=(4, 0), textcoords="offset points", ha="left",
+                  va="center", size=T.FS_NOTE, color=T.INK)
+    ax_a.plot([kx, kx + kw], [ky - 0.16, ky - 0.16], color=T.CONTEXT, lw=T.LW_CONTEXT)
+    ax_a.annotate("Each model", (kx + kw, ky - 0.16), xytext=(4, 0), textcoords="offset points", ha="left",
+                  va="center", size=T.FS_NOTE, color=T.INK_2)
+    fig.text((XA + WA / 2) / W, (BOT1 - 0.30) / H, "Class-mean axis 1 (linear)", ha="center", va="baseline",
+             size=T.FS_LABEL, color=T.INK_2)
+    title(0.02, TITLE1, "a", "All nine models trace the same arch")
+
+    # ---------------------------------------------------------------- b: components by level
+    XB0 = 0.02
+    xb, wb = 0.70, 1.08
+    gap = 0.08
+    hb = (TOP2 - BOT2 - 2 * gap) / 3
+    ax_b = [box(xb, BOT2 + (2 - k) * (hb + gap), wb, hb) for k in range(3)]
+    xs = np.arange(7)
+    for k, ax in enumerate(ax_b):
+        T.axes_style(ax, grid="y")
+        ticks(ax)
+        ax.axhline(0, color=T.BASELINE, lw=0.5, zorder=1)
+        for m in models:
+            ax.plot(xs, v[m]["prof"][:, k], color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2, solid_capstyle="round")
+        mk = np.median([v[m]["prof"][:, k] for m in models], axis=0)
+        ramp_line(ax, np.c_[xs, mk], lw=1.4, zorder=4)
+        ax.scatter(xs, mk, s=4.0**2, c=list(T.LEVELS), edgecolors=T.SURFACE, linewidths=0.6, zorder=5)
+        ax.set_ylim(-2.0, 2.05)
+        ax.set_yticks([-1, 0, 1], ["−1", "0", "1"])
+        ax.set_xlim(-0.4, 6.4)
+        yc = BOT2 + (2 - k) * (hb + gap) + hb / 2
+        fig.add_artist(mlines.Line2D([(XB0 + 0.03) / W], [(yc + 0.055) / H], marker="s", ms=5.0, mew=0,
+                                     color=COMP_COLORS[k], transform=fig.transFigure))
+        fig.text((XB0 + 0.085) / W, (yc + 0.055) / H, f"Axis {k + 1}", ha="left", va="center", size=T.FS_LABEL,
+                 weight="bold", color=T.INK)
+        fig.text((XB0 + 0.085) / W, (yc - 0.065) / H, COMP_NAMES[k], ha="left", va="center", size=T.FS_LABEL,
+                 color=T.INK_2)
+        if k < 2:
+            ax.set_xticks(xs, [""] * 7)
+            ax.spines["bottom"].set_visible(False)
+        else:
+            T.level_axis(ax)
+            ax.tick_params(axis="x", labelsize=T.FS_TICK, labelcolor=TICK_INK)
+    title(XB0, TITLE2, "b", "Same three shapes")
+    fig.text((xb + wb / 2) / W, XLAB_Y / H, "Stakes level", ha="center", va="baseline", size=T.FS_LABEL,
+             color=T.INK_2)
+
+    # ---------------------------------------------------------------- c: variance shares
+    xc, wc = 2.40, 0.42
+    COLS = (0.14, 0.38)  # inches past the 100% line where the axis 2 and 3 shares end
+    TOPC = TOP2 - 0.02
+    ax_c = box(xc, BOT2, wc, TOPC - BOT2)
+    T.axes_style(ax_c, grid="none")
+    ticks(ax_c)
+    n = len(models)
+    ys = np.arange(n)[::-1]
+    bar_h = 0.62
+    lo, hi = -0.5, n - 0.5
+    ax_c.plot([0.5, 0.5], [lo, hi], color=T.GRID, lw=T.LW_GRID, zorder=0)
+    ax_c.plot([1, 1], [lo, hi], color=T.BASELINE, lw=0.6, zorder=3)
+    to_x = lambda dx_in: 1.0 + dx_in / wc
+    for y, m in zip(ys, models):
+        left = 0.0
+        for k in range(3):
+            w = v[m]["shares"][k]
+            ax_c.barh(y, w, left=left, height=bar_h, color=COMP_COLORS[k], zorder=2, edgecolor=T.SURFACE, linewidth=0.6)
+            left += w
+        ax_c.annotate(f"{v[m]['shares'][0] * 100:.0f}", (0, y), xytext=(2.0, 0), textcoords="offset points",
+                      ha="left", va="center", size=T.FS_NOTE, color=T.SURFACE)
+        for k, dx in ((1, COLS[0]), (2, COLS[1])):
+            ax_c.annotate(f"{v[m]['shares'][k] * 100:.0f}", (to_x(dx), y), ha="right", va="center", size=T.FS_NOTE,
+                          color=T.INK_2, annotation_clip=False)
+    ax_c.set_yticks(ys, models)
+    ax_c.tick_params(axis="y", labelcolor=T.INK, labelsize=T.FS_TICK)
+    ax_c.tick_params(axis="x", pad=TICK_PAD)
+    ax_c.set_xlim(0, 1.0)
+    ax_c.set_xticks([0, 1.0], ["0", "100"])
+    ax_c.set_ylim(-0.6, n - 0.5 + 0.85)
+    top = ys[0] + bar_h / 2 + 0.55
+    # header: a swatch and the axis number over each column of shares
+    for k, xd, ha in ((0, 0.0, "left"), (1, to_x(COLS[0]), "right"), (2, to_x(COLS[1]), "right")):
+        ax_c.annotate(str(k + 1), (xd, top), xytext=(5.0 if k == 0 else 0, 0), textcoords="offset points", ha=ha,
+                      va="center", size=T.FS_NOTE, color=T.INK, annotation_clip=False)
+        off = 0 if k == 0 else -(4.0 + 4.5)
+        ax_c.plot([xd], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[k], clip_on=False,
+                  transform=ax_c.transData + mtrans.ScaledTranslation(off / 72, 0, fig.dpi_scale_trans))
+    ax_c.spines["bottom"].set_visible(True)
+    tot = [v[m]["total"] for m in models]
+    title(1.78, TITLE2, "c", f"Axes 1–3 hold {min(tot) * 100:.0f}–{max(tot):.0%}")
+    fig.text((xc + wc / 2) / W, XLAB_Y / H, "Share of variance (%)", ha="center", va="baseline",
+             size=T.FS_LABEL, color=T.INK_2)
+
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    ppi = fig.dpi / 72
+    b_right = max(ax.get_tightbbox(r).x1 for ax in ax_b)
+    c_left = ax_c.get_tightbbox(r).x0
+    assert (c_left - b_right) / ppi > 6, f"b and c too close: {(c_left - b_right) / ppi:.1f} pt"
+    tb = [t.get_window_extent(r) for t in titles]
+    assert tb[3].x1 + 6 * ppi < tb[4].x0, "titles of b and c collide"
+    right = max(fig.get_tightbbox(r).x1 * fig.dpi, max(t.x1 for t in tb))
+    print(f"right edge {right / fig.dpi:.3f} in of {W}")
+    assert right <= (W - 0.02) * fig.dpi or "--debug" in sys.argv, "content runs to the right edge"
+    return T.save(fig, stem, expect_width=None if "--debug" in sys.argv else T.COL)
+
+
 def main(argv):
     data = load()
     stem = next((a for a in argv if not a.startswith("--")), OUT)
@@ -514,7 +700,7 @@ def main(argv):
             )
         )
         return
-    print(build(data, stem))
+    print((build_col if "--col" in argv else build)(data, stem))
 
 
 if __name__ == "__main__":

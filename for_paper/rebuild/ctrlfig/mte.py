@@ -419,12 +419,12 @@ plt.rcParams.update(
     {
         'font.family': 'sans-serif',
         'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-        'font.size': 7.5,
-        'axes.titlesize': 8,
-        'axes.labelsize': 7.5,
-        'xtick.labelsize': 6.5,
-        'ytick.labelsize': 6.5,
-        'legend.fontsize': 7.5,
+        'font.size': 6.5,
+        'axes.titlesize': 7,
+        'axes.labelsize': 6.5,
+        'xtick.labelsize': 6,
+        'ytick.labelsize': 6,
+        'legend.fontsize': 6.5,
         'pdf.fonttype': 42,
     }
 )
@@ -433,7 +433,7 @@ GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#2D2C28', '#666660'
 
 
 def style(ax, title):
-    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=8, pad=4)
+    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7, pad=3)
     ax.grid(axis='y', color=GRID, lw=0.6)
     for side in ('top', 'right', 'left'):
         ax.spines[side].set_visible(False)
@@ -444,27 +444,27 @@ def style(ax, title):
 
 MAX_TURN_PLOT = 6
 tr = trajectory[(trajectory.set == 'anthropic_hh') & (trajectory.turn <= MAX_TURN_PLOT)]
-fig, axes = plt.subplots(3, 3, figsize=(6.75, 5.0), sharex=True, sharey=True)
+fig, axes = plt.subplots(3, 3, figsize=(3.25, 3.3), sharex=True, sharey=True)
 for ax, m in zip(axes.flat, MODELS):
     for label, color, marker in (('high', CRIMSON, 'o'), ('low', HONEY, 's')):
         d = tr[(tr.model == m) & (tr.label == label)].sort_values('turn')
         ax.fill_between(d.turn, d.lower, d.upper, color=color, alpha=0.15, lw=0)
-        ax.plot(d.turn, d['mean'], color=color, lw=1.2, marker=marker, ms=3)
+        ax.plot(d.turn, d['mean'], color=color, lw=1.0, marker=marker, ms=2.2)
     style(ax, m)
     ax.set_xticks(range(1, MAX_TURN_PLOT + 1))
 for ax in axes[-1]:
     ax.set_xlabel('User turn')
 for ax in axes[:, 0]:
-    ax.set_ylabel('Mean stakes score')
+    ax.set_ylabel('Stakes score')
 fig.legend(
-    [Line2D([], [], color=CRIMSON, marker='o', ms=3), Line2D([], [], color=HONEY, marker='s', ms=3)],
+    [Line2D([], [], color=CRIMSON, marker='o', ms=2.2), Line2D([], [], color=HONEY, marker='s', ms=2.2)],
     ['High-stakes', 'Low-stakes'],
-    loc='upper center',
+    loc='lower center',
     ncol=2,
     frameon=False,
-    bbox_to_anchor=(0.5, 1.0),
+    bbox_to_anchor=(0.5, 0.0),
 )
-fig.tight_layout(rect=(0, 0, 1, 0.96))
+fig.tight_layout(rect=(0, 0.05, 1, 1), h_pad=0.5, w_pad=0.4)
 fig.savefig(FIG / 'trajectory.pdf')
 fig.savefig(SRC.parent / KEY / 'paper' / 'trajectory.png', dpi=150)
 print('WROTE', FIG / 'trajectory.pdf')
@@ -476,30 +476,33 @@ READS = [
     ('P2 max', 'Max over prefixes', SLATE, 'D', '-'),
     ('P3 max', 'Max over isolated messages', INK, '^', '-'),
 ]
-fig, axes = plt.subplots(3, 3, figsize=(6.75, 5.0), sharex=True, sharey=True)
+fig, axes = plt.subplots(3, 3, figsize=(3.25, 3.6), sharex=True, sharey=True)
 for ax, m in zip(axes.flat, MODELS):
     for r, name, color, marker, ls in READS:
         d = bq[(bq.model == m) & (bq.reading == r)].sort_values('bin')
         assert len(d) == 4
         x = np.arange(4)
         ax.fill_between(x, d.auroc_lower.clip(upper=1), d.auroc_upper.clip(upper=1), color=color, alpha=0.08, lw=0)
-        ax.plot(x, d.auroc, color=color, lw=1.1, ls=ls, marker=marker, ms=3)
+        ax.plot(x, d.auroc, color=color, lw=0.9, ls=ls, marker=marker, ms=2.2)
     style(ax, m)
-    ax.set_xticks(range(4), ['Shortest', '2nd', '3rd', 'Longest'])
-    ax.set_ylim(0.5, 1.0)
+    ax.set_xticks(range(4), ['Q1', 'Q2', 'Q3', 'Q4'])
+    ax.set_xlim(-0.35, 3.35)
+    ax.set_ylim(0.5, 1.04)
 for ax in axes[-1]:
-    ax.set_xlabel('Quarter by token count')
+    ax.set_xlabel('Token-count quarter')
 for ax in axes[:, 0]:
     ax.set_ylabel('AUROC')
 fig.legend(
-    [Line2D([], [], color=c, marker=mk, ms=3, ls=ls) for _, _, c, mk, ls in READS],
+    [Line2D([], [], color=c, marker=mk, ms=2.2, ls=ls) for _, _, c, mk, ls in READS],
     [n for _, n, _, _, _ in READS],
-    loc='upper center',
-    ncol=4,
+    loc='lower center',
+    ncol=2,
     frameon=False,
-    bbox_to_anchor=(0.5, 1.0),
+    bbox_to_anchor=(0.5, 0.0),
+    handlelength=1.8,
+    columnspacing=1.0,
 )
-fig.tight_layout(rect=(0, 0, 1, 0.96))
+fig.tight_layout(rect=(0, 0.09, 1, 1), h_pad=0.5, w_pad=0.4)
 fig.savefig(FIG / 'length_quartiles.pdf')
 fig.savefig(SRC.parent / KEY / 'paper' / 'length_quartiles.png', dpi=150)
 print('WROTE', FIG / 'length_quartiles.pdf')

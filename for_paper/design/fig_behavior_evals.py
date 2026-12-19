@@ -62,8 +62,10 @@ def main(stem: str = OUT) -> None:
     s = load()
     order = [m for m in T.MODELS if m in set(s.name)][::-1]  # first model at the top
     ys = np.arange(len(order))
-    fig = T.figure('full', 1.9, layout='constrained')
-    axes = fig.subplots(1, len(PANELS), sharey=True)
+    # One column: a grid of three rows of two panels; the sixth cell holds the key.
+    fig = T.figure('col', 4.3, layout='constrained')
+    grid = fig.subplots(3, 2, sharey=True)
+    axes = grid.flat[: len(PANELS)]
     for ax, (ev, outcome, part, title, ticks) in zip(axes, PANELS):
         T.axes_style(ax, grid='x')
         sub = s[
@@ -95,18 +97,27 @@ def main(stem: str = OUT) -> None:
         pad = 0.05 * (hi - lo)
         ax.set_xlim(lo - pad, hi + pad)
         ax.set_title(title, fontsize=T.FS_TITLE, fontweight='bold', color=T.INK, pad=3, loc='left')
-    axes[0].set_yticks(ys, order)
-    axes[0].tick_params(axis='y', labelsize=T.FS_LABEL, labelcolor=T.INK)
-    axes[0].set_ylim(-0.6, len(order) - 0.4)
+    for ax in grid[:, 0]:
+        ax.set_yticks(ys, order)
+        ax.tick_params(axis='y', labelsize=T.FS_TICK, labelcolor=T.INK)
+    grid[0, 0].set_ylim(-0.6, len(order) - 0.4)
     fig.supxlabel('Readout slope minus control slope, pp per unit dose', fontsize=T.FS_LABEL, color=T.INK_2)
     key = [
         Line2D([], [], ls='-', lw=0.9, marker='o', ms=T.MS, mfc=c, mec=c, mew=0.9, color=c, label=lab)
         for _, c, lab, _ in CONTROLS
     ]
-    axes[0].legend(
-        handles=key, loc='upper right', frameon=False, fontsize=T.FS_NOTE, handletextpad=0.3, borderaxespad=0.1
+    key_ax = grid.flat[-1]
+    key_ax.axis('off')
+    key_ax.legend(
+        handles=key,
+        loc='center',
+        frameon=False,
+        fontsize=T.FS_LABEL,
+        handletextpad=0.4,
+        title='Control',
+        title_fontsize=T.FS_LABEL,
     )
-    pdf, png = T.save(fig, stem, expect_width=T.FULL)
+    pdf, png = T.save(fig, stem, expect_width=T.COL)
     for ev, outcome, part, title, _ in PANELS:
         sub = s[(s['eval'] == ev) & (s.outcome == outcome) & (s.part == part)]
         for measure, _, lab, _ in CONTROLS:

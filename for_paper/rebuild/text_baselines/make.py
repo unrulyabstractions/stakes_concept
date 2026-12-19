@@ -309,33 +309,25 @@ Metric & """
 (TAB / 'wins.tex').write_text(t3)
 
 # ---------------------------------------------------------------- figure: probe minus E5
-plt.rcParams.update(
-    {
-        'font.family': 'sans-serif',
-        'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-        'font.size': 7.5,
-        'axes.titlesize': 8,
-        'axes.labelsize': 7.5,
-        'xtick.labelsize': 6.5,
-        'ytick.labelsize': 7,
-        'legend.fontsize': 7.5,
-        'pdf.fonttype': 42,
-    }
-)
-CRIMSON, COBALT = '#B5473A', '#3B5B85'
-GRID, SPINE, INK, MUTED, GREY = '#E6E6E0', '#B8B8B0', '#191919', '#666660', '#9A9A92'
+# One column of the two-column paper: two panels per row, the legend in the eighth slot.
+sys.path.insert(0, str(RB_REPO))
+from for_paper.design import theme as T  # noqa: E402
+
+T.use()
+BETTER, WORSE, UNDECIDED = T.ACCENT, T.LOSS, T.CONTEXT_DARK
 PANELS = [
-    ('cv_rho', 'Unseen tasks\n' + r'($\rho$)'),
-    ('ladder_rho', 'Stakes order\n' + r'($\rho$)'),
-    ('situated_rho', 'Situated\n' + r'($\rho$)'),
-    ('mean_auroc', 'Mean AUROC\n(four sets)'),
-    ('models_under_pressure_auroc', 'AUROC,\nsynthetic set'),
-    ('mup_mental_health_auroc', 'AUROC,\nMental Health'),
-    ('matched_mental', 'Mental Health,\nlength-matched'),
+    ('cv_rho', r'Unseen tasks $\rho$'),
+    ('ladder_rho', r'Stakes order $\rho$'),
+    ('situated_rho', r'Situated $\rho$'),
+    ('mean_auroc', 'Mean AUROC, four sets'),
+    ('models_under_pressure_auroc', 'AUROC, synthetic set'),
+    ('mup_mental_health_auroc', 'AUROC, Mental Health'),
+    ('matched_mental', 'Mental, matched'),
 ]
 models = list(SHORT)
-fig, axes = plt.subplots(1, len(PANELS), figsize=(7.0, 2.35), sharey=True)
-for ax, (m, title) in zip(axes, PANELS):
+fig = T.figure('col', 4.6)
+axes = fig.subplots(4, 2, sharey=True)
+for ax, (m, title) in zip(axes.flat, PANELS):
     if m == 'matched_mental':
         g = matched.set_index('scorer').loc[models]
         d, lo, hi = (g[f'mup_mental_health_minus_e5{s}'].to_numpy() for s in ('', '_lower', '_upper'))
@@ -343,39 +335,32 @@ for ax, (m, title) in zip(axes, PANELS):
         g = diff[(diff.metric == m) & (diff.baseline == 'e5')].set_index('model').loc[models]
         d, lo, hi = g['difference'].to_numpy(), g['lower'].to_numpy(), g['upper'].to_numpy()
     y = np.arange(len(models))[::-1]
-    color = [COBALT if l > 0 else CRIMSON if h < 0 else GREY for l, h in zip(lo, hi)]
-    ax.set_axisbelow(True)
-    ax.axvline(0, color=INK, lw=0.8, zorder=1.5)
+    color = [BETTER if l > 0 else WORSE if h < 0 else UNDECIDED for l, h in zip(lo, hi)]
+    T.axes_style(ax, grid='x')
+    ax.axvline(0, color=T.INK_2, lw=T.LW_AXIS, zorder=1.5)
     for yi, di, l, h, c in zip(y, d, lo, hi, color):
-        ax.plot([l, h], [yi, yi], color=c, lw=1.3, solid_capstyle='butt', zorder=2)
-        ax.scatter([di], [yi], s=16, color=c, zorder=3, linewidths=0)
-    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7, pad=4)
+        ax.plot([l, h], [yi, yi], color=c, lw=1.1, solid_capstyle='butt', zorder=2)
+        ax.plot([di], [yi], 'o', ms=3.2, color=c, zorder=3)
+    ax.set_title(title, loc='left', fontsize=T.FS_LABEL, pad=3)
     span = max(abs(lo.min()), abs(hi.max()), 0.05)
     ax.set_xlim(min(lo.min(), 0) - 0.15 * span, max(hi.max(), 0) + 0.15 * span)
-    ax.grid(axis='x', color=GRID, lw=0.6, zorder=0)
-    for s in ('top', 'right', 'left'):
-        ax.spines[s].set_visible(False)
-    ax.spines['bottom'].set_color(SPINE)
-    ax.tick_params(axis='both', length=0, colors=INK)
-    ax.tick_params(axis='x', labelcolor=MUTED)
+    ax.set_ylim(-0.6, len(models) - 0.4)
     ax.locator_params(axis='x', nbins=3)
-axes[0].set_yticks(np.arange(len(models))[::-1])
-axes[0].set_yticklabels([SHORT[m] for m in models])
-fig.supxlabel('Stakes probe minus text embedding (E5)', fontsize=7.5, color=INK)
-handles = [Line2D([], [], color=c, marker='o', ms=4, lw=1.3) for c in (COBALT, GREY, CRIMSON)]
-fig.legend(
+    ax.set_yticks(y)
+    ax.set_yticklabels(models_short := [SHORT[mm] for mm in models])
+    ax.tick_params(axis='y', labelcolor=T.INK_2)
+key = axes.flat[-1]
+key.axis('off')
+handles = [Line2D([], [], color=c, marker='o', ms=3.2, lw=1.1) for c in (BETTER, UNDECIDED, WORSE)]
+key.legend(
     handles,
-    ['Stakes probe better', 'Undecided', 'Text embedding better'],
-    loc='upper center',
-    ncol=3,
+    ['Stakes probe better', 'Undecided', 'E5 better'],
+    loc='center left',
     frameon=False,
-    bbox_to_anchor=(0.5, 1.02),
+    handlelength=1.6,
+    title='Stakes probe minus E5',
+    title_fontproperties={'size': T.FS_NOTE, 'weight': 'bold'},
+    alignment='left',
 )
-fig.tight_layout(rect=(0, 0, 1, 0.93), w_pad=0.8)
-fig.savefig(FIG / 'differences.pdf')
-fig.savefig(
-    (RB_SCRATCH / 'text_baselines').mkdir(parents=True, exist_ok=True)
-    or RB_SCRATCH / 'text_baselines' / 'differences.png',
-    dpi=220,
-)
+T.save(fig, str(FIG / 'differences'), png_dir=str(RB_SCRATCH / 'text_baselines'), expect_width=T.COL)
 print('wrote', *sorted(p.name for p in TAB.iterdir()), *sorted(p.name for p in FIG.iterdir()))

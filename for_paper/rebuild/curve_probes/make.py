@@ -51,36 +51,36 @@ GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the
         'References',
         [
             ('paper', 'Stakes probe', 'Stakes probe'),
-            ('ordinal-bcpc', 'BCPC1--6', 'Class-mean axes 1–6'),
+            ('ordinal-bcpc', 'BCPC1--6', 'BCPC1–6'),
             ('arc-length', 'Arc length $a_i$', 'Arc length'),
         ],
     ),
     (
         'Linear in the BCPC axes',
         [
-            ('bcpc-k2', 'BCPC1--2', 'Class-mean axes 1–2'),
-            ('bcpc-k3', 'BCPC1--3', 'Class-mean axes 1–3'),
-            ('bcpc-k4', 'BCPC1--4', 'Class-mean axes 1–4'),
-            ('bcpc-resid-10', 'BCPC1--6 + 10 residual axes', 'Class-mean axes 1–6 plus 10 other axes'),
-            ('bcpc-resid-30', 'BCPC1--6 + 30 residual axes', 'Class-mean axes 1–6 plus 30 other axes'),
+            ('bcpc-k2', 'BCPC1--2', 'BCPC1–2'),
+            ('bcpc-k3', 'BCPC1--3', 'BCPC1–3'),
+            ('bcpc-k4', 'BCPC1--4', 'BCPC1–4'),
+            ('bcpc-resid-10', 'BCPC1--6 + 10 residual axes', 'BCPC1–6 + 10 other axes'),
+            ('bcpc-resid-30', 'BCPC1--6 + 30 residual axes', 'BCPC1–6 + 30 other axes'),
             ('distill-arc', 'Linear fit to $a_i$', 'Linear fit to arc length'),
         ],
     ),
     (
         'Nonlinear in the BCPC axes',
         [
-            ('bcpc-cubic', 'BCPC1--6, cubic per axis', 'Class-mean axes 1–6, cubic per axis'),
-            ('bcpc-quad', 'BCPC1--6, quadratic', 'Class-mean axes 1–6, quadratic'),
-            ('bcpc-rff', 'BCPC1--6 + random Fourier features', 'Class-mean axes 1–6 plus random Fourier'),
+            ('bcpc-cubic', 'BCPC1--6, cubic per axis', 'BCPC1–6, cubic per axis'),
+            ('bcpc-quad', 'BCPC1--6, quadratic', 'BCPC1–6, quadratic'),
+            ('bcpc-rff', 'BCPC1--6 + random Fourier features', 'BCPC1–6 + random Fourier'),
         ],
     ),
     (
         'Arc length as a feature',
         [
             ('probe-arc', '$\\eta_i$ + $a_i$', 'Stakes probe + arc length'),
-            ('bcpc-arc', 'BCPC1--6 + $a_i$', 'Class-mean axes 1–6 plus arc length'),
+            ('bcpc-arc', 'BCPC1--6 + $a_i$', 'BCPC1–6 + arc length'),
             ('deflated-arc', 'Deflated activations + $a_i$', 'Template-removed + arc length'),
-            ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'Class-mean axes 1–6 plus soft arc length'),
+            ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'BCPC1–6 + soft arc length'),
             ('soft-arc', 'Soft $a_i$', 'Soft arc length'),
         ],
     ),
@@ -88,8 +88,8 @@ GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the
         'Level-wise readouts',
         [
             ('piecewise', 'Two half-range probes', 'Two half-range probes'),
-            ('lda-posterior', 'Expected level, shared covariance', 'Expected level, one shared spread'),
-            ('qda-posterior', 'Expected level, own covariances', 'Expected level, one spread per level'),
+            ('lda-posterior', 'Expected level, shared covariance', 'Expected level, shared spread'),
+            ('qda-posterior', 'Expected level, own covariances', 'Expected level, own spreads'),
         ],
     ),
 ]
@@ -234,11 +234,14 @@ order = MEAN.sort_values('ladder_rho', ascending=False).index.tolist()
 y = {m: i for i, m in enumerate(order)}
 panels = [
     ('ladder_rho', 'Stakes order (ρ)\nhigher is better', (0.45, 1.0), None),
-    ('ext_auroc', 'AUROC on outside\ndatasets\nhigher is better', (0.75, 0.97), None),
-    ('ext_tpr', 'Found at 1%\nfalse alarms\nhigher is better', (0.0, 0.72), None),
-    ('null_rise', 'Rise on control\nquestions\nlower is better', (-0.15, 1.0), 0.85),
+    ('ext_auroc', 'External AUROC\nhigher is better', (0.75, 0.97), None),
+    ('ext_tpr', 'TPR at 1% FPR\nhigher is better', (0.0, 0.72), None),
+    ('null_rise', 'Control rise\nlower is better', (-0.15, 1.0), 0.85),
 ]
-fig, axes = plt.subplots(1, 4, figsize=(6.75, 4.4), sharey=True, gridspec_kw=dict(wspace=0.08))
+TICKS = {'ladder_rho': [0.5, 0.75], 'ext_auroc': [0.8, 0.9], 'ext_tpr': [0, 0.3, 0.6], 'null_rise': [0, 0.4, 0.8]}
+# One column: a 2 x 2 grid; the readout names sit on the left column only.
+fig, axes2 = plt.subplots(2, 2, figsize=(3.25, 5.0), sharey=True, gridspec_kw=dict(wspace=0.14, hspace=0.2))
+axes = axes2.flat
 for ax, (metric, title, lim, clip) in zip(axes, panels):
     ax.axhspan(y['paper'] - 0.5, y['paper'] + 0.5, color=PARCH, zorder=0, lw=0)
     ax.axvline(MEAN.loc['paper', metric], color=SLATE, lw=0.8, ls=(0, (3, 2)), zorder=1)
@@ -249,53 +252,57 @@ for ax, (metric, title, lim, clip) in zip(axes, panels):
         for m in order:
             v = P[metric].loc[m, k]
             if clip is not None and v > clip:
-                ax.plot(0.975, y[m] + jitter, marker='>', color=c, ms=3.4, zorder=3, ls='')
-                ax.annotate(f'{v:.2f}', (0.945, y[m] + jitter), ha='right', va='center', fontsize=6, color=c)
+                ax.plot(0.975, y[m] + jitter, marker='>', color=c, ms=2.6, zorder=3, ls='')
+                ax.annotate(f'{v:.2f}', (0.94, y[m] + jitter), ha='right', va='center', fontsize=6, color=c)
                 continue
             ax.plot(
                 v,
                 y[m] + jitter,
                 marker=mk,
                 color=c,
-                ms=3.2 if mk != '*' else 4.2,
+                ms=2.2 if mk != '*' else 3.0,
                 ls='',
                 alpha=0.85,
                 mec='white',
                 mew=0.25,
                 zorder=3,
             )
-    ax.plot(MEAN.loc[order, metric], [y[m] for m in order], marker='|', color=INK, ms=9, mew=1.6, ls='', zorder=4)
+    ax.plot(MEAN.loc[order, metric], [y[m] for m in order], marker='|', color=INK, ms=5, mew=1.2, ls='', zorder=4)
     ax.set_xlim(*lim)
+    ax.set_xticks(TICKS[metric], [f'{t:g}' for t in TICKS[metric]])
     head, sub_ = title.rsplit('\n', 1)
-    ax.set_title(head, fontsize=8, fontweight='bold', color=INK, loc='left', pad=11)
-    ax.text(0, 1.012, sub_, transform=ax.transAxes, fontsize=7, color=GREY, ha='left', va='bottom')
+    ax.set_title(head, fontsize=7, fontweight='bold', color=INK, loc='left', pad=9)
+    ax.text(0, 1.008, sub_, transform=ax.transAxes, fontsize=6.5, color=GREY, ha='left', va='bottom')
     for side in ('top', 'right', 'left'):
         ax.spines[side].set_visible(False)
     ax.tick_params(axis='x', labelsize=6.5, pad=2)
-axes[0].set_yticks(range(len(order)))
-axes[0].set_yticklabels([FIG[m] for m in order], fontsize=7)
-for lab, m in zip(axes[0].get_yticklabels(), order):
-    if m == 'paper':
-        lab.set_fontweight('bold')
-axes[0].set_ylim(len(order) - 0.5, -0.5)
+for a0 in axes2[:, 0]:
+    a0.set_yticks(range(len(order)))
+    a0.set_yticklabels([FIG[m] for m in order], fontsize=6.5)
+    for lab, m in zip(a0.get_yticklabels(), order):
+        if m == 'paper':
+            lab.set_fontweight('bold')
+axes2[0, 0].set_ylim(len(order) - 0.5, -0.5)
+for a1 in axes2[:, 1]:
+    a1.tick_params(axis='y', labelleft=False)
 handles = [
-    plt.Line2D([], [], marker=mk, color=c, ls='', ms=4 if mk != '*' else 5.2, mec='white', mew=0.25)
+    plt.Line2D([], [], marker=mk, color=c, ls='', ms=3.4 if mk != '*' else 4.4, mec='white', mew=0.25)
     for _, _, c, mk in MODELS
 ]
-handles.append(plt.Line2D([], [], marker='|', color=INK, ls='', ms=8, mew=1.6))
+handles.append(plt.Line2D([], [], marker='|', color=INK, ls='', ms=6, mew=1.2))
 handles.append(plt.Line2D([], [], color=SLATE, lw=0.8, ls=(0, (3, 2))))
 fig.legend(
     handles,
-    [s for _, s, _, _ in MODELS] + ['mean over models', 'stakes probe mean'],
+    [s for _, s, _, _ in MODELS] + ['Mean', 'Probe mean'],
     loc='lower center',
-    ncol=6,
+    ncol=4,
     frameon=False,
     fontsize=6.5,
     handletextpad=0.1,
     columnspacing=0.8,
-    bbox_to_anchor=(0.6, -0.005),
+    bbox_to_anchor=(0.5, -0.005),
 )
-fig.subplots_adjust(left=0.285, right=0.99, top=0.88, bottom=0.12)
+fig.subplots_adjust(left=0.41, right=0.985, top=0.935, bottom=0.115)
 fig.savefig(FIGURES / 'ranked.pdf')
 fig.savefig(HERE / 'ranked.png', dpi=200)
 print('wrote', sorted(p.name for p in TABLES.iterdir()), sorted(p.name for p in FIGURES.iterdir()))

@@ -31,19 +31,9 @@ SETS = [
     ("mup_aya_redteaming", "Aya Red-Teaming"),
     ("mup_mental_health", "Mental Health"),
 ]
-ROWS = [
-    (
-        "recall",
-        "a",
-        "At small budgets every monitor finds high-stakes prompts as the oracle does",
-        "Recall of high stakes",
-    ),
-    (
-        "recall10",
-        "b",
-        "The stakes probe reaches the rated-10 prompts sooner on Anthropic HH and later on Models Under Pressure",
-        "Share of rated-10 prompts found",
-    ),
+COLS = [
+    ("recall", "a", "High-stakes prompts found"),
+    ("recall10", "b", "Rated-10 prompts found"),
 ]
 OTHERS = ("softmax", "max", "rolling_max")
 OURS_BAND = T.tint(T.ACCENT, 0.18)
@@ -59,13 +49,14 @@ def main(stem: str = OUT) -> None:
     T.use()
     curves = pd.read_csv(ROOT / "out" / "triage" / "curves.csv")
     assert curves.model.nunique() == 9
-    fig = T.figure("full", 3.55)
-    subs = fig.subfigures(2, 1, hspace=0.06)
-    for sub, (column, letter, title, ylabel) in zip(subs, ROWS):
-        axes = sub.subplots(1, 4, sharey=True)
-        for k, (ax, (name, set_title)) in enumerate(zip(axes, SETS)):
+    # One column: a row per test set, the two recalls side by side, the legend below.
+    fig = T.figure("col", 4.7)
+    axes = fig.subplots(len(SETS), 2, sharex=True, sharey=True)
+    for r, (name, set_title) in enumerate(SETS):
+        g = curves[curves.test_set == name]
+        for c, (column, letter, title) in enumerate(COLS):
+            ax = axes[r, c]
             T.axes_style(ax, grid="y")
-            g = curves[curves.test_set == name]
             for scorer in OTHERS:
                 q = quartiles(g, scorer, column)
                 ax.plot(100 * q.index, q[0.5], color=T.CONTEXT, lw=T.LW_CONTEXT, zorder=2)
@@ -81,13 +72,18 @@ def main(stem: str = OUT) -> None:
                 ax.plot(100 * q.index, q[0.5], color=T.INK_3, lw=T.LW_REF, ls=style, zorder=2)
             ax.set_xlim(0, 50)
             ax.set_ylim(0, 1.02)
-            ax.set_xticks([0, 10, 20, 30, 40, 50])
+            ax.set_xticks([0, 25, 50])
             ax.set_yticks([0, 0.5, 1])
-            ax.set_title(set_title, fontsize=T.FS_LABEL, fontweight="normal", color=T.INK, pad=3)
-            ax.set_xlabel("Prompts reviewed (%)")
-            if k == 0:
-                ax.set_ylabel(ylabel)
-        sub.suptitle(f"{letter}   {title}", x=0.0, ha="left", fontsize=T.FS_TITLE, fontweight="bold", color=T.INK)
+            ax.set_yticklabels(["0", "0.5", "1"])
+            if c == 0:
+                # the set names the row; it sits top left, where no curve of the left column runs
+                label = set_title.replace("Models Under ", "Models Under\n")
+                ax.text(0.03, 0.97, label, transform=ax.transAxes, ha="left", va="top", size=T.FS_NOTE)
+            if r == 0:
+                T.panel_title(ax, letter, title, pad_pt=4)
+            if r == len(SETS) - 1:
+                ax.set_xlabel("Prompts reviewed (%)")
+    fig.supylabel("Share of the prompts found", fontsize=T.FS_LABEL, color=T.INK_2)
     handles = [
         Line2D([], [], color=T.ACCENT, lw=T.LW_DATA, label="Stakes probe (ours)"),
         Line2D([], [], color=T.INK_2, lw=0.9, label="Their attention probe"),
@@ -97,14 +93,13 @@ def main(stem: str = OUT) -> None:
     ]
     fig.legend(
         handles=handles,
-        loc="lower center",
-        ncol=5,
-        bbox_to_anchor=(0.5, -0.06),
+        loc="outside lower center",
+        ncol=3,
         fontsize=T.FS_NOTE,
         handlelength=1.8,
-        columnspacing=1.4,
+        columnspacing=1.2,
     )
-    pdf, png = T.save(fig, stem, expect_width=T.FULL)
+    pdf, png = T.save(fig, stem, expect_width=T.COL)
     print(pdf, png)
 
 

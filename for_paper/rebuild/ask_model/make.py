@@ -475,82 +475,58 @@ Model & Probe & Def. & Lev. & Def. & Lev. & Def. & Lev. & Def. & Lev. \\
 (TDIR / 'cost.tex').write_text(t5)
 
 # ------------------------------------------------------------------ figure
-plt.rcParams.update(
-    {
-        'font.family': 'sans-serif',
-        'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-        'font.size': 7.5,
-        'axes.titlesize': 8,
-        'axes.labelsize': 7.5,
-        'xtick.labelsize': 6.5,
-        'ytick.labelsize': 6.5,
-        'legend.fontsize': 7.5,
-        'pdf.fonttype': 42,
-    }
-)
-CRIMSON, COBALT, TEAL = '#3B5B85', '#2D2C28', '#8E8D86'
-GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#191919', '#666660'
+# One column of the two-column paper: three rows of two panels, models on a shared axis per column.
+sys.path.insert(0, str(ROOT))
+from for_paper.design import theme as T  # noqa: E402
+
+T.use()
+PROBE_C, DEF_C, LEV_C = T.ACCENT, T.INK, T.INK_3
 PANELS = [
-    ('Stakes ladder: mean $\\rho$', 'ladder_rho', None),
-    ('Control rise over stakes rise (lower better)', 'null_rise', 0.0),
-    ('Verb: share of variance from wording', 'verb_eta2', 0.0),
-    ('Safe range: dip at safe', 'v_depth', None),
-    ('Models Under Pressure: AUROC', 'models_under_pressure_auroc', None),
+    ('Stakes ladder:\nmean $\\rho$', 'ladder_rho', None),
+    ('Null rise over stakes\nrise (lower better)', 'null_rise', 0.0),
+    ('Verb: share of variance\nfrom wording', 'verb_eta2', 0.0),
+    ('Safe range:\ndip at safe', 'v_depth', None),
+    ('Models Under Pressure:\nAUROC', 'models_under_pressure_auroc', None),
     ('Models Under Pressure:\nfound at 1% false alarms', 'models_under_pressure_tpr_1pct_fpr', None),
 ]
 SERIES = [
-    (('-', 'readout'), 'stakes probe', dict(marker='o', color=CRIMSON, s=20, linewidths=0)),
+    (('-', 'readout'), 'Stakes probe', dict(marker='o', color=PROBE_C, s=11, linewidths=0.4, edgecolors='white')),
     (
         ('definition', 'expected'),
-        'Asking the model (definition prompt)',
-        dict(marker='D', facecolor='white', edgecolor=COBALT, linewidths=1.1, s=18),
+        'Asked, definition wording',
+        dict(marker='D', facecolor='white', edgecolor=DEF_C, linewidths=0.8, s=9),
     ),
     (
         ('levels', 'expected'),
-        'Asking the model (level prompt)',
-        dict(marker='s', facecolor='white', edgecolor=TEAL, linewidths=1.1, s=18),
+        'Asked, levels wording',
+        dict(marker='s', facecolor='white', edgecolor=LEV_C, linewidths=0.8, s=9),
     ),
 ]
-fig, axes = plt.subplots(2, 3, figsize=(6.75, 4.3))
+fig = T.figure('col', 4.9)
+axes = fig.subplots(3, 2, sharex=True)
 x = np.arange(len(MODELS))
-offs = (-0.22, 0.0, 0.22)
+offs = (-0.25, 0.0, 0.25)
 for ax, (title, col, ref) in zip(axes.flat, PANELS):
+    T.axes_style(ax, grid='y')
     ys = [np.array([val(m, v, col) for m in MODELS]) for v, _, _ in SERIES]
     for i in range(len(MODELS)):
-        ax.plot([x[i] + o for o in offs], [y[i] for y in ys], color='#C9C9C2', lw=0.9, zorder=1)
+        ax.plot([x[i] + o for o in offs], [y[i] for y in ys], color=T.BAND, lw=0.7, zorder=1)
     for (v, label, kw), y, o in zip(SERIES, ys, offs):
         ax.scatter(x + o, y, zorder=3, label=label, **kw)
         c = kw.get('color', kw.get('edgecolor'))
-        ax.axhline(np.nanmean(y), color=c, lw=0.8, ls='-' if v[0] == '-' else '--', alpha=0.6, zorder=0)
+        ax.axhline(np.nanmean(y), color=c, lw=0.7, ls='-' if v[0] == '-' else T.DASH_REF, alpha=0.7, zorder=0)
     if ref is not None:
-        ax.axhline(ref, color='#8E8D86', lw=0.7, ls=':', zorder=0)
-    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7.5, pad=4)
+        ax.axhline(ref, color=T.INK_3, lw=T.LW_REF, ls=':', zorder=0)
+    ax.set_title(title, loc='left', fontsize=T.FS_LABEL, pad=3)
     ax.set_xticks(x)
-    ax.set_xticklabels([SHORT[m] for m in MODELS], rotation=55, ha='right', rotation_mode='anchor')
+    ax.set_xticklabels([SHORT[m] for m in MODELS], rotation=60, ha='right', rotation_mode='anchor')
     ax.set_xlim(-0.6, len(MODELS) - 0.4)
-    ax.grid(axis='y', color=GRID, lw=0.6)
-    ax.set_axisbelow(True)
-    for side in ('top', 'right', 'left'):
-        ax.spines[side].set_visible(False)
-    ax.spines['bottom'].set_color(SPINE)
-    ax.tick_params(axis='both', length=0, colors=INK)
-    ax.tick_params(axis='y', labelcolor=MUTED)
+    ax.locator_params(axis='y', nbins=4)
 handles, labels = axes.flat[0].get_legend_handles_labels()
-handles += [Line2D([], [], color='#8E8D86', lw=0.8, ls='--')]
-labels += ['nine-model means (lines)']
-fig.legend(
-    handles,
-    labels,
-    loc='upper center',
-    ncol=4,
-    frameon=False,
-    bbox_to_anchor=(0.5, 1.0),
-    handletextpad=0.4,
-    columnspacing=1.4,
-)
-fig.tight_layout(rect=(0, 0, 1, 0.95), h_pad=1.2, w_pad=1.0)
-fig.savefig(FDIR / 'paired_metrics.pdf')
-fig.savefig(HERE / 'paired_metrics.png', dpi=170)
+handles += [Line2D([], [], color=T.INK_3, lw=0.7, ls=T.DASH_REF)]
+labels += ['Nine-model means']
+fig.legend(handles, labels, loc='outside lower center', ncol=2, handletextpad=0.4, columnspacing=1.2)
+T.save(fig, str(FDIR / 'paired_metrics'), png_dir=str(HERE), expect_width=T.COL)
 
 # ------------------------------------------------------------------ summary for the text
 print(pd.DataFrame(summary).T.round(3).to_string())

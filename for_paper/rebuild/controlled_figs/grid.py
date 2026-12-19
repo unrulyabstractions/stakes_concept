@@ -8,19 +8,20 @@ from .style import FONT_SANS, INK, W_FULL, apply_plotly_theme
 
 class Grid:
     """row_h: heights of the panels stacked for one model; gaps: gaps between them (len(row_h)-1);
-    block_gap: gap between two rows of models; hgap: gap between columns; margin: l, r, t, b. All in px."""
+    block_gap: gap between two rows of models; hgap: gap between columns; margin: l, r, t, b; width: canvas
+    width (W_FULL for a page-wide figure, W_COL for a column figure). All in px."""
 
-    def __init__(self, n, nc, row_h, gaps=(), block_gap=60, hgap=22, margin=None, theme=None):
+    def __init__(self, n, nc, row_h, gaps=(), block_gap=60, hgap=22, margin=None, theme=None, width=W_FULL):
         self.n, self.nc, self.nr = n, nc, len(row_h)
         self.nb = math.ceil(n / nc)
         self.m = margin
-        self.pw = W_FULL - margin['l'] - margin['r']
+        self.pw = width - margin['l'] - margin['r']
         block = sum(row_h) + sum(gaps)
         self.ph = self.nb * block + (self.nb - 1) * block_gap
         self.h = self.ph + margin['t'] + margin['b']
         specs = [[{} if (b * nc + c) < n else None for c in range(nc)] for b in range(self.nb) for _ in range(self.nr)]
         self.fig = make_subplots(rows=self.nb * self.nr, cols=nc, specs=specs)
-        apply_plotly_theme(self.fig, width=W_FULL, height=self.h, margin=margin, **(theme or {}))
+        apply_plotly_theme(self.fig, width=width, height=self.h, margin=margin, **(theme or {}))
         cw = (self.pw - (nc - 1) * hgap) / nc
         self.cw = cw
         for i in range(n):

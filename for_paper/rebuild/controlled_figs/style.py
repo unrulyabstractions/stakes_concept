@@ -38,6 +38,7 @@ PAPER_FIGURES_DIR = pathlib.Path((str(RB_PAPER) + "/figures"))
 # Print-scale canvas & typography standards (calibrated for 6.75 in ICML width)
 # ---------------------------------------------------------------------------
 W_FULL = 760
+W_COL = 312  # one ICML column (3.25 in): printed at scale 1, so 8 px of font is 6 pt
 FONT_SANS = "Helvetica Neue, Helvetica, Arial, sans-serif"
 FONT_MONO = "Menlo, Courier New, monospace"
 

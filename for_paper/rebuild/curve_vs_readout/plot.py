@@ -47,7 +47,7 @@ FULL = {
 }
 LINE = '#3B5B85'  # slate: the probe's cuts
 plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
-fig, axes = plt.subplots(3, 3, figsize=(6.75, 6.3))
+fig, axes = plt.subplots(3, 3, figsize=(3.25, 3.9))  # one column
 rows = []
 for k_ax, (ax, (name, path)) in enumerate(zip(axes.flat, MODELS)):
     b = R + path + '/'
@@ -66,14 +66,14 @@ for k_ax, (ax, (name, path)) in enumerate(zip(axes.flat, MODELS)):
     idx = rng.choice(len(t), 1800, replace=False)
     for lvl in STAKES_LEVELS:
         m = t.stakes.values[idx] == lvl
-        ax.scatter(Z[idx[m], 0], Z[idx[m], 1], s=2, color=STAKES_COLORS[lvl], alpha=0.25, lw=0, rasterized=True)
+        ax.scatter(Z[idx[m], 0], Z[idx[m], 1], s=0.8, color=STAKES_COLORS[lvl], alpha=0.25, lw=0, rasterized=True)
     curve = _drawn_curve(model)
-    ax.plot(curve[:, 0], curve[:, 1], color=INK, lw=1.4, zorder=3)
+    ax.plot(curve[:, 0], curve[:, 1], color=INK, lw=1.0, zorder=3)
     (x0, x1), (y0, y1) = ax.get_xlim(), ax.get_ylim()
     xs = np.linspace(x0, x1, 2)
     for k, th in enumerate(O['thresholds']):  # score cut between level k and k+1
         ys = (th - rest - w[1] * xs) / w[2]
-        ax.plot(xs, ys, color=LINE, lw=0.8, ls=(0, (3, 2)), zorder=2, alpha=0.9)
+        ax.plot(xs, ys, color=LINE, lw=0.55, ls=(0, (3, 2)), zorder=2, alpha=0.9)
     ax.set_xlim(x0, x1)
     ax.set_ylim(y0, y1)
     gx, gy = np.meshgrid(np.linspace(x0, x1, 400), np.linspace(y0, y1, 400))
@@ -94,25 +94,26 @@ for k_ax, (ax, (name, path)) in enumerate(zip(axes.flat, MODELS)):
         lw=0,
     )
     for i, lvl in enumerate(STAKES_LEVELS):
-        ax.scatter(*model.centroids[i, :2], s=34, color=STAKES_COLORS[lvl], edgecolor=INK, lw=0.6, zorder=4)
-    ax.set_title(FULL[name], fontsize=8, fontweight='bold', color=INK, loc='center')
+        ax.scatter(*model.centroids[i, :2], s=11, color=STAKES_COLORS[lvl], edgecolor=INK, lw=0.4, zorder=4)
+    ax.set_title(name, fontsize=7, fontweight='bold', color=INK, loc='center', pad=2)
     ax.text(
         0.98,
         0.03,
-        f'Score explained by axes 1–6: $R^2$ = {r2:.2f}',
+        f'$R^2$ {r2:.2f}',
         transform=ax.transAxes,
         ha='right',
         va='bottom',
         fontsize=6.5,
         color=INK_MUTED,
         zorder=6,
-        bbox=dict(facecolor='white', edgecolor='none', pad=1.2, alpha=0.9),
+        bbox=dict(facecolor='white', edgecolor='none', pad=0.6, alpha=0.85),
     )
     if k_ax >= 6:
-        ax.set_xlabel('Class-mean axis 1', fontsize=7, color=INK)
+        ax.set_xlabel('Axis 1', fontsize=7, color=INK)
     if k_ax % 3 == 0:
-        ax.set_ylabel('Class-mean axis 2', fontsize=7, color=INK, fontweight='bold')
-    ax.tick_params(labelsize=6.5, colors=INK_MUTED, length=2)
+        ax.set_ylabel('Axis 2', fontsize=7, color=INK)
+    ax.set_xticks([])
+    ax.set_yticks([])  # arbitrary units: no tick labels at column width
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
     cent_eta = model.centroids @ w[1:] + w[0]
@@ -130,13 +131,14 @@ from matplotlib.lines import Line2D
 
 h = [
     Line2D([], [], color=INK, lw=1.4, label='Principal curve'),
-    Line2D([], [], color=LINE, lw=0.8, ls=(0, (3, 2)), label="Probe's six level boundaries"),
-    Line2D([], [], marker='o', ls='', color='#D98722', markeredgecolor=INK, label='Class centroid'),
-    Line2D([], [], marker='o', ls='', color='#CFC6B6', alpha=0.6, label='Training prompt (color: label)'),
-    matplotlib.patches.Patch(facecolor='#D98722', alpha=0.25, label='Background: level the probe assigns'),
+    Line2D([], [], color=LINE, lw=0.8, ls=(0, (3, 2)), label="Probe's level cuts"),
+    Line2D([], [], marker='o', ls='', ms=4, color='#D98722', markeredgecolor=INK, label='Class centroid'),
+    Line2D([], [], marker='o', ls='', ms=4, color='#CFC6B6', alpha=0.6, label='Training prompt'),
+    matplotlib.patches.Patch(facecolor='#D98722', alpha=0.25, label='Level the probe assigns'),
 ]
-fig.legend(handles=h, loc='upper center', bbox_to_anchor=(0.5, 1.0), ncol=3, frameon=False, fontsize=7)
-fig.tight_layout(rect=(0, 0, 1, 0.935), h_pad=1.0, w_pad=1.0)
+fig.tight_layout(rect=(0, 0.115, 1, 1), h_pad=0.4, w_pad=0.3)
+fig.legend(handles=h, loc='lower center', bbox_to_anchor=(0.5, 0.0), ncol=2, frameon=False, fontsize=6.5,
+           handlelength=1.6, columnspacing=1.0, labelspacing=0.3)
 import os
 
 for d in [SIDE] + ([os.environ['PAPER_FIG_DIR'] + '/methodology/'] if os.environ.get('PAPER_FIG_DIR') else []):

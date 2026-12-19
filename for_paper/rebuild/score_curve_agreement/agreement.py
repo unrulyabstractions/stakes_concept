@@ -87,33 +87,34 @@ SLATE, SLATE_LIGHT, PAPER_INK, GREY, TABNEG = '#3B5B85', '#8FA2BD', '#2D2C28', '
 FIG_DIRS = [OUT] + ([os.environ['PAPER_FIG_DIR'] + '/readout/'] if os.environ.get('PAPER_FIG_DIR') else [])
 plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
 # Figure A: training-set agreement per model, four measures.
-fig, ax = plt.subplots(1, 1, figsize=(6.75, 2.0))
+fig, ax = plt.subplots(1, 1, figsize=(3.25, 2.75))  # one column: models are rows
 measures = [
-    ('pooled_rho', 'Spearman $\\rho$, all prompts', SLATE, 'o'),
-    ('within_class_rho_mean', 'Spearman $\\rho$ within a level (mean)', SLATE_LIGHT, 's'),
-    ('r2_score_from_bcpc', 'Score explained by the curve axes ($R^2$)', PAPER_INK, 'D'),
-    ('level_kappa_quadratic', 'Level agreement (weighted kappa)', GREY, '^'),
+    ('pooled_rho', '$\\rho$, all prompts', SLATE, 'o'),
+    ('within_class_rho_mean', '$\\rho$ within a level (mean)', SLATE_LIGHT, 's'),
+    ('r2_score_from_bcpc', '$R^2$ from the curve axes', PAPER_INK, 'D'),
+    ('level_kappa_quadratic', 'Weighted $\\kappa$ of levels', GREY, '^'),
 ]
 x = np.arange(len(T))
 for j, (col, lab_, c, m) in enumerate(measures):
-    ax.scatter(x + (j - 1.5) * 0.14, T[col], color=c, marker=m, s=26, label=lab_, zorder=3, edgecolor='white', lw=0.5)
-ax.set_xticks(x, T.model, fontsize=7)
-ax.set_ylim(0.5, 1.0)
-ax.set_yticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
-ax.tick_params(labelsize=7, length=2)
-ax.set_ylabel('Agreement of score\nand arc length', color=INK, fontsize=7)
-ax.grid(axis='y', color='#E6E3DC', lw=0.6)
+    ax.scatter(T[col], x + (j - 1.5) * 0.17, color=c, marker=m, s=18, label=lab_, zorder=3, edgecolor='white', lw=0.5)
+ax.set_yticks(x, T.model, fontsize=7)
+ax.invert_yaxis()
+ax.set_xlim(0.5, 1.0)
+ax.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+ax.tick_params(labelsize=6.5, length=2)
+ax.set_xlabel('Agreement of score and arc length', color=INK, fontsize=7)
+ax.grid(axis='x', color='#E6E3DC', lw=0.6)
 ax.set_axisbelow(True)
 for s in ('top', 'right'):
     ax.spines[s].set_visible(False)
 ax.legend(
-    loc='lower center',
-    bbox_to_anchor=(0.5, 1.0),
+    loc='upper center',
+    bbox_to_anchor=(0.42, -0.17),
     ncol=2,
     frameon=False,
-    fontsize=7,
+    fontsize=6.5,
     handletextpad=0.2,
-    columnspacing=1.2,
+    columnspacing=1.0,
 )
 fig.tight_layout()
 for d in FIG_DIRS:
@@ -137,7 +138,7 @@ NAMES = {
 }
 cols = [c for c in NAMES if f'eval_{c}' in T]
 M = T[[f'eval_{c}' for c in cols]].to_numpy().T
-fig, ax = plt.subplots(figsize=(6.75, 3.9))
+fig, ax = plt.subplots(figsize=(3.25, 3.55))  # one column
 DIVERGE = LinearSegmentedColormap.from_list('tabneg_white_slate', [TABNEG, '#FFFFFF', SLATE])
 im = ax.imshow(M, cmap=DIVERGE, norm=TwoSlopeNorm(vmin=-1, vcenter=0, vmax=1), aspect='auto')
 for i in range(M.shape[0]):
@@ -148,15 +149,16 @@ for i in range(M.shape[0]):
             f'{M[i, j]:.2f}',
             ha='center',
             va='center',
-            fontsize=6.5,
+            fontsize=6,
             color='white' if abs(M[i, j]) > 0.75 else PAPER_INK,
         )
-ax.set_xticks(range(len(T)), T.model, fontsize=7)
-ax.set_yticks(range(len(cols)), [NAMES[c] for c in cols], fontsize=7)
+ax.set_xticks(range(len(T)), T.model, fontsize=6.5, rotation=45, ha='left', rotation_mode='anchor')
+ax.xaxis.tick_top()
+ax.set_yticks(range(len(cols)), [NAMES[c] for c in cols], fontsize=6.5)
 ax.tick_params(length=0)
 [s.set_visible(False) for s in ax.spines.values()]
-cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
-cb.set_label('Spearman $\\rho$ (score, arc length)', color=INK, fontsize=7)
+cb = fig.colorbar(im, ax=ax, orientation='horizontal', fraction=0.035, pad=0.03, aspect=40)
+cb.set_label('Spearman $\\rho$ of score and arc length', color=INK, fontsize=7)
 cb.ax.tick_params(labelsize=6.5, length=2)
 cb.outline.set_visible(False)
 fig.tight_layout()

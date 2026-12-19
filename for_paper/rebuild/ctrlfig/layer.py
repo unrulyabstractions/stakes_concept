@@ -241,19 +241,23 @@ def spread(ends, lo, hi, gap):
     return dict(zip(order, ys))
 
 
-fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.75), sharex=True)
-for ax, key, title, ylim, gap in (
-    (axes[0], 'rho', 'Stakes order ($\\rho$)', (-0.15, 1.0), 0.062),
-    (axes[1], 'auroc', 'AUROC on outside datasets', (0.5, 1.0), 0.027),
+# One column wide (3.25 in): the two measures stacked, the model names at the line ends.
+fig, axes = plt.subplots(2, 1, figsize=(3.25, 3.8), sharex=True)
+for ax, key, title, ylim in (
+    (axes[0], 'rho', 'Stakes order ($\\rho$)', (-0.15, 1.0)),
+    (axes[1], 'auroc', 'AUROC on outside datasets', (0.5, 1.0)),
 ):
     ends = {}
     for name in ORDER:
         f = sweeps[name]
-        ax.plot(f['x'], f[key], '-', color=LINE, lw=0.9, alpha=0.85, zorder=3)
+        ax.plot(f['x'], f[key], '-', color=LINE, lw=0.8, alpha=0.85, zorder=3)
         read = f.set_index('layer').loc[READ[name]]
-        ax.plot(read['x'], read[key], 'o', color=INK, ms=4.0, mfc='white', mew=1.0, zorder=4)
+        ax.plot(read['x'], read[key], 'o', color=INK, ms=3.6, mfc='white', mew=0.9, zorder=4)
         last = f.sort_values('x').iloc[-1]
         ends[name] = (last['x'], last[key])
+    # labels at least one 6.5 pt line apart, measured on this axes' printed height
+    ax_h_pt = 72 * fig.get_figheight() * 0.36
+    gap = 7.2 / ax_h_pt * (ylim[1] - ylim[0])
     ys = spread({n: v[1] for n, v in ends.items()}, ylim[0], ylim[1], gap)
     for name, (xe, ye) in ends.items():
         ax.plot([xe, 1.015, 1.035], [ye, ye, ys[name]], color=LINE, lw=0.5, clip_on=False, zorder=2)
@@ -272,17 +276,18 @@ for ax, key, title, ylim, gap in (
             zorder=5,
             bbox=dict(boxstyle='square,pad=0.15', fc='white', ec='none', alpha=0.9),
         )
-    ax.set_title(title, loc='left', color=INK, fontweight='bold')
+    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7.5)
     ax.set_xlim(0, 1)
     ax.set_ylim(*ylim)
-    ax.set_xlabel('Layer depth (fraction of layers)')
+    ax.tick_params(labelsize=6.5)
     ax.grid(color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
+axes[1].set_xlabel('Layer depth (fraction of layers)', fontsize=7)
 handles = [
-    Line2D([], [], color=LINE, lw=0.9, label='One model'),
-    Line2D([], [], color=INK, marker='o', mfc='white', ls='none', ms=4.0, mew=1.0, label='Layer we read'),
+    Line2D([], [], color=LINE, lw=0.8, label='One model'),
+    Line2D([], [], color=INK, marker='o', mfc='white', ls='none', ms=3.6, mew=0.9, label='Layer we read'),
     Line2D([], [], color=INK, lw=0.8, ls=(0, (3, 2)), label='70% depth'),
 ]
 fig.legend(
@@ -290,12 +295,12 @@ fig.legend(
     loc='upper center',
     ncol=3,
     frameon=False,
-    bbox_to_anchor=(0.5, 1.02),
-    fontsize=7,
-    handlelength=1.8,
-    columnspacing=1.6,
+    bbox_to_anchor=(0.5, 1.0),
+    fontsize=6.5,
+    handlelength=1.6,
+    columnspacing=1.2,
 )
-fig.tight_layout(rect=(0, 0, 1, 0.92), w_pad=4.0)
+fig.tight_layout(rect=(0, 0, 0.86, 0.955), h_pad=1.2)
 fig.savefig(FIG / 'by_depth.pdf')
 fig.savefig(HERE / 'by_depth.png', dpi=200)
 

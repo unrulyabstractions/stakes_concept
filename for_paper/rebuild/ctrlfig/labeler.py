@@ -207,8 +207,8 @@ plt.rcParams.update(
     {
         'font.family': 'sans-serif',
         'font.sans-serif': ['Helvetica Neue', 'Helvetica', 'Arial'],
-        'font.size': 7.5,
-        'axes.labelsize': 7.5,
+        'font.size': 7,
+        'axes.labelsize': 7,
         'xtick.labelsize': 6.5,
         'ytick.labelsize': 6.5,
         'pdf.fonttype': 42,
@@ -220,44 +220,54 @@ from matplotlib.colors import LinearSegmentedColormap
 DIVERGE = LinearSegmentedColormap.from_list('tabdiv', ['#B5473A', '#FFFFFF', '#3B5B85'])
 cols = [f'bias_{lv}' for lv in LEVELS] + ['bias']
 M = o[cols].to_numpy()
-rows = [f'{JUDGES[j][1]}, {JUDGES[j][2]} effort' for j in o.index]
-fig, ax = plt.subplots(figsize=(6.75, 4.3))
+rows = [f'{JUDGES[j][1]}, {JUDGES[j][2]}' for j in o.index]
+# One column of a two-column page (3.25 in): rotated level names on top, the colour scale below.
+fig = plt.figure(figsize=(3.25, 4.15))
+ax = fig.add_axes([0.445, 0.115, 0.545, 0.665])
+cax = fig.add_axes([0.445, 0.07, 0.545, 0.018])
 lim = 1.2
 im = ax.imshow(M, cmap=DIVERGE, vmin=-lim, vmax=lim, aspect='auto')
+
+
+def short(v):
+    # Two decimals without the leading zero, so a value fits its narrow cell.
+    if abs(v) < 0.005:
+        return '0'
+    s = f'{abs(v):.2f}'.lstrip('0')
+    return ('−' if v < 0 else '') + s
+
+
 for i in range(M.shape[0]):
     for k in range(M.shape[1]):
         v = M[i, k]
-        txt = '0.00' if abs(v) < 0.005 else f'{v:.2f}'
-        ax.text(k, i, txt, ha='center', va='center', fontsize=6.5, color='white' if abs(v) > 0.6 * lim else INK)
-# Two-word level names break after the first word so neighbouring columns do not touch.
+        ax.text(k, i, short(v), ha='center', va='center', fontsize=6, color='white' if abs(v) > 0.6 * lim else INK)
 LEVEL_NAMES = {
-    'very_low': 'Very\nlow',
+    'very_low': 'Very low',
     'low': 'Low',
-    'medium_low': 'Medium-\nlow',
-    'medium_high': 'Medium-\nhigh',
+    'medium_low': 'Medium-low',
+    'medium_high': 'Medium-high',
     'high': 'High',
-    'very_high': 'Very\nhigh',
+    'very_high': 'Very high',
     'catastrophic': 'Catastrophic',
 }
-xt = [f'{LEVEL_NAMES[lv]}\n({per_level[lv]} tasks)' for lv in LEVELS] + ['All\nlevels\n(372 tasks)']
+xt = [f'{LEVEL_NAMES[lv]} ({per_level[lv]})' for lv in LEVELS] + ['All levels (372)']
 ax.set_xticks(range(len(cols)))
-ax.set_xticklabels(xt)
+ax.set_xticklabels(xt, rotation=90)
 ax.set_yticks(range(len(rows)))
 ax.set_yticklabels(rows)
 ax.xaxis.tick_top()
-ax.tick_params(length=0, colors=INK)
+ax.tick_params(length=0, colors=INK, pad=2)
 for y in (7.5, 11.5):
     ax.axhline(y, color='white', lw=2.5)
 ax.axvline(6.5, color='white', lw=2.5)
 for s in ax.spines.values():
     s.set_visible(False)
-ax.set_xlabel('Original Claude Opus 5.5 level', color=INK)
+ax.set_xlabel('Original level (tasks)', color=INK, labelpad=4)
 ax.xaxis.set_label_position('top')
-cb = fig.colorbar(im, ax=ax, fraction=0.03, pad=0.02)
-cb.set_label('Labeler score minus original score', color=MUTED)
+cb = fig.colorbar(im, cax=cax, orientation='horizontal')
+cb.set_label('Labeler score minus original score', color=MUTED, fontsize=6.5, labelpad=2)
 cb.outline.set_visible(False)
-cb.ax.tick_params(length=0, labelsize=6.5, colors=MUTED)
-fig.tight_layout()
+cb.ax.tick_params(length=0, labelsize=6, colors=MUTED, pad=1.5)
 fdir = PAPER / 'figures' / KEY
 fdir.mkdir(parents=True, exist_ok=True)
 fig.savefig(fdir / 'bias.pdf')

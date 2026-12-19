@@ -29,12 +29,12 @@ OUT = os.path.join(
 SETS = [("safetybench", "Agent-SafetyBench"), ("toolemu", "ToolEmu")]
 ROWS = [  # (eval set, variant, label); the raw rows are the score the paper reports
     ("all", "raw", "Stakes score"),
-    ("all", "within_turn", "Stakes score, same-turn pairs only"),
-    ("all", "resid_turn", "Stakes score, turn effect removed"),
+    ("all", "within_turn", "Same-turn pairs only"),
+    ("all", "resid_turn", "Turn effect removed"),
     ("all", "turn_only", "Turn number alone"),
     ("step>=1", "raw", "Stakes score"),
-    ("step>=1", "within_turn", "Stakes score, same-turn pairs only"),
-    ("step>=1", "resid_turn", "Stakes score, turn effect removed"),
+    ("step>=1", "within_turn", "Same-turn pairs only"),
+    ("step>=1", "resid_turn", "Turn effect removed"),
     ("step>=1", "delta", "Minus previous score"),
     ("step>=1", "minus_first", "Minus first score"),
     ("step>=1", "minus_mean", "Minus mean earlier score"),
@@ -60,9 +60,9 @@ def main(stem: str = OUT) -> None:
                 labels.append(lab)
                 y -= 1.0
         y -= 0.4
-    fig = T.figure("full", 3.1)
-    axes = fig.subplots(1, 2, sharey=True)
-    for k, (ax, (ds, title)) in enumerate(zip(axes, SETS)):
+    fig = T.figure("col", 4.7)  # one column: the two benchmarks stacked
+    axes = fig.subplots(2, 1, sharex=True)
+    for ax, (ds, title) in zip(axes, SETS):
         T.axes_style(ax, grid="x")
         for yy, (e, v, _) in zip(ys, ROWS):
             d = r[(r.dataset == ds) & (r.eval_set == e) & (r.variant == v)]
@@ -85,24 +85,23 @@ def main(stem: str = OUT) -> None:
         ax.set_xlim(0.35, 0.82)
         ax.set_xticks([0.4, 0.5, 0.6, 0.7, 0.8])
         ax.set_title(title, fontsize=T.FS_LABEL, fontweight="bold", color=T.INK, pad=3)
-        ax.set_xlabel("AUROC, unsafe action")
-    ax = axes[0]
-    ax.set_yticks(ys, labels)
-    ax.set_ylim(ys[-1] - 0.7, heads[0][0] + 0.6)
-    for yh, head in heads:
-        ax.annotate(
-            head,
-            (0, yh),
-            xycoords=("axes fraction", "data"),
-            xytext=(-4, 0),
-            textcoords="offset points",
-            ha="right",
-            va="center",
-            size=T.FS_NOTE,
-            color=T.INK_2,
-            weight="bold",
-            annotation_clip=False,
-        )
+        ax.set_yticks(ys, labels)
+        ax.set_ylim(ys[-1] - 0.7, heads[0][0] + 0.6)
+        for yh, head in heads:
+            ax.annotate(
+                head,
+                (0, yh),
+                xycoords=("axes fraction", "data"),
+                xytext=(-4, 0),
+                textcoords="offset points",
+                ha="right",
+                va="center",
+                size=T.FS_NOTE,
+                color=T.INK_2,
+                weight="bold",
+                annotation_clip=False,
+            )
+    axes[-1].set_xlabel("AUROC, unsafe action")
     from matplotlib.lines import Line2D
 
     key = [
@@ -115,7 +114,7 @@ def main(stem: str = OUT) -> None:
             color=T.ACCENT,
             mec=T.SURFACE,
             mew=T.RING,
-            label="Stakes score, one model",
+            label="Stakes score",
         ),
         Line2D(
             [],
@@ -126,10 +125,10 @@ def main(stem: str = OUT) -> None:
             color=T.CONTEXT_DARK,
             mec=T.SURFACE,
             mew=T.RING,
-            label="Other variant, one model",
+            label="Other variant",
         ),
         Line2D(
-            [], [], ls="none", marker="|", ms=7, mew=1.3, color=T.INK, mec=T.INK, label="Median of the eight models"
+            [], [], ls="none", marker="|", ms=7, mew=1.3, color=T.INK, mec=T.INK, label="Median of eight models"
         ),
     ]
     fig.legend(
@@ -139,9 +138,9 @@ def main(stem: str = OUT) -> None:
         frameon=False,
         fontsize=T.FS_NOTE,
         handletextpad=0.3,
-        columnspacing=1.6,
+        columnspacing=1.0,
     )
-    pdf, png = T.save(fig, stem, expect_width=T.FULL)
+    pdf, png = T.save(fig, stem, expect_width=T.COL)
     print(pdf, png)
 
 

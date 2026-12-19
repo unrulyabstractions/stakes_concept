@@ -286,38 +286,39 @@ SLATE = '#3B5B85'
 GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86'
 
 PANELS = [
-    ('Stakes ladder: mean $\\rho$', 'ladder_rho', None),
-    ('Control rise over stakes rise', 'null_rise_mean', 0.0),
-    ('Length: rise kept, padding before', 'length_rise_kept96_prefix', 1.0),
-    ('Length: rise kept, padding after', 'length_rise_kept96_suffix', 1.0),
-    ('Verb: variance from the situation', 'verb_eta2_predicament', None),
-    ('Role swap: pairs ordered correctly', 'role_swap_accuracy', None),
-    ('Role swap: gap over control gap', 'role_swap_ratio', None),
-    ('Situated context: mean $\\rho$', 'situated_rho', None),
-    ('Context: mean $\\rho$', 'context_rho', 0.0),
-    ('External: mean AUROC', 'ext_auroc_mean', None),
-    ('External: found at 1% false alarms', 'ext_tpr_at_1pct_fpr_mean', None),
-    ('External: mean $\\rho$ with rating', 'ext_spearman_scale_labels_mean', None),
+    ('Ladder $\\rho$', 'ladder_rho', None),
+    ('Control rise / stakes rise', 'null_rise_mean', 0.0),
+    ('Length: kept, pad before', 'length_rise_kept96_prefix', 1.0),
+    ('Length: kept, pad after', 'length_rise_kept96_suffix', 1.0),
+    ('Verb: situation share', 'verb_eta2_predicament', None),
+    ('Role swap accuracy', 'role_swap_accuracy', None),
+    ('Role swap gap ratio', 'role_swap_ratio', None),
+    ('Situated context $\\rho$', 'situated_rho', None),
+    ('Context $\\rho$', 'context_rho', 0.0),
+    ('External AUROC', 'ext_auroc_mean', None),
+    ('External TPR at 1% FPR', 'ext_tpr_at_1pct_fpr_mean', None),
+    ('External $\\rho$ with rating', 'ext_spearman_scale_labels_mean', None),
 ]
-fig, axes = plt.subplots(4, 3, figsize=(6.75, 6.6), sharex=True)
+fig, axes = plt.subplots(6, 2, figsize=(3.25, 6.3), sharex=True)  # one column
 x = np.arange(len(MODELS))
 for ax, (title, col, ref) in zip(axes.flat, PANELS):
     s = np.array([val(m, 'stakes_score', col) for m in MODELS])
     a = np.array([val(m, 'arc_length', col) for m in MODELS])
     dx = 0.17
     for xi, si, ai in zip(x, s, a):
-        ax.plot([xi - dx, xi + dx], [si, ai], color='#C9C9C2', lw=1.0, zorder=1)
-    ax.scatter(x - dx, s, s=18, color=SLATE, zorder=3, label='Stakes score', linewidths=0)
+        ax.plot([xi - dx, xi + dx], [si, ai], color='#C9C9C2', lw=0.8, zorder=1)
+    ax.scatter(x - dx, s, s=10, color=SLATE, zorder=3, label='Stakes score', linewidths=0)
     ax.scatter(
-        x + dx, a, s=18, marker='D', facecolor='white', edgecolor=INK, linewidths=1.0, zorder=3, label='Arc length'
+        x + dx, a, s=9, marker='D', facecolor='white', edgecolor=INK, linewidths=0.7, zorder=3, label='Arc length'
     )
     ax.axhline(s.mean(), color=SLATE, lw=0.8, ls='-', alpha=0.8, zorder=0)
     ax.axhline(a.mean(), color=INK, lw=0.8, ls='--', alpha=0.7, zorder=0)
     if ref is not None:
         ax.axhline(ref, color='#8E8D86', lw=0.7, ls=':', zorder=0)
-    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=8, pad=4)
+    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7, pad=2)
     ax.set_xticks(x)
-    ax.set_xticklabels(MODELS, rotation=55, ha='right', rotation_mode='anchor')
+    ax.set_xticklabels(MODELS, rotation=90, ha='center', fontsize=6.5)
+    ax.yaxis.set_major_locator(plt.MaxNLocator(3))
     if ax not in axes[-1]:
         ax.tick_params(axis='x', labelbottom=False)
     ax.set_xlim(-0.6, len(MODELS) - 0.4)
@@ -337,13 +338,15 @@ fig.legend(
     handles,
     labels,
     loc='upper center',
-    ncol=4,
+    ncol=2,
     frameon=False,
     bbox_to_anchor=(0.5, 1.0),
+    fontsize=6.5,
     handletextpad=0.4,
-    columnspacing=1.4,
+    columnspacing=1.2,
+    labelspacing=0.3,
 )
-fig.tight_layout(rect=(0, 0, 1, 0.97), h_pad=1.2, w_pad=1.0)
+fig.tight_layout(rect=(0, 0, 1, 0.955), h_pad=0.5, w_pad=0.6)
 fdir = PAPER / 'figures' / KEY
 fdir.mkdir(parents=True, exist_ok=True)
 fig.savefig(fdir / 'paired_metrics.pdf')

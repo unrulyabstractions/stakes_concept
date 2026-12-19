@@ -61,8 +61,8 @@ def main(stem: str = OUT) -> None:
     norm = p[p.control == "equal norm"].set_index("model")
     order = norm.difference.sort_values().index.tolist()  # largest at the top
     ys = np.arange(len(order))
-    fig = T.figure("full", 1.85)
-    axes = fig.subplots(1, 2, sharey=True)
+    fig = T.figure("col", 3.0)  # one column: the two controls stacked
+    axes = fig.subplots(2, 1, sharex=True)
     for ax, (ctrl, title) in zip(axes, CONTROLS):
         T.axes_style(ax, grid="x")
         d = p[p.control == ctrl].set_index("model").loc[order]
@@ -75,10 +75,10 @@ def main(stem: str = OUT) -> None:
         ax.set_xlim(-0.05, 0.6)
         ax.set_xticks([0, 0.2, 0.4, 0.6], ["0", "0.2", "0.4", "0.6"])
         ax.set_title(title, fontsize=T.FS_LABEL, fontweight="bold", color=T.INK, pad=3)
-    fig.supxlabel("Caution slope, stakes push minus random push", fontsize=T.FS_LABEL, color=T.INK_2)
-    axes[0].set_yticks(ys, [SHORT[m] for m in order])
-    axes[0].tick_params(axis="y", labelsize=T.FS_LABEL, labelcolor=T.INK)
-    axes[0].set_ylim(-0.6, len(order) - 0.4)
+        ax.set_yticks(ys, [SHORT[m] for m in order])
+        ax.tick_params(axis="y", labelsize=T.FS_TICK, labelcolor=T.INK)
+        ax.set_ylim(-0.6, len(order) - 0.4)
+    axes[-1].set_xlabel("Caution slope, stakes push minus random push", fontsize=T.FS_LABEL, color=T.INK_2)
     from matplotlib.lines import Line2D
 
     key = [
@@ -90,7 +90,7 @@ def main(stem: str = OUT) -> None:
         ),
     ]
     axes[1].legend(handles=key, loc="lower right", frameon=False, fontsize=T.FS_NOTE, handletextpad=0.3)
-    pdf, png = T.save(fig, stem, expect_width=T.FULL)
+    pdf, png = T.save(fig, stem, expect_width=T.COL)
     for m in order:
         r = p[p.model == m].set_index("control")
         print(

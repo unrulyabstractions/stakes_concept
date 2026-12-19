@@ -453,31 +453,33 @@ INK, GREY, SLATE = '#2D2C28', '#8E8D86', '#3B5B85'
 plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
 pairs = list(dict.fromkeys(F.pair))
 STY = {
-    'true': dict(marker='o', s=34, facecolor=SLATE, edgecolor=SLATE, lw=0.8, zorder=5, label='True pairs'),
+    'true': dict(marker='o', s=18, facecolor=SLATE, edgecolor=SLATE, lw=0.8, zorder=5, label='True pairs'),
     'shuf_within_task': dict(
-        marker='o', s=70, facecolor='none', edgecolor=SLATE, lw=0.9, zorder=4, label='Pairs shuffled within task'
+        marker='o', s=38, facecolor='none', edgecolor=SLATE, lw=0.8, zorder=4, label='Shuffled within task'
     ),
     'shuf_within_stakes': dict(
-        marker='s', s=26, facecolor=GREY, edgecolor=GREY, lw=0.6, zorder=4, label='Pairs shuffled within stakes level'
+        marker='s', s=14, facecolor=GREY, edgecolor=GREY, lw=0.6, zorder=4, label='Shuffled within level'
     ),
     'shuf_all': dict(
         marker='X',
-        s=28,
+        s=16,
         facecolor=(0.176, 0.173, 0.157, 0.22),
         edgecolor='none',
         zorder=3,
-        label='Pairs fully shuffled',
+        label='Fully shuffled',
     ),
-    'label_only': dict(marker='D', s=24, facecolor='white', edgecolor=INK, lw=0.9, zorder=6, label='Level means only'),
-    'own_B': dict(marker='|', s=110, color=INK, lw=1.4, zorder=6, label="Source model's own probe"),
+    'label_only': dict(marker='D', s=13, facecolor='white', edgecolor=INK, lw=0.7, zorder=6, label='Level means only'),
+    'own_B': dict(marker='|', s=60, color=INK, lw=1.2, zorder=6, label="Source model's own probe"),
 }
 PANELS = [
-    ('r2_heldout', 'Map fit on\nheld-out prompts ($R^2$)', (-0.1, 1.0)),
-    ('r2_heldout_probe_dir', 'Map fit\nalong the probe ($R^2$)', (-0.1, 1.0)),
-    ('cos_readout_vs_wB', 'Probe agreement\n(cosine)', (-0.1, 1.0)),
-    ('stitch_mup_auroc', 'AUROC\nthrough the map', (0.4, 1.0)),
+    ('r2_heldout', 'Held-out $R^2$', (-0.1, 1.0)),
+    ('r2_heldout_probe_dir', '$R^2$ along the probe', (-0.1, 1.0)),
+    ('cos_readout_vs_wB', 'Probe cosine', (-0.1, 1.0)),
+    ('stitch_mup_auroc', 'AUROC through the map', (0.4, 1.0)),
 ]
-fig, axes = plt.subplots(1, 4, figsize=(6.75, 2.15), sharey=True)
+# One column: a 2 x 2 grid; the pair names sit on the left column.
+fig, axes2 = plt.subplots(2, 2, figsize=(3.25, 3.0), sharey=True)
+axes = axes2.flat
 for ax, (c, title, xl) in zip(axes, PANELS):
     for i, p in enumerate(pairs):
         y = len(pairs) - 1 - i
@@ -488,19 +490,20 @@ for ax, (c, title, xl) in zip(axes, PANELS):
                 continue
             ax.scatter(d[c], [y], **{kk: vv for kk, vv in st.items() if kk != 'label'})
     ax.set_xlim(*xl)
-    ax.set_title(title, fontsize=8, fontweight='bold', color=INK, loc='center')
+    ax.set_title(title, fontsize=7, fontweight='bold', color=INK, loc='left', pad=3)
     ax.tick_params(labelsize=6.5, colors=INK, length=2)
     for s in ('top', 'right', 'left'):
         ax.spines[s].set_visible(False)
     ax.spines['bottom'].set_color(GREY)
     ax.tick_params(axis='y', length=0)
-axes[0].set_yticks(range(len(pairs)))
-axes[0].set_yticklabels(pairs[::-1], fontsize=7, color=INK)
-axes[0].set_ylim(-0.6, len(pairs) - 0.4)
+for a0 in axes2[:, 0]:
+    a0.set_yticks(range(len(pairs)))
+    a0.set_yticklabels(pairs[::-1], fontsize=6.5, color=INK)
+axes2[0, 0].set_ylim(-0.6, len(pairs) - 0.4)
 h = []
 for k, st in STY.items():
     if k == 'own_B':
-        h.append(Line2D([], [], marker='|', ls='', color=INK, markersize=9, markeredgewidth=1.4, label=st['label']))
+        h.append(Line2D([], [], marker='|', ls='', color=INK, markersize=7, markeredgewidth=1.2, label=st['label']))
     else:
         h.append(
             Line2D(
@@ -515,17 +518,18 @@ for k, st in STY.items():
                 label=st['label'],
             )
         )
+fig.tight_layout(rect=(0, 0.17, 1, 1), w_pad=0.6, h_pad=0.6)
 fig.legend(
     handles=h,
-    loc='upper center',
-    bbox_to_anchor=(0.5, 1.0),
-    ncol=3,
+    loc='lower center',
+    bbox_to_anchor=(0.5, 0.0),
+    ncol=2,
     frameon=False,
-    fontsize=7,
+    fontsize=6.5,
     handletextpad=0.3,
     columnspacing=1.2,
+    labelspacing=0.3,
 )
-fig.tight_layout(rect=(0, 0, 1, 0.78), w_pad=0.8)
 fig.savefig(f'{FIG}/nulls.pdf', bbox_inches='tight', pad_inches=0.02)
 fig.savefig(f'{HERE}/nulls.png', dpi=220, bbox_inches='tight', pad_inches=0.02)
 print('--- wrote', f'{FIG}/nulls.pdf')

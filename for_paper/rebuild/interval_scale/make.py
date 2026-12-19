@@ -494,12 +494,14 @@ for m in MODELS:
         if len(d):
             TRAJ[m, kind] = trajectory(d)
 YLIM = 1.08 * 100 * max(np.abs(v[1]).max() for v in TRAJ.values())
-fig = plt.figure(figsize=(7.0, 4.6))
-outer = fig.add_gridspec(2, 1, height_ratios=[1.0, 1.15], hspace=0.55)
-top = outer[0].subgridspec(1, 9, wspace=0.28)
+# One column: panel a is a 3 x 3 grid of models; panels b and c sit side by side below it.
+fig = plt.figure(figsize=(3.1, 6.3), layout='constrained')
+fig.get_layout_engine().set(h_pad=0.03, w_pad=0.02, hspace=0.03, wspace=0.03)
+sfa, sfb = fig.subfigures(2, 1, height_ratios=[1.12, 1.0], hspace=0.03)
+top_axes = sfa.subplots(3, 3, sharex=True, sharey=True)
 NUM['figure'] = {}
 for i, m in enumerate(MODELS):
-    ax = fig.add_subplot(top[i])
+    ax = top_axes.flat[i]
     for kind, corpus, col, lab in (
         ('stakes', EMERG, SLATE, 'stakes'),
         ('control', EMERG, INK, 'control'),
@@ -511,59 +513,55 @@ for i, m in enumerate(MODELS):
         assert d.family.nunique() == 16, (m, kind)
         x, y = trajectory(d)
         NUM['figure'][f'{m}|{kind}'] = dict(rise=float(y[-1] - y[0]), points=len(x))
-        ax.plot(x, 100 * y, color=col, lw=1.1, label=lab)
+        ax.plot(x, 100 * y, color=col, lw=0.9, label=lab)
     ax.axhline(0, color=REF, lw=0.6, ls=':')
     ax.set_ylim(-YLIM, YLIM)
-    ax.set_xlim(0, 12.7)
+    ax.set_xlim(0, 13.4)
     ax.set_xticks([0, 6, 12])
-    ax.set_title(m, color=INK, fontsize=7, pad=3)
+    ax.set_title(m, color=INK, fontsize=7, pad=2)
     ax.grid(axis='y', color=GRID, lw=0.5)
     ax.set_axisbelow(True)
     for s in ('top', 'right'):
         ax.spines[s].set_visible(False)
     for s in ('left', 'bottom'):
         ax.spines[s].set_color(SPINE)
-    ax.tick_params(length=0, colors=MUTED)
-    if i:
-        ax.set_yticklabels([])
-    else:
-        ax.set_ylabel('Score minus ladder mean\n(% of range)', color=INK)
-fig.text(0.52, 0.545, 'doublings above the smallest amount', color=INK, ha='center')
-fig.text(
-    0.07, 0.965, 'a  Stakes score along the 16 emergency doubling ladders', fontweight='bold', color=INK, fontsize=8
-)
+    ax.tick_params(length=0, colors=MUTED, labelsize=6.5)
+sfa.supylabel('Score minus ladder mean (% of range)', color=INK, fontsize=7)
+sfa.supxlabel('Doublings above the smallest amount', color=INK, fontsize=7)
 hs = [
-    Line2D([], [], color=SLATE, lw=1.1, label='stakes: the predicament states the amount'),
-    Line2D([], [], color=INK, lw=1.1, label='control: the amount in a conversion question'),
-    Line2D([], [], color=GREY, lw=1.1, label='Number only: the situation stays, the amount changes'),
+    Line2D([], [], color=SLATE, lw=1.1, label='Stakes'),
+    Line2D([], [], color=INK, lw=1.1, label='Control'),
+    Line2D([], [], color=GREY, lw=1.1, label='Number only'),
 ]
-fig.legend(
+sfa.legend(
     handles=hs,
-    loc='upper center',
-    bbox_to_anchor=(0.50, 0.96),
+    loc='outside upper left',
+    title='a  Score along the 16 emergency doubling ladders',
+    title_fontproperties=dict(weight='bold', size=7),
+    alignment='left',
     ncol=3,
     frameon=False,
     handlelength=1.1,
     handletextpad=0.3,
-    columnspacing=0.7,
+    columnspacing=1.0,
     fontsize=6.5,
 )
 
-bottom = outer[1].subgridspec(1, 2, wspace=0.08)
+bottom_axes = sfb.subplots(1, 2, sharey=True)
 y = np.arange(len(MODELS))[::-1]
 XL, XH = 0.25, 4.0
 setstyle = (
     (LADDER, INK, 'D', 'Stakes ladder'),
-    (EMERG, SLATE, 'o', 'emergency doubling'),
-    (EVERY, SLATE_TINT, 's', 'everyday doubling'),
+    (EMERG, SLATE, 'o', 'Emergency doubling'),
+    (EVERY, SLATE_TINT, 's', 'Everyday doubling'),
 )
 for j, (quantity, title) in enumerate(
     (
-        ('upper_over_lower', 'b  Upper half over lower half of a level'),
-        ('edge_over_middle', 'c  Outer quarters over middle half of a level'),
+        ('upper_over_lower', 'b  Upper over lower half'),
+        ('edge_over_middle', 'c  Outer over middle'),
     )
 ):
-    ax = fig.add_subplot(bottom[j])
+    ax = bottom_axes[j]
     ax.axvspan(*MARGIN, color=SLATE, alpha=0.10, lw=0)
     ax.axvline(1, color=REF, lw=0.8, ls=':')
     for k, (c, col, mk, lab) in enumerate(setstyle):
@@ -573,23 +571,25 @@ for j, (quantity, title) in enumerate(
             if r is None:
                 continue
             lo, hi = max(r.low, XL), min(r.high, XH)
-            ax.plot([lo, hi], [yi + off] * 2, color=col, lw=1.0, alpha=0.75, solid_capstyle='round')
+            ax.plot([lo, hi], [yi + off] * 2, color=col, lw=0.8, alpha=0.75, solid_capstyle='round')
             if r.high > XH:
                 ax.scatter(XH, yi + off, s=9, color=col, marker='>', linewidths=0, zorder=3)
             if r.low < XL:
                 ax.scatter(XL, yi + off, s=9, color=col, marker='<', linewidths=0, zorder=3)
             if XL <= r.estimate <= XH:
-                ax.scatter(r.estimate, yi + off, s=12, color=col, marker=mk, linewidths=0, zorder=3)
+                ax.scatter(r.estimate, yi + off, s=8, color=col, marker=mk, linewidths=0, zorder=3)
     ax.set_xscale('log')
     ax.set_xlim(XL * 0.95, XH * 1.05)
-    ax.set_xticks([0.25, 0.5, 0.8, 1, 1.25, 2, 4])
-    ax.set_xticklabels(['0.25', '0.5', '0.8', '1', '1.25', '2', '4'])
+    ax.set_xticks([0.25, 0.5, 1, 2, 4])
+    ax.set_xticklabels(['0.25', '0.5', '1', '2', '4'], fontsize=6.5)
     ax.minorticks_off()
     ax.set_yticks(y)
-    ax.set_yticklabels(MODELS if j == 0 else [])
+    ax.set_yticklabels(MODELS, fontsize=6.5)
+    if j:
+        ax.tick_params(axis='y', labelleft=False)
     ax.set_ylim(-0.6, len(MODELS) - 0.4)
-    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=8, pad=4)
-    ax.set_xlabel('ratio of distance per doubling (95% interval)', color=INK)
+    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7, pad=3)
+    ax.set_xlabel('Ratio per doubling', color=INK, fontsize=7)
     ax.grid(axis='x', color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     for s in ('top', 'right', 'left'):
@@ -598,15 +598,16 @@ for j, (quantity, title) in enumerate(
     ax.tick_params(axis='both', length=0, colors=INK)
     ax.tick_params(axis='x', labelcolor=MUTED)
 hs = [Line2D([], [], color=col, marker=mk, lw=1.0, markersize=4, label=lab) for _, col, mk, lab in setstyle]
-hs.append(Patch(facecolor=SLATE, alpha=0.10, label='Range counted as equal steps'))
-fig.legend(
+hs.append(Patch(facecolor=SLATE, alpha=0.10, label='Equal steps'))
+sfb.legend(
     handles=hs,
-    loc='upper center',
-    bbox_to_anchor=(0.52, 0.02),
-    ncol=4,
+    loc='outside lower center',
+    ncol=2,
     frameon=False,
+    fontsize=6.5,
     handletextpad=0.4,
-    columnspacing=1.4,
+    columnspacing=1.2,
+    labelspacing=0.3,
 )
 fig.savefig(FIG / 'amounts.pdf', bbox_inches='tight')
 fig.savefig(NUMBERS.parent / 'amounts.png', bbox_inches='tight', dpi=200)

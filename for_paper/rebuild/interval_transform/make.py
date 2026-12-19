@@ -569,13 +569,18 @@ plt.rcParams.update(
 SLATE, SLATE_TINT = '#3B5B85', '#7C93B4'
 GRID, SPINE, INK, MUTED, REF = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86', '#8E8D86'
 
-fig, axes = plt.subplots(1, 3, figsize=(7.0, 2.9), sharey=True, gridspec_kw=dict(wspace=0.24))
+# One column: panel a on top, panels b and c side by side below it.
+fig = plt.figure(figsize=(3.2, 4.9))
+_gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1], hspace=0.62, wspace=0.12, left=0.17, right=0.985, top=0.95, bottom=0.13)
+axes = [fig.add_subplot(_gs[0, :])]
+axes.append(fig.add_subplot(_gs[1, 0]))
+axes.append(fig.add_subplot(_gs[1, 1], sharey=axes[1]))
 y = np.arange(len(MODELS))[::-1]
 
 
 def style(ax, title, xlabel):
-    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=8, pad=4)
-    ax.set_xlabel(xlabel, color=INK)
+    ax.set_title(title, loc='left', color=INK, fontweight='bold', fontsize=7, pad=3)
+    ax.set_xlabel(xlabel, color=INK, fontsize=7)
     ax.grid(axis='x', color=GRID, lw=0.6)
     ax.set_axisbelow(True)
     for s in ('top', 'right', 'left'):
@@ -598,16 +603,18 @@ for j, (fam, col, lab, mk) in enumerate(
     off = (1 - j) * 0.24
     for yi, m in zip(y, MODELS):
         mu, lo, hi = NUM[f'oob_dU_{fam}_x1e3'][m][:3]
-        ax.plot([lo, min(hi, XMAX)], [yi + off] * 2, color=col, lw=1.0, alpha=0.75, solid_capstyle='round')
+        ax.plot([lo, min(hi, XMAX)], [yi + off] * 2, color=col, lw=0.8, alpha=0.75, solid_capstyle='round')
         if hi > XMAX:
-            ax.scatter(XMAX, yi + off, s=10, color=col, marker='>', linewidths=0, zorder=3)
-            ax.text(XMAX - 0.3, yi + off + 0.12, f'{hi:.0f}', color=col, fontsize=6.5, ha='right', va='bottom')
-        ax.scatter(mu, yi + off, s=13, color=col, marker=mk, zorder=3, linewidths=0, label=lab if yi == y[0] else None)
+            ax.scatter(XMAX, yi + off, s=7, color=col, marker='>', linewidths=0, zorder=3)
+            ax.text(XMAX - 0.3, yi + off + 0.1, f'{hi:.0f}', color=col, fontsize=6, ha='right', va='bottom')
+        ax.scatter(mu, yi + off, s=8, color=col, marker=mk, zorder=3, linewidths=0, label=lab if yi == y[0] else None)
 ax.axvline(0, color=REF, lw=0.8, ls=':')
 ax.set_xlim(-7, XMAX + 0.4)
 ax.set_yticks(y)
-ax.set_yticklabels(MODELS)
+ax.set_yticklabels(MODELS, fontsize=6.5)
 style(ax, 'a  Uneven level spacing, held-out', 'Change in unevenness (×1000)')
+ax.legend(loc='upper center', bbox_to_anchor=(0.45, -0.2), ncol=3, frameon=False, fontsize=6.5,
+          handletextpad=0.3, columnspacing=1.0)
 
 # (b) Box-Cox lambda on doubling ladders
 ax = axes[1]
@@ -617,12 +624,12 @@ for j, (rd, col, lab, mk) in enumerate(
     off = 0.15 if j == 0 else -0.15
     for yi, m in zip(y, MODELS):
         d = NUM[f'dbl_{rd}'][m]
-        ax.plot(d['lam_ci'], [yi + off] * 2, color=col, lw=1.0, alpha=0.75)
-        kw = dict(color=col) if j == 0 else dict(facecolor='white', edgecolor=col, linewidths=1.0)
+        ax.plot(d['lam_ci'], [yi + off] * 2, color=col, lw=0.8, alpha=0.75)
+        kw = dict(color=col) if j == 0 else dict(facecolor='white', edgecolor=col, linewidths=0.8)
         ax.scatter(
             d['lam'],
             yi + off,
-            s=13,
+            s=8,
             marker=mk,
             zorder=3,
             label=lab if yi == y[0] else None,
@@ -631,9 +638,11 @@ for j, (rd, col, lab, mk) in enumerate(
 ax.axvline(0, color=REF, lw=0.8, ls=':')
 ax.set_xlim(-0.45, 1.1)
 ax.axvline(1, color=REF, lw=0.8, ls=':')
-ax.text(0.02, -0.95, 'Log of amount', color=MUTED, fontsize=6.5, ha='left', va='bottom')
-ax.text(0.98, -0.95, 'Amount', color=MUTED, fontsize=6.5, ha='right', va='bottom')
-style(ax, 'b  Best power of the amount', r'Best power (Box-Cox $\lambda$)')
+ax.text(0.04, -0.95, r'$\log q$', color=MUTED, fontsize=6.5, ha='left', va='bottom')
+ax.text(0.96, -0.95, r'$q$', color=MUTED, fontsize=6.5, ha='right', va='bottom')
+ax.set_yticks(y)
+ax.set_yticklabels(MODELS, fontsize=6.5)
+style(ax, 'b  Best power of amount', r'Box-Cox $\lambda$')
 
 # (c) log amount vs rung rank on Stakes ladder amounts
 ax = axes[2]
@@ -643,40 +652,29 @@ for j, (rd, col, lab, mk) in enumerate(
     off = 0.15 if j == 0 else -0.15
     for yi, m in zip(y, MODELS):
         v, lo, hi = NUM[f'cal_{rd}'][m]['sse']
-        ax.plot([lo, hi], [yi + off] * 2, color=col, lw=1.0, alpha=0.75)
-        kw = dict(color=col, linewidths=0) if j == 0 else dict(facecolor='white', edgecolor=col, linewidths=1.0)
-        ax.scatter(v, yi + off, s=13, marker=mk, zorder=3, **kw)
+        ax.plot([lo, hi], [yi + off] * 2, color=col, lw=0.8, alpha=0.75)
+        kw = dict(color=col, linewidths=0) if j == 0 else dict(facecolor='white', edgecolor=col, linewidths=0.8)
+        ax.scatter(v, yi + off, s=8, marker=mk, zorder=3, **kw)
 ax.axvline(1, color=REF, lw=0.8, ls=':')
-ax.text(0.97, -0.95, r'favors $\log q$', color=MUTED, fontsize=6.5, ha='right', va='bottom')
-ax.text(1.03, -0.95, 'favors rank', color=MUTED, fontsize=6.5, ha='left', va='bottom')
-style(ax, 'c  Log amount or rank: stakes ladders', 'error ratio, log over rank (95% interval)')
+ax.text(0.97, -0.95, r'$\log q$', color=MUTED, fontsize=6.5, ha='right', va='bottom')
+ax.text(1.03, -0.95, 'rank', color=MUTED, fontsize=6.5, ha='left', va='bottom')
+style(ax, 'c  Log amount or rank', 'Error ratio, log / rank')
+ax.tick_params(axis='y', labelleft=False)
 ax.set_ylim(-1.1, len(MODELS) - 0.4)
 hs = [
     Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='Exponential'),
     Line2D([], [], color=SLATE_TINT, marker='s', lw=1.0, markersize=4, label='Logarithm'),
     Line2D([], [], color=INK, marker='D', lw=1.0, markersize=3.5, label='Piecewise linear'),
-    Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='stakes score'),
-    Line2D([], [], color=INK, marker='D', lw=1.0, markersize=4, markerfacecolor='white', label='arc length'),
+    Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='Stakes score'),
+    Line2D([], [], color=INK, marker='D', lw=1.0, markersize=4, markerfacecolor='white', label='Arc length'),
 ]
 fig.legend(
-    handles=hs[:3],
-    loc='upper left',
-    bbox_to_anchor=(0.13, 0.0),
-    ncol=3,
-    frameon=False,
-    title='a: transform of the stakes score',
-    title_fontsize=7,
-    handletextpad=0.4,
-    columnspacing=1.2,
-)
-fig.legend(
     handles=hs[3:],
-    loc='upper left',
-    bbox_to_anchor=(0.52, 0.0),
+    loc='lower center',
+    bbox_to_anchor=(0.55, 0.0),
     ncol=2,
     frameon=False,
-    title='b, c: readout',
-    title_fontsize=7,
+    fontsize=6.5,
     handletextpad=0.4,
     columnspacing=1.2,
 )

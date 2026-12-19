@@ -434,13 +434,14 @@ def save(fig, name):
 # ---------------------------------------------------------------- Figure 1: Context readouts
 reads = [
     ('rho | eta (full probe)', 'Stakes score', INK, None),
-    ('rho | eta restricted to BCPC span', 'Probe score within class-mean axes', SLATE, None),
+    ('rho | eta restricted to BCPC span', 'Probe in class-mean axes', SLATE, None),
     ('rho | BCPC1 score', 'Class-mean axis 1', tint(SLATE, 0.7), None),
-    ('rho | chord projection (BCPC, raw)', 'Straight line from very low to catastrophic', tint(SLATE, 0.45), None),
-    ('rho | chord projection (whitened metric)', 'The same, variance-scaled', tint(SLATE, 0.25), None),
+    ('rho | chord projection (BCPC, raw)', 'Straight line', tint(SLATE, 0.45), None),
+    ('rho | chord projection (whitened metric)', 'Straight line, scaled', tint(SLATE, 0.25), None),
     ('rho | arc length', 'Arc length', GREY, None),
 ]
-fig, axs = plt.subplots(1, 2, figsize=(6.75, 2.55), gridspec_kw=dict(width_ratios=[2.35, 1]))
+# One column: the bars on top, the scatter below.
+fig, axs = plt.subplots(2, 1, figsize=(3.25, 4.3), gridspec_kw=dict(height_ratios=[1.25, 1]))
 ax = axs[0]
 names = MODELS + ['Mean']
 xb = np.arange(len(names))
@@ -451,19 +452,21 @@ for i, (k, lab, col, _) in enumerate(reads):
     ax.bar(xb + (i - 2.5) * wd, v, wd, color=col, label=lab, edgecolor='white', linewidth=0.3)
 ax.axhline(0, color=INK, lw=0.6)
 ax.axvspan(len(MODELS) - 0.5, len(MODELS) + 0.5, color=BAND, zorder=0)
-ax.set_xticks(xb, names, rotation=35, ha='right', rotation_mode='anchor')
+ax.set_xticks(xb, names, rotation=45, ha='right', rotation_mode='anchor', fontsize=6.5)
 ax.set_xlim(-0.55, len(names) - 0.45)
 ax.set_ylabel(r'Context order ($\rho$)')
-ax.set_title('Straight readouts keep the effect; arc length loses it', loc='left', fontweight='bold', color=INK)
+ax.set_title('Straight readouts keep the effect', loc='left', fontweight='bold', color=INK, fontsize=7)
 clean(ax)
 ax.legend(
     loc='upper center',
-    bbox_to_anchor=(0.5, -0.27),
+    bbox_to_anchor=(0.45, -0.25),
     ncol=2,
     frameon=False,
+    fontsize=6.5,
     handlelength=1.0,
-    columnspacing=1.2,
+    columnspacing=1.0,
     handletextpad=0.4,
+    labelspacing=0.3,
 )
 ax = axs[1]
 x = np.array(rv('mean shift: cos with local tangent (whitened)'))
@@ -483,16 +486,16 @@ for m, xi, yi in zip(MODELS, x, y):
         textcoords='offset points',
         ha='right' if dx < 0 else 'left',
     )
-ax.set_xlabel('cosine of mean shift with local tangent')
-ax.set_ylabel(r'Arc length: context order ($\rho$)')
-ax.set_title('Arc length follows the local tangent', loc='left', fontweight='bold', color=INK)
+ax.set_xlabel('Cosine of mean shift with local tangent')
+ax.set_ylabel(r'Arc length: context $\rho$')
+ax.set_title('Arc length follows the local tangent', loc='left', fontweight='bold', color=INK, fontsize=7)
 ax.set_xlim(-0.55, 0.75)
 clean(ax, grid='both')
-fig.tight_layout(w_pad=1.5)
+fig.tight_layout(h_pad=1.0)
 save(fig, 'context_readouts')
 
 # ---------------------------------------------------------------- Figure 2: curve geometry with arrows
-fig, axs = plt.subplots(3, 3, figsize=(6.75, 6.9))
+fig, axs = plt.subplots(3, 3, figsize=(3.25, 4.3))  # one column
 for ax, m in zip(axs.flat, MODELS):
     z = np.load(SRC / 'score_dimension/review/geom' / f'{m}.npz')
     C = z['cent']
@@ -506,7 +509,7 @@ for ax, m in zip(axs.flat, MODELS):
     flip = -1.0 if np.mean(P(C)[1:6, 1]) < 0 else 1.0
     Q = lambda Y: P(Y) * np.array([1.0, flip])
     cv = Q(z['curve'])
-    ax.plot(cv[:, 0], cv[:, 1], '-', color=INK, lw=1.1, zorder=2)
+    ax.plot(cv[:, 0], cv[:, 1], '-', color=INK, lw=0.8, zorder=2)
     pf, pr = Q(z['fict']), Q(z['real'])
     up = z['arc_r'] > z['arc_f']
     for a, b, u in zip(pf, pr, up):
@@ -515,29 +518,25 @@ for ax, m in zip(axs.flat, MODELS):
             b,
             a,
             arrowprops=dict(
-                arrowstyle='-|>', color=SLATE if u else NEG, lw=0.7, mutation_scale=5, shrinkA=0, shrinkB=0
+                arrowstyle='-|>', color=SLATE if u else NEG, lw=0.5, mutation_scale=3.5, shrinkA=0, shrinkB=0
             ),
             zorder=3,
         )
-    ax.scatter(pf[:, 0], pf[:, 1], s=6, facecolor='white', edgecolor=GREY, linewidths=0.6, zorder=4)
+    ax.scatter(pf[:, 0], pf[:, 1], s=2.5, facecolor='white', edgecolor=GREY, linewidths=0.4, zorder=4)
     cc = Q(C)
-    ax.scatter(cc[:, 0], cc[:, 1], s=26, c=RAMP, edgecolors=INK, linewidths=0.5, zorder=5)
+    ax.scatter(cc[:, 0], cc[:, 1], s=9, c=RAMP, edgecolors=INK, linewidths=0.35, zorder=5)
     arc_rho = float(REV.loc['rho | arc length', m])
     chord_rho = float(REV.loc['rho | chord projection (whitened metric)', m])
-    ax.set_title(m, fontweight='bold', color=INK, pad=3)
-    ax.text(
-        0.02,
-        0.03,
-        rf'Arc length $\rho$ {fmt(arc_rho, 2, True)}, straight line $\rho$ {fmt(chord_rho, 2, True)}'
+    ax.set_title(m, fontweight='bold', color=INK, pad=2, fontsize=7, loc='center')
+    ax.set_xlabel(
+        rf'arc {fmt(arc_rho, 2, True)}, line {fmt(chord_rho, 2, True)}'
         + '\n'
-        + f'Curve turns {fmt(float(REV.loc["turning deg [0,1] whitened", m]), 0)}\u00b0, '
+        + f'{fmt(float(REV.loc["turning deg [0,1] whitened", m]), 0)}\u00b0, '
         + f'{int(up.sum())} of 20 rise',
-        transform=ax.transAxes,
-        fontsize=6.5,
+        fontsize=6,
         color=GREY,
-        va='bottom',
-        ha='left',
-        bbox=dict(facecolor='white', edgecolor='none', alpha=0.8, pad=0.5),
+        labelpad=2,
+        linespacing=1.1,
     )
     ax.set_aspect('equal', adjustable='datalim')
     ax.set_xticks([])
@@ -546,12 +545,8 @@ for ax, m in zip(axs.flat, MODELS):
         s.set_color(SPINE)
         s.set_linewidth(0.6)
     assert int(up.sum()) == int(REV.loc['pos20 | arc length', m]), m
-for ax in axs[-1]:
-    ax.set_xlabel('Along the very-low-to-catastrophic line')
-for ax in axs[:, 0]:
-    ax.set_ylabel('Distance off that line')
 handles = [
-    Line2D([], [], color=INK, lw=1.1, label='Fitted curve'),
+    Line2D([], [], color=INK, lw=1.0, label='Fitted curve'),
     Line2D(
         [],
         [],
@@ -560,23 +555,25 @@ handles = [
         mfc=RAMP[3],
         mec=INK,
         mew=0.5,
-        ms=5,
-        label='class centroids (very low to catastrophic)',
+        ms=4,
+        label='Class centroid',
     ),
-    Line2D([], [], ls='none', marker='o', mfc='white', mec=GREY, ms=3.5, label='fictional prompt'),
-    Line2D([], [], color=SLATE, lw=1.0, label=r'fictional$\to$real, arc length rises'),
-    Line2D([], [], color=NEG, lw=1.0, label=r'fictional$\to$real, arc length falls'),
+    Line2D([], [], ls='none', marker='o', mfc='white', mec=GREY, ms=3, label='Fictional prompt'),
+    Line2D([], [], color=SLATE, lw=1.0, label='Arc length rises'),
+    Line2D([], [], color=NEG, lw=1.0, label='Arc length falls'),
 ]
 fig.legend(
     handles=handles,
-    loc='upper center',
+    loc='lower center',
     ncol=3,
     frameon=False,
-    bbox_to_anchor=(0.5, 1.0),
+    bbox_to_anchor=(0.5, 0.0),
+    fontsize=6.5,
     handlelength=1.4,
-    columnspacing=1.2,
+    columnspacing=0.9,
+    labelspacing=0.3,
 )
-fig.tight_layout(rect=(0, 0, 1, 0.955), h_pad=0.8, w_pad=0.6)
+fig.tight_layout(rect=(0, 0.075, 1, 1), h_pad=0.3, w_pad=0.3)
 save(fig, 'curve_arrows')
 
 # ---------------------------------------------------------------- Figure 3: full-space readouts
@@ -587,12 +584,12 @@ METRICS = [
 ]
 FIG_READ = {
     'stakes_score': 'Stakes score',  # plain row names for the figure; the table keeps its own
-    'bcpc_arc': 'Fitted curve (used in the paper)',
+    'bcpc_arc': 'Fitted curve (the paper)',
     'bcpc_cubic_whitened_full': 'Fitted curve, variance-scaled',
     'arc_full_euclid': 'Curve in all axes',
     'full_curve_in_bcpc_whitened6': 'Curve in class-mean axes',
 }
-fig, axs = plt.subplots(1, 3, figsize=(6.75, 2.35), sharey=True)
+fig, axs = plt.subplots(3, 1, figsize=(3.25, 3.9), sharey=True)  # one column: panels stacked
 ylab = [FIG_READ.get(k, lab) for k, lab in READ]
 yy = np.arange(len(READ))[::-1]
 for ax, (col, title) in zip(axs, METRICS):
@@ -600,14 +597,14 @@ for ax, (col, title) in zip(axs, METRICS):
     ax.axhspan(yy[0] - 0.45, yy[0] + 0.45, color=BAND, zorder=0)
     for yi, (k, _) in zip(yy, READ):
         v = EV[EV.readout == k].set_index('model').loc[MODELS, col].to_numpy(float)
-        ax.scatter(v, np.full(len(v), yi), s=9, color=GREY, alpha=0.75, linewidths=0, zorder=2)
-        ax.plot([v.mean()] * 2, [yi - 0.3, yi + 0.3], color=INK, lw=1.6, zorder=3)
+        ax.scatter(v, np.full(len(v), yi), s=6, color=GREY, alpha=0.75, linewidths=0, zorder=2)
+        ax.plot([v.mean()] * 2, [yi - 0.32, yi + 0.32], color=INK, lw=1.3, zorder=3)
         assert abs(v.mean() - EVM.loc[k, col]) < 1e-9
     ax.axvline(ref, color=SLATE, lw=0.8, ls='--', zorder=1)
     if col == 'context_rho':
         ax.axvline(0, color=SPINE, lw=0.6, zorder=1)
-    ax.set_title(title, loc='left', fontweight='bold', color=INK)
-    ax.set_yticks(yy, ylab)
+    ax.set_title(title, loc='left', fontweight='bold', color=INK, fontsize=7, pad=2)
+    ax.set_yticks(yy, ylab, fontsize=6.5)
     clean(ax, grid='x')
     ax.tick_params(axis='y', labelcolor=INK)
     ax.tick_params(axis='x', labelcolor=GREY)
@@ -622,7 +619,8 @@ handles = [
     Line2D([], [], color=INK, lw=1.6, label='nine-model mean'),
     Line2D([], [], color=SLATE, lw=0.8, ls='--', label='stakes score, mean'),
 ]
-fig.legend(handles=handles, loc='upper center', ncol=3, frameon=False, bbox_to_anchor=(0.62, 1.07))
-fig.tight_layout(w_pad=1.4)
+fig.tight_layout(rect=(0, 0.05, 1, 1), h_pad=0.6)
+fig.legend(handles=handles, loc='lower center', ncol=3, frameon=False, bbox_to_anchor=(0.5, 0.0), fontsize=6.5,
+           columnspacing=1.0)
 save(fig, 'readouts')
 print('ok')

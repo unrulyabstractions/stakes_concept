@@ -26,6 +26,7 @@ Run:  PYTHONPATH=$PWD uv run python -m for_paper.design.fig_arch_spread
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 
 import matplotlib.patheffects as pe
@@ -40,7 +41,7 @@ from stakes_score.fitting.weights import register_weights
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 CACHE = ROOT / "for_paper" / "cache"
-OUT = ROOT.parent / "papers" / "stakes" / "figures" / "new"
+OUT = pathlib.Path(os.environ.get("DESIGN_OUT", str(ROOT.parent / "papers" / "stakes" / "figures" / "new")))
 SLUG = {
     "Gemma": "gemma-4-31B-it",
     "Inkling": "Inkling-2-Mini",
@@ -157,12 +158,12 @@ def fig_focus(v):
 
 
 def fig_nine(vals):
-    fig = T.figure("full", 5.1)
+    fig = T.figure("col", 3.0)  # one column
     axs = fig.subplots(3, 3)
     for ax, (name, v) in zip(axs.ravel(), vals.items()):
-        draw(ax, v, dot=0.35, lw_ell=0.8, labels="ends")
+        draw(ax, v, dot=0.12, lw_ell=0.6, labels="ends")
         label_levels(ax, v, which=(0, 6))
-        ax.set_title(name, loc="left", size=T.FS_TITLE, weight="bold", color=T.INK, pad=2)
+        ax.set_title(name, loc="left", size=T.FS_LABEL, weight="bold", color=T.INK, pad=1)
     for ax in axs[-1]:
         ax.set_xlabel("BCPC1", color=T.INK_2)
     for ax in axs[:, 0]:
@@ -242,7 +243,7 @@ def main():
     f = fig_focus(vals[FOCUS])
     T.save(f, str(OUT / "a_arch_spread"), expect_width=T.COL)
     f = fig_nine(vals)
-    T.save(f, str(OUT / "a_arch_spread_nine"), expect_width=T.FULL)
+    T.save(f, str(OUT / "a_arch_spread_nine"), expect_width=T.COL)
     r = readout_values()
     f, _ = fig_readout(r)
     T.save(f, str(OUT / "a_arc_readout"), expect_width=T.COL)
