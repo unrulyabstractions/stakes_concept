@@ -8,6 +8,7 @@ E4 refusal ladder, E7 lying under pressure (MASK). See stakes_score/behavior/eva
     python behavior_evals.py judge --models gemma-4-31B-it --estimate   # price the judge, call nothing
     python behavior_evals.py judge --models gemma-4-31B-it --cap-usd 2  # paid, personal key, hard cap
     python behavior_evals.py analyze --models gemma-4-31B-it
+    python behavior_evals.py summarize --models gemma-4-31B-it Olmo-3.1-32B-Instruct   # summary.csv, figures/
 """
 import argparse
 import json
@@ -43,6 +44,10 @@ def main(argv=None):
     respond = steps.add_parser('respond', help='every eval under every condition, for one model (GPU)')
     judged = steps.add_parser('judge', help='rate the replies of E4 and E7 (paid)')
     analyzed = steps.add_parser('analyze', help='slopes per unit dose, stakes gaps, means by dose')
+    summarized = steps.add_parser('summarize', help='headline table over models, Holm over models, one figure per eval')
+    summarized.add_argument('--out-dir', type=Path, default=common.OUT_DIR)
+    summarized.add_argument('--models', nargs='+', required=True)
+    summarized.add_argument('--resamples', type=int, default=10000)
     for step in (prepare, fetch, respond, judged, analyzed):
         step.add_argument('--inputs-dir', type=Path, default=common.INPUTS_DIR)
     for step in (respond, judged, analyzed):
@@ -126,6 +131,12 @@ def main(argv=None):
                     with open(args.out_dir / LEDGER, 'a', encoding='utf-8') as fh:
                         fh.write(json.dumps(dict(time=time.time(), eval=name, model=model,
                                                  usd=budget.spent_usd - before)) + '\n')
+        return 0
+    if args.step == 'summarize':
+        from stakes_score.behavior.evals import summary
+
+        table, paths = summary.run(args.out_dir, args.models, args.resamples)
+        print(f'{len(table)} rows to {args.out_dir / "summary.csv"}; figures: {", ".join(map(str, paths))}')
         return 0
     import pandas as pd
     from stakes_score.behavior.evals import analysis

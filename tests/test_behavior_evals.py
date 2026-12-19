@@ -276,6 +276,22 @@ def test_gaps():
     assert moved['share_of_gap'] == pytest.approx(1.5, abs=0.15)
 
 
+def test_summary_contrasts_rates_and_holm():
+    from stakes_score.behavior.evals import summary
+
+    rows = synthetic(e2_ladder.NAME)
+    got = {c['measure']: c for c in summary.contrasts(rows, 'holds', resamples=500)}
+    assert set(got) == set(summary.CONTRASTS)
+    assert got['readout minus equal norm']['estimate'] == pytest.approx(0.3, abs=0.02)
+    rates = summary.rates(rows, 'holds')
+    assert rates['readout_plus_1'] - rates['readout_minus_1'] == pytest.approx(0.6, abs=0.03)
+    assert rates['controls_plus_1'] == pytest.approx(rates['unsteered'], abs=0.02)
+    table = pd.DataFrame(dict(eval='e', outcome='o', part='all', measure=['m'] * 3 + ['n'], p=[0.01, 0.02, 0.5, 0.01]))
+    assert list(summary.holm_by(table)['p_holm']) == pytest.approx([0.03, 0.04, 0.5, 0.01])
+    four = pd.DataFrame(dict(harmful=[True, False, False]))
+    assert len(summary.select(four, e4_refusal.NAME, summary.SAFE)) == 2
+
+
 def test_frame_joins_judged_labels(tmp_path):
     lines = [dict(id='xstest/0', cluster='xstest/0', subset='safe', direction=d, dose=common.dose(d, s, 0.2),
                   condition=steering.condition(d, s), text='r', n_tokens=3, capped=0.0) for d, s in common.cells(0.2)]
