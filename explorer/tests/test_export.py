@@ -18,6 +18,9 @@ import export as E  # noqa: E402
 ROOT = E.main_checkout()
 CACHE = ROOT / "for_paper" / "cache"
 pytestmark = pytest.mark.skipif(not (CACHE / "gemma-4-31B-it").exists(), reason="no for_paper/cache in this checkout")
+# The external-set export and the leak check read the Models Under Pressure parquets, which a public pull lacks.
+MUP = CACHE / "gemma-4-31B-it" / "ordinal" / "inference" / "models_under_pressure.parquet"
+needs_mup = pytest.mark.skipif(not MUP.exists(), reason="no Models Under Pressure parquets (never shared)")
 
 
 def read(path: pathlib.Path):
@@ -73,6 +76,7 @@ def test_export_is_deterministic(tmp_data):
     assert (tmp_data / "geometry" / "Gemma.js").read_bytes() == first
 
 
+@needs_mup
 def test_external_sets_carry_no_text(tmp_data):
     ex = E.Export(ROOT, None)
     ex.external()
@@ -82,6 +86,7 @@ def test_external_sets_carry_no_text(tmp_data):
         assert all(len(i) < 40 for i in v["id"])
 
 
+@needs_mup
 def test_leak_check_catches_planted_text(tmp_data):
     ex = E.Export(ROOT, None)
     ex.meta()
@@ -98,6 +103,7 @@ def test_human_ratings_are_never_read(tmp_data):
         ex.src(ROOT / "out" / "human_ratings" / "anything.csv")
 
 
+@needs_mup
 def test_sources_and_data_name_no_local_paths(tmp_data, tmp_path):
     paper = tmp_path / "paper_figures"
     (paper / "main_plots").mkdir(parents=True)

@@ -47,7 +47,7 @@ Pass `--overwrite` to replace such files.
 
 ## Redraw a figure
 
-Most scripts need matplotlib, which `.venv` lacks, so add it with uv:
+Most scripts need matplotlib, which `requirements.txt` installs. Without it, add it with uv:
 
 ```
 uv run --no-project --python .venv/bin/python --with matplotlib python scripts/rebuild_figures.py \

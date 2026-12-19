@@ -20,7 +20,9 @@ step. The design is in [DESIGN.md](DESIGN.md).
 
 The site reads `data/*.js`, which `export.py` writes from the repository's outputs. It opens
 `out/` and `for_paper/cache` of the main checkout read-only and needs `pdftoppm` for the
-headline figures.
+headline figures. It needs the authors' full outputs. The Hub pull holds only the inputs of the
+paper's figures and none of the restricted files, so a public clone cannot run the export. The
+tests that need restricted files skip there.
 
 ```bash
 .venv/bin/python explorer/export.py                     # all files, about 36 MB
@@ -31,7 +33,8 @@ headline figures.
 The export ends with three checks. It fails if any 40-character run of text from other groups'
 datasets appears in a written file (model replies are checked at 80 characters, because replies to
 our own prompts share stock phrases with those sets). It fails if a written file names a path of
-the machine that built it. It fails if the output passes 50 MB. `data/manifest.js` lists every
+the machine that built it. It fails if the output passes 50 MB. A full export writes to
+`data.partial/` and replaces `data/` only when every step and check passes. `data/manifest.js` lists every
 source file by its path in the repository (paper figures as `paper/figures/...`), with its size
 and modification time.
 

@@ -93,6 +93,11 @@
    "status": "script",
    "inputs": [
     "data/steering/Qwen3.8-27B.npz",
+    "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl",
+    "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl",
+    "out/behavior/steering/all/ask/unsteered/Qwen3.8-27B/ambiguous_requests.jsonl",
     "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
     "out/behavior/steering/all/test/matched_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/matched_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
@@ -137,11 +142,14 @@
     "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/tests.csv",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt",
@@ -181,7 +189,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Checked 2026-12-18: identical 80 dpi rasters."
+   "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Also reads the self-ratings under ask/ and the situated_context replies. Those 8 files are not on the Hub yet, and the Hub copies of the Qwen3.8 27B caution ratings and tests.csv are older than the ones that drew the paper copy, so the entry rebuilds from the Hub only after the next upload. Checked 2026-12-18 from the local inputs: identical 80 dpi rasters."
   },
   {
    "label": "fig:pipeline",

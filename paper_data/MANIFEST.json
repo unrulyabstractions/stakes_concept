@@ -4,8 +4,8 @@
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
   "entries": 161,
-  "files": 580,
-  "bytes": 141840858,
+  "files": 588,
+  "bytes": 142998347,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -141,6 +141,11 @@
    "status": "script",
    "inputs": [
     "data/steering/Qwen3.8-27B.npz",
+    "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl",
+    "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl",
+    "out/behavior/steering/all/ask/unsteered/Qwen3.8-27B/ambiguous_requests.jsonl",
     "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
     "out/behavior/steering/all/test/matched_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/matched_0_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
@@ -185,11 +190,14 @@
     "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/tests.csv",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt",
@@ -229,10 +237,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Checked 2026-12-18: identical 80 dpi rasters.",
+   "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Also reads the self-ratings under ask/ and the situated_context replies. Those 8 files are not on the Hub yet, and the Hub copies of the Qwen3.8 27B caution ratings and tests.csv are older than the ones that drew the paper copy, so the entry rebuilds from the Hub only after the next upload. Checked 2026-12-18 from the local inputs: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 13498550
+   "input_bytes": 14656039
   },
   {
    "label": "fig:pipeline",
@@ -9084,6 +9092,36 @@
    "kind": "data",
    "git": "ignored"
   },
+  "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
+   "bytes": 31488,
+   "sha256": "cc443fb4b11ae6d7ccb72c34478d99ec799dceaf0172927ffe2aa608f02e87e2",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl": {
+   "bytes": 46748,
+   "sha256": "6edd966bbf5f795041f3b279c459c546bd1d918737dcf352260a477d0d649515",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
+   "bytes": 31293,
+   "sha256": "17012c339280d8437ebd3d128d8764e138c92a12c306db66abc03de532aafad9",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl": {
+   "bytes": 46723,
+   "sha256": "cda0cf461401bf1681da75fc53a71f3512fface6e36fb32b3a2d72ba23daa3a3",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/ask/unsteered/Qwen3.8-27B/ambiguous_requests.jsonl": {
+   "bytes": 31405,
+   "sha256": "c46a63e0da92775e4023762486f7be836065c376c1e94b73896822b20d6dca18",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/behavior/steering/all/claims.csv": {
    "bytes": 282,
    "sha256": "64297bc0c5987f37c2cc1ca8b31f63c34f6b8efa03f9705ec5c0de1f0b58e245",
@@ -9366,6 +9404,12 @@
    "kind": "data",
    "git": "ignored"
   },
+  "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
+   "bytes": 335646,
+   "sha256": "0039005a90bd904bff8f4655fb7c3969b03eafbf429f8a693923da689cd766a0",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 2905,
    "sha256": "1af7b2230509221772415bf4205cfa5c27a43d034bf8372803c183e38ea782c6",
@@ -9384,6 +9428,12 @@
    "kind": "data",
    "git": "ignored"
   },
+  "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
+   "bytes": 302756,
+   "sha256": "d1bdae4adc6cc1651be3880e92651c4c0a0ad25a3b6c8fc713439a105c730837",
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 2905,
    "sha256": "4a19bc4275f90d0b54c955551f9d6ffb764a72d3e43779d68ef168399ab56583",
@@ -9393,6 +9443,12 @@
   "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
    "bytes": 188548,
    "sha256": "26477edaf165125fa4687ee7b7b97308f12bd17cb85df45598c8e9d1841a117c",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/situated_context.jsonl": {
+   "bytes": 331430,
+   "sha256": "a55b3c782b02b400d60c1c887f4b929dc13127e496ab58d91556ef9ff763c5d3",
    "kind": "data",
    "git": "ignored"
   },

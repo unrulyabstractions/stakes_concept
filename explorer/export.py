@@ -1184,14 +1184,35 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     root = (args.root or main_checkout()).resolve()
     ex = Export(root, args.paper)
-    steps = args.only or STEPS
-    if args.only is None and DATA.exists():
-        shutil.rmtree(DATA)
+    if args.only is not None:
+        return export(ex, args.only, merge=True)
+    # A full export writes beside the site data and replaces it only once every step and check has passed,
+    # so a failed run leaves the data already built in place.
+    global DATA
+    final, DATA = DATA, DATA.with_name(DATA.name + ".partial")
+    rc = 1
+    try:
+        if DATA.exists():
+            shutil.rmtree(DATA)
+        rc = export(ex, STEPS, merge=False)
+    finally:
+        if rc == 0:
+            if final.exists():
+                shutil.rmtree(final)
+            DATA.rename(final)
+        else:
+            shutil.rmtree(DATA, ignore_errors=True)
+            print(f"kept the earlier {final.relative_to(HERE)}/", file=sys.stderr)
+        DATA = final
+    return rc
+
+
+def export(ex: "Export", steps, merge: bool) -> int:
     for step in steps:
         print(f"export {step}")
         fn = "prompts_and_scores" if step == "prompts" else step
         getattr(ex, fn)()
-    ex.manifest(merge=args.only is not None)
+    ex.manifest(merge=merge)
     hits = ex.leak_check()
     total = sum(p.stat().st_size for p in DATA.rglob("*") if p.is_file())
     figs = sum(p.stat().st_size for p in FIGURES.rglob("*.png")) if FIGURES.exists() else 0

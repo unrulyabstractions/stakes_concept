@@ -24,12 +24,13 @@ The inputs of every figure and table sit in a Hugging Face dataset, each file at
 The dataset is public under CC BY 4.0, so a pull needs no login.
 
 ```
-.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 142 MB
+.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 143 MB
 .venv/bin/python scripts/pull_figure_data.py --figure fig:robustness  # one figure
 ```
 
 `--repo-id` pulls from a mirror of the dataset. Two figures read text that is not ours to
-share and do not rebuild from the pull: `fig:mup_box` and `fig:behavior_agent`.
+share and do not rebuild from the pull: `fig:mup_box` and `fig:behavior_agent`. `fig:headline`
+waits on the next data upload. The Hub lacks 8 of its steering files and holds older copies of 22 others.
 
 ## Rebuild the figures
 
@@ -184,6 +185,8 @@ The other files in `scripts/` each make the data or a table of one analysis. Eac
 `explorer/` is a static site that shows every result of the paper in a browser. Build its data
 with `.venv/bin/python explorer/export.py`, then open `explorer/index.html` or run
 `python -m http.server` inside `explorer/`. [`explorer/README.md`](explorer/README.md) has the details.
+The export reads all of `out/` and `for_paper/cache`, including files the Hub pull does not provide.
+A public clone therefore cannot run it.
 
 ## Tests
 

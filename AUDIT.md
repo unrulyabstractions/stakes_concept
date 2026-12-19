@@ -1,8 +1,8 @@
 # Code audit for the ICML release
 
 Audit of branch `code-polish`, cut from `ian-plan` at 04b18d4, on 2026-12-18. It covers `stakes_score/`, `scripts/`,
-`for_paper/`, the top-level entry points, `tests/`, `configs/`, `docs/` and the README. The only change this branch
-makes so far is a ruff config in `pyproject.toml`. No code changed, so no figure can rebuild differently.
+`for_paper/`, the top-level entry points, `tests/`, `configs/`, `docs/` and the README. The findings describe the
+code at that cut. "Done on this branch" at the end records what has been fixed since.
 
 ## How it was checked
 
@@ -173,14 +173,16 @@ run it before landing.
   mirror of the repository and the dataset.
 - Item 5: the README is a reproduction guide for the ICML paper. The old guide is `docs/PIPELINE.md`.
 - Items 10 and 11: no lint errors remain; `ruff format` ran in its own commit.
+- Item 12: after the merges, `ruff format` ran again over the merged files (commits 9e21704 and adcdb5b).
+- Item 31: commit bbf8b17 rebuilt the manifest from the committed code and the public Hub files.
 - Items 15 and 16: `make_headline.py` loads the macOS fonts only where they exist; `lint_prose.py` reads `$STAKES_PAPER`.
 - Items 18, 20 and 22: `--cap-usd` and `analyze` everywhere, the old names kept as aliases; every option has help text.
 - Item 23, for `stakes_score/`: every public function and class has a docstring.
 - Items 24 and 26: the README has one section per entry point, and `COLLABORATING.md` names only paths in git.
 - Item 30: `testpaths = ["tests"]`.
 
-Open: items 2, 6, 7, 8 (manifest entries for the five new figures), 9, 12 (merge), 19, 21, 23 outside `stakes_score/`,
-25, 28, 29 and 31.
+Open: items 2, 6, 7, 8 (manifest entries for the five new figures), 9, 19, 21, 23 outside `stakes_score/`, 25, 28
+and 29.
 
 31. **The manifest's code hashes are stale.** `paper_data/MANIFEST.json` records the sha256 of every figure script.
     `rebuild_figures.py` skips an entry whose code differs from it unless `--ignore-input-check` is passed. On
