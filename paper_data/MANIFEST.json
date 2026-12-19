@@ -5,7 +5,7 @@
  "totals": {
   "entries": 161,
   "files": 588,
-  "bytes": 143166879,
+  "bytes": 143166868,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -8049,8 +8049,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_bcpc_geometry.py": {
-   "bytes": 29756,
-   "sha256": "127ac2974850fe72d7f7beea1f4e95930ce2bf888112d42aec72cea077082106",
+   "bytes": 29763,
+   "sha256": "9730b504b1b23add676de589bf28251fc14e590ec53ef57b19b59443a38a62e8",
    "kind": "code",
    "git": "tracked"
   },
@@ -8079,8 +8079,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_qwen_sizes.py": {
-   "bytes": 10573,
-   "sha256": "9e97a6ff5b27791633aed7bc5c831e524e1e867a2ceecd30558a7209471874af",
+   "bytes": 10555,
+   "sha256": "cc6487af3f46c53e66d6662c33e58ff943df78eecc1f251db66db94987cd06a6",
    "kind": "code",
    "git": "tracked"
   },
