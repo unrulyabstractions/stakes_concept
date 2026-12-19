@@ -3,6 +3,7 @@
 They read the main checkout's out/ and for_paper/cache, so they skip where those are absent.
 Run: python -m pytest explorer/tests -q
 """
+
 import json
 import pathlib
 import sys
@@ -22,7 +23,7 @@ pytestmark = pytest.mark.skipif(not (CACHE / "gemma-4-31B-it").exists(), reason=
 def read(path: pathlib.Path):
     body = path.read_text(encoding="utf-8")
     assert body.startswith('STAKES.put("') and body.rstrip().endswith(");")
-    return json.loads(body[body.index(",") + 1: body.rindex(")")])
+    return json.loads(body[body.index(",") + 1 : body.rindex(")")])
 
 
 @pytest.fixture()
@@ -105,8 +106,10 @@ def test_sources_and_data_name_no_local_paths(tmp_data, tmp_path):
     ex = E.Export(ROOT, paper)
     ex.src(pdf)
     ex.src(CACHE / "gemma-4-31B-it" / "ordinal" / "training.parquet")
-    assert set(ex.sources) == {"paper/figures/main_plots/x.pdf",
-                               "for_paper/cache/gemma-4-31B-it/ordinal/training.parquet"}
+    assert set(ex.sources) == {
+        "paper/figures/main_plots/x.pdf",
+        "for_paper/cache/gemma-4-31B-it/ordinal/training.parquet",
+    }
     ex.meta()
     ex.manifest()
     assert ex.leak_check() == 0

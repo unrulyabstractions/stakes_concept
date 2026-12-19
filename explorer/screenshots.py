@@ -3,6 +3,7 @@
     uv run --with playwright python explorer/screenshots.py
 (run `uv run --with playwright playwright install chromium` once first)
 """
+
 import os
 import pathlib
 import sys

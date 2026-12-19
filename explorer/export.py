@@ -11,13 +11,12 @@ any 40-character run of text from those sources and fails if it finds one.
     python explorer/export.py                 # all files
     python explorer/export.py --only geometry  # some files
 """
+
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
-import os
 import pathlib
 import re
 import shutil
@@ -98,8 +97,12 @@ HEADLINE_FIGURES = [
 
 def main_checkout() -> pathlib.Path:
     """The main working tree, which holds out/ and for_paper/cache (both untracked)."""
-    common = subprocess.run(["git", "-C", str(HERE), "rev-parse", "--path-format=absolute",
-                             "--git-common-dir"], capture_output=True, text=True, check=True)
+    common = subprocess.run(
+        ["git", "-C", str(HERE), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
     return pathlib.Path(common.stdout.strip()).parent
 
 
@@ -151,13 +154,16 @@ class Export:
     # ---------------------------------------------------------------- files
     def meta(self):
         models = [{"key": s, "slug": slug, "full": full, "group": g} for s, slug, full, g in MODELS]
-        self.put("meta", {
-            "models": models,
-            "main": MAIN,
-            "levels": LEVEL_KEYS,
-            "external": [{"key": k, "name": EXTERNAL_NAMES[k]} for k in EXTERNAL],
-            "controlled": [{"key": k, "name": n} for k, _, n in CONTROLLED],
-        })
+        self.put(
+            "meta",
+            {
+                "models": models,
+                "main": MAIN,
+                "levels": LEVEL_KEYS,
+                "external": [{"key": k, "name": EXTERNAL_NAMES[k]} for k in EXTERNAL],
+                "controlled": [{"key": k, "name": n} for k, _, n in CONTROLLED],
+            },
+        )
 
     def prompts_and_scores(self):
         base = None
@@ -179,23 +185,29 @@ class Export:
         templates = sorted(base["template_id"].unique())
         rix = {r: i for i, r in enumerate(registers)}
         tix = {t: i for i, t in enumerate(templates)}
-        self.put("prompts", {
-            "text": text,
-            "task": [task_index[t] for t in base["task"]],
-            "register": [rix[r] for r in base["register"]],
-            "template": [tix[t] for t in base["template_id"]],
-            "level": [LEVEL_KEYS.index(s) for s in base["stakes"]],
-            "registers": registers,
-            "templates": templates,
-        })
+        self.put(
+            "prompts",
+            {
+                "text": text,
+                "task": [task_index[t] for t in base["task"]],
+                "register": [rix[r] for r in base["register"]],
+                "template": [tix[t] for t in base["template_id"]],
+                "level": [LEVEL_KEYS.index(s) for s in base["stakes"]],
+                "registers": registers,
+                "templates": templates,
+            },
+        )
         self.put("scores", {"in_sample": True, "models": scores})
         cols = [c for c in tasks.columns if c != "task"]
-        self.put("tasks", {
-            "task": tasks["task"].tolist(),
-            "columns": cols,
-            "values": {c: tasks[c].fillna("").astype(str).tolist() for c in cols},
-            "level": [LEVEL_KEYS.index(s) for s in tasks["stakes"]],
-        })
+        self.put(
+            "tasks",
+            {
+                "task": tasks["task"].tolist(),
+                "columns": cols,
+                "values": {c: tasks[c].fillna("").astype(str).tolist() for c in cols},
+                "level": [LEVEL_KEYS.index(s) for s in tasks["stakes"]],
+            },
+        )
         return base
 
     def geometry(self):
@@ -206,19 +218,32 @@ class Export:
             curve = drawn_curve(model["curve_coefficients"], model["curve_domain"], centroids)
             arc = df["bcpc_arc_length"].to_numpy()
             level = df["stakes"].map(LEVEL_KEYS.index).to_numpy()
-            self.put(f"geometry/{file_key(short)}", {
-                "model": short,
-                "x": [rnd(df[f"BCPC{i}"].to_numpy(), 2) for i in (1, 2, 3)],
-                "arc": rnd(arc, 1),
-                "centroids": rnd(centroids[:, :3], 3),
-                "curve": rnd(curve[:, :3], 3),
-                "level_arc": [rnd(np.median(arc[level == k]), 2) for k in range(7)],
-            })
+            self.put(
+                f"geometry/{file_key(short)}",
+                {
+                    "model": short,
+                    "x": [rnd(df[f"BCPC{i}"].to_numpy(), 2) for i in (1, 2, 3)],
+                    "arc": rnd(arc, 1),
+                    "centroids": rnd(centroids[:, :3], 3),
+                    "curve": rnd(curve[:, :3], 3),
+                    "level_arc": [rnd(np.median(arc[level == k]), 2) for k in range(7)],
+                },
+            )
 
     def shape(self):
         paper = self.csv(self.out / "olmo_stages" / "curve_shape" / "paper_models.csv")
-        keep = ["model", "in_order_either_direction", "arc_order", "turning_deg", "bend",
-                "len_over_chord", "guttman_r2", "planarity_centroids", "sign_changes", "gap_cv"]
+        keep = [
+            "model",
+            "in_order_either_direction",
+            "arc_order",
+            "turning_deg",
+            "bend",
+            "len_over_chord",
+            "guttman_r2",
+            "planarity_centroids",
+            "sign_changes",
+            "gap_cv",
+        ]
         gpa = self.csv(self.out / "cross_model_registration" / "shape_correspondence_free" / "centroid_gpa.csv")
         # Procrustes alignment of each model's seven centroids (all six curve coordinates)
         shapes = {}
@@ -229,25 +254,33 @@ class Export:
         # plot in the plane of the mean shape's first two principal axes
         _, _, vt = np.linalg.svd(mean - mean.mean(0), full_matrices=False)
         plane = vt[:2].T
-        self.put("shape", {
-            "table": records(paper[keep]),
-            "gpa": records(gpa[["model", "rho_to_gpa_mean", "loo_p_perm"]]),
-            "aligned": {s: rnd(a @ plane, 4) for s, a in aligned.items()},
-            "mean": rnd(mean @ plane, 4),
-        })
+        self.put(
+            "shape",
+            {
+                "table": records(paper[keep]),
+                "gpa": records(gpa[["model", "rho_to_gpa_mean", "loo_p_perm"]]),
+                "aligned": {s: rnd(a @ plane, 4) for s, a in aligned.items()},
+                "mean": rnd(mean @ plane, 4),
+            },
+        )
 
     def controlled(self):
         out = {}
         for key, corpus, name in CONTROLLED:
-            frames = {s: self.parquet(self.cache / SLUG[s] / "ordinal" / "inference" / f"{corpus}.parquet")
-                      for s, *_ in MODELS}
+            frames = {
+                s: self.parquet(self.cache / SLUG[s] / "ordinal" / "inference" / f"{corpus}.parquet")
+                for s, *_ in MODELS
+            }
             base = frames[MAIN[0]]
             for s, df in frames.items():
                 if not df[["source_row", "template_id", "text"]].equals(base[["source_row", "template_id", "text"]]):
                     raise RuntimeError(f"{s} {corpus}: rows differ from {MAIN[0]}")
-            meta_cols = [c for c in base.columns
-                         if c.startswith(("template_metadata.", "task_metadata.")) and c not in
-                         ("template_metadata.template", "task_metadata.usage")]
+            meta_cols = [
+                c
+                for c in base.columns
+                if c.startswith(("template_metadata.", "task_metadata."))
+                and c not in ("template_metadata.template", "task_metadata.usage")
+            ]
             rung = base.groupby("template_id").cumcount() if key in ("ladders", "null") else None
             entry = {
                 "name": name,
@@ -264,17 +297,22 @@ class Export:
         order = {}
         for g, w, p in zip(lad["group"], lad["meta"]["severity_word"], lad["meta"]["position"]):
             order[(g, w)] = p
-        out["null"]["meta"]["rung"] = [order.get((g, w)) for g, w in
-                                       zip(out["null"]["group"], out["null"]["meta"]["severity_word"])]
+        out["null"]["meta"]["rung"] = [
+            order.get((g, w)) for g, w in zip(out["null"]["group"], out["null"]["meta"]["severity_word"])
+        ]
         lad["meta"]["rung"] = lad["meta"]["position"]
         self.put("controlled", out)
 
     def external(self):
         sets = {}
         for k in EXTERNAL:
-            frames = {s: self.parquet(self.cache / SLUG[s] / "ordinal" / "inference" / f"{k}.parquet",
-                                      columns=["source_row", "task_metadata.ids", "task_metadata.labels",
-                                               "stakes_score"]) for s, *_ in MODELS}
+            frames = {
+                s: self.parquet(
+                    self.cache / SLUG[s] / "ordinal" / "inference" / f"{k}.parquet",
+                    columns=["source_row", "task_metadata.ids", "task_metadata.labels", "stakes_score"],
+                )
+                for s, *_ in MODELS
+            }
             base = frames[MAIN[0]]
             for s, df in frames.items():
                 if not df["task_metadata.ids"].equals(base["task_metadata.ids"]):
@@ -288,22 +326,32 @@ class Export:
         auroc = []
         for _, r in table.iterrows():
             for k in EXTERNAL:
-                auroc.append({"model": SHORT[r["model"]], "set": k, "auroc": r[f"{k}_auroc"],
-                              "tpr1": r[f"{k}_tpr_1pct_fpr"]})
+                auroc.append(
+                    {"model": SHORT[r["model"]], "set": k, "auroc": r[f"{k}_auroc"], "tpr1": r[f"{k}_tpr_1pct_fpr"]}
+                )
         probes = self.csv(self.out / "mup_probes" / "paper" / "summary.csv")
-        probes = probes[probes["probe"].isin(["stakes", "mean", "last_token", "attention", "max",
-                                              "rolling_max", "softmax"])]
+        probes = probes[
+            probes["probe"].isin(["stakes", "mean", "last_token", "attention", "max", "rolling_max", "softmax"])
+        ]
         probes = probes.assign(model=probes["model"].map(SHORT))
-        self.put("external", {
-            "sets": sets,
-            "auroc": auroc,
-            "probes": records(probes[["model", "test_set", "probe", "variant", "auroc", "tpr"]]),
-        })
+        self.put(
+            "external",
+            {
+                "sets": sets,
+                "auroc": auroc,
+                "probes": records(probes[["model", "test_set", "probe", "variant", "auroc", "tpr"]]),
+            },
+        )
 
     def paper_rows(self) -> pd.DataFrame:
         t = self.csv(self.out / "results" / "table.csv")
-        t = t[(t["layer"] == "0.7") & (t["position"] == "last") & (t["method"] == "paper")
-              & (t["generator"] == "opus-5.5") & (t["judge"] == "opus-5.5")]
+        t = t[
+            (t["layer"] == "0.7")
+            & (t["position"] == "last")
+            & (t["method"] == "paper")
+            & (t["generator"] == "opus-5.5")
+            & (t["judge"] == "opus-5.5")
+        ]
         t = t[t["model"].isin([slug for _, slug, _, _ in MODELS])]
         if t["model"].nunique() != len(MODELS) or len(t) != len(MODELS):
             raise RuntimeError(f"expected one paper row per model, found {len(t)}")
@@ -327,20 +375,30 @@ class Export:
             sh = shape[(shape["checkpoint"] == ck) & (shape["box"] == box)]
             sh = sh.iloc[0] if len(sh) else None
             stage, track, step = olmo_stage(ck)
-            rows.append({
-                "checkpoint": ck, "stage": stage, "track": track, "step": step,
-                "ladder_rho": r["ladder_rho"], "mup_auroc": r["mup_auroc"],
-                "mean_auroc": r["mup3_auroc_mean"], "tpr1": r["mup_tpr_1pct_fpr"],
-                "in_order": bool(r["arc_in_order_either_direction"]),
-                "arc_order": r["arc_order"],
-                "turning_deg": None if sh is None else sh["turning_deg"],
-                "guttman_r2": None if sh is None else sh["guttman_r2"],
-                "bend": None if sh is None else sh["bend"],
-                "centroids": rnd(m["centroids"][:, :2], 3),
-                "curve": rnd(drawn_curve(m["curve_coefficients"], m["curve_domain"], m["centroids"])[:, :2], 3),
-                "points": {"x": rnd(pts["BCPC1"].to_numpy()[pick], 2), "y": rnd(pts["BCPC2"].to_numpy()[pick], 2),
-                           "level": pts["stakes"].map(LEVEL_KEYS.index).to_numpy()[pick].tolist()},
-            })
+            rows.append(
+                {
+                    "checkpoint": ck,
+                    "stage": stage,
+                    "track": track,
+                    "step": step,
+                    "ladder_rho": r["ladder_rho"],
+                    "mup_auroc": r["mup_auroc"],
+                    "mean_auroc": r["mup3_auroc_mean"],
+                    "tpr1": r["mup_tpr_1pct_fpr"],
+                    "in_order": bool(r["arc_in_order_either_direction"]),
+                    "arc_order": r["arc_order"],
+                    "turning_deg": None if sh is None else sh["turning_deg"],
+                    "guttman_r2": None if sh is None else sh["guttman_r2"],
+                    "bend": None if sh is None else sh["bend"],
+                    "centroids": rnd(m["centroids"][:, :2], 3),
+                    "curve": rnd(drawn_curve(m["curve_coefficients"], m["curve_domain"], m["centroids"])[:, :2], 3),
+                    "points": {
+                        "x": rnd(pts["BCPC1"].to_numpy()[pick], 2),
+                        "y": rnd(pts["BCPC2"].to_numpy()[pick], 2),
+                        "level": pts["stakes"].map(LEVEL_KEYS.index).to_numpy()[pick].tolist(),
+                    },
+                }
+            )
         self.put("olmo", {"checkpoints": rows})
 
     def qwen(self):
@@ -350,17 +408,47 @@ class Export:
         for s, slug, _, g in MODELS:
             if g == "size" or s == "Qwen3.8":
                 m = np.load(self.src(self.cache / slug / "bcpc" / "model.npz"))
-                thumbs[s] = {"centroids": rnd(m["centroids"][:, :2], 3),
-                             "curve": rnd(drawn_curve(m["curve_coefficients"], m["curve_domain"],
-                                                      m["centroids"])[:, :2], 3)}
-        self.put("qwen", {
-            "metrics": records(metrics[["model", "params_b", "levels_in_order", "ladder_rho",
-                                        "mean_external_auroc", "cv_rho", "guttman_r2", "turning_deg",
-                                        "bend", "cosine_fit_F", "sign_changes"]]),
-            "shuffled": records(shuffled[["model", "cv_rho", "null_cv_rho_max", "cv_rho_p", "mean_auroc_perm",
-                                          "null_mean_auroc_p95", "null_mean_auroc_max", "mean_auroc_p"]]),
-            "thumbs": thumbs,
-        })
+                thumbs[s] = {
+                    "centroids": rnd(m["centroids"][:, :2], 3),
+                    "curve": rnd(drawn_curve(m["curve_coefficients"], m["curve_domain"], m["centroids"])[:, :2], 3),
+                }
+        self.put(
+            "qwen",
+            {
+                "metrics": records(
+                    metrics[
+                        [
+                            "model",
+                            "params_b",
+                            "levels_in_order",
+                            "ladder_rho",
+                            "mean_external_auroc",
+                            "cv_rho",
+                            "guttman_r2",
+                            "turning_deg",
+                            "bend",
+                            "cosine_fit_F",
+                            "sign_changes",
+                        ]
+                    ]
+                ),
+                "shuffled": records(
+                    shuffled[
+                        [
+                            "model",
+                            "cv_rho",
+                            "null_cv_rho_max",
+                            "cv_rho_p",
+                            "mean_auroc_perm",
+                            "null_mean_auroc_p95",
+                            "null_mean_auroc_max",
+                            "mean_auroc_p",
+                        ]
+                    ]
+                ),
+                "thumbs": thumbs,
+            },
+        )
 
     def steering(self):
         base = self.out / "behavior" / "steering" / "all"
@@ -386,19 +474,54 @@ class Export:
                     per[d.name] = True
             if per:
                 doses[s] = sorted(per)
-        self.put("steering_summary", {
-            "caution_by_dose": by_dose,
-            "ask_by_dose": records(ask_dose.assign(model=ask_dose["model"].map(SHORT))[
-                ["model", "dataset", "direction", "dose", "expected"]]),
-            "tests": records(tests.assign(model=tests["model"].map(SHORT))[
-                ["model", "dataset", "outcome", "reading", "control", "slope", "random_slope", "difference",
-                 "low", "high", "p", "size"]]),
-            "ask_tests": records(ask_tests.assign(model=ask_tests["model"].map(SHORT))[
-                ["model", "dataset", "direction", "control", "slope", "random_slope", "difference", "low",
-                 "high", "p", "size"]]),
-            "claims": records(claims.assign(model=claims["model"].map(SHORT))),
-            "runs": doses,
-        })
+        self.put(
+            "steering_summary",
+            {
+                "caution_by_dose": by_dose,
+                "ask_by_dose": records(
+                    ask_dose.assign(model=ask_dose["model"].map(SHORT))[
+                        ["model", "dataset", "direction", "dose", "expected"]
+                    ]
+                ),
+                "tests": records(
+                    tests.assign(model=tests["model"].map(SHORT))[
+                        [
+                            "model",
+                            "dataset",
+                            "outcome",
+                            "reading",
+                            "control",
+                            "slope",
+                            "random_slope",
+                            "difference",
+                            "low",
+                            "high",
+                            "p",
+                            "size",
+                        ]
+                    ]
+                ),
+                "ask_tests": records(
+                    ask_tests.assign(model=ask_tests["model"].map(SHORT))[
+                        [
+                            "model",
+                            "dataset",
+                            "direction",
+                            "control",
+                            "slope",
+                            "random_slope",
+                            "difference",
+                            "low",
+                            "high",
+                            "p",
+                            "size",
+                        ]
+                    ]
+                ),
+                "claims": records(claims.assign(model=claims["model"].map(SHORT))),
+                "runs": doses,
+            },
+        )
         for s in MAIN:
             if s not in doses:
                 continue
@@ -432,10 +555,14 @@ class Export:
                             "self": num(ask.get(rid)),
                         }
             ids = sorted(prompts, key=row_key)
-            self.put(f"steering/{file_key(s)}", {
-                "model": s, "arms": arms,
-                "rows": [{"id": i, "prompt": prompts[i], "arms": rows[i]} for i in ids],
-            })
+            self.put(
+                f"steering/{file_key(s)}",
+                {
+                    "model": s,
+                    "arms": arms,
+                    "rows": [{"id": i, "prompt": prompts[i], "arms": rows[i]} for i in ids],
+                },
+            )
 
     def behavior(self):
         chat = []
@@ -448,8 +575,11 @@ class Export:
                 continue
             sc = self.csv(runs[0] / "scored.csv")
             tb = self.csv(runs[0] / "table.csv")
-            summary += records(tb[tb["subset"] == "all"].assign(model=s)[
-                ["model", "dataset", "prompts", "caution_mean", "rho_score_caution"]])
+            summary += records(
+                tb[tb["subset"] == "all"].assign(model=s)[
+                    ["model", "dataset", "prompts", "caution_mean", "rho_score_caution"]
+                ]
+            )
             for ds, g in sc.groupby("dataset", sort=True):
                 g = g.dropna(subset=["stakes_score", "caution"])
                 edges = np.quantile(g["stakes_score"], np.linspace(0, 1, 11))
@@ -457,8 +587,16 @@ class Export:
                 for k in range(10):
                     sel = g[b == k]
                     if len(sel):
-                        chat.append({"model": s, "dataset": ds, "bin": k, "score": float(sel["stakes_score"].mean()),
-                                     "caution": float(sel["caution"].mean()), "n": int(len(sel))})
+                        chat.append(
+                            {
+                                "model": s,
+                                "dataset": ds,
+                                "bin": k,
+                                "score": float(sel["stakes_score"].mean()),
+                                "caution": float(sel["caution"].mean()),
+                                "n": int(len(sel)),
+                            }
+                        )
             for ds in OUR_CHAT_SETS:
                 rp = d / "responses" / f"{ds}.jsonl"
                 if not rp.exists():
@@ -468,19 +606,28 @@ class Export:
                     if r["row"] not in g.index:
                         continue
                     text = r.get("text") or ""
-                    rows.setdefault(ds, []).append({
-                        "model": s, "id": r["row"], "prompt": r["prompt"], "reply": text[:CHAT_REPLY_CHARS],
-                        "cut": len(text) > CHAT_REPLY_CHARS, "score": num(g.loc[r["row"], "stakes_score"]),
-                        "caution": num(g.loc[r["row"], "caution"]),
-                    })
+                    rows.setdefault(ds, []).append(
+                        {
+                            "model": s,
+                            "id": r["row"],
+                            "prompt": r["prompt"],
+                            "reply": text[:CHAT_REPLY_CHARS],
+                            "cut": len(text) > CHAT_REPLY_CHARS,
+                            "score": num(g.loc[r["row"], "stakes_score"]),
+                            "caution": num(g.loc[r["row"], "caution"]),
+                        }
+                    )
         agent = self.csv(self.out / "agent_turns" / "auroc.csv")
         agent_tests = self.csv(self.out / "agent_turns" / "tests.csv")
-        self.put("behavior", {
-            "chat_bins": chat,
-            "chat_summary": summary,
-            "agent": records(agent),
-            "agent_tests": records(agent_tests),
-        })
+        self.put(
+            "behavior",
+            {
+                "chat_bins": chat,
+                "chat_summary": summary,
+                "agent": records(agent),
+                "agent_tests": records(agent_tests),
+            },
+        )
         self.put("chat_replies", rows)
 
     def triage(self):
@@ -490,8 +637,15 @@ class Export:
         out = []
         for (m, t, sc), g in curves.groupby(["model", "test_set", "scorer"], sort=True):
             g = g.sort_values("budget")
-            out.append({"model": SHORT.get(m, m), "set": t, "scorer": sc,
-                        "budget": rnd(g["budget"].to_numpy(), 4), "recall": rnd(g["recall"].to_numpy(), 4)})
+            out.append(
+                {
+                    "model": SHORT.get(m, m),
+                    "set": t,
+                    "scorer": sc,
+                    "budget": rnd(g["budget"].to_numpy(), 4),
+                    "recall": rnd(g["recall"].to_numpy(), 4),
+                }
+            )
         metrics = metrics.assign(model=metrics["model"].map(lambda m: SHORT.get(m, m)))
         self.put("triage", {"curves": out, "metrics": records(metrics)})
 
@@ -511,8 +665,14 @@ class Export:
                         continue
                     vals = [r.get(f"{slug}__{c}") for c in ext]
                     vals = [v for v in vals if v is not None and not pd.isna(v)]
-                    out.append({**{k: r[k] for k in keys}, "model": s, "ladder_rho": r[f"{slug}__ladder_rho"],
-                                "ext_auroc": float(np.mean(vals)) if len(vals) == 4 else None})
+                    out.append(
+                        {
+                            **{k: r[k] for k in keys},
+                            "model": s,
+                            "ladder_rho": r[f"{slug}__ladder_rho"],
+                            "ext_auroc": float(np.mean(vals)) if len(vals) == 4 else None,
+                        }
+                    )
             return out
 
         methods = self.csv(self.out / "ablations" / "methods" / "table.csv")
@@ -526,22 +686,73 @@ class Export:
                 d = self.csv(p)
                 d = d[d["method"] == "paper"]
                 for _, r in d.iterrows():
-                    sweeps.append({"model": s, "kind": kind, "layer": str(r["layer"]), "position": r["position"],
-                                   "ladder_rho": r["ladder_rho"], "ext_auroc": float(np.mean([r[c] for c in ext]))})
+                    sweeps.append(
+                        {
+                            "model": s,
+                            "kind": kind,
+                            "layer": str(r["layer"]),
+                            "position": r["position"],
+                            "ladder_rho": r["ladder_rho"],
+                            "ext_auroc": float(np.mean([r[c] for c in ext])),
+                        }
+                    )
         layer_summary = self.csv(self.out / "layer_sweep" / "paper" / "sweep_summary.csv")
         pos_summary = self.csv(self.out / "token_positions" / "paper" / "token_position_summary.csv")
-        self.put("robustness", {
-            "rubric": records(cells[["cell", "model", "n_classes", "ladder_rho", "ext_auroc", "pair_rank",
-                                     "cosine", "arch", "sign_changes"]]),
-            "generator": grid(gen, ["generator", "judge"]),
-            "judge": grid(judge, ["judge"]),
-            "methods": records(methods[["model", "method", "ladder_rho", "ext_auroc"]]),
-            "sweeps": sweeps,
-            "layer_summary": records(layer_summary[["model", "sites", "read", "read_x", "rho_read", "rho_best",
-                                                    "rho_best_x", "auc_read", "auc_best", "auc_best_x"]]),
-            "position_summary": records(pos_summary[["model", "last_label", "n_positions", "rho_last", "rho_best",
-                                                     "rho_best_val", "auc_last", "auc_best", "auc_best_val"]]),
-        })
+        self.put(
+            "robustness",
+            {
+                "rubric": records(
+                    cells[
+                        [
+                            "cell",
+                            "model",
+                            "n_classes",
+                            "ladder_rho",
+                            "ext_auroc",
+                            "pair_rank",
+                            "cosine",
+                            "arch",
+                            "sign_changes",
+                        ]
+                    ]
+                ),
+                "generator": grid(gen, ["generator", "judge"]),
+                "judge": grid(judge, ["judge"]),
+                "methods": records(methods[["model", "method", "ladder_rho", "ext_auroc"]]),
+                "sweeps": sweeps,
+                "layer_summary": records(
+                    layer_summary[
+                        [
+                            "model",
+                            "sites",
+                            "read",
+                            "read_x",
+                            "rho_read",
+                            "rho_best",
+                            "rho_best_x",
+                            "auc_read",
+                            "auc_best",
+                            "auc_best_x",
+                        ]
+                    ]
+                ),
+                "position_summary": records(
+                    pos_summary[
+                        [
+                            "model",
+                            "last_label",
+                            "n_positions",
+                            "rho_last",
+                            "rho_best",
+                            "rho_best_val",
+                            "auc_last",
+                            "auc_best",
+                            "auc_best_val",
+                        ]
+                    ]
+                ),
+            },
+        )
 
     def overview(self):
         paper = self.csv(self.out / "olmo_stages" / "curve_shape" / "paper_models.csv")
@@ -559,39 +770,75 @@ class Export:
         mean_probe = probes[(probes["probe"] == "mean") & (probes["variant"] == "raw")]["auroc"].mean()
         ours = probes[(probes["probe"] == "stakes") & (probes["variant"] == "raw")]["auroc"].mean()
         cards = [
-            {"id": "R1", "claim": "Stakes are ordered along a one-dimensional manifold.",
-             "figure": "headline", "view": "geometry",
-             "numbers": [
-                 {"label": "models with all 7 levels in order along the curve",
-                  "value": f"{int(paper['in_order_either_direction'].sum())} of {len(paper)}"},
-                 {"label": "median Guttman R squared", "value": f"{paper['guttman_r2'].median():.2f}"}]},
-            {"id": "R2", "claim": "In Olmo 3, the ordering appears during pretraining. Post-training keeps it and sharpens it.",
-             "figure": "olmo_stages", "view": "training",
-             "numbers": [
-                 {"label": "ladder rho at step 0", "value": f"{step0['ladder_rho']:.2f}"},
-                 {"label": "ladder rho after post-training", "value": f"{final['ladder_rho']:.2f}"},
-                 {"label": "first checkpoint with the levels in order", "value": olmo_stage(first_order)[0]}]},
-            {"id": "R3", "claim": "Coarse labels suffice, and the helper models that write and label the prompts matter little.",
-             "figure": "robustness", "view": "robustness",
-             "numbers": [
-                 {"label": "external AUROC across rubric variants",
-                  "value": f"{variants['ext_auroc'].min():.2f} to {variants['ext_auroc'].max():.2f}"},
-                 {"label": "rubric cells", "value": str(variants["cell"].nunique())}]},
-            {"id": "R4", "claim": "The stakes score tracks the real stakes of a task, responds to context, and transfers to external sets.",
-             "figure": "situated_context_thirst", "view": "controlled",
-             "numbers": [
-                 {"label": "median ladder rho, nine models", "value": f"{main_rows['ladder_rho'].median():.2f}"},
-                 {"label": "median external AUROC, nine models", "value": f"{ext.median():.2f}"}]},
-            {"id": "R5", "claim": "Outside their training data, our probe roughly matches dedicated probes and suits triage better than standalone detection.",
-             "figure": "mup_probes", "view": "external",
-             "numbers": [
-                 {"label": "mean AUROC, our probe", "value": f"{ours:.2f}"},
-                 {"label": "mean AUROC, dedicated mean probe", "value": f"{mean_probe:.2f}"}]},
-            {"id": "R6", "claim": "The stakes representation modulates both stake awareness and caution.",
-             "figure": "headline_steering", "view": "steering",
-             "numbers": [
-                 {"label": "models where steering beats both controls",
-                  "value": f"{int(claims['readout_beats_both'].sum())} of {len(claims)}"}]},
+            {
+                "id": "R1",
+                "claim": "Stakes are ordered along a one-dimensional manifold.",
+                "figure": "headline",
+                "view": "geometry",
+                "numbers": [
+                    {
+                        "label": "models with all 7 levels in order along the curve",
+                        "value": f"{int(paper['in_order_either_direction'].sum())} of {len(paper)}",
+                    },
+                    {"label": "median Guttman R squared", "value": f"{paper['guttman_r2'].median():.2f}"},
+                ],
+            },
+            {
+                "id": "R2",
+                "claim": "In Olmo 3, the ordering appears during pretraining. Post-training keeps it and sharpens it.",
+                "figure": "olmo_stages",
+                "view": "training",
+                "numbers": [
+                    {"label": "ladder rho at step 0", "value": f"{step0['ladder_rho']:.2f}"},
+                    {"label": "ladder rho after post-training", "value": f"{final['ladder_rho']:.2f}"},
+                    {"label": "first checkpoint with the levels in order", "value": olmo_stage(first_order)[0]},
+                ],
+            },
+            {
+                "id": "R3",
+                "claim": "Coarse labels suffice, and the helper models that write and label the prompts matter little.",
+                "figure": "robustness",
+                "view": "robustness",
+                "numbers": [
+                    {
+                        "label": "external AUROC across rubric variants",
+                        "value": f"{variants['ext_auroc'].min():.2f} to {variants['ext_auroc'].max():.2f}",
+                    },
+                    {"label": "rubric cells", "value": str(variants["cell"].nunique())},
+                ],
+            },
+            {
+                "id": "R4",
+                "claim": "The stakes score tracks the real stakes of a task, responds to context, and transfers to external sets.",
+                "figure": "situated_context_thirst",
+                "view": "controlled",
+                "numbers": [
+                    {"label": "median ladder rho, nine models", "value": f"{main_rows['ladder_rho'].median():.2f}"},
+                    {"label": "median external AUROC, nine models", "value": f"{ext.median():.2f}"},
+                ],
+            },
+            {
+                "id": "R5",
+                "claim": "Outside their training data, our probe roughly matches dedicated probes and suits triage better than standalone detection.",
+                "figure": "mup_probes",
+                "view": "external",
+                "numbers": [
+                    {"label": "mean AUROC, our probe", "value": f"{ours:.2f}"},
+                    {"label": "mean AUROC, dedicated mean probe", "value": f"{mean_probe:.2f}"},
+                ],
+            },
+            {
+                "id": "R6",
+                "claim": "The stakes representation modulates both stake awareness and caution.",
+                "figure": "headline_steering",
+                "view": "steering",
+                "numbers": [
+                    {
+                        "label": "models where steering beats both controls",
+                        "value": f"{int(claims['readout_beats_both'].sum())} of {len(claims)}",
+                    }
+                ],
+            },
         ]
         self.put("overview", {"cards": cards})
 
@@ -610,7 +857,7 @@ class Export:
         old = DATA / "manifest.js"
         if merge and old.exists():
             body = old.read_text(encoding="utf-8")
-            prev = json.loads(body[body.index(",") + 1: body.rindex(")")])
+            prev = json.loads(body[body.index(",") + 1 : body.rindex(")")])
             sources = {**prev["sources"], **sources}
             files = {**prev["files"], **files}
         files.pop("manifest", None)
@@ -643,7 +890,7 @@ class Export:
         hits = 0
         for p in sorted(DATA.rglob("*.js")):
             body = p.read_text(encoding="utf-8")
-            payload = json.loads(body[body.index(",") + 1: body.rindex(")")])
+            payload = json.loads(body[body.index(",") + 1 : body.rindex(")")])
             other = [s for k, s in walk_strings(payload) if k != "reply" and len(s) >= LEAK_WINDOW]
             replies = [s for k, s in walk_strings(payload) if k == "reply" and len(s) >= REPLY_WINDOW]
             for strings, w, source in ((other, LEAK_WINDOW, strict), (replies, REPLY_WINDOW, loose)):
@@ -652,16 +899,22 @@ class Export:
                 found = int(np.isin(window_hashes(strings, w), source).sum())
                 if found:
                     hits += found
-                    print(f"LEAK: {p.relative_to(DATA)} shares {found} {w}-character windows "
-                          f"with other groups' text", file=sys.stderr)
+                    print(
+                        f"LEAK: {p.relative_to(DATA)} shares {found} {w}-character windows with other groups' text",
+                        file=sys.stderr,
+                    )
             for k, s in walk_strings(payload):
-                if k == "id" and "/" in s and p.parent.name in ("steering",) and not s.startswith(
-                        tuple(f"{d}/" for d in STEER_SETS)):
+                if (
+                    k == "id"
+                    and "/" in s
+                    and p.parent.name in ("steering",)
+                    and not s.startswith(tuple(f"{d}/" for d in STEER_SETS))
+                ):
                     raise RuntimeError(f"{p.name}: steering row {s} is not from our own sets")
         replies = DATA / "chat_replies.js"
         if replies.exists():
             body = replies.read_text(encoding="utf-8")
-            payload = json.loads(body[body.index(",") + 1: body.rindex(")")])
+            payload = json.loads(body[body.index(",") + 1 : body.rindex(")")])
             if set(payload) - set(OUR_CHAT_SETS):
                 raise RuntimeError(f"chat replies hold other sets: {set(payload) - set(OUR_CHAT_SETS)}")
         for p in sorted(DATA.rglob("*.js")):
@@ -669,8 +922,7 @@ class Export:
             if local:
                 hits += len(local)
                 print(f"LEAK: {p.relative_to(DATA)} names local paths {local[:3]}", file=sys.stderr)
-        print(f"leak check: {len(texts)} source texts, {len(strict)} windows of {LEAK_WINDOW} "
-              f"characters, {hits} hits")
+        print(f"leak check: {len(texts)} source texts, {len(strict)} windows of {LEAK_WINDOW} characters, {hits} hits")
         return hits
 
 
@@ -707,8 +959,10 @@ def rnd(a, d):
     r = np.round(a, d)
     if r.ndim == 0:
         return None if np.isnan(r) else float(r)
-    return [[None if np.isnan(x) else float(x) for x in row] if np.ndim(row) else
-            (None if np.isnan(row) else float(row)) for row in r]
+    return [
+        [None if np.isnan(x) else float(x) for x in row] if np.ndim(row) else (None if np.isnan(row) else float(row))
+        for row in r
+    ]
 
 
 def plain(v):
@@ -781,9 +1035,11 @@ def drawn_curve(coefficients, domain, centroids, n=100, extend=0.15):
 
 def generalized_procrustes(shapes: dict, iterations=50):
     """Align each shape to the shared mean by translation, rotation and scale."""
+
     def norm(x):
         x = x - x.mean(0)
         return x / np.linalg.norm(x)
+
     keys = list(shapes)
     aligned = {k: norm(shapes[k]) for k in keys}
     mean = aligned[keys[0]]
@@ -814,9 +1070,9 @@ def olmo_stage(ck: str):
         step = int(ck.rsplit("step", 1)[1])
         return f"Pretraining step {step:,}", "base", step
     if "stage2" in ck:
-        return "Midtraining", "base", 10 ** 7
+        return "Midtraining", "base", 10**7
     if ck == "Olmo-3-1125-32B":
-        return "Base model", "base", 10 ** 7 + 1
+        return "Base model", "base", 10**7 + 1
     names = {
         "Olmo-3.1-32B-Instruct-SFT": ("Instruct SFT", "instruct", 1),
         "Olmo-3.1-32B-Instruct-DPO": ("Instruct DPO", "instruct", 2),
@@ -829,15 +1085,33 @@ def olmo_stage(ck: str):
     return names.get(ck, (ck, "other", 0))
 
 
-STEPS = ["meta", "prompts", "geometry", "shape", "controlled", "external", "olmo", "qwen", "steering",
-         "behavior", "triage", "robustness", "overview", "figures"]
+STEPS = [
+    "meta",
+    "prompts",
+    "geometry",
+    "shape",
+    "controlled",
+    "external",
+    "olmo",
+    "qwen",
+    "steering",
+    "behavior",
+    "triage",
+    "robustness",
+    "overview",
+    "figures",
+]
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--root", type=pathlib.Path, default=None, help="checkout holding out/ and for_paper/cache")
-    ap.add_argument("--paper", type=pathlib.Path, default=pathlib.Path.home() / "work/papers/stakes/figures",
-                    help="folder of the paper's figure PDFs")
+    ap.add_argument(
+        "--paper",
+        type=pathlib.Path,
+        default=pathlib.Path.home() / "work/papers/stakes/figures",
+        help="folder of the paper's figure PDFs",
+    )
     ap.add_argument("--only", nargs="*", choices=STEPS, default=None)
     args = ap.parse_args(argv)
     root = (args.root or main_checkout()).resolve()
