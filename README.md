@@ -174,6 +174,12 @@ Builds the kit for blind human ratings of the AI labels, and analyzes the rating
 
 The other files in `scripts/` each make the data or a table of one analysis. Each takes `--help`.
 
+## Explorer
+
+`explorer/` is a static site that shows every result of the paper in a browser. Build its data
+with `.venv/bin/python explorer/export.py`, then open `explorer/index.html` or run
+`python -m http.server` inside `explorer/`. [`explorer/README.md`](explorer/README.md) has the details.
+
 ## Tests
 
 ```
@@ -196,6 +202,7 @@ paper_data/          MANIFEST.json, the inputs and steps of every paper figure a
 data/                generated task sets, judge labels and steering directions
 artifacts/           the values and figures of the earlier manuscript
 docs/                PIPELINE.md, COLLABORATING.md, FIGURES.md
+explorer/            the static results explorer and its export script
 tests/               the pytest suite; tests/synthetic.py writes fake caches
 out/                 every other output (not in git)
 ```
