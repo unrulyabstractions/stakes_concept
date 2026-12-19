@@ -176,7 +176,8 @@ STAKES.views.steering = {
     function drawTests() {
       const rows = sum.tests.filter((t) => t.model === state.model && t.dataset === "tests" && t.outcome === "caution");
       const ask = sum.ask_tests.filter((t) => t.model === state.model && t.dataset === "tests" && t.direction === "readout");
-      const p = (v) => (v < 0.001 ? "< 0.001" : S.fmt(v, 3));
+      // a test with no prompts has no p (null < 0.001 is true in JS)
+      const p = (v) => (v === null || v === undefined ? "–" : v < 0.001 ? "< 0.001" : S.fmt(v, 3));
       const all = [...rows.map((r) => ({ what: `Caution, ${S.term(r.reading)}`, ...r })), ...ask.map((r) => ({ what: "Self-rated stakes", ...r }))];
       el.querySelector("#tests").innerHTML = all.length ? S.table([
         { label: "Outcome", render: (r) => r.what }, { label: "Control", render: (r) => S.term(r.control) },

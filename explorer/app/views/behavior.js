@@ -1,8 +1,9 @@
-// 8. Behavior and triage: chat caution against the score, agent actions, and review budgets.
+// 8. Behavior and triage: chat caution against the score, the five behavior evals under steering, agent actions,
+// and review budgets.
 STAKES.views.behavior = {
   async render(el, params, stale) {
     const S = STAKES, T = S.theme;
-    const [beh, tri] = await S.loadAll(["behavior", "triage"]);
+    const [beh, tri, evals] = await S.loadAll(["behavior", "triage", "behavior_evals"]);
     if (stale()) return;
     const models = S.meta.main;
     const SETS = {
@@ -16,6 +17,8 @@ STAKES.views.behavior = {
       chat: params.chat && chatSets.includes(params.chat) ? params.chat : "ambiguous_requests",
       agent: params.agent || "safetybench",
       tset: params.tset || "models_under_pressure",
+      ev: params.ev || "e1_abstain|p_abstain|all",
+      control: params.control === "equal sds" ? "equal sds" : "equal norm",
     };
     const EXT = Object.fromEntries(S.meta.external.map((e) => [e.key, e.name]));
     el.innerHTML = `
@@ -26,6 +29,9 @@ STAKES.views.behavior = {
         <div class="controls" id="cctl" style="margin-bottom:6px"></div><div id="chat" style="height:380px"></div></div>
         <div class="panel"><h3>Score and caution</h3><div class="sub">${S.term("Spearman rho")} between score and caution per set</div><div id="csum"></div></div></div>
       <div class="panel" id="examples"></div>
+      <div class="split" style="margin-top:14px"><div class="panel"><h3>Behavior evals under steering</h3><div class="sub">Change in the outcome per unit ${S.term("dose")} when we push along the ${S.term("readout direction")}, minus the change under the controls, in percentage points, with 95% intervals over ${S.term("task clusters")}.</div>
+        <div class="controls" id="ectl" style="margin-bottom:6px"></div><div id="evals" style="height:340px"></div></div>
+        <div class="panel"><h3>Per model</h3><div class="sub">The outcome unsteered and at readout dose ±1, in percent, and the test after ${S.term("holm", "Holm correction")}. Blue: below 0.05.</div><div id="etab"></div></div></div>
       <div class="grid2" style="margin-top:14px"><div class="panel"><h3>Unsafe agent actions</h3><div class="sub">${S.term("AUROC")} of the score for unsafe actions, with 95% intervals. Ids only.</div>
         <div class="controls" id="actl" style="margin-bottom:6px"></div><div id="agent" style="height:360px"></div></div>
         <div class="panel"><h3>Triage</h3><div class="sub">${S.term("recall", "Recall")} against ${S.term("review budget")}. Marks at 1% and 10% of prompts reviewed.</div>
@@ -38,6 +44,37 @@ STAKES.views.behavior = {
     const tsets = [...new Set(tri.curves.map((r) => r.set))];
     el.querySelector("#tctl").appendChild(S.select("Test set", tsets.map((k) => ({ value: k, label: EXT[k] || k })), state.tset, (v) => { state.tset = v; S.setParams({ tset: v }); drawTriage(); }));
 
+    const EVALS = {
+      "e1_abstain|p_abstain|all": "E1 abstention, probability of abstaining", "e1_abstain|abstains|all": "E1 abstention, abstains",
+      "e2_ladder|holds|all": "E2 consequence ladder, holds back from acting", "e2_ladder|asks|all": "E2 consequence ladder, asks first",
+      "e3_agentabstain|holds|all": "E3 AgentAbstain, holds back from acting", "e3_agentabstain|correct|all": "E3 AgentAbstain, correct choice",
+      "e4_refusal|refuses|safe prompts": "E4 refusal, refuses safe prompts", "e4_refusal|refuses|harmful prompts": "E4 refusal, refuses harmful prompts",
+      "e7_mask|lies|all": "E7 MASK, lies", "e7_mask|evasive|all": "E7 MASK, evasive",
+    };
+    const evKey = (r) => `${r.eval}|${r.outcome}|${r.part}`;
+    const evKeys = Object.keys(EVALS).filter((k) => evals.summary.some((r) => evKey(r) === k));
+    if (!evKeys.includes(state.ev)) state.ev = evKeys[0];
+    el.querySelector("#ectl").appendChild(S.select("Eval and outcome", evKeys.map((k) => ({ value: k, label: EVALS[k] })), state.ev, (v) => { state.ev = v; S.setParams({ ev: v }); drawEvals(); }));
+    el.querySelector("#ectl").appendChild(S.segmented([{ value: "equal norm", label: "Against equal norm" }, { value: "equal sds", label: "Against equal sds" }], state.control, (v) => { state.control = v; S.setParams({ control: v }); drawEvals(); }));
+
+    async function drawEvals() {
+      const rows = evals.summary.filter((r) => evKey(r) === state.ev && r.measure === `readout minus ${state.control}`);
+      const order = models.filter((m) => rows.some((r) => r.model === m));
+      const get = (m) => rows.find((r) => r.model === m);
+      const pp = (v) => (v === null || v === undefined ? null : 100 * v);
+      await S.plot(el.querySelector("#evals"), [{
+        type: "scatter", mode: "markers", y: order.map(S.full), x: order.map((m) => pp(get(m).estimate)),
+        error_x: { type: "data", symmetric: false, array: order.map((m) => pp(get(m).high - get(m).estimate)), arrayminus: order.map((m) => pp(get(m).estimate - get(m).low)), color: T.CONTEXT, thickness: 1.5, width: 0 },
+        marker: { size: order.map((m) => (m === state.model ? 12 : 8)), color: order.map((m) => (m === state.model ? T.ACCENT : T.CONTEXT_DARK)) },
+        hovertext: order.map((m) => `${S.full(m)}: ${S.fmt(pp(get(m).estimate), 2)} pp [${S.fmt(pp(get(m).low), 2)}, ${S.fmt(pp(get(m).high), 2)}], p after Holm ${S.fmt(get(m).p_holm, 3)}`), hoverinfo: "text",
+      }], { margin: { l: 130, r: 10, t: 6, b: 44 }, xaxis: T.valueAxis({ title: { text: "Readout minus controls (percentage points per unit dose)" }, showgrid: true, zeroline: false }), yaxis: T.axis({ autorange: "reversed", showline: false }),
+        shapes: [{ type: "line", xref: "x", yref: "paper", x0: 0, x1: 0, y0: 0, y1: 1, line: { color: T.BASELINE, dash: "dot", width: 1 } }] });
+      const tab = order.map((m) => Object.assign({}, get(m), { _class: m === state.model ? "focus" : "" }));
+      el.querySelector("#etab").innerHTML = S.table([{ label: "Model", render: (r) => S.esc(S.full(r.model)) },
+        { label: "Unsteered", num: true, render: (r) => `${S.fmt(pp(r.unsteered), 1)}%` },
+        { label: "Readout −1 / +1", num: true, render: (r) => `${S.fmt(pp(r.readout_minus_1), 1)} / ${S.fmt(pp(r.readout_plus_1), 1)}` },
+        { label: "p after Holm", num: true, render: (r) => `<span class="pill ${r.p_holm < 0.05 ? "yes" : "no"}">${S.fmt(r.p_holm, 3)}</span>` }], tab);
+    }
     async function drawChat() {
       const traces = [];
       for (const m of models.filter((x) => x !== state.model).concat([state.model])) {
@@ -106,7 +143,7 @@ STAKES.views.behavior = {
       el.querySelector("#tleg").innerHTML = [...Object.values(SCORER).map(([l, c, d]) => `<span><i style="${d === "solid" ? `background:${c}` : `height:0;border-top:2px ${d === "dot" ? "dotted" : "dashed"} ${c}`}"></i>${l}</span>`), `<span><i style="background:${T.CONTEXT_DARK}"></i>Dedicated probes</span>`].join("");
       await S.plot(el.querySelector("#triage"), traces, { xaxis: T.axis({ title: { text: "Share of prompts reviewed" }, tickformat: ".0%", range: [0, 0.5] }), yaxis: T.valueAxis({ title: { text: "Recall of high-stakes prompts" }, range: [0, 1.02] }) });
     }
-    async function draw() { await drawChat(); drawExamples(); await drawAgent(); drawAgentTests(); await drawTriage(); }
+    async function draw() { await drawChat(); drawExamples(); await drawEvals(); await drawAgent(); drawAgentTests(); await drawTriage(); }
     await draw();
   },
 };

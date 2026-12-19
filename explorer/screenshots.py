@@ -26,10 +26,12 @@ VIEWS = [
     ("05_external", "external"),
     ("06_training", "training"),
     ("07_steering", "steering?model=Qwen3.8"),
+    ("07b_steering_muse", "steering?model=Muse"),
     ("08_behavior", "behavior"),
     ("09_robustness", "robustness"),
     ("09b_robustness_grid", "robustness?tab=grid"),
     ("09c_robustness_layers", "robustness?tab=layers"),
+    ("09d_robustness_prefix", "robustness?tab=prefix"),
 ]
 
 

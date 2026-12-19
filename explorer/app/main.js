@@ -67,7 +67,9 @@
     "doses +-1/2": "The same test using only the two smaller doses, plus and minus one half.",
     "raw activations": "Every probe reads the raw residual stream at the block's output, as the dedicated probes' paper describes.",
     "normalised": "The dedicated probes read each token after the next block's input norm, as their code does. Our probe still reads the raw residual.",
-    "holm": "Holm correction: p values adjusted for testing seven models at once. Below 0.05 counts as significant.",
+    "holm": "Holm correction: p values adjusted for testing every model at once. Below 0.05 counts as significant.",
+    "prefix length": "Tokens of an unrelated WildChat conversation placed before the prompt. 0 is the prompt alone.",
+    "pooled probe": "A probe refit on prompts read after prefixes of every length, instead of on the prompts alone.",
   };
   // A term with a dotted underline and a one-line tooltip.
   S.term = (key, label) => `<span class="term" data-tip="${esc(S.GLOSSARY[key] || key)}">${label || key}</span>`;

@@ -630,6 +630,72 @@ class Export:
         )
         self.put("chat_replies", rows)
 
+    def behavior_evals(self):
+        """The five behavior evals under steering: readout push minus each control, and the unsteered gaps."""
+        d = self.out / "behavior" / "evals"
+        summary = self.csv(d / "summary.csv")
+        summary = summary.assign(model=summary["model"].map(SHORT))
+        if summary["model"].isna().any():
+            raise RuntimeError("behavior evals: a model outside the explorer's list")
+        gaps = self.csv(d / "gaps.csv")
+        gaps = gaps.assign(model=gaps["model"].map(SHORT))
+        self.put(
+            "behavior_evals",
+            {
+                "summary": records(
+                    summary[
+                        [
+                            "eval",
+                            "outcome",
+                            "part",
+                            "model",
+                            "measure",
+                            "unsteered",
+                            "readout_minus_1",
+                            "readout_plus_1",
+                            "controls_minus_1",
+                            "controls_plus_1",
+                            "estimate",
+                            "low",
+                            "high",
+                            "p",
+                            "p_holm",
+                            "clusters",
+                            "prompts",
+                        ]
+                    ]
+                ),
+                "gaps": records(
+                    gaps[["eval", "outcome", "measure", "model", "n", "mean", "low", "high", "p", "share_of_gap"]]
+                ),
+            },
+        )
+
+    def prefix_context(self):
+        """The paper's prompts read after a WildChat excerpt: metrics by prefix length, transfer, geometry."""
+        d = self.out / "prefix_context"
+        metrics = self.csv(d / "figure_metrics.csv")
+        transfer = self.csv(d / "figure_transfer.csv")
+        geo = self.csv(d / "geometry_common_items.csv")
+        geo = geo.assign(model=geo["model"].map(SHORT))
+        for name, df in (("metrics", metrics), ("transfer", transfer), ("geometry", geo)):
+            if not set(df["model"]) <= set(MAIN):
+                raise RuntimeError(f"prefix context {name}: models outside the explorer's list")
+        self.put(
+            "prefix_context",
+            {
+                "metrics": records(metrics[["model", "probe", "bin", "ladder_rho", "ext_auroc"]]),
+                "transfer": records(
+                    transfer[["model", "data", "label", "group", "metric", "probe", "auroc", "ci_low", "ci_high"]]
+                ),
+                "geometry": records(
+                    geo[geo["items"] == "common"][
+                        ["model", "bin", "n_training", "rotation_deg", "scale", "translation", "residual", "reflected"]
+                    ]
+                ),
+            },
+        )
+
     def triage(self):
         curves = self.csv(self.out / "triage" / "curves.csv")
         metrics = self.csv(self.out / "triage" / "metrics.csv")
@@ -1096,6 +1162,8 @@ STEPS = [
     "qwen",
     "steering",
     "behavior",
+    "behavior_evals",
+    "prefix_context",
     "triage",
     "robustness",
     "overview",

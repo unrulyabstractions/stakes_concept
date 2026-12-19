@@ -12,7 +12,8 @@ pinned: false
 
 A static site to browse every result of the stakes paper: the geometry of stakes in nine models,
 the prompts and their scores, the controlled and external sets, Olmo 3 checkpoints and Qwen3.5
-sizes, steering, behavior and triage, and the robustness checks. It needs no server and no build
+sizes, steering, the behavior evals under steering, behavior and triage, and the robustness checks,
+prefix context among them. It needs no server and no build
 step. The design is in [DESIGN.md](DESIGN.md).
 
 ## Build the data

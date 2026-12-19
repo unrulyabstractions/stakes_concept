@@ -1,8 +1,8 @@
-// 9. Robustness and method: rubric variants, writer and labeler grid, method ablations, sweeps.
+// 9. Robustness and method: rubric variants, writer and labeler grid, method ablations, sweeps, prefix context.
 STAKES.views.robustness = {
   async render(el, params, stale) {
     const S = STAKES, T = S.theme;
-    const R = await S.load("robustness");
+    const [R, P] = await S.loadAll(["robustness", "prefix_context"]);
     if (stale()) return;
     const models = S.meta.main;
     const state = {
@@ -10,11 +10,11 @@ STAKES.views.robustness = {
       model: params.model && models.includes(params.model) ? params.model : "Gemma",
       metric: params.metric || "ext_auroc",
     };
-    const TABS = [["rubric", "Rubric variants"], ["grid", "Writer and labeler"], ["methods", "Method choices"], ["layers", "Layer"], ["positions", "Token position"]];
+    const TABS = [["rubric", "Rubric variants"], ["grid", "Writer and labeler"], ["methods", "Method choices"], ["layers", "Layer"], ["positions", "Token position"], ["prefix", "Prefix context"]];
     const METRIC = { ext_auroc: "Mean external AUROC", ladder_rho: "Ladder rho" };
     el.innerHTML = `
       <div class="view-head"><div><h2>Robustness and method</h2>
-        <p class="lede">How much the results move when we change the labels, the helper models, the fitting method, or where in the model we read.</p></div>
+        <p class="lede">How much the results move when we change the labels, the helper models, the fitting method, where in the model we read, or what text comes before the prompt.</p></div>
         <div class="controls" id="ctl"></div></div>
       <div class="tabs" id="tabs">${TABS.map(([k, n]) => `<button data-k="${k}" class="${k === state.tab ? "on" : ""}">${n}</button>`).join("")}</div>
       <div id="body"></div>`;
@@ -111,8 +111,40 @@ STAKES.views.robustness = {
         : [["Last token", S.esc(s.last_label)], ["Positions tried", s.n_positions], ["Ladder rho at last token", S.fmt(s.rho_last, 3)], ["Best ladder rho", `${S.fmt(s.rho_best_val, 3)} at ${S.esc(s.rho_best)}`], ["AUROC at last token", S.fmt(s.auc_last, 3)], ["Best AUROC", `${S.fmt(s.auc_best_val, 3)} at ${S.esc(s.auc_best)}`]];
       body.querySelector("#sws").innerHTML = S.table([{ label: "Measure", render: (r) => r[0] }, { label: "Value", num: true, render: (r) => r[1] }], items);
     }
+    async function prefix() {
+      const bins = [...new Set(P.metrics.map((r) => r.bin))].sort((a, b) => a - b);
+      const PROBE = { original: ["Paper probe", T.ACCENT, "solid"], pooled: [S.term("pooled probe", "Pooled probe"), T.SERIES[1], "dash"] };
+      const traces = [];
+      for (const m of models.filter((x) => x !== state.model).concat([state.model])) {
+        const focus = m === state.model;
+        for (const probe of Object.keys(PROBE)) {
+          const r = P.metrics.filter((x) => x.model === m && x.probe === probe).sort((a, b) => a.bin - b.bin);
+          if (!r.length || (!focus && probe !== "original")) continue;
+          traces.push({ type: "scatter", mode: focus ? "lines+markers" : "lines", x: r.map((x) => String(x.bin)), y: r.map((x) => x[state.metric]),
+            line: { color: focus ? PROBE[probe][1] : T.CONTEXT, width: focus ? 2.5 : 1, dash: focus ? PROBE[probe][2] : "solid" }, marker: { size: 7, color: PROBE[probe][1] },
+            hovertext: r.map((x) => `${S.full(m)}, ${probe === "original" ? "paper" : "pooled"} probe, ${x.bin} tokens: ${S.fmt(x[state.metric], 3)}`), hoverinfo: "text" });
+        }
+      }
+      const geoN = (P.geometry.find((r) => r.model === state.model) || {}).n_training ?? "";
+      body.innerHTML = `<div class="split"><div class="panel"><div class="sub">${mlabel()} when the prompt follows an unrelated WildChat excerpt, against the ${S.term("prefix length")}. Grey: the paper probe of every other model.</div>
+        <div id="pm" style="height:420px"></div><div class="legend-inline"><span><i style="background:${T.ACCENT}"></i>Paper probe</span><span><i style="height:0;border-top:2px dashed ${T.SERIES[1]}"></i>Pooled probe</span></div></div>
+        <div class="panel"><h3>${S.esc(S.full(state.model))}: shape of the curve</h3><div class="sub">Each bin's level centres aligned to bin 0 on the ${geoN} prompts every bin holds (${S.term("Procrustes alignment")}).</div><div id="pg"></div></div></div>
+        <div class="panel"><h3>Transfer to multi-turn and agent data</h3><div class="sub">${S.term("AUROC")} of the paper probe and the pooled probe for ${S.esc(S.full(state.model))}. The difference has a 95% interval.</div><div id="pt"></div></div>`;
+      await S.plot(body.querySelector("#pm"), traces, { xaxis: T.axis({ title: { text: "Prefix length (tokens)" }, type: "category" }), yaxis: T.valueAxis({ title: { text: METRIC[state.metric] } }) });
+      const geo = P.geometry.filter((r) => r.model === state.model).sort((a, b) => a.bin - b.bin);
+      body.querySelector("#pg").innerHTML = geo.length ? S.table([{ label: "Prefix tokens", num: true, render: (r) => r.bin },
+        { label: "Rotation (deg)", num: true, render: (r) => S.fmt(r.rotation_deg, 1) }, { label: "Scale", num: true, render: (r) => S.fmt(r.scale, 2) }, { label: "Residual", num: true, render: (r) => S.fmt(r.residual, 3) }], geo)
+        : `<p class="note">No geometry rows for ${S.esc(S.full(state.model))}.</p>`;
+      const tr = P.transfer.filter((r) => r.model === state.model);
+      const sets = [...new Set(tr.map((r) => r.label))];
+      const at = (l, probe) => tr.find((r) => r.label === l && r.probe === probe) || {};
+      body.querySelector("#pt").innerHTML = `<div class="scrollwrap">${S.table([{ label: "Data", render: (l) => S.esc(l) }, { label: "Paper probe", num: true, render: (l) => S.fmt(at(l, "original").auroc, 3) },
+        { label: "Pooled probe", num: true, render: (l) => S.fmt(at(l, "pooled").auroc, 3) },
+        { label: "Pooled minus paper", num: true, render: (l) => { const d = at(l, "pooled - original"); return `${S.fmt(d.auroc, 3)} <span class="muted">[${S.fmt(d.ci_low, 3)}, ${S.fmt(d.ci_high, 3)}]</span>`; } }], sets)}</div>`;
+    }
     async function draw() {
       if (state.tab === "rubric") await rubric();
+      else if (state.tab === "prefix") await prefix();
       else if (state.tab === "grid") await grid();
       else if (state.tab === "methods") await methods();
       else await sweep(state.tab);
