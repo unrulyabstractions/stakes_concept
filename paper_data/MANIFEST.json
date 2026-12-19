@@ -5,7 +5,7 @@
  "totals": {
   "entries": 161,
   "files": 588,
-  "bytes": 143166867,
+  "bytes": 143166868,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -8109,8 +8109,8 @@
    "git": "tracked"
   },
   "for_paper/figure1_v2/make_figure1.py": {
-   "bytes": 22934,
-   "sha256": "d1dbb0df4470bafeecad5981af65347686f436b76bc58cb54e110d4cdaff2ebe",
+   "bytes": 22935,
+   "sha256": "38f2616ae73dc468d58f3dccdd5e63d1a688e43428618c12ecbcc1e7c614b896",
    "kind": "code",
    "git": "tracked"
   },
