@@ -306,6 +306,10 @@ def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_
     out_dir.mkdir(parents=True, exist_ok=True)
     original = load_original(Path(fits_dir) / model)
     layer = original['settings'].get('site_layer', original['settings'].get('layer'))
+    # a depth fraction ('0.7') resolves with the fit's block count: the caches do not record it. A looped model's
+    # caches carry their loop, which resolves the name itself (loop.py)
+    if 'loop' not in original['settings']:
+        layer = f"L{sites.layer_index(layer, original['settings'].get('num_layers'))}"
     training = {b: bin_training(root, b, model) for b in bins}
     inference = {b: bin_inference(root, b, model, layer) for b in bins}
     keys = common_keys({b: {'training': training[b][0]} | {n: r for n, (r, _) in inference[b].items()} for b in bins})

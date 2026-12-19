@@ -43,13 +43,14 @@ def main(argv=None):
     analyze.add_argument('--models', nargs='+', required=True)
     analyze.add_argument('--root', type=Path, default=DEFAULT_ROOT)
     analyze.add_argument('--fits-dir', type=Path, nargs='+',
-                         default=[ROOT / 'out' / 'paper_tables' / 'core', ROOT / 'out' / 'paper_tables' / 'anchor'],
+                         default=[ROOT / 'out' / 'paper_tables' / d for d in ('core', 'anchor', '.', 'llama')],
                          help='folders searched in order for <model>/ordinal/model.npz')
     analyze.add_argument('--config', type=Path, default=ROOT / 'config.yaml', help='its fit section is refitted')
     analyze.add_argument('--multi-turn-dir', type=Path, default=ROOT / 'out' / 'sites_multi_turn')
     analyze.add_argument('--agent-sites-dir', type=Path, default=ROOT / 'out' / 'sites_e1')
     analyze.add_argument('--behavior-dir', type=Path, default=ROOT / 'out' / 'behavior' / 'agent')
     analyze.add_argument('--out-dir', type=Path, default=DEFAULT_ROOT / 'analysis')
+    analyze.add_argument('--bins', type=int, nargs='+', help="default: every bin that holds the model's caches")
     args = parser.parse_args(argv)
 
     from stakes_score import models, prefix_context as pc
@@ -72,8 +73,10 @@ def main(argv=None):
         fit_config = load_config(args.config).fit
         for name in args.models:
             fits = multi_turn_analysis.find(args.fits_dir, name, 'ordinal', 'model.npz').parents[1]
+            bins = tuple(args.bins or (b for b in pc.BINS if (pc.cache_dir(args.root, b, name) / 'activations').is_dir()))
+            print(f'{name}: fit {fits}, bins {bins}', flush=True)
             pca_.run(name, args.root, fits.parent, fit_config, args.out_dir, args.multi_turn_dir,
-                     args.agent_sites_dir, args.behavior_dir)
+                     args.agent_sites_dir, args.behavior_dir, bins)
         return 0
     built = pc.read_records(records_path)
     if args.step == 'plan':
