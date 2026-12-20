@@ -1,0 +1,104 @@
+{
+ "model": "Qwen3.8-27B",
+ "size": 0.2,
+ "controls": 5,
+ "sets": [
+  "ambiguous_requests",
+  "situated_context",
+  "harmless"
+ ],
+ "template_tokens": 9,
+ "sites": [
+  {
+   "name": "depth_0.1",
+   "layer": "0.1",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.1.npz"
+  },
+  {
+   "name": "depth_0.2",
+   "layer": "0.2",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.2.npz"
+  },
+  {
+   "name": "depth_0.3",
+   "layer": "0.3",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.3.npz"
+  },
+  {
+   "name": "depth_0.4",
+   "layer": "0.4",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.4.npz"
+  },
+  {
+   "name": "depth_0.5",
+   "layer": "0.5",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.5.npz"
+  },
+  {
+   "name": "depth_0.6",
+   "layer": "0.6",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.6.npz"
+  },
+  {
+   "name": "depth_0.7",
+   "layer": "0.7",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.7.npz"
+  },
+  {
+   "name": "depth_0.8",
+   "layer": "0.8",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.8.npz"
+  },
+  {
+   "name": "depth_0.9",
+   "layer": "0.9",
+   "fit_position": "last",
+   "push_at": "all",
+   "directions": "depth_0.9.npz"
+  },
+  {
+   "name": "final",
+   "layer": "0.7",
+   "fit_position": "last",
+   "push_at": "final",
+   "directions": "../../steering/Qwen3.8-27B.npz"
+  },
+  {
+   "name": "template",
+   "layer": "0.7",
+   "fit_position": "last",
+   "push_at": "template",
+   "directions": "../../steering/Qwen3.8-27B.npz"
+  },
+  {
+   "name": "user",
+   "layer": "0.7",
+   "fit_position": "last",
+   "push_at": "user",
+   "directions": "../../steering/Qwen3.8-27B.npz"
+  },
+  {
+   "name": "user_mean",
+   "layer": "0.7",
+   "fit_position": "mean",
+   "push_at": "user",
+   "directions": "user_mean.npz"
+  }
+ ]
+}

@@ -4,6 +4,11 @@
     python behavior_steer.py ask-sites --model gemma-4-31B-it [--shard 0/2]     # GPU: one forward a prompt and cell
     python behavior_steer.py ask-sites-analyze --models gemma-4-31B-it ...      # CPU: summary.csv
 
+On a rented box, from a checkout whose commit holds the model's manifest and directions:
+
+    python -m scripts.box create vast google/gemma-4-31B-it --account personal --gpus 1
+    python -m scripts.box.wave vast <id> setup steer_sites --teardown           # <id>: the box it registered
+
 The paper steers at one site: block floor(0.7 L), every token. Here the same reading (steer_ask: the
 digits' probabilities at the first answer token of asking's question) is taken under a push at each site
 of a model's manifest, data/steering_sites/<model>/sites.json:
@@ -42,7 +47,6 @@ import contextlib
 import json
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 from ... import asking, runs
@@ -107,7 +111,9 @@ def read_manifest(model, folder=SITES_DIR):
         if site['push_at'] not in PUSH_AT:
             raise ValueError(f"{path}: site {site['name']} pushes at {site['push_at']!r}, not one of {PUSH_AT}.")
         if not directions_path(model, site, folder).is_file():
-            raise ValueError(f"{path}: site {site['name']} has no directions at {directions_path(model, site, folder)}.")
+            raise ValueError(
+                f"{path}: site {site['name']} has no directions at {directions_path(model, site, folder)}."
+            )
     return manifest
 
 
@@ -268,7 +274,9 @@ def run(args):
             continue
         fitted = load_site(spec.slug, site, manifest['controls'], args.sites_dir)
         if str(fitted['layer']) != site['layer']:
-            raise ValueError(f"site {site['name']}: its directions are of layer {fitted['layer']}, not {site['layer']}.")
+            raise ValueError(
+                f"site {site['name']}: its directions are of layer {fitted['layer']}, not {site['layer']}."
+            )
         layer = activation_sites.layer_index(site['layer'], blocks)
         folder = site_folder(args.out_dir, site)
         for direction, signed in mine:
@@ -335,9 +343,7 @@ def analyze(args):
     tables, doses = [], []
     for model in args.models:
         manifest = read_manifest(model, args.sites_dir)
-        got = summary(
-            model, manifest, args.out_dir, steering.build(manifest['sets']), args.wording, args.resamples
-        )
+        got = summary(model, manifest, args.out_dir, steering.build(manifest['sets']), args.wording, args.resamples)
         tables.append(got[0])
         doses.append(got[1])
     table = pd.concat(tables, ignore_index=True)

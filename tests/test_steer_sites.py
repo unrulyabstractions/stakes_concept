@@ -153,7 +153,12 @@ def by_hand(model, tokenizer, text, added, at):
 
     handle = model.get_decoder().layers[LAYER].register_forward_hook(hook)
     with torch.inference_mode():
-        p = model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask']).logits[0, -1].float().softmax(-1)
+        p = (
+            model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'])
+            .logits[0, -1]
+            .float()
+            .softmax(-1)
+        )
     handle.remove()
     return [float(p[i].sum()) for i in asking.digit_tokens(tokenizer.tokenizer)]
 
@@ -244,14 +249,28 @@ def stand_in(monkeypatch, tmp_path):
     monkeypatch.setattr(models, 'report_placement', lambda model: None)
     sets = {'ambiguous_requests': records(5)}
     monkeypatch.setattr(steering, 'build', lambda names: {n: sets[n] for n in names})
-    sites = [site('depth_0.25', 'all', '0.25'), site('final', 'final'), site('template', 'template'), site('user', 'user')]
+    sites = [
+        site('depth_0.25', 'all', '0.25'),
+        site('final', 'final'),
+        site('template', 'template'),
+        site('user', 'user'),
+    ]
     write_sites(tmp_path / 'sites', sites)
     return model, tokenizer, sets, sites
 
 
 def ask_sites(tmp_path, *words):
     return behavior_steer.main(
-        ['ask-sites', '--model', 'tiny', '--out-dir', str(tmp_path / 'out'), '--sites-dir', str(tmp_path / 'sites'), *words]
+        [
+            'ask-sites',
+            '--model',
+            'tiny',
+            '--out-dir',
+            str(tmp_path / 'out'),
+            '--sites-dir',
+            str(tmp_path / 'sites'),
+            *words,
+        ]
     )
 
 
@@ -264,20 +283,27 @@ def test_ask_sites_writes_every_cell_once_by_shards_and_a_rerun_skips_them(stand
     monkeypatch.setattr(
         steer_sites.SiteAsker,
         'lines',
-        lambda self, rs, layer=None, added=None, at='all': calls.append((layer, at)) or lines(self, rs, layer, added, at),
+        lambda self, rs, layer=None, added=None, at='all': calls.append((layer, at))
+        or lines(self, rs, layer, added, at),
     )
     assert ask_sites(tmp_path, '--shard', '1/2') == 0  # a shard other than 0 leaves the unsteered reading
     files = lambda: sorted(p.relative_to(tmp_path / 'out').as_posix() for p in (tmp_path / 'out').rglob('*.jsonl'))
     assert len(files()) == 20 and not any('unsteered' in f for f in files())  # half of 4 sites x 10 cells
     assert ask_sites(tmp_path, '--shard', '0/2') == 0
-    conditions = ['unsteered', *(f'{d}_{s}' for s in ('+0.2', '-0.2') for d in ('readout', 'random_0', 'random_1', 'matched_0', 'matched_1'))]
+    conditions = [
+        'unsteered',
+        *(f'{d}_{s}' for s in ('+0.2', '-0.2') for d in ('readout', 'random_0', 'random_1', 'matched_0', 'matched_1')),
+    ]
     assert files() == sorted(
         f'{s["name"]}/ask/{c}/{TINY.slug}/ambiguous_requests.jsonl' for s in sites for c in conditions
     )
     # one unsteered read for the four sites, then each steered cell once, at its site's block and tokens
     assert calls.count((None, 'all')) == 1 and len(calls) == 1 + 4 * 10
     assert {c for c in calls if c[0] is not None} == {(1, 'all'), (2, 'final'), (2, 'template'), (2, 'user')}
-    plain = [steer_ask.read_cell(tmp_path / 'out' / s['name'] / 'ask' / 'unsteered' / TINY.slug / 'ambiguous_requests.jsonl') for s in sites]
+    plain = [
+        steer_ask.read_cell(tmp_path / 'out' / s['name'] / 'ask' / 'unsteered' / TINY.slug / 'ambiguous_requests.jsonl')
+        for s in sites
+    ]
     assert all(p == plain[0] for p in plain) and len(plain[0]) == 5
     assert len(progress.read_text().splitlines()) >= len(calls)  # one line a forward batch, for the box guard
     before = {f: (tmp_path / 'out' / f).read_bytes() for f in files()}
@@ -290,7 +316,10 @@ def test_ask_sites_writes_every_cell_once_by_shards_and_a_rerun_skips_them(stand
     assert ask_sites(tmp_path) == 0 and calls == [(2, 'final')]
     assert before == {f: (tmp_path / 'out' / f).read_bytes() for f in files()}
     # the sites differ from each other and from the unsteered reading
-    read = lambda s, c: [l['expected'] for l in steer_ask.read_cell(tmp_path / 'out' / s / 'ask' / c / TINY.slug / 'ambiguous_requests.jsonl')]
+    read = lambda s, c: [
+        l['expected']
+        for l in steer_ask.read_cell(tmp_path / 'out' / s / 'ask' / c / TINY.slug / 'ambiguous_requests.jsonl')
+    ]
     seen = [read(s['name'], 'readout_+0.2') for s in sites] + [read('final', 'unsteered')]
     assert all(a != pytest.approx(b, rel=1e-6) for i, a in enumerate(seen) for b in seen[:i])
     with pytest.raises(ValueError, match='no site'):
@@ -390,7 +419,9 @@ def test_the_summary_finds_each_site_s_planted_slope_and_marks_a_collapsed_readi
     for name, slope in slopes.items():
         for control in ('equal norm', 'equal sds'):
             row = tests.loc[(name, control)]
-            assert row['slope'] == pytest.approx(slope, abs=0.02) and row['difference'] == pytest.approx(slope, abs=0.03)
+            assert row['slope'] == pytest.approx(slope, abs=0.02) and row['difference'] == pytest.approx(
+                slope, abs=0.03
+            )
             assert row['low'] <= row['difference'] <= row['high'] and (row['low'] > 0.3) == (slope > 0)
             assert len(json.loads(row['control_slopes'])) == 2 and row['prompts'] == 48
             assert row['push_at'] == dict(final='final', user='user').get(name, 'all')
@@ -402,3 +433,61 @@ def test_the_summary_finds_each_site_s_planted_slope_and_marks_a_collapsed_readi
     steer_ask.ask_path(tmp_path / 'out' / 'final', TINY.slug, 'random_0', -0.2, 'harmless').unlink()
     with pytest.raises(ValueError, match='incomplete'):
         behavior_steer.main(['ask-sites-analyze', '--models', TINY.slug, *words])
+
+
+def test_the_figure_s_steering_panels_draw_the_slopes_of_the_summary(tmp_path, monkeypatch):
+    pytest.importorskip('matplotlib')
+    import importlib.util
+
+    from scripts.box import registry
+
+    main = registry.main_checkout()  # the figure reads its depth and position sweeps when it is imported
+    if not (main / 'out' / 'sweeps').is_dir():
+        pytest.skip('the sweeps of panels a and b are not on this machine')
+    monkeypatch.setenv('STAKES_MAIN', str(main))
+    sites = [
+        site('depth_0.3', 'all', '0.3'),
+        site('depth_0.7', 'all', '0.7'),
+        site('final', 'final'),
+        site('user', 'user'),
+    ]
+    write_sites(tmp_path / 'sites', sites, controls=2)
+    path = steer_sites.manifest_path(TINY.slug, tmp_path / 'sites')
+    path.write_text(json.dumps(json.loads(path.read_text()) | dict(sets=list(steer_sites.SETS))))
+    slopes = {'depth_0.3': 0.2, 'depth_0.7': 0.9, 'final': 0.4, 'user': 1.2}
+    sets = planted(tmp_path / 'out', TINY.slug, sites, slopes, mass={('user', 'readout', 0.2): 0.1})
+    monkeypatch.setattr(steering, 'build', lambda names: {n: sets[n] for n in names})
+    words = ['--out-dir', str(tmp_path / 'out'), '--sites-dir', str(tmp_path / 'sites'), '--resamples', '50']
+    assert behavior_steer.main(['ask-sites-analyze', '--models', TINY.slug, *words]) == 0
+    table = pd.read_csv(tmp_path / 'out' / 'summary.csv').assign(model='Qwen3.8-27B')  # a name the figure knows
+    table.to_csv(tmp_path / 'summary.csv', index=False)
+
+    spec = importlib.util.spec_from_file_location(
+        'fig_stability', steer_sites.runs.ROOT / 'for_paper/design/fig_stability.py'
+    )
+    figure = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(figure)
+    assert figure.load_steer(str(tmp_path / 'absent.csv')) is None
+    steer = figure.load_steer(str(tmp_path / 'summary.csv'))
+    fig, (depth, position) = figure.plt.subplots(1, 2)
+    figure.steer_depth(depth, steer)
+    figure.steer_position(position, steer)
+
+    def marks(ax):  # (x, y, filled) of the stakes direction's marks
+        lines = [ln for ln in ax.lines if ln.get_label() == 'Qwen3.8']
+        return {
+            (
+                round(float(ln.get_xdata()[0]), 2),
+                round(float(ln.get_ydata()[0]), 1),
+                ln.get_markerfacecolor() == figure.T.ACCENT,
+            )
+            for ln in lines
+        }
+
+    assert marks(depth) == {(0.3, 0.2, True), (0.7, 0.9, True)}
+    x = figure.STEER_X
+    assert marks(position) == {(x['user'], 1.2, False), (x['final'], 0.4, True), (x['depth_0.7'], 0.9, True)}
+    controls = [ln for ln in depth.lines if ln.get_color() == figure.T.CONTEXT]
+    assert [len(ln.get_ydata()) for ln in controls] == [4, 4]  # two directions of each control kind, per site
+    assert [t.get_text() for t in position.get_xticklabels()] == ['user', 'template', 'final', 'all']
+    figure.plt.close(fig)
