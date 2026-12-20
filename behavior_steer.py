@@ -6,6 +6,7 @@
     python behavior_steer.py judge --models gemma-4-31B-it Qwen3.8-27B --estimate  # price it, call nothing
     python behavior_steer.py judge --models gemma-4-31B-it --cap-usd 3             # paid: rate every unrated reply
     python behavior_steer.py analyze --models gemma-4-31B-it Qwen3.8-27B           # the pre-set tests
+    python behavior_steer.py ask-sites --model gemma-4-31B-it                      # GPU: the rating by site
 
 respond runs the pilot first when <out>/<where>/pilot/<model>.json holds no size and --size gives none;
 the pilot sets the doses from coherence alone. Then it writes the test grid, or with --shard i/K the
@@ -24,7 +25,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main(argv=None):
-    from stakes_score.behavior.chat import steer_ask, steering
+    from stakes_score.behavior.chat import steer_ask, steer_sites, steering
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
@@ -34,6 +35,7 @@ def main(argv=None):
     judge = steps.add_parser('judge', help='rate the caution of every test reply')
     analyze = steps.add_parser('analyze', help='write the tests and the means by dose')
     steer_ask.add_steps(steps)  # ask, probe_replies and their analyses: steer_ask.STEPS
+    steer_sites.add_steps(steps)  # ask-sites and its analysis: the push at other depths and tokens
     for step in (fitted, respond):
         step.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
     fitted.add_argument(
@@ -129,6 +131,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.step in steer_ask.STEPS:
         return steer_ask.main_step(args)
+    if args.step in steer_sites.STEPS:
+        return steer_sites.main_step(args)
 
     import numpy as np
 
