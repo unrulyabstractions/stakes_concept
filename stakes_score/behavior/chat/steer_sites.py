@@ -235,7 +235,6 @@ def write_unsteered(asker, sets, out_dir, model, sites):
 def run(args):
     """The `ask-sites` step: the unsteered reading (shard 0), then every cell of this shard."""
     from ... import models
-    from ... import sites as activation_sites
 
     (spec,) = models.select([args.model])
     manifest = read_manifest(spec.slug, args.sites_dir)
@@ -267,7 +266,6 @@ def run(args):
     asker = SiteAsker(model, tokenizer, args.wording, **asker_options)
     if first == 0:
         write_unsteered(asker, sets, args.out_dir, spec.slug, [s['name'] for s in chosen])
-    blocks = models.num_layers(config)
     for site in chosen:
         mine = [(d, s) for name, d, s in todo if name == site['name']]
         if not mine:
@@ -277,7 +275,7 @@ def run(args):
             raise ValueError(
                 f"site {site['name']}: its directions are of layer {fitted['layer']}, not {site['layer']}."
             )
-        layer = activation_sites.layer_index(site['layer'], blocks)
+        layer = steering.block_site(config, site['layer'])
         folder = site_folder(args.out_dir, site)
         for direction, signed in mine:
             written = []

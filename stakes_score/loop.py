@@ -92,6 +92,51 @@ def from_config(config):
     return Loop(text.num_hidden_layers, text.loop_layer_index_start, text.loop_layer_index_end, text.loop_num_passes)
 
 
+@dataclass(frozen=True)
+class Call:
+    """One application of a looped model as a hook sees it: call `call` (from 1) of decoder block
+    `block` in each forward pass."""
+
+    block: int
+    call: int
+    application: int
+
+
+def call_of(loop, name):
+    """The Call that layer name `name` reads; a pooled name reads several applications and raises."""
+    (application, *rest), pool = resolve(loop, name)
+    if pool is not None or rest:
+        raise ValueError(f'Layer name {name!r} pools several applications; a hook acts at one.')
+    block, pass_ = loop.block(application)
+    return Call(block, pass_, application)
+
+
+class _Handles:
+    def __init__(self, handles):
+        self.handles = handles
+
+    def remove(self):
+        for handle in self.handles:
+            handle.remove()
+
+
+def register_call_hook(decoder, call, hook):
+    """Register the forward hook `hook` on block `call.block` of `decoder` (a text model with
+    `layers`) so that it runs at call `call.call` of every forward pass of `decoder` and at no other.
+    Calls are counted from zero at every forward pass, as activations.capture_sites counts them.
+    Returns a handle whose remove() takes the hook away."""
+    seen = [0]
+
+    def reset(_module, _inputs):
+        seen[0] = 0
+
+    def gated(module, inputs, output):
+        seen[0] += 1
+        return hook(module, inputs, output) if seen[0] == call.call else None
+
+    return _Handles([decoder.register_forward_pre_hook(reset), decoder.layers[call.block].register_forward_hook(gated)])
+
+
 def depth_block(depth, num_layers):
     """Block floor(depth * num_layers), computed exactly from the decimal string `depth`."""
     return math.floor(Fraction(depth) * num_layers)

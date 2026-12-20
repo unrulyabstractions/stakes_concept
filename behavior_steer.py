@@ -177,7 +177,7 @@ def main(argv=None):
         if any(':' not in item for item in skip):
             parser.error('--skip takes CONDITION:SET pairs')
 
-        from stakes_score import models, sites
+        from stakes_score import models
 
         (spec,) = models.select([args.model])
         arrays = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
@@ -189,7 +189,7 @@ def main(argv=None):
         tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
         model = models.load_model(spec, config, args.hf_cache_dir)
         models.report_placement(model)
-        layer = sites.layer_index(str(arrays['layer']), models.num_layers(config))
+        layer = steering.block_site(config, arrays['layer'])
         options = dict(
             max_new_tokens=args.max_new_tokens or steering.reply_cap(spec.slug),
             max_batch_tokens=args.max_batch_tokens,

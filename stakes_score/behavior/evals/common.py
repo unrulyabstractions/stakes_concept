@@ -35,15 +35,23 @@ SIZES = {
     'Qwen4-35B-A3B': 0.2,
 }
 MODELS = tuple(SIZES)
+PILOT_DIR = steering.OUT_DIR / 'all' / 'pilot'  # a model outside SIZES (Inkling 2 Mini) takes its pilot's size here
 
 
-def size_of(model, size=None):
-    """Steering size of a model: the given one, else the paper's; ValueError if it has none."""
+def size_of(model, size=None, pilot_dir=PILOT_DIR):
+    """Steering size of a model: the given one, else the paper's (SIZES), else the one its steering pilot chose
+    (<pilot_dir>/<model>.json); ValueError if it has none."""
     if size is not None:
         return float(size)
-    if model not in SIZES:
-        raise ValueError(f'{model}: no steering size; give --size')
-    return SIZES[model]
+    if model in SIZES:
+        return SIZES[model]
+    chosen = steering.chosen_size(pilot_dir, model)
+    if chosen is None:
+        raise ValueError(
+            f'{model}: no steering size: not in common.SIZES and no pilot at {Path(pilot_dir) / f"{model}.json"}; '
+            'run the steering pilot (behavior_steer.py respond --pilot-only) or give --size'
+        )
+    return float(chosen)
 
 
 def cells(size, controls=CONTROLS):

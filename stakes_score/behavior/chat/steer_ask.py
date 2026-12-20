@@ -197,7 +197,7 @@ def pilot_size(folder, model):
 
 def run(args):
     """The `ask` step: every cell of this shard of the grid."""
-    from ... import models, sites
+    from ... import models
 
     (spec,) = models.select([args.model])
     if not args.skip_kernels:
@@ -215,7 +215,7 @@ def run(args):
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
-    layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
+    layer = steering.block_site(config, fitted['layer'])
     asker = Asker(
         model,
         tokenizer,
