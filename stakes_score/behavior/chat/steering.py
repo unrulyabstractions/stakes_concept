@@ -120,7 +120,13 @@ def family(direction):
 def load_directions(model, folder=DIRECTIONS_DIR, families=FAMILIES, controls=N_RANDOM):
     """The stored arrays of `model` with the matched directions added and `scale`, the factor on each
     push's length; only the directions of `families`, and of each control the first `controls`."""
-    with np.load(Path(folder) / f'{model}.npz') as stored:
+    return load_directions_file(Path(folder) / f'{model}.npz', families, controls, model)
+
+
+def load_directions_file(path, families=FAMILIES, controls=N_RANDOM, model=None):
+    """load_directions of one directions file at `path` (a site of steer_sites has its own)."""
+    model, folder = model or Path(path).stem, Path(path).parent
+    with np.load(path) as stored:
         arrays = dict(stored)
     names, sd = [str(name) for name in arrays['names']], arrays['sd']
     random = [i for i, name in enumerate(names) if family(name) == 'random']
@@ -169,24 +175,43 @@ def condition(direction, size):
 
 
 @contextlib.contextmanager
-def push(model, layer, added, where='all'):
+def push(model, layer, added, where='all', mask=None):
     """While open, the output of decoder block `layer` has the vector `added` added to it, at every
     position (padding included, which the attention mask hides) of every forward pass, or with
     where='prompt' only of the passes over more than one token: with a generation cache that is the
-    prompt's. The sum is taken in float32 and rounded once to the model's own type."""
+    prompt's. The sum is taken in float32 and rounded once to the model's own type.
+
+    With `mask`, a boolean tensor (batch, tokens), the vector is added only where the mask is True,
+    and every other position keeps its own bits. The mask is one batch's, so the push is opened for
+    that batch's forward pass alone: a pass whose block output has another (batch, tokens) shape
+    raises. It needs where='all'."""
     import torch
 
     if where not in WHERE:
         raise ValueError(f'where is one of {WHERE}, not {where!r}.')
     if where == 'prompt' and not getattr(model.generation_config, 'use_cache', True):
         raise ValueError("where='prompt' needs the generation cache.")
+    if mask is not None and where != 'all':
+        raise ValueError("a mask already names the positions: it needs where='all'.")
     added = torch.as_tensor(np.asarray(added), dtype=torch.float32)
+    if mask is not None:
+        mask = torch.as_tensor(mask, dtype=torch.bool)
 
     def hook(_module, _inputs, output):
         hidden = output[0] if isinstance(output, (tuple, list)) else output
         if where == 'prompt' and hidden.shape[1] == 1:
             return None
-        moved = (hidden.float() + added.to(hidden.device)).to(hidden.dtype)
+        if mask is None:
+            moved = (hidden.float() + added.to(hidden.device)).to(hidden.dtype)
+        else:
+            if tuple(hidden.shape[:2]) != tuple(mask.shape):
+                raise ValueError(
+                    f'the mask is for a batch of shape {tuple(mask.shape)}, and the block output has '
+                    f'{tuple(hidden.shape[:2])}.'
+                )
+            at = mask.to(hidden.device)
+            moved = hidden.clone()
+            moved[at] = (hidden[at].float() + added.to(hidden.device)).to(hidden.dtype)
         return (moved, *output[1:]) if isinstance(output, (tuple, list)) else moved
 
     handle = model.get_decoder().layers[layer].register_forward_hook(hook)

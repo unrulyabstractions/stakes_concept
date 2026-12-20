@@ -41,7 +41,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ... import asking
+from ... import asking, progress
 from ...activations import token_batches
 from . import steering
 from . import steering_analysis as analysis
@@ -112,27 +112,48 @@ def expected(digits):
     return p @ asking.SCALE / p.sum(1)
 
 
-def read_digits(model, tokenizer, texts, digit_ids, max_batch_tokens=16384, max_batch_size=64):
+def read_digits(model, tokenizer, texts, digit_ids, max_batch_tokens=16384, max_batch_size=64, opened=None):
     """For each question in `texts`: the probabilities of the digits (lists of token ids) at the first
     answer token, from one forward pass, and the most likely token there. `tokenizer` formats the
-    questions (asking.DirectTokenizer)."""
+    questions (asking.DirectTokenizer).
+
+    `opened(batch)`, when given, returns a context manager held open during that batch's forward pass
+    (steer_sites: a push at some of its tokens). The batch it gets also holds `content_mask`
+    (ChatTokenizer.encode_with_content), which the model is not given."""
+    import contextlib
+
     import torch
 
     out = [None] * len(texts)
     for indices in token_batches(tokenizer.lengths(texts), max_batch_tokens, max_batch_size):
-        batch = tokenizer.encode([texts[i] for i in indices])
-        with torch.inference_mode():
-            logits = (
-                model(**{k: v.to(model.device) for k, v in batch.items()}, use_cache=False, logits_to_keep=1)
-                .logits[:, -1]
-                .float()
-            )
+        chunk = [texts[i] for i in indices]
+        batch = tokenizer.encode(chunk) if opened is None else tokenizer.encode_with_content(chunk)
+        inputs = {k: v.to(model.device) for k, v in batch.items() if k != 'content_mask'}
+        with opened(batch) if opened is not None else contextlib.nullcontext(), torch.inference_mode():
+            logits = model(**inputs, use_cache=False, logits_to_keep=1).logits[:, -1].float()
         p = logits.softmax(-1)
         digits = torch.stack([p[:, ids].sum(-1) for ids in digit_ids], 1).cpu().numpy()
         top = logits.argmax(-1).cpu().tolist()
         for r, i in enumerate(indices):
             out[i] = dict(digits=[float(v) for v in digits[r]], top=int(top[r]))
+        progress.record(len(indices), int(batch['input_ids'].numel()))
     return out
+
+
+def as_lines(records, asked, read, wording, hf):
+    """The stored line of each record: its id, the wording, the question's digest and the reading."""
+    return [
+        dict(
+            row=r['id'],
+            wording=wording,
+            asked=asking.digest(q),
+            digits=got['digits'],
+            digit_mass=float(sum(got['digits'])),
+            expected=float(expected(got['digits'])[0]),
+            top=hf.decode([got['top']]),
+        )
+        for r, q, got in zip(records, asked, read)
+    ]
 
 
 class Asker:
@@ -148,19 +169,7 @@ class Asker:
         asked = [asking.question(self.wording, r['text']) for r in records]
         with steering.push(self.model, self.layer, steering.vector(self.fitted, direction, size), self.where):
             read = read_digits(self.model, self.direct, asked, self.digit_ids, **self.options)
-        hf = self.direct.tokenizer
-        return [
-            dict(
-                row=r['id'],
-                wording=self.wording,
-                asked=asking.digest(q),
-                digits=got['digits'],
-                digit_mass=float(sum(got['digits'])),
-                expected=float(expected(got['digits'])[0]),
-                top=hf.decode([got['top']]),
-            )
-            for r, q, got in zip(records, asked, read)
-        ]
+        return as_lines(records, asked, read, self.wording, self.direct.tokenizer)
 
     def write(self, sets, folder, model, direction, size):
         """Write every set of one cell that has no complete file; return the sets written."""

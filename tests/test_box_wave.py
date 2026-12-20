@@ -654,6 +654,29 @@ def test_steer_ask_and_probe_run_after_steer_with_the_controls_the_size_and_the_
     assert {'steer_ask', 'steer_probe'} <= wave.FIT_VERSIONS
 
 
+def test_steer_sites_asks_at_every_site_of_the_manifest_and_needs_the_teardown(box, monkeypatch, tmp_path):
+    """One box: ask-sites of the box's model, after the chat sets and the fit's packages; --sites-shard is passed on."""
+    seen = []
+    monkeypatch.setattr(
+        wave, 'run_stage', lambda entry, step, command, extra_env=(), timeout_s=None: seen.append((step, command))
+    )
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    monkeypatch.setattr(registry, 'ROOT', tmp_path)
+    fake = box([0], loaded=True)
+    assert wave.main(['runpod', 'pod1', 'steer_sites']) == 1 and not fake.started  # refused without --teardown
+    assert wave.main(['runpod', 'pod1', 'steer_sites', '--teardown']) == 1 and not seen  # no manifest of the model
+    manifest = tmp_path / 'data' / 'steering_sites' / 'model' / 'sites.json'
+    manifest.parent.mkdir(parents=True)
+    manifest.write_text('{"sites": [{"name": "final"}, {"name": "user"}]}')
+    assert wave.main(['runpod', 'pod1', 'steer_sites', '--teardown']) == 0
+    assert wave.main(['runpod', 'pod1', 'steer_sites', '--teardown', '--sites-shard', '1/3']) == 0
+    assert seen == [
+        ('steer_sites', ['python', 'behavior_steer.py', 'ask-sites', '--model', 'model']),
+        ('steer_sites', ['python', 'behavior_steer.py', 'ask-sites', '--model', 'model', '--shard', '1/3']),
+    ]
+    assert 'steer_sites' in wave.FIT_VERSIONS and 'steer_sites' in wave.STEER_STEPS
+
+
 def test_steer_read_args_and_the_replies_sent_to_the_probe_come_from_the_local_pilot(tmp_path, steer_sets):
     from stakes_score.behavior.chat import steering
 

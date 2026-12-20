@@ -24,6 +24,10 @@ Steps:
                                                                 of each test prompt under every push of the grid
   steer_probe  behavior_steer.py probe_replies                  steering read by the probe on the model's own steered
                                                                 replies (after steer: it reads the box's replies)
+  steer_sites  behavior_steer.py ask-sites                      the asked rating under a push at other depths and
+                                                                tokens: every site of data/steering_sites/<model>
+                                                                (its size, sets and grid come from that manifest;
+                                                                --sites-shard i/K runs one share of its cells)
   ablate     behavior_ablate.py respond                         directional ablation: the projection check, then the
                                                                 replies with the stakes direction (and two random ones)
                                                                 projected out at the steering layer
@@ -163,7 +167,7 @@ MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}  # steps that repeat the fit's capture
-STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe')  # each needs --teardown
+STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe', 'steer_sites')  # each needs --teardown
 ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')  # each needs --teardown
 EVALS_STEP = 'evals'  # needs --teardown
 FIT_VERSIONS = {
@@ -309,6 +313,14 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             *RESPOND_EXTRA,
         ],
         'steer_ask': ['python', 'behavior_steer.py', 'ask', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+        'steer_sites': [
+            'python',
+            'behavior_steer.py',
+            'ask-sites',
+            '--model',
+            model.rsplit('/', 1)[-1],
+            *RESPOND_EXTRA,
+        ],
         'steer_probe': [
             'python',
             'behavior_steer.py',
@@ -803,6 +815,9 @@ def main(argv=None) -> int:
         help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)',
     )
     parser.add_argument(
+        '--sites-shard', metavar='I/K', help='steer_sites: run only the cells I, I+K, ... (I from 0) of the model'
+    )
+    parser.add_argument(
         '--steer-study',
         choices=sorted(STUDIES),
         help="steer*: a study's out folder, directions, sets, reply cap, grid and probe (STUDIES)",
@@ -1025,6 +1040,15 @@ def drive(args, box: dict) -> int:
                     )
                     say(entry, f'steer_probe: sent the probe fit and {sent} reply files of this machine')
                 say(entry, f'{step}: {" ".join(words)}')
+                run_stage(entry, step, stages(entry['model'], names)[step] + words)
+                continue
+            if step == 'steer_sites':
+                slug = entry['model'].rsplit('/', 1)[-1]
+                manifest = registry.ROOT / 'data' / 'steering_sites' / slug / 'sites.json'
+                if not manifest.is_file():
+                    raise RuntimeError(f'steer_sites: no {manifest} (scripts/steer_sites_directions.py {slug})')
+                words = ['--shard', args.sites_shard] if getattr(args, 'sites_shard', None) else []
+                say(entry, f'steer_sites: {len(json.loads(manifest.read_text())["sites"])} sites {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)
                 continue
             if step == EVALS_STEP:
