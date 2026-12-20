@@ -125,7 +125,7 @@ FAMILY = {  # method: (label, colour, marker)
     'softmax': ('Softmax', '#7E57A6', 's'),
     'rolling_max': ('Rolling max', '#B8475E', '^'),
     'last_token': ('Last token', '#B5731A', 'v'),
-    'asked': ('Asked rating', T.CONTEXT_DARK, 'o'),
+    'asked': ("Model's own rating", T.CONTEXT_DARK, 'o'),
 }
 TEXT = {'word_count': 'Word count', 'tfidf_word': 'TF-IDF', 'tfidf_char': 'TF-IDF', 'e5': 'E5'}
 # Label of each family mean: offset of the text from the mean (pt), alignment, and whether a thin
@@ -276,7 +276,7 @@ def draw(data: pd.DataFrame, stem: str):
     ax.minorticks_off()
     ax.set_xlabel('FLOPs per prompt, beyond the shared forward pass')
     ax.set_ylabel('Mean external AUROC')
-    T.panel_title(ax, None, 'Far cheaper than asking the model')
+    T.panel_title(ax, None, 'Accuracy and cost of each monitor')
     return T.save(fig, stem, expect_width=T.COL), ratio
 
 

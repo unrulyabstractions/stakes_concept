@@ -86,7 +86,7 @@ SHOW = {
 }
 y = np.arange(len(labels))[::-1]
 fig, axes = plt.subplots(1, 2, figsize=(2.72, 1.6), sharey=True, gridspec_kw=dict(wspace=0.1))
-PANELS = [('a_med', 'a_worst', 'AUROC on outside\ndatasets'), ('r_med', 'r_worst', 'Stakes order ($\\rho$)')]
+PANELS = [('a_med', 'a_worst', 'AUROC on external\ndatasets'), ('r_med', 'r_worst', 'Order correlation')]
 for ax, (km, kw, title) in zip(axes, PANELS):
     open_axes(ax)
     ax.axvline(0, color=INK, lw=0.6, zorder=1)

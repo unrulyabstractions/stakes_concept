@@ -300,16 +300,16 @@ def robust(col):
 def fig_stages():
     fig, (a, b), ph = stack(2.45, (1.0, 1.0), 0.04, l_in=L_IN + 0.16)  # two-line y label
     # the band, the dashed no-order and chance lines are named in the caption, not in the figure
-    frame(a, "Stakes order\n(Spearman ρ)", (-0.22, 1.17), [0, 0.5, 1], 0.0)
+    frame(a, "Order\ncorrelation", (-0.22, 1.17), [0, 0.5, 1], 0.0)
     band(a, "ladder_rho", robust("ladder_rho"))
     ei, et = lines(a, "ladder_rho", lambda n: df.loc[n, "ladder_rho"])
     branch_names(a, ei, et)
-    T.panel_title(a, "a", "Order appears during pretraining", pad_pt=4.5)
+    T.panel_title(a, "a", "Ordering appears during pretraining", pad_pt=4.5)
 
     frame(b, "AUROC", (0.45, 0.96), [0.5, 0.7, 0.9], 0.5)
     band(b, "mup_auroc", robust("mup_auroc"))
     lines(b, "mup_auroc", lambda n: df.loc[n, "mup_auroc"])
-    T.panel_title(b, "b", "Detection saturates by midtraining", pad_pt=4.5)
+    T.panel_title(b, "b", "AUROC stops improving by midtraining", pad_pt=4.5)
     return fig
 
 
@@ -345,7 +345,7 @@ def fig_transfer():
     )
     T.panel_title(a, "a", "Probe directions differ", pad_pt=4.5)
 
-    frame(b, "Stakes order\n(Spearman ρ)", (-0.22, 1.12), [0, 0.5, 1], 0.0, "no order")
+    frame(b, "Order\ncorrelation", (-0.22, 1.12), [0, 0.5, 1], 0.0, "no order")
     # each checkpoint's own probe, in grey behind; the Instruct probe in the series colours on top
     lines(b, "own_ladder_rho", lambda n: df.loc[n, "ladder_rho"], colors=(C_OWN,) * 3, z0=2.0, ms=2.6, lw=0.9)
     ei, et = lines(b, "instruct_probe_ladder_rho", lambda n: df.loc[n, "instruct_probe_ladder_rho"], z0=3.0)
@@ -371,7 +371,7 @@ def fig_transfer():
         size=FS_NOTE,
         color=T.INK,
     )
-    T.panel_title(b, "b", "The Instruct probe reads later checkpoints", pad_pt=4.5)
+    T.panel_title(b, "b", "The Instruct probe transfers to later checkpoints", pad_pt=4.5)
     return fig
 
 

@@ -73,7 +73,7 @@ y = np.arange(len(MODELS))[::-1]
 fig, axes = plt.subplots(1, 2, figsize=(3.50, 2.0), sharey=True, gridspec_kw=dict(wspace=0.12, width_ratios=[1.25, 1]))
 PANELS = [
     ('rho', 'rho_null', 'Unseen tasks', r'Spearman $\rho$', (0, 1.0), [0, 0.25, 0.5, 0.75, 1.0]),
-    ('auc', 'auc_null', 'Outside datasets', 'Mean AUROC', (0.75, 0.96), [0.8, 0.9]),
+    ('auc', 'auc_null', 'External datasets', 'Mean AUROC', (0.75, 0.96), [0.8, 0.9]),
 ]
 for ax, (k, kn, title, xl, lim, ticks) in zip(axes, PANELS):
     open_axes(ax)
