@@ -35,6 +35,11 @@ Files, under out/direction_across_depth/:
                   rho_transfer, auroc_transfer
     summary.csv   per model, and the median over models, at the relative depths of DEPTHS: the cosines with the
                   paper's block, the ceiling nearest in depth, and the refitted and transferred measures
+    ceiling.csv   model, layer, x, cosine_halves, cosine_resamples, the same two of the mean difference, chance
+    range.csv     per model, and the median over models: the run of blocks around the paper's block, as relative
+                  depths from..to, over which (cosine) the cosine with the paper's block stays at or above
+                  cosine_halves of that block, (rho) the transferred order correlation stays within RHO_LOSS of
+                  the refitted one, (auroc) the transferred AUROC stays within AUROC_LOSS of the refitted one
 
 x is the block's place in the sweep over its number of blocks, as the layer sweep draws it (Inkling: its 48 block
 calls in order, so its block a40 sits at 40/48).
@@ -73,6 +78,7 @@ AUROC = [f'{name}_auroc' for name in EXTERNAL]
 DEPTHS = (0.2, 0.4, 0.55, 0.85, 1.0)  # of summary.csv; 1.0 is the last block
 CEILING = DEPTHS  # and the paper's block
 SPLIT_SEED = 0
+RHO_LOSS, AUROC_LOSS = 0.05, 0.02  # of range.csv: how far below the refitted probe the carried one may fall
 
 
 def find_capture(model):
@@ -87,7 +93,8 @@ def find_capture(model):
 def sweep_table(model):
     """The layer sweep of `model`: one row per block, in order, with x, rho and auroc."""
     table = pd.read_csv(SWEEPS / f'{model}__layers.csv', dtype={'layer': str})
-    if not ((table['method'] == 'paper').all() and (table['position'] == 'last').all() and table['errors'].isna().all()):
+    clean = (table['method'] == 'paper').all() and (table['position'] == 'last').all() and table['errors'].isna().all()
+    if not clean:
         raise ValueError(f'{model}: the sweep table is not the paper method at the last token without errors')
     table = table.assign(
         x=np.arange(len(table)) / len(table),
@@ -336,8 +343,45 @@ def summarize(transfer, ceiling, depths=DEPTHS):
     return pd.concat([table, median[table.columns]], ignore_index=True)
 
 
+def run_around(holds, at):
+    """(first, last) index of the unbroken run of True values of `holds` that contains index `at`."""
+    holds = np.asarray(holds, bool)
+    if not holds[at]:
+        raise ValueError('The condition fails at the block itself.')
+    first = last = at
+    while first > 0 and holds[first - 1]:
+        first -= 1
+    while last < len(holds) - 1 and holds[last + 1]:
+        last += 1
+    return first, last
+
+
+def ranges(transfer, ceiling):
+    """Per model, and the median over models: the depths around the paper's block over which the direction
+    and the carried probe hold (see range.csv in the module text)."""
+    out = []
+    for model, part in transfer.groupby('model', sort=False):
+        part = part.reset_index(drop=True)
+        at = int(part.index[part['is_read']][0])
+        top = ceiling[(ceiling['model'] == model) & (ceiling['layer'] == part['layer'][at])].iloc[0]
+        tests = dict(
+            cosine=part['cosine_to_read'] >= top['cosine_halves'],
+            rho=part['rho_transfer'] >= part['rho_refit'] - RHO_LOSS,
+            auroc=part['auroc_transfer'] >= part['auroc_refit'] - AUROC_LOSS,
+        )
+        row = dict(model=model, x_read=float(part['x'][at]), blocks=len(part))
+        for name, holds in tests.items():
+            first, last = run_around(holds, at)
+            row |= {f'{name}_from': float(part['x'][first]), f'{name}_to': float(part['x'][last])}
+            row[f'{name}_blocks'] = last - first + 1
+        out.append(row)
+    table = pd.DataFrame(out)
+    median = table.drop(columns='model').median().to_frame().T.assign(model='median')
+    return pd.concat([table, median[table.columns]], ignore_index=True)
+
+
 def combine():
-    """Write cosine.csv, transfer.csv, ceiling.csv and summary.csv from the per-model files."""
+    """Write cosine.csv, transfer.csv, ceiling.csv, summary.csv and range.csv from the per-model files."""
     pairs, transfer, ceiling = [], [], []
     for slug, (short, _read) in MODELS.items():
         path = OUT / 'models' / f'{slug}.npz'
@@ -354,8 +398,11 @@ def combine():
     ceiling.to_csv(OUT / 'ceiling.csv', index=False)
     summary = summarize(transfer, ceiling)
     summary.to_csv(OUT / 'summary.csv', index=False)
+    spans = ranges(transfer, ceiling)
+    spans.to_csv(OUT / 'range.csv', index=False)
     with pd.option_context('display.width', 250, 'display.max_columns', 30, 'display.float_format', '{:.3f}'.format):
         print(summary[summary['model'] == 'median'].to_string(index=False))
+        print(spans.to_string(index=False))
     return summary
 
 

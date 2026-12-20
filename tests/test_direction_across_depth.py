@@ -123,3 +123,23 @@ def test_resamples_keep_the_task_count_of_every_class(dad):
     for counts in (first, second):
         per_task = rows.assign(count=counts).drop_duplicates('task')
         assert (per_task.groupby('stakes')['count'].sum() == 5).all()
+
+
+def test_run_around_stops_at_the_first_break_on_each_side(dad):
+    assert dad.run_around([True, False, True, True, True, False, True], 3) == (2, 4)
+    assert dad.run_around([True, True, True], 0) == (0, 2)
+    with pytest.raises(ValueError):
+        dad.run_around([True, False, True], 1)
+
+
+def test_ranges_give_the_depths_around_the_paper_block(dad):
+    transfer, ceiling = _tables(dad, 'A', 0.0)
+    spans = dad.ranges(transfer, ceiling)
+    row = spans[spans['model'] == 'A'].iloc[0]
+    assert row['x_read'] == pytest.approx(0.7)
+    # cosine 1 - |x - 0.7| stays at or above the 0.5 of the paper block's halves from 0.2 to the last block
+    assert (row['cosine_from'], row['cosine_to']) == (pytest.approx(0.2), pytest.approx(0.95))
+    # the carried rho is 0.9 - |x - 0.7| against a refit of 0.9: within 0.05 only one block either side
+    assert (row['rho_from'], row['rho_to']) == (pytest.approx(0.65), pytest.approx(0.75))
+    assert row['rho_blocks'] == 3
+    assert spans.iloc[-1]['model'] == 'median'
