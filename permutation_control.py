@@ -38,6 +38,12 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent
+
+
+def repo_relative(path) -> str:
+    """A path inside the repository as a path from its root, so outputs never record the machine they ran on."""
+    path = Path(path).resolve()
+    return str(path.relative_to(ROOT)) if path.is_relative_to(ROOT) else f'/path/to/{path.name}'
 MAIN = ROOT.parents[1] if ROOT.parent.name == 'worktree' else ROOT
 EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health')
 METRICS = [
@@ -164,7 +170,7 @@ def run_model(model, args):
             observed = pool.apply(_fit, ((0, classes(rows)),))
             observed |= dict(
                 model=model,
-                directory=prep['directory'],
+                directory=repo_relative(prep['directory']),
                 deflated=prep['deflated'],
                 excluded_tasks=list(fit.ordinal_exclude_tasks),
                 training_rows=len(rows),

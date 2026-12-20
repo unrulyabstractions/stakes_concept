@@ -68,6 +68,15 @@ def restricted_reason(path: str) -> str | None:
     return None
 
 
+# An absolute path of a machine: a home folder, root's home or a cloud workspace, not inside a longer path.
+MACHINE_PATH = re.compile(rb'(?<![\w./~-])/(?:Users/[^/\s"\']+|home/[^/\s"\']+|root|workspace)/')
+
+
+def machine_paths(data: bytes) -> list[str]:
+    """The absolute machine paths in a file's bytes, so a shared file never names the machine that wrote it."""
+    return sorted({m.group(0).decode(errors='replace') for m in MACHINE_PATH.finditer(data)})
+
+
 def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
     h = hashlib.sha256()
     with open(path, 'rb') as fh:
@@ -201,7 +210,7 @@ def committed_version(path: str) -> bytes | None:
 def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict:
     src = json.loads(SOURCES.read_text())
     every = sorted({p for e in src['entries'] for p in e.get('inputs', []) + e.get('code', [])})
-    files, restricted, missing, uncommitted = {}, {}, [], []
+    files, restricted, missing, uncommitted, leaks = {}, {}, [], [], {}
     code = {p for e in src['entries'] for p in e.get('code', [])}
     state = git_state(every)
     for p in every:
@@ -219,6 +228,9 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
         if body is not None:
             # A clone holds the committed file, so the manifest describes that one, not an edit in progress here.
             uncommitted.append(p)
+        found = machine_paths(body if body is not None else where.read_bytes())
+        if found:
+            leaks[p] = found
         files[p] = {
             'bytes': len(body) if body is not None else where.stat().st_size,
             'sha256': hashlib.sha256(body).hexdigest() if body is not None else sha256_file(where),
@@ -264,6 +276,7 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
     }
     MANIFEST.write_text(json.dumps(manifest, indent=1) + '\n')
     manifest['_uncommitted'] = uncommitted  # reported by main(), never written
+    manifest['_leaks'] = leaks  # reported by main(), never written
     return manifest
 
 
@@ -648,7 +661,9 @@ def main(argv=None) -> int:
         print('MISSING', p)
     for p in m['_uncommitted']:
         print('UNCOMMITTED', p, '(edited here but not committed: the manifest and the stage hold the committed file)')
-    return 1 if m['missing'] else 0
+    for p, found in m['_leaks'].items():
+        print('MACHINE PATH', p, ' '.join(found), '(replace it with a path from the repository root before upload)')
+    return 1 if m['missing'] or m['_leaks'] else 0
 
 
 if __name__ == '__main__':

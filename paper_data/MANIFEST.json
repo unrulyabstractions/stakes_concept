@@ -6,7 +6,7 @@
  "totals": {
   "entries": 161,
   "files": 588,
-  "bytes": 143166868,
+  "bytes": 143166459,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -130,7 +130,7 @@
    "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_cross_model.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/cross_model.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 205309
+   "input_bytes": 205406
   },
   {
    "label": "fig:headline",
@@ -686,7 +686,7 @@
    "notes": "Numbers are parsed from papers/stakes/tables/results/shuffled.tex and asserted; all 36 values asserted against the permutation files. _common.py hard-codes ROOT, PAPER, OUTDIR=papers/stakes/figures/main_plots (writes into the paper) and PNGDIR in the session scratchpad. The table .tex is made upstream by out/results_draft/make_tables.py (gitignored) from upstream_inputs. Reran copies with OUTDIR redirected: 100 dpi raster identical.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 2520594
+   "input_bytes": 2520088
   },
   {
    "label": "fig:bcpc_geometry",
@@ -8668,8 +8668,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Inkling-2-Mini/observed.json": {
-   "bytes": 1154,
-   "sha256": "f553e08fe7ebe038ee8d972be899804dd038259a651b36ac357e4f1b5f0aa5bd",
+   "bytes": 1104,
+   "sha256": "5651d3563afcf5d50ab9138827645cd3e9f98f4ca6886d124ce7b1a49f368845",
    "kind": "data",
    "git": "ignored"
   },
@@ -8680,8 +8680,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Llama-3.3-70B-Instruct/observed.json": {
-   "bytes": 1162,
-   "sha256": "55f3d3a950dd9230c57ff7ad901bcab01ba6bccadbf50fe736186c1116fa195a",
+   "bytes": 1056,
+   "sha256": "c77efc0e8875d10582a9f3ccbb6144e7be059b48240cdaa2a1f3bf0ed3f3841e",
    "kind": "data",
    "git": "ignored"
   },
@@ -8692,8 +8692,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/observed.json": {
-   "bytes": 1668,
-   "sha256": "f826bb8de1d420d121d36a676d6bad748c69c564de39eabb3b0e30bc4fa2b5b2",
+   "bytes": 1618,
+   "sha256": "a2e55b0e87916469d501be81b0a793f8027f3e78c6696567bcb0a75b8490dd7e",
    "kind": "data",
    "git": "ignored"
   },
@@ -8704,8 +8704,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Muse-Glimmer-30B/observed.json": {
-   "bytes": 1172,
-   "sha256": "bfe0e2cdeebf9bad6c111d313adff1f6f7a2ed547e0ffbcfc9ca48d75d795266",
+   "bytes": 1122,
+   "sha256": "75582da27f81415a9ae8e0394219b0c11a330c1d226527d12b89136bc40eaf70",
    "kind": "data",
    "git": "ignored"
   },
@@ -8716,8 +8716,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/observed.json": {
-   "bytes": 1209,
-   "sha256": "a1cf917040d3f6fda38bce6a09b09ef73cbd7843730288f62704d0549c3327a3",
+   "bytes": 1159,
+   "sha256": "c208aad5fd84ec0bfe27565ef849e7c01908d47798d88d7c796ef3968a4222f2",
    "kind": "data",
    "git": "ignored"
   },
@@ -8728,8 +8728,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Olmo-3.1-32B-Instruct/observed.json": {
-   "bytes": 1180,
-   "sha256": "009c560a9a3b3105951512b5317c0e8949f09d2bcdf44c1a1da0041f65b382e2",
+   "bytes": 1130,
+   "sha256": "4163c8fe9aa52aa722bdc445b4fb2a952ba71659d28d4f204a0ac4060a817096",
    "kind": "data",
    "git": "ignored"
   },
@@ -8740,8 +8740,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Qwen3.8-27B/observed.json": {
-   "bytes": 1144,
-   "sha256": "4be3ea200695d67fe3d66e8ba48ca1163f924095fd753452e5f45902170f5696",
+   "bytes": 1094,
+   "sha256": "4d839317ecccc1538187ff2f775c1792aafce191ec5d50a40ba9d950996e2709",
    "kind": "data",
    "git": "ignored"
   },
@@ -8752,8 +8752,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/Qwen4-35B-A3B/observed.json": {
-   "bytes": 1153,
-   "sha256": "8838dd0e0433162d687a17888fa7b907a25c9c11e844696da60f503488075024",
+   "bytes": 1103,
+   "sha256": "0c050e857316da50222adc0ace46c63e9ee0ae6d29998853eb0159854bc2682f",
    "kind": "data",
    "git": "ignored"
   },
@@ -8764,8 +8764,8 @@
    "git": "ignored"
   },
   "out/ablations/permutation/gemma-4-31B-it/observed.json": {
-   "bytes": 1153,
-   "sha256": "9d086e5a0888092b2537a9b224eaf528e9c79a41718c5e249fdf181498fe0f1e",
+   "bytes": 1103,
+   "sha256": "839705fa8ed73ed86b748f7b0d18e5b75d8f1f042d03424614b246721a94dcef",
    "kind": "data",
    "git": "ignored"
   },
@@ -9520,8 +9520,8 @@
    "git": "ignored"
   },
   "out/cross_model_registration/shape_correspondence_free/common.py": {
-   "bytes": 2040,
-   "sha256": "4a79c0e55f852995e651c4d2a0360542568856065dbdcc3e54239ef9bc4ba035",
+   "bytes": 2137,
+   "sha256": "560cd884229fae677576339a84bc03f48afb09522792cade44604c4874301ade",
    "kind": "data",
    "git": "ignored"
   },
