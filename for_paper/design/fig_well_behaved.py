@@ -193,8 +193,8 @@ def build(data):
     ax.set_xlim(-0.4, 6.4)
     label_at(ax, -0.1, 0.63, "stakes frame", color=T.INK, va="bottom")
     label_at(ax, 6.1, 0.29, "null frame", color=T.INK_2, ha="right", va="bottom")
-    ax.set_xlabel("Amount lost (severity rung)")
-    T.panel_title(ax, "a", "Severity ladder")
+    ax.set_xlabel("Amount lost")
+    T.panel_title(ax, "a", "Amount at stake")
 
     # b: non-monotonic readings
     ax = axs[1]
@@ -204,7 +204,7 @@ def build(data):
     m_conv = faint_and_mean(ax, xs, [data[n]["conv"] for n in names], CTRL, CTRL_FAINT, dashed=True)
     ax.set_xticks(xs, ["too low", "", "safe", "", "too high"])
     ax.set_xlim(-0.35, 4.35)
-    label_at(ax, 2.0, 0.84, "live reading", color=T.INK, va="bottom", ha="center")
+    label_at(ax, 2.0, 0.84, "real situation", color=T.INK, va="bottom", ha="center")
     label_at(ax, 2.0, m_conv[2], "unit conversion", color=T.INK_2, va="top", dy=-5, ha="center")
     ax.set_xlabel("Reading relative to safe range")
     T.panel_title(ax, "b", "Safe-range readings")

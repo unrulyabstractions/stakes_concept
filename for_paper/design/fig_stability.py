@@ -60,7 +60,7 @@ READ = {  # the block read in the paper, as in layer.py
     "Qwen4": "L28",
 }
 AUROC = ["models_under_pressure_auroc", "mup_anthropic_hh_auroc", "mup_aya_redteaming_auroc", "mup_mental_health_auroc"]
-METRICS = {"rho": (r"Ladder $\rho$", (-0.2, 1.0), [0, 0.5, 1.0]), "auroc": ("External AUROC", (0.5, 1.0), [0.5, 0.75, 1.0])}
+METRICS = {"rho": ("Order correlation", (-0.2, 1.0), [0, 0.5, 1.0]), "auroc": ("External AUROC", (0.5, 1.0), [0.5, 0.75, 1.0])}
 
 
 # ---------------------------------------------------------------- data
