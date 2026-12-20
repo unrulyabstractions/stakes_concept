@@ -42,13 +42,13 @@ TESTS = [
     ('mup_mental_health', 'Mental Health'),
 ]
 PROBES = [
-    ('attention', 'Attention'),
-    ('softmax', 'Softmax'),
+    ('attention', 'Att.'),
+    ('softmax', 'Soft.'),
     ('max', 'Max'),
-    ('rolling_max', 'Rolling max'),
+    ('rolling_max', 'Roll.'),
     ('mean', 'Mean'),
-    ('last_token', 'Last token'),
-    ('stakes', 'Stakes probe (ours)'),
+    ('last_token', 'Last'),
+    ('stakes', 'Ours'),
 ]
 
 
@@ -131,35 +131,34 @@ def table(data, variant, metric, label, caption, digits, lo, hi):
         + [
             '}',
             rf'\label{{{label}}}',
-            r'\small',
-            r'\setlength{\tabcolsep}{3.5pt}',
+            r'\footnotesize',
+            r'\setlength{\tabcolsep}{3pt}',
             r'\begin{adjustbox}{max width=\linewidth}',
-            r'\begin{tabular}{@{}l' + 'c' * 9 + '@{}}',
+            r'\begin{tabular}{@{}l' + 'c' * (len(PROBES) - 1) + r'@{\hspace{6pt}}c@{}}',
             r'\toprule',
-            ' & ' + ' & '.join(SHORT[m] for m in cols) + r' \\',
+            'Model & ' + ' & '.join(name for _, name in PROBES) + r' \\',
             r'\midrule',
         ]
     )
     sub = data[data.variant == variant]
+    ncol = len(PROBES) + 1
     for k, (test, name) in enumerate(TESTS):
         if k:
             lines.append(r'\addlinespace')
         n = sub[(sub.test_set == test)]
-        lines.append(rf'\tabband\multicolumn{{10}}{{@{{}}l}}{{\emph{{{name}}}}} \\')
+        lines.append(rf'\tabband\multicolumn{{{ncol}}}{{@{{}}l}}{{\emph{{{name}}}}} \\')
         grid = n.pivot_table(index='probe', columns='model', values=metric)
         best = grid.round(digits).max(axis=0)
-        for j, (probe, pname) in enumerate(PROBES):
-            if probe == 'stakes':
-                lines.append(r'\cmidrule(lr){2-10}')
+        for m in cols:
             cells = []
-            for m in cols:
+            for probe, _ in PROBES:
                 v = grid.loc[probe, m]
                 shade = int(round(45 * np.clip((v - lo) / (hi - lo), 0, 1)))
                 text = f'{v:.{digits}f}'
                 if round(v, digits) == best[m]:
                     text = rf'\best{{{text}}}'
                 cells.append(rf'\heat{{{shade}}}{{{text}}}')
-            lines.append(rf'\quad {pname} & ' + ' & '.join(cells) + r' \\')
+            lines.append(rf'\quad {SHORT[m]} & ' + ' & '.join(cells) + r' \\')
     lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
     # Fallbacks where defs.tex lacks the styling macros. Without colortbl, \heat shades each value
     # with a \colorbox in the same color and scale as the table-style macros, so the cells are
@@ -174,13 +173,12 @@ def table(data, variant, metric, label, caption, digits, lo, hi):
     return '\n'.join(head + lines) + '\n'
 
 
-CAP_TAIL = [
-    r'Attention, softmax, max and rolling max pool every prompt token; mean and last token are linear.',
-    r'Their probes are trained on their training prompts; the stakes probe is trained on ours and never sees theirs.',
-    r'Each cell of theirs is a mean over three seeds.',
-    r'Last token is the prompt' "'" 's last token before the generation prompt.',
-    r'Bold marks the best probe of each model on each set; darker cells are higher.%',
-]
+CAP_PROBES = (
+    r'The attention (Att.), softmax (Soft.), max and rolling max (Roll.) probes score every prompt token and pool these '
+    r'scores with a nonlinear function. The mean probe is linear in the mean token activation, and the last-token (Last) '
+    r'probe uses only the last token.'
+)
+CAP_TRAIN = r'Their probes are trained on their prompts, and the stakes probe (Ours) is trained only on our prompts.'
 
 
 def main():
@@ -197,12 +195,15 @@ def main():
             'tab:mup_auroc_norm',
             [
                 r'\textbf{AUROC of the probes of \citet{mckenzie2025} and of the stakes probe, on normalized tokens.}',
-                r'Their probes read each token after the next block'
-                "'"
-                's input norm, as their code does, or each token divided by its root mean square where that norm is missing or does not act on the residual.',
-                r'The stakes probe reads the raw residual in every row.',
-            ]
-            + CAP_TAIL,
+                r'Their probes use the activation of each token after the input normalization of the next block, as in their code.',
+                r'When that normalization is missing or does not act on the residual stream, their probes use the activation of each token divided by its root mean square.',
+                r'The stakes probe always uses the raw residual stream.',
+                CAP_PROBES,
+                CAP_TRAIN,
+                r'Each value for their probes is a mean over three seeds.',
+                r'The last-token probe uses the last token before the generation prompt.',
+                r'Bold marks the best probe of each model on each set, and darker cells mark higher values.%',
+            ],
             3,
             0.75,
             1.0,
@@ -216,9 +217,13 @@ def main():
             'tab:mup_auroc_raw',
             [
                 r'\textbf{AUROC of the probes of \citet{mckenzie2025} and of the stakes probe, on the raw residual.}',
-                r'All probes read the block' "'" 's output, as their paper describes.',
-            ]
-            + CAP_TAIL,
+                r'All probes use the output of the block, as their paper describes.',
+                CAP_PROBES,
+                CAP_TRAIN,
+                r'Each cell for their probes is a mean over three seeds.',
+                r'The last token is the last token before the generation prompt.',
+                r'Bold marks the best probe of each model on each set, and darker cells indicate higher values.%',
+            ],
             3,
             0.75,
             1.0,
@@ -232,9 +237,10 @@ def main():
             'tab:mup_tpr_norm',
             [
                 r'\textbf{True-positive rate at a 1\% false-positive rate, on normalized tokens.}',
-                r'Probes and inputs as in Table~\ref{tab:mup_auroc_norm}.',
-            ]
-            + CAP_TAIL,
+                r'The probes, their training and their inputs are the same as in Table~\ref{tab:mup_auroc_norm}.',
+                r'Each value for their probes is a mean over three seeds.',
+                r'Bold marks the best probe of each model on each set, and darker cells mark higher values.%',
+            ],
             2,
             0.0,
             1.0,

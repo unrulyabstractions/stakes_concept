@@ -132,17 +132,17 @@ write(
     'maps',
     table(
         'tab:cross_model_maps',
-        '    \\textbf{Maps from one model\'s deflated activations to another\'s.}\n'
-        '    Medians over the 72 ordered pairs of models.\n'
-        '    \\emph{$R^2$:} variance of the target activations explained by the mapped source activations, on all coordinates or along the target\'s stakes-probe direction.\n'
+        '    \\textbf{Maps from the deflated activations of one model to those of another model.}\n'
+        '    We report medians over the 72 ordered pairs of models.\n'
+        '    \\emph{$R^2$:} the share of the variance of the target activations that the mapped source activations explain, over all coordinates or along the stakes probe direction of the target model.\n'
         '    \\emph{Held-out tasks:} 5-fold cross-validation grouped by task.\n'
         '    \\emph{Evaluation sets:} maps fitted on all training prompts and applied to the 13 evaluation sets.\n'
-        '    \\emph{Stitched:} the target\'s stakes probe read on the mapped source activations; ladder $\\rho$ and the mean AUROC over the four external datasets.\n'
-        '    Darker cells are higher.',
+        '    \\emph{Stitched:} we apply the stakes probe of the target model to the mapped source activations, and we report the order correlation $\\rho$ and the mean AUROC over the four external datasets.\n'
+        '    Darker cells indicate higher values.',
         '@{}lcccccc@{}',
         ' & \\multicolumn{2}{c}{Held-out tasks} & \\multicolumn{2}{c}{Evaluation sets} & \\multicolumn{2}{c}{Stitched} \\\\\n'
         '\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(l){6-7}\n'
-        'Map & $R^2$ & $R^2$ on probe & $R^2$ & $R^2$ on probe & Ladder $\\rho$ & AUROC \\\\\n',
+        'Map & $R^2$ & $R^2$ on probe & $R^2$ & $R^2$ on probe & Order $\\rho$ & AUROC \\\\\n',
         rows,
     ),
 )
@@ -186,9 +186,9 @@ write(
     table(
         'tab:cross_model_fitfree',
         '    \\textbf{Similarity of the deflated activations without a fitted map.}\n'
-        '    Median, minimum and maximum over the 36 unordered pairs of models.\n'
-        '    \\emph{RSA:} Spearman correlation of the pairwise distances between 1,500 prompts in the two models.\n'
-        '    Darker cells are higher.',
+        '    We give the median, minimum and maximum over the 36 unordered pairs of models.\n'
+        '    \\emph{RSA:} the Spearman correlation between the two models\' pairwise distances among 1,500 prompts.\n'
+        '    Darker cells mark higher values.',
         '@{}lccc@{}',
         'Measure & Median & Min & Max \\\\\n',
         rows,
@@ -202,9 +202,9 @@ g = R.groupby(['a', 'b', 'method', 'null']).mean(numeric_only=True)
 nd = R.groupby(['a', 'b', 'method', 'null']).size()
 COND = [
     ('true', 'True pairs'),
-    ('shuf_within_task', 'Pairs shuffled within task'),
-    ('shuf_within_stakes', 'Pairs shuffled within stakes level'),
-    ('shuf_all', 'Pairs fully shuffled'),
+    ('shuf_within_task', 'Shuffled within task'),
+    ('shuf_within_stakes', 'Shuffled within level'),
+    ('shuf_all', 'Fully shuffled'),
 ]
 NC = ['r2_heldout', 'r2_heldout_probe_dir', 'r2_eval', 'cos_readout_vs_wB', 'stitch_ladder_rho', 'stitch_mup_auroc']
 rows = ''
@@ -254,25 +254,27 @@ for b, a in PAIRS:
         round(ownB.stitch_mup_auroc, 3),
     )
     rows += (
-        f'\\quad Target\'s stakes-level means & {heat(base.r2_heldout, 0, 1)} & {heat(base.r2_heldout_probe_dir, 0, 1)} '
+        f'\\quad Target\'s level means & {heat(base.r2_heldout, 0, 1)} & {heat(base.r2_heldout_probe_dir, 0, 1)} '
         '& -- & -- & -- & -- \\\\\n'
     )
-    rows += f'\\quad Source model\'s own probe & -- & -- & -- & -- & {f2(ownB.stitch_ladder_rho)} & {f2(ownB.stitch_mup_auroc)} \\\\\n'
+    rows += f'\\quad Source\'s own probe & -- & -- & -- & -- & {f2(ownB.stitch_ladder_rho)} & {f2(ownB.stitch_mup_auroc)} \\\\\n'
 write(
     'nulls',
     table(
         'tab:cross_model_nulls',
-        '    \\textbf{Offset, rotation and one scale against nulls that keep the labels.}\n'
-        '    Five ordered pairs, source $\\to$ target.\n'
-        '    Each null shuffles the prompt pairs before the map is fitted and tests it on the true pairs; values are means over five draws.\n'
-        '    \\emph{Target\'s stakes-level means:} the target\'s training mean of each stakes level, used as the prediction; it never sees the source.\n'
+        '    \\textbf{Maps with an offset, a rotation and one scale, compared with null maps that keep the labels.}\n'
+        '    We use five ordered pairs of models, source $\\to$ target.\n'
+        '    Each null shuffles the prompt pairs before we fit the map, and we test the map on the true pairs.\n'
+        '    Values are means over five draws.\n'
+        '    \\emph{Target\'s level means:} the target\'s training mean of each stakes level, used as the prediction without any input from the source model.\n'
         '    \\emph{Probe cos:} cosine between the target\'s probe direction carried back by the fitted rotation and the source\'s own probe direction.\n'
+        '    The order column gives the order correlation.\n'
         '    Other columns as in Table~\\ref{tab:cross_model_maps}.\n'
-        '    Darker cells are higher.',
+        '    Darker shading marks higher values.',
         '@{}lcccccc@{}',
         ' & \\multicolumn{2}{c}{Held-out tasks} & Eval. sets & & \\multicolumn{2}{c}{Stitched} \\\\\n'
         '\\cmidrule(lr){2-3}\\cmidrule(lr){4-4}\\cmidrule(l){6-7}\n'
-        'Fit & $R^2$ & $R^2$ on probe & $R^2$ & Probe cos & Ladder $\\rho$ & AUROC \\\\\n',
+        'Fit & $R^2$ & $R^2$ on probe & $R^2$ & Probe cos & Order $\\rho$ & AUROC \\\\\n',
         rows,
     ),
 )
@@ -302,15 +304,15 @@ write(
     'ridge',
     table(
         'tab:cross_model_ridge',
-        '    \\textbf{Affine ridge maps against the label-only nulls.}\n'
-        '    \\emph{True:} map fitted on the true prompt pairs.\n'
-        '    \\emph{Level:} map fitted on pairs shuffled within stakes level (mean of five draws).\n'
-        '    \\emph{Means:} the target\'s stakes-level means, which never see the source.\n'
+        '    \\textbf{Affine ridge maps compared with the label-only nulls.}\n'
+        '    \\emph{True:} the map fitted on the true pairs of prompts.\n'
+        '    \\emph{Level:} the map fitted on pairs shuffled within each stakes level (mean of five draws).\n'
+        '    \\emph{Means:} the label-only baseline, which predicts the target\'s activations by the target\'s mean for each stakes level and does not use the source activations.\n'
         '    \\emph{Own:} the source model\'s own probe.\n'
-        '    \\emph{Readout cos:} cosine between the stitched readout direction in the source and the source\'s own probe direction.\n'
+        '    \\emph{Probe cos:} the cosine between the source\'s own probe direction and the stitched probe direction in the source, which composes the map with the target\'s probe.\n'
         '    Columns otherwise as in Table~\\ref{tab:cross_model_nulls}.',
         '@{}lccccccccccc@{}',
-        ' & \\multicolumn{3}{c}{$R^2$ on probe} & \\multicolumn{2}{c}{Readout cos} & \\multicolumn{3}{c}{Ladder $\\rho$} & \\multicolumn{3}{c}{AUROC} \\\\\n'
+        ' & \\multicolumn{3}{c}{$R^2$ on probe} & \\multicolumn{2}{c}{Probe cos} & \\multicolumn{3}{c}{Order $\\rho$} & \\multicolumn{3}{c}{AUROC} \\\\\n'
         '\\cmidrule(lr){2-4}\\cmidrule(lr){5-6}\\cmidrule(lr){7-9}\\cmidrule(l){10-12}\n'
         'Source $\\to$ target & True & Level & Means & True & Level & True & Level & Own & True & Level & Own \\\\\n',
         rows,
@@ -346,15 +348,15 @@ write(
     table(
         'tab:cross_model_within',
         '    \\textbf{Between-task and within-task parts of the held-out fit.}\n'
-        '    Offset, rotation and one scale, 5-fold cross-validation grouped by task.\n'
-        '    \\emph{Within share:} share of the target\'s variance left after removing each task\'s mean.\n'
+        '    We fit maps with an offset, a rotation and one scale, under 5-fold cross-validation grouped by task.\n'
+        '    \\emph{Within share:} share of the variance of the target model that remains after we remove the mean of each task.\n'
         '    \\emph{Between $R^2$:} $R^2$ of the task means.\n'
-        '    \\emph{Within $R^2$:} $R^2$ of the deviations from each task\'s mean; a value at or below 0 is no better than the task mean.\n'
+        '    \\emph{Within $R^2$:} $R^2$ of the deviations from each task\'s mean; a value at or below 0 means that the map predicts these deviations no better than the task mean does.\n'
         '    \\emph{Permuted:} the largest within-task $R^2$ over five draws that permute the predictions among the prompts of each task.\n'
         '    \\emph{Same-prompt top-1:} share of held-out prompts whose nearest target prompt within the same task is their own pair (chance '
         + f2(chance, 3)
         + ').\n'
-        '    \\emph{True} and \\emph{task-shuffled} are maps fitted on the true pairs and on pairs shuffled within task.',
+        '    \\emph{True} and \\emph{task-shuffled} denote maps fitted on the true pairs and on pairs shuffled within each task.',
         '@{}lcccccccc@{}',
         ' & & \\multicolumn{2}{c}{$R^2$} & \\multicolumn{3}{c}{Within $R^2$} & \\multicolumn{2}{c}{Same-prompt top-1} \\\\\n'
         '\\cmidrule(lr){3-4}\\cmidrule(lr){5-7}\\cmidrule(l){8-9}\n'
@@ -385,11 +387,11 @@ write(
     table(
         'tab:cross_model_shared',
         '    \\textbf{Rotation between the top 88 principal axes of two models.}\n'
-        '    Trace correlation of the rotated and the target activations (1 is a perfect match up to rotation), mean over five folds grouped by task.\n'
-        '    \\emph{Training} and \\emph{held-out:} rotation fitted on the true pairs.\n'
-        '    \\emph{Task}, \\emph{level} and \\emph{all:} rotation fitted on pairs shuffled within task, within stakes level, or fully (mean of three draws), tested on held-out tasks.\n'
-        '    \\emph{Level means:} trace correlation of the target\'s held-out activations with its own stakes-level means.\n'
-        '    \\emph{Task-demeaned:} rotation fitted and tested after removing each task\'s mean, with true or fully shuffled pairs.',
+        '    Each cell gives the trace correlation between the rotated activations and the target activations, where 1 is a perfect match up to rotation, as the mean over five folds grouped by task.\n'
+        '    \\emph{Training} and \\emph{held-out:} we fit the rotation on the true pairs of prompts.\n'
+        '    \\emph{Task}, \\emph{level} and \\emph{all:} we fit the rotation on pairs that we shuffle within each task, within each stakes level, or over all prompts (mean of three draws), and we test it on held-out tasks.\n'
+        '    \\emph{Level means:} the trace correlation between the held-out activations of the target model and its own stakes-level means.\n'
+        '    \\emph{Task-demeaned:} we fit and test the rotation after we remove the mean of each task, with true or fully shuffled pairs.',
         '@{}lcccccccc@{}',
         ' & \\multicolumn{2}{c}{True pairs} & \\multicolumn{3}{c}{Shuffled pairs} & & \\multicolumn{2}{c}{Task-demeaned} \\\\\n'
         '\\cmidrule(lr){2-3}\\cmidrule(lr){4-6}\\cmidrule(l){8-9}\n'
@@ -435,10 +437,11 @@ write(
     table(
         'tab:cross_model_blind',
         '    \\textbf{Registration of two models\' activation clouds without prompt pairs.}\n'
-        '    Both clouds are the top eight principal axes of the deflated activations, centred and scaled; medians over the 36 pairs of models.\n'
-        '    \\emph{Level $\\rho$:} Spearman correlation, on held-out tasks, between a mapped prompt\'s stakes level and the mean level of its 15 nearest target prompts.\n'
-        '    \\emph{Twin rank:} normalised rank of the same prompt among the target prompts (0 is best, 0.5 is chance), on held-out tasks and on the evaluation sets.\n'
-        '    \\emph{Reversed:} pairs whose level $\\rho$ is negative.',
+        '    Each cloud is the activations after template deflation, projected onto their top eight principal axes, centred and scaled.\n'
+        '    We report medians over the 36 pairs of models.\n'
+        '    \\emph{Level $\\rho$:} Spearman correlation, on held-out tasks, between the stakes level of a mapped prompt and the mean level of its 15 nearest target prompts.\n'
+        '    \\emph{Twin rank:} the share of target prompts that lie closer to a mapped prompt than the same prompt in the target model, as a median over prompts (0 best, 0.5 chance), on held-out tasks and evaluation sets.\n'
+        '    \\emph{Reversed:} pairs of models whose level $\\rho$ is negative.',
         '@{}lcccc@{}',
         ' & & \\multicolumn{2}{c}{Twin rank} & \\\\\n\\cmidrule(lr){3-4}\n'
         'Registration & Level $\\rho$ & Held-out & Eval. sets & Reversed \\\\\n',

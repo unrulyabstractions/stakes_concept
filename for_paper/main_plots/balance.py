@@ -1,7 +1,7 @@
 """Main-text plot for tab:balance: probes trained on balanced, random and linked subsets, and with the confounds erased.
 
 Numbers: parsed from tables/results/balance.tex, the bands 'Mean AUROC, four external datasets' and
-'Stakes ladders, rho', rows All tasks, Random, Balanced, Linked, Confounds erased (2 x 5 x 9 = 90).
+'Order correlation rho, all scenarios of the Stakes ladder set', rows All tasks, Random, Balanced, Linked, Confounds erased (2 x 5 x 9 = 90).
 Cross-check: out/ablations/confound_balance/table.csv (kinds full, random, balanced, linked, erased;
 columns mean_auroc and ladder_all), each to the table's two decimals.
 Writes figures/main_plots/balance.pdf.
@@ -18,7 +18,12 @@ assert MODELS == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'O
 rows = parse_table('balance')
 BANDS = [
     ('Mean AUROC, four external datasets', 'mean_auroc', 'External datasets', 'Mean AUROC'),
-    ('Stakes ladders, $\\rho$', 'ladder_all', 'Stakes ladders', r'Spearman $\rho$'),
+    (
+        'Order correlation $\\rho$, all scenarios of the \\evalset{Stakes ladder} set',
+        'ladder_all',
+        'Order correlation',
+        r'Spearman $\rho$',
+    ),
 ]
 KINDS = [
     ('All tasks', 'full', 'All tasks'),

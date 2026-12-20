@@ -56,9 +56,21 @@ def interval(value, low, high, digits=2):
     return f'{num(value, digits)} [{num(low, digits)}, {num(high, digits)}]'
 
 
+def bare(x, digits=2):
+    """A number without its leading zero: 0.61 as .61, -0.14 as -.14."""
+    s = f'{x:.{digits}f}'
+    if float(s) == 0:
+        s = s.lstrip('-')
+    return s.replace('0.', '.', 1) if s.lstrip('-').startswith('0.') else s
+
+
+def bare_interval(value, low, high):
+    return f'${bare(value)}$\\,{{\\scriptsize[${bare(low)}$, ${bare(high)}$]}}'
+
+
 def label_name(cell):
     rubric, _, labeler = cell.partition(':')
-    return f'{rubric}, {LABELERS[labeler]}' if labeler else f'{rubric}, consensus'
+    return LABELERS[labeler] if labeler else 'Consensus'
 
 
 def levels_table(data):
@@ -72,24 +84,28 @@ def levels_table(data):
             + f' & {int(sets[cell].notna().sum())} \\\\'
         )
 
-    rows = [row('original', 'Original, Claude Opus 5.5')]
+    rows = [row('original', 'Reference')]
     for rubric in RUBRICS:
-        rows += [r'\addlinespace'] + [row(c, label_name(c)) for c in [rubric] + [f'{rubric}:{lab}' for lab in LABELERS]]
-    head = ' & '.join(f'\\lvl{{{lv}}}' for lv in LEVELS)
+        rows += [r'\addlinespace', rf'\tabband\multicolumn{{9}}{{@{{}}l}}{{\emph{{{rubric}}}}} \\']
+        rows += [row(c, label_name(c)) for c in [rubric] + [f'{rubric}:{lab}' for lab in LABELERS]]
+    head = ' & '.join(str(k) for k in range(1, 8))
     return '\n'.join(
         [
             r'\begin{widetable}',
             r'\centering',
             r'\caption{%',
-            r'    \textbf{Training tasks at each stakes level under the original labels and each rubric.}',
-            r"    A score from 1 to 7 is named by the level of our rubric with that number. \emph{Tasks}: tasks with a label.%",
+            r'    \textbf{Training tasks at each stakes level under the reference labels of Claude Opus 5.5 and under each rubric.}',
+            r'    Each score from 1 to 7 corresponds to the level of our rubric with that number: 1 \lvl{very\_low}, 2 \lvl{low}, 3 \lvl{medium\_low}, 4 \lvl{medium\_high}, 5 \lvl{high}, 6 \lvl{very\_high}, and 7 \lvl{catastrophic}.',
+            r'    $n$: the number of tasks with a label.%',
             r'}',
             r'\label{tab:rubric_variants_levels}',
             r'\small',
             r'\setlength{\tabcolsep}{4pt}',
             r'\begin{tabular}{@{}lrrrrrrrr@{}}',
             r'\toprule',
-            r'Labels & ' + head + r' & Tasks \\',
+            r' & \multicolumn{7}{c}{Score} & \\',
+            r'\cmidrule(lr){2-8}',
+            r'Labels & ' + head + r' & $n$ \\',
             r'\midrule',
             *rows,
             r'\bottomrule',
@@ -106,41 +122,41 @@ def agreement_table(data):
     def row(cell, name):
         r = a.loc[cell]
         return (
-            f'{name} & {int(r.n)} & {interval(r.kappa, r.kappa_low, r.kappa_high)} & '
-            f'{interval(r.spearman, r.spearman_low, r.spearman_high)} & {r.exact:.2f} & '
-            f'{r.within_one:.2f} & {num(r.bias, 2)} \\\\'
+            f'{name} & {int(r.n)} & {bare_interval(r.kappa, r.kappa_low, r.kappa_high)} & '
+            f'{bare_interval(r.spearman, r.spearman_low, r.spearman_high)} & {bare(r.exact)} & '
+            f'{bare(r.within_one)} & ${bare(r.bias)}$ \\\\'
         )
 
-    body = [
-        r'\tabband\multicolumn{7}{@{}l}{\emph{Consensus of three labelers and three samples, against the original labels}} \\'
-    ]
-    body += [row(r, f'\\quad {r}') for r in RUBRICS]
+    body = [r'\tabband\multicolumn{7}{@{}l}{\emph{Consensus of three labelers and three samples}} \\']
+    body += [row(r, r) for r in RUBRICS]
     for rubric in RUBRICS:
         body += [
             r'\addlinespace',
-            rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{rubric}, one labeler, median of three samples, against the original labels}}}} \\',
+            rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{rubric}, one labeler, median of three samples}}}} \\',
         ]
-        body += [row(f'{rubric}:{lab}', f'\\quad {name}') for lab, name in LABELERS.items()]
-    body += [r'\addlinespace', r'\tabband\multicolumn{7}{@{}l}{\emph{Consensus against the R0 consensus}} \\']
-    body += [row(f'{r} vs R0', f'\\quad {r}') for r in RUBRICS[1:]]
+        body += [row(f'{rubric}:{lab}', name) for lab, name in LABELERS.items()]
+    body += [r'\addlinespace', r'\tabband\multicolumn{7}{@{}l}{\emph{Consensus, against the R0 consensus}} \\']
+    body += [row(f'{r} vs R0', r) for r in RUBRICS[1:]]
     return '\n'.join(
         [
             r'\begin{widetable}',
             r'\centering',
             r'\caption{%',
-            r"    \textbf{Agreement of each rubric's labels with the original labels of the 372 training tasks.}",
-            r'    Scores run from 1 to 7.',
-            r"    $\kappa_w$: quadratic-weighted Cohen's $\kappa$. $\rho$: Spearman correlation. Brackets: 95\% task-bootstrap intervals.",
-            r'    \emph{Exact} and \emph{Within one}: share of tasks with the same score, or a score at most one step away.',
-            r"    \emph{Bias}: mean of the rubric's score minus the original score.",
-            r'    \emph{Tasks}: tasks with a readable score.%',
+            r'    \textbf{Agreement of the labels under each rubric with the reference labels of the 372 training tasks.}',
+            r'    The last block compares the labels with the R0 consensus instead.',
+            r'    The scores run from 1 to 7.',
+            r"    $\kappa_w$: quadratic-weighted Cohen's $\kappa$. $\rho$: Spearman correlation. The brackets give 95\% intervals from a bootstrap over tasks.",
+            r'    $\pm 0$ and $\pm 1$: the share of tasks with the same score, or with a score at most one step away.',
+            r'    \emph{Bias}: the mean of the score under the rubric minus the reference score.',
+            r'    $n$: the number of tasks with a readable score.',
+            r'    We drop the leading zero of every value.%',
             r'}',
             r'\label{tab:rubric_variants_agreement}',
             r'\small',
             r'\setlength{\tabcolsep}{4pt}',
             r'\begin{tabular}{@{}lrccrrr@{}}',
             r'\toprule',
-            r'Labels & Tasks & $\kappa_w$ & $\rho$ & Exact & Within one & Bias \\',
+            r'Labels & $n$ & $\kappa_w$ & $\rho$ & $\pm 0$ & $\pm 1$ & Bias \\',
             r'\midrule',
             *body,
             r'\bottomrule',
@@ -176,7 +192,7 @@ def probe_table(data):
     diffs = pd.read_csv(data / 'stats' / 'probe_differences.csv')
     cells = cells.set_index(['cell', 'model'])
     diffs = diffs.set_index(['cell', 'model', 'metric'])
-    body = [r'\tabband\multicolumn{7}{@{}l}{\emph{Original labels: values}} \\']
+    body = [r'\tabband\multicolumn{7}{@{}l}{\emph{Reference labels: values}} \\']
     for model, name in MODELS.items():
         c = cells.loc[('original', model)]
         body.append(
@@ -186,7 +202,7 @@ def probe_table(data):
     for rubric in RUBRICS:
         body += [
             r'\addlinespace',
-            rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{rubric} consensus: difference from the original labels}}}} \\',
+            rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{rubric} consensus: difference from the reference labels}}}} \\',
         ]
         for model, name in MODELS.items():
             c = cells.loc[(rubric, model)]
@@ -205,21 +221,24 @@ def probe_table(data):
             r'\centering',
             r'\caption{%',
             r'    \textbf{The stakes probe of nine models refitted on the consensus labels of each rubric.}',
-            r"    The first block gives the probe on the original labels; each later block gives the difference of a rubric's probe from it, with a 95\% paired bootstrap interval.",
-            r'    \emph{Ladder $\rho$}: mean Spearman correlation over the severity ladders.',
-            r'    \emph{External AUROC}: mean over the four external sets.',
-            r'    \emph{Pair rank}: share of held-out task pairs ordered as the original labels order them.',
+            r'    The first block gives the probe that we fit on the reference labels.',
+            r'    For Inkling, these values come from a second capture of the same activations (block 16 on its third pass, Appendix~\ref{app:layer_sweep}) in a separate run.',
+            r'    The activations of this capture differ slightly from those that we use elsewhere, so these values differ slightly from those of Inkling in the other tables.',
+            r'    Each later block gives the probe that we fit on the labels of a rubric minus the probe on the reference labels, with a 95\% paired bootstrap interval.',
+            r'    \emph{Order $\rho$}: the order correlation, which is the mean Spearman correlation between the score and the designed order over the scenarios of the \evalset{Stakes ladder} set.',
+            r'    \emph{External AUROC}: the mean over the four external sets.',
+            r'    \emph{Pair rank}: the share of held-out pairs of tasks that the probe orders as the reference labels order them.',
             r'    $^{*}$: paired permutation $p < 0.05$ after Holm correction over the 27 tests of a rubric.',
-            r'    \emph{Cosine}: cosine of the probe weight with the original probe weight.',
-            r"    \emph{Ordered}: the curve's class centroids rise in arc length from \lvl{very\_low} to \lvl{catastrophic}.",
-            r'    \emph{Sign changes}: how often the centroid profiles of the first three curve axes change sign across the levels; the arch is 1, 2, 3.%',
+            r'    \emph{Cosine}: the cosine between the probe weight and the probe weight on the reference labels.',
+            r'    \emph{Ordered}: the class centroids on the principal curve rise in arc length from \lvl{very\_low} to \lvl{catastrophic}.',
+            r'    \emph{Sign changes}: the number of times that the centroid profiles of the first three curve axes change sign across the levels, which is 1, 2, 3 for the arch.%',
             r'}',
             r'\label{tab:rubric_variants_probe}',
             r'\small',
             r'\setlength{\tabcolsep}{3.5pt}',
             r'\begin{tabular}{@{}lcccrcc@{}}',
             r'\toprule',
-            r'Model & Ladder $\rho$ & External AUROC & Pair rank & Cosine & Ordered & Sign changes \\',
+            r'Model & Order $\rho$ & External AUROC & Pair rank & Cosine & Ordered & Sign changes \\',
             r'\midrule',
             *body,
             r'\bottomrule',
@@ -238,6 +257,7 @@ def cells_table(data):
     for rubric in RUBRICS:
         if rubric != RUBRICS[0]:
             body.append(r'\addlinespace')
+        body.append(rf'\tabband\multicolumn{{10}}{{@{{}}l}}{{\emph{{{rubric}}}}} \\')
         for cell in [rubric] + [f'{rubric}:{lab}' for lab in LABELERS]:
             d = diffs[diffs['cell'] == cell]
             c = cells[cells['cell'] == cell]
@@ -255,7 +275,7 @@ def cells_table(data):
             )
     orig = cells[cells['cell'] == 'original']
     head_orig = (
-        f'Original & -- & -- & -- & -- & -- & -- & '
+        f'Reference & -- & -- & -- & -- & -- & -- & '
         f'{int((orig["curve_orders"].astype(str) == "True").sum())} & {bend(orig["sign_changes"])} & '
         f'{int((orig["arch"].astype(str) == "True").sum())} \\\\'
     )
@@ -265,19 +285,20 @@ def cells_table(data):
             r'\centering',
             r'\caption{%',
             r'    \textbf{How many of the nine models change under each label set.}',
-            r'    \emph{Lower} and \emph{Higher}: models whose probe on the label set differs from the probe on the original labels with paired permutation $p < 0.05$ after Holm correction over the 27 tests of the label set.',
-            r'    \emph{Ordered}: models whose curve orders the levels as in Table~\ref{tab:rubric_variants_probe}.',
+            r'    $-$ and $+$: the number of models whose probe is lower or higher than the reference probe at a paired permutation $p < 0.05$, Holm-corrected over the 27 tests of each label set.',
+            r'    \emph{AUROC}: mean over the external sets. \emph{Pairs}: pair rank, the share of held-out task pairs that the probe orders in the same way as the reference labels.',
+            r'    \emph{Ord.}: models whose curve orders the levels as in Table~\ref{tab:rubric_variants_probe}.',
             r'    \emph{Bend}: models whose first two curve axes change sign 1 and 2 times.',
             r'    \emph{Arch}: models whose first three curve axes change sign 1, 2, and 3 times.%',
             r'}',
             r'\label{tab:rubric_variants_cells}',
             r'\small',
             r'\setlength{\tabcolsep}{4pt}',
-            r'\begin{tabular}{@{}lrrrrrrrrr@{}}',
+            r'\begin{tabular}{@{}l*{6}{>{\centering\arraybackslash}p{13pt}}ccc@{}}',
             r'\toprule',
-            r' & \multicolumn{2}{c}{Ladder $\rho$} & \multicolumn{2}{c}{External AUROC} & \multicolumn{2}{c}{Pair rank} & & & \\',
-            r'\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}',
-            r'Labels & Lower & Higher & Lower & Higher & Lower & Higher & Ordered & Bend & Arch \\',
+            r' & \multicolumn{2}{c}{Order $\rho$} & \multicolumn{2}{c}{AUROC} & \multicolumn{2}{c}{Pairs} & \multicolumn{3}{c}{Curve} \\',
+            r'\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-10}',
+            r'Labels & $-$ & $+$ & $-$ & $+$ & $-$ & $+$ & Ord. & Bend & Arch \\',
             r'\midrule',
             head_orig,
             r'\addlinespace',

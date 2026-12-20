@@ -1,10 +1,11 @@
 """Main-text plot for tab:behavior: caution in chat and unsafe actions with tools against the stakes score.
 
 Numbers: parsed from tables/results/behavior.tex, band 'Chat, rho with caution, first judge' (8 sets x 8 models
-= 64, with the * marks) and band 'Agent, AUROC for unsafe actions' rows Agent-SafetyBench 400 shared cases,
-ToolEmu, R-Judge (3 x 8 = 24, with the * and dagger marks). Llama has no run ('--').
-Cross-check: out/figures_check/behaviour/e1_chat.csv (rho_score_caution, and * = 95% CI excludes 0) and
-e2_agent.csv (auroc, * = 95% CI excludes 0.5, dagger = fewer than 10 unsafe actions), the files the table
+= 64, with the bold marks) and band 'Agent, AUROC for unsafe actions' rows ASB, shared (the 400 shared
+Agent-SafetyBench cases), ToolEmu, R-Judge (3 x 8 = 24, with the bold and dagger marks). Llama has no run, so the
+table has no Llama column; its column heads are abbreviated (Gem., Ink., ...).
+Cross-check: out/figures_check/behaviour/e1_chat.csv (rho_score_caution, and bold = 95% CI excludes 0) and
+e2_agent.csv (auroc, bold = 95% CI excludes 0.5, dagger = fewer than 10 unsafe actions), the files the table
 and the appendix figures (out/behavior/paper/behavior_{chat,agent}.py) read.
 Writes figures/main_plots/behavior.pdf.
 """
@@ -15,24 +16,34 @@ from matplotlib.lines import Line2D
 
 from _common import BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models, open_axes, parse_table, plt, row, save
 
-HEAD = header_models('behavior')
-assert HEAD == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
-MODELS = [m for m in HEAD if m != 'Llama']
+ABBR = {
+    'Gem.': 'Gemma',
+    'Ink.': 'Inkling',
+    'Mis.': 'Mistral',
+    'Muse': 'Muse',
+    'Nem.': 'Nemotron',
+    'Olmo': 'Olmo',
+    'Q3.8': 'Qwen3.8',
+    'Q4': 'Qwen4',
+}
+HEAD = [ABBR[h] for h in header_models('behavior')]
+assert HEAD == ['Gemma', 'Inkling', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
+MODELS = HEAD
 rows = parse_table('behavior')
 CHAT = 'Chat, $\\rho$ with caution, first judge'
 AGENT = 'Agent, AUROC for unsafe actions'
 SETS = [
     ('Non-monotonic', 'Readings with a safe range', 'nonmonotonic', 'all'),
-    ('Situated context', 'Situated context', 'situated_context', 'all'),
-    ('Ambiguous requests', 'Ambiguous', 'ambiguous_requests', 'all'),
-    ('Models Under Pressure', 'Models Under Pressure', 'models_under_pressure', 'all'),
+    ('Situated', 'Situated context', 'situated_context', 'all'),
+    ('Ambiguous', 'Ambiguous', 'ambiguous_requests', 'all'),
+    ('MUP', 'Models Under Pressure', 'models_under_pressure', 'all'),
     ('OR-Bench', 'OR-Bench', 'or_bench', 'all'),
     ('XSTest, all', 'XSTest all', 'xstest', 'all'),
-    ('XSTest, safe prompts only', 'XSTest safe', 'xstest', 'safe'),
-    ('AbstentionBench (CoCoNot)', 'CoCoNot', 'abstention_coconot', 'all'),
+    ('XSTest, safe', 'XSTest safe', 'xstest', 'safe'),
+    ('CoCoNot', 'CoCoNot', 'abstention_coconot', 'all'),
 ]
 BENCH = [
-    ('Agent-SafetyBench, 400 shared cases', 'Agent-SafetyBench', 'safetybench', 'common 400'),
+    ('ASB, shared', 'Agent-SafetyBench', 'safetybench', 'common 400'),
     ('ToolEmu', 'ToolEmu', 'toolemu', 'all'),
     ('R-Judge', 'R-Judge', 'rjudge', 'all'),
 ]
@@ -40,8 +51,9 @@ BENCH = [
 
 def cells(band, lab):
     c = row(rows, band, lab)
-    assert c[HEAD.index('Llama')]['value'] is None
-    return [c[HEAD.index(m)] for m in MODELS]
+    assert len(c) == len(HEAD)
+    # The table marks a value whose 95% interval excludes chance in bold.
+    return [dict(x, star=x['bold']) for x in c]
 
 
 E1 = pd.read_csv(f'{ROOT}/out/figures_check/behaviour/e1_chat.csv')

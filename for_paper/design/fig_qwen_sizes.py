@@ -144,13 +144,13 @@ def size_panel(y0, h, letter, title, series, ylim, ticks, labels):
     return ax
 
 
-ORDER_B, UNSEEN_B, AUROC_B = "Stakes order (ρ)", "Order on unseen tasks (ρ)", "AUROC on outside datasets"
+ORDER_B, UNSEEN_B, AUROC_B = "Order correlation", "Order on unseen tasks (ρ)", "AUROC on external datasets"
 FIT_C, BEND_C = "Fit to the shared arch (cosine)", "Bend relative to end-to-end distance"
 ax_b = size_panel(
     1.50,
     1.17,
     "b",
-    "Stakes order and AUROC by model size",
+    "Order correlation and AUROC by model size",
     [("ladder_rho", ORDER_B), ("cv_rho", UNSEEN_B), ("mean_external_auroc", AUROC_B)],
     (0.6, 1.0),
     [0.6, 0.7, 0.8, 0.9, 1.0],
@@ -206,7 +206,7 @@ ROWS = [
     ("Bend over chord", lambda s: f2(m.loc[s, "bend"])),
     ("Length over chord", lambda s: f2(m.loc[s, "len_over_chord"])),
     ("Order", None),
-    (r"Ladder $\rho$", lambda s: f2(m.loc[s, "ladder_rho"])),
+    (r"Order correlation $\rho$", lambda s: f2(m.loc[s, "ladder_rho"])),
     (r"Unseen-task $\rho$", lambda s: f2(m.loc[s, "cv_rho"])),
     ("Shuffled, highest of 999", lambda s: f2(sh.loc[s, "null_cv_rho_max"])),
     ("Transfer, AUROC", None),
@@ -222,11 +222,12 @@ lines = [
     r"\begin{table}[!htb]",
     r"\centering",
     r"\caption{%",
-    r"    \textbf{The stakes probe at five sizes of Qwen3.5, beside Qwen3.8 27B.}",
-    r"    Every model uses the pipeline of the paper at block $\lfloor 0.7L \rfloor$.",
-    r"    \emph{Sign changes:} sign changes of the class-mean profiles of BCPC1 to BCPC3, where a single gradient predicts $(1, 2, 3)$ (Appendix~\ref{app:guttman_poly}).",
-    r"    \emph{Bend over chord} and \emph{length over chord} are as in Figure~\ref{fig:olmo_shape}.",
-    r"    \emph{Shuffled:} 999 probes trained on stakes labels permuted across tasks, as in Table~\ref{tab:shuffled}; $p$ is for the mean AUROC, and darker cells have smaller $p$.%",
+    r'    \textbf{The stakes probe at five sizes of Qwen3.5, beside Qwen3.8 27B.}',
+    r'    For every model, we apply the same pipeline as for the nine main models, at block $\lfloor 0.7L \rfloor$.',
+    r'    \emph{Sign changes:} the number of sign changes in the class-mean profiles of BCPC1 to BCPC3, for which a single underlying ordering predicts $(1, 2, 3)$ (Appendix~\ref{app:guttman_poly}).',
+    r'    \emph{Bend over chord} and \emph{length over chord} are defined as in Figure~\ref{fig:olmo_shape}.',
+    r'    \emph{Shuffled:} 999 probes that we train on stakes labels permuted across tasks, as in Table~\ref{tab:shuffled}.',
+    r'    The $p$ value refers to the mean AUROC, and darker cells indicate a smaller $p$.%',
     r"}",
     r"\label{tab:qwen_sizes}",
     r"\small",

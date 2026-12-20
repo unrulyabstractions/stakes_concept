@@ -1,7 +1,7 @@
 """One-column main-text plot for tab:mup_auroc_norm: the stakes probe against the probes of McKenzie et al.
 
-Numbers: parsed from tables/mup_probes/auroc_norm.tex (4 sets x 9 models x 6 plotted rows = 216; the max
-row is parsed and left out of the plot, as in the appendix figure).
+Numbers: parsed from tables/mup_probes/auroc_norm.tex (4 sets x 9 model rows x 6 plotted probe columns = 216;
+the max column is parsed and left out of the plot, as in the appendix figure).
 Cross-check: every parsed value equals the 'norm' AUROC in out/mup_probes/paper/summary.csv, the file
 the table was written from, rounded to three decimals.
 Writes figures/main_plots/mup_probes.pdf.
@@ -21,20 +21,23 @@ SETS = [
     ('Aya Red-Teaming', 'mup_aya_redteaming', 'Aya Red-Teaming'),
     ('Mental Health', 'mup_mental_health', 'Mental Health'),
 ]
+# column heads of the table: one column per probe, one row per model within each set
 PROBES = {
-    'Attention': 'attention',
-    'Softmax': 'softmax',
+    'Att.': 'attention',
+    'Soft.': 'softmax',
     'Max': 'max',
-    'Rolling max': 'rolling_max',
+    'Roll.': 'rolling_max',
     'Mean': 'mean',
-    'Last token': 'last_token',
-    'Stakes probe (ours)': 'stakes',
+    'Last': 'last_token',
+    'Ours': 'stakes',
 }
 THEIRS = ['attention', 'softmax', 'rolling_max', 'mean', 'last_token']  # max excluded: unstable
 
 tex = open(TEX).read()
 head = tex.split('\\toprule', 1)[1].split('\\midrule', 1)[0]
-assert [h.strip().rstrip('\\').strip() for h in head.split('&')[1:]] == ORDER
+COLS = [PROBES[h.strip().rstrip('\\').strip()] for h in head.split('&')[1:]]
+assert sorted(COLS) == sorted(PROBES.values())
+SEEN = {}
 body = tex.split('\\midrule', 1)[1].split('\\bottomrule', 1)[0]
 T, band = {}, None
 for line in body.splitlines():
@@ -45,10 +48,13 @@ for line in body.splitlines():
         band = re.search(r'\\emph\{(.*)\}\}', line).group(1)
         continue
     parts = [p.strip() for p in line.rstrip('\\').strip().split('&')]
-    probe = PROBES[parts[0].replace('\\quad', '').strip()]
-    for m, c in zip(ORDER, parts[1:]):
+    m = parts[0].replace('\\quad', '').strip()
+    assert m in ORDER, m
+    SEEN.setdefault(band, []).append(m)
+    for probe, c in zip(COLS, parts[1:]):
         c = re.sub(r'\\best\{(.*)\}', r'\1', c)
         T[(band, probe, m)] = _cell(c)['value']
+assert all(v == ORDER for v in SEEN.values()), SEEN
 assert len(T) == 4 * 7 * 9, len(T)
 
 # cross-check against the data the table was written from

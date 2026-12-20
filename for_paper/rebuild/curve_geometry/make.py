@@ -153,7 +153,7 @@ t1 = [
     row(r'Arc length $a_i$, whitened metric', rv('rho | arc length'), shade),
     row(r'Arc length, Euclidean metric', [FD.loc[m, 'rho_arc_euclid'] for m in MODELS], shade),
     r'\addlinespace',
-    band(r'Tasks in which the higher-stakes framing reads higher (of 20)'),
+    band(r'Tasks in which the higher-stakes framing receives a higher score (of 20)'),
 ]
 for lab, col in (
     ('real $>$ simulated', 'real_gt_sim'),
@@ -164,7 +164,7 @@ for lab, col in (
     t1.append(row(rf'$a_i$, {lab}', steps('BCPC arc (paper)', col), cnt))
 t1 += [
     r'\addlinespace',
-    band('Where the shift sits on the curve'),
+    band('Position of the shift on the curve'),
     row(r'Cosine of mean shift with local tangent', rv('mean shift: cos with local tangent (whitened)'), shade),
     row(
         r'Arc-length percentile of real prompts',
@@ -174,15 +174,15 @@ t1 += [
 ]
 (TDIR / 'context.tex').write_text(
     widetable(
-        r'''    \textbf{Straight readouts and the arc length on the \evalset{Context} set.}
-    Every readout is applied to the same 20 tasks without refitting.
-    \emph{Within-task $\rho$:} mean Spearman $\rho$ between the readout and the order real, simulated, fictional.
-    \emph{$\eta_i$ restricted to the BCPC span:} the stakes probe's weights projected onto BCPC1--6.
-    \emph{Chord projection:} position along the straight line from the \lvl{very\_low} to the \lvl{catastrophic} centroid.
-    \emph{Tasks:} a task counts when the higher-stakes framing reads strictly higher; chance is about 10.
-    \emph{Cosine:} between the mean real-minus-fictional shift and the mean local tangent at the fictional prompts' closest points, in the whitened metric.
-    \emph{Percentile:} median over the 20 real prompts of the share of training prompts with a smaller arc length.
-    Shading: slate for positive and red for negative values, darker for larger magnitude.''',
+        r'''    \textbf{Linear scores and the arc length on the \evalset{Context} set.}
+    We apply every score to the same 20 tasks without refitting.
+    \emph{Within-task $\rho$:} the mean Spearman $\rho$ between the score and the order real, simulated, fictional.
+    \emph{$\eta_i$ restricted to the BCPC span:} the weights of the stakes probe projected onto BCPC1--6.
+    \emph{Chord projection:} the position along the straight line from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.
+    \emph{Tasks:} the number of tasks in which the higher-stakes framing receives a strictly higher score. The chance level is about 10.
+    \emph{Cosine:} the cosine between the mean shift from the fictional prompts to the real prompts and the mean local tangent of the curve at the closest points of the fictional prompts, in the whitened metric.
+    \emph{Percentile:} the median, over the 20 real prompts, of the share of training prompts with a smaller arc length.
+    Slate cells mark positive values and red cells mark negative values, and darker shading marks a larger magnitude.''',
         'tab:curve_geometry_context',
         t1,
     )
@@ -220,12 +220,14 @@ t2 = [
 ]
 (TDIR / 'shift.tex').write_text(
     widetable(
-        r'''    \textbf{Where the real-minus-fictional shift points, against single-prompt stakes shifts.}
-    \emph{Real $-$ fictional:} the 20 \evalset{Context} tasks, one pair each.
-    \emph{Adjacent stakes levels:} pairs of single training prompts one level apart in the same template and register (3,480 pairs per model).
-    \emph{Filler $-$ filler:} pairs of neutral filler clauses within a \evalset{Context} task.
-    \emph{Along the local tangent:} squared component along the curve's unit tangent at the pair's midpoint, over the squared length of the shift inside BCPC1--6; an isotropic shift gives $1/6 \approx 0.17$.
-    \emph{Task-averaged:} the same share for the mean shift; for stakes pairs, the median over 200 draws of 20 pairs with the 5th and 95th percentiles in brackets.''',
+        r'''    \textbf{Direction of the shift from the real to the fictional version of a task, compared with the shift between prompts at adjacent stakes levels.}
+    \emph{Real $-$ fictional:} one pair for each of the 20 \evalset{Context} tasks.
+    \emph{Adjacent stakes levels:} pairs of single training prompts that are one stakes level apart and share the template and the register (3,480 pairs per model).
+    \emph{Filler $-$ filler:} pairs of versions of the same \evalset{Context} task that differ only in which neutral filler clause fills the context slot.
+    \emph{Along the local tangent:} the squared component of the shift along the unit tangent of the principal curve at the midpoint of the pair, divided by the squared length of the shift inside BCPC1--6.
+    An isotropic shift would give $1/6 \approx 0.17$.
+    \emph{Task-averaged:} the same share, computed for the mean shift.
+    For the pairs of adjacent stakes levels, we report the median over 200 draws of 20 pairs, with the 5th and 95th percentiles in brackets.''',
         'tab:curve_geometry_shift',
         t2,
     )
@@ -246,7 +248,7 @@ t3 = [
     row('TwoNN dimension of task means', [ID.loc[m, 'taskmean_twonn'] for m in MODELS], lambda v: fmt(v, 1)),
     row('Share of task-mean variance between levels', [ID.loc[m, 'taskmean_between_level_share'] for m in MODELS], fmt),
     r'\addlinespace',
-    band(r'What the stakes score reads'),
+    band(r'Directions that the stakes score uses'),
     row(r'Participation ratio of $\eta_i$ variance', [A.loc[m, 'pr_beta_etavar'] for m in MODELS], lambda v: fmt(v, 1)),
     row(r'Share of $\eta_i$ variance on the top 3 principal axes', [A.loc[m, 'etavar_top3'] for m in MODELS], fmt),
     row(r'Share of $\eta_i$ variance on the top 6 principal axes', [A.loc[m, 'etavar_top6'] for m in MODELS], fmt),
@@ -276,13 +278,14 @@ for m in MODELS:  # the full-rank refit is the stakes probe
     assert abs(float(CR[(CR.family == 'bcpc') & (CR.k == 'all')][m].iloc[0]) - CTX.loc[m, 'stakes_score']) < 1e-9
 (TDIR / 'dimension.tex').write_text(
     widetable(
-        r'''    \textbf{Dimension of the stakes signal.}
+        r'''    \textbf{Dimension of the representation of stakes.}
     \emph{Participation ratio:} $(\sum_j \lambda_j)^2 / \sum_j \lambda_j^2$ over the eigenvalues $\lambda_j$ of a covariance.
-    \emph{TwoNN:} the two-nearest-neighbour estimate of intrinsic dimension.
-    \emph{$\eta_i$ variance:} the variance of $\eta_i$ over the training prompts, split over the eigenaxes of the deflated covariance.
-    \emph{$\boldsymbol{\beta}$ energy:} the squared norm of the probe's weights that lies inside BCPC1--6.
-    \emph{Probe refit:} the ordinal probe refit on the first $k$ axes with the saved $\lambda$; held-out values use five task-grouped folds, with axes fitted on the training folds.
-    Shading in the held-out rows grows from 0.5 to 0.95; in the \evalset{Context} rows it follows Table~\ref{tab:curve_geometry_context}.''',
+    \emph{TwoNN:} the two-nearest-neighbour estimate of the intrinsic dimension.
+    \emph{$\eta_i$ variance:} the variance of $\eta_i$ over the training prompts, which we split over the eigenaxes of the deflated covariance.
+    \emph{$\boldsymbol{\beta}$ energy:} the share of the squared norm of the probe weights that lies inside BCPC1--6.
+    \emph{Probe refit:} the ordinal probe that we refit on the first $k$ axes, with the regularization strength $\lambda$ fixed at its full-sample value.
+    The held-out values use five folds grouped by task, and we fit the axes on the training folds.
+    The shading in the held-out rows increases from 0.5 to 0.95, and the shading in the \evalset{Context} rows follows Table~\ref{tab:curve_geometry_context}.''',
         'tab:curve_geometry_dimension',
         t3,
     )
@@ -323,17 +326,20 @@ head4 = (
     r' & \multicolumn{3}{c}{Turning (degrees)} & \multicolumn{4}{c}{Length / chord} & '
     r'\multicolumn{2}{c}{Polygon turn} & \multicolumn{2}{c}{Tangent in span (\%)} \\' + '\n'
     r'\cmidrule(lr){2-4} \cmidrule(lr){5-8} \cmidrule(lr){9-10} \cmidrule(lr){11-12}' + '\n'
-    r'Model & BCPC & BCPC, wh. & Full & BCPC & null & Full & null & at \lvl{low} & at \lvl{high} & Levels & Score bins \\'
+    r'Model & BCPC & BCPC, wh. & Full & BCPC & null & Full & null & \lvl{low} & \lvl{high} & Levels & Bins \\'
 )
 cap4 = (
     r'''    \textbf{Shape of the stakes curve between \lvl{very\_low} and \lvl{catastrophic}.}
-    \emph{BCPC:} the paper's cubic in BCPC1--6, in plain coordinates or in the whitened metric (wh.).
-    \emph{Full:} the curve fitted in the full deflated space through the means of each level and register.
-    \emph{Turning:} total change in tangent direction along the curve.
-    \emph{Length / chord:} curve length over the straight distance between its ends; \emph{null:} 95th percentile of the same value over 30 task resamples in which every anchor is moved onto a straight line.
-    \emph{Polygon turn:} angle between successive steps of the seven level means in the full space, cross-fitted on two halves of the tasks; it is largest at \lvl{low} and smallest at \lvl{high} in every model.
-    \emph{Tangent in span:} share of the full-space curve's squared tangent that lies in BCPC1--6, for level anchors and for anchors at 49 quantile bins of the stakes score that ignore the labels.
-    Held-out tasks select degree 3 in '''
+    \emph{BCPC:} the cubic curve in BCPC1--6 that we use in the main text, in plain coordinates or in the whitened metric (wh.).
+    \emph{Full:} the curve that we fit in the full deflated space through the mean of each combination of level and register.
+    \emph{Turning:} the total change in the direction of the tangent along the curve.
+    \emph{Length / chord:} the length of the curve divided by the straight-line distance between its ends.
+    \emph{Null:} the 95th percentile of the length-to-chord ratio over 30 resamples of the tasks, where in each resample we move every anchor onto a straight line.
+    \emph{Polygon turn:} the angle between successive segments of the polygon that joins the seven level means in the full space, cross-fitted on two halves of the tasks.
+    It is largest at \lvl{low} and smallest at \lvl{high} in every model.
+    \emph{Tangent in span:} the share of the squared tangent of the full-space curve that lies in BCPC1--6.
+    We give it for anchors at the stakes levels and for label-free anchors at 49 quantile bins of the stakes score.
+    When we select the degree of the curve on held-out tasks, degree 3 is selected in '''
     + f'{N_DEG3} of {N_FITS}'
     + r''' fits over the three anchor schemes and two fitting methods.'''
 )
@@ -371,20 +377,20 @@ for k, lab in READ:
         + r' \\'
     )
 head5 = (
-    r' & \multicolumn{10}{c}{\evalset{Context} $\rho$} & Ladder $\rho$ & AUROC \\' + '\n'
+    r' & \multicolumn{10}{c}{\evalset{Context} $\rho$} & Order $\rho$ & AUROC \\' + '\n'
     r'\cmidrule(lr){2-11} \cmidrule(lr){12-12} \cmidrule(lr){13-13}' + '\n'
-    r'Readout & ' + ' & '.join(MODELS) + r' & Mean & Mean & Mean \\'
+    r'Score & ' + ' & '.join(MODELS) + r' & Mean & Mean & Mean \\'
 )
-cap5 = r'''    \textbf{Readouts of the full-space curve.}
+cap5 = r'''    \textbf{Scores from principal curves fitted in the full deflated space, compared with the stakes score, the arc length of the main text and a straight line.}
     \emph{Context $\rho$:} mean within-task Spearman $\rho$ on the \evalset{Context} set, shaded as in Table~\ref{tab:curve_geometry_context}.
-    \emph{Ladder $\rho$:} mean over the 50 ladders of the stakes frame.
+    \emph{Order $\rho$:} the order correlation, a mean over the 50 scenarios of \evalset{Stakes ladder} in the stakes frame.
     \emph{AUROC:} mean over the four external datasets.
-    \emph{BCPC cubic (paper):} the arc length $a_i$ of the paper, in the whitened metric of BCPC1--6.
-    \emph{Full curve:} the curve fitted in the full deflated space.
+    \emph{BCPC cubic (paper):} the arc length $a_i$ that we use in the main text, measured in the whitened metric of BCPC1--6.
+    \emph{Full curve:} the principal curve fitted in the full space of activations after template deflation.
     \emph{Full metric:} the whitened metric built in the full deflated space.
-    \emph{In BCPC:} the full curve projected onto BCPC1--6 and read in the paper's whitened metric.
-    \emph{Straight line:} the degree-one fit through the same anchors, which reads the same in both metrics.
-    Figure~\ref{fig:curve_geometry_readouts} shows the ladder and AUROC of every model.'''
+    \emph{In BCPC:} the full curve projected onto BCPC1--6, with arc length measured in the whitened metric of the main text.
+    \emph{Straight line:} the degree-one fit through the same anchors, which gives the same score in both metrics.
+    Figure~\ref{fig:curve_geometry_readouts} shows the order correlation and the AUROC of every model.'''
 (TDIR / 'readouts.tex').write_text(
     widetable(cap5, 'tab:curve_geometry_readouts', t5, cols='@{}lcccccccccccc@{}', head=head5)
 )
@@ -455,7 +461,7 @@ ax.axvspan(len(MODELS) - 0.5, len(MODELS) + 0.5, color=BAND, zorder=0)
 ax.set_xticks(xb, names, rotation=45, ha='right', rotation_mode='anchor', fontsize=6.5)
 ax.set_xlim(-0.55, len(names) - 0.45)
 ax.set_ylabel(r'Context order ($\rho$)')
-ax.set_title('Straight readouts keep the effect', loc='left', fontweight='bold', color=INK, fontsize=7)
+ax.set_title('Straight scores keep the effect', loc='left', fontweight='bold', color=INK, fontsize=7)
 clean(ax)
 ax.legend(
     loc='upper center',
@@ -579,8 +585,8 @@ save(fig, 'curve_arrows')
 # ---------------------------------------------------------------- Figure 3: full-space readouts
 METRICS = [
     ('context_rho', r'Context order ($\rho$)'),
-    ('ladder_rho', r'Stakes order ($\rho$)'),
-    ('ext_auroc_mean', 'AUROC on outside datasets'),
+    ('ladder_rho', 'Order correlation'),
+    ('ext_auroc_mean', 'AUROC on external datasets'),
 ]
 FIG_READ = {
     'stakes_score': 'Stakes score',  # plain row names for the figure; the table keeps its own

@@ -123,13 +123,10 @@ write(
     'gaps',
     [
         r'\textbf{Spacing of the class centroids along the stakes score.}',
-        r'Consecutive gaps between the seven class centroids on the training prompts, as shares of the '
-        r'\lvl{very\_low} to \lvl{catastrophic} span (even spacing: $1/6 \approx 0.17$); the shortest gap '
-        r'in each row is in bold.',
-        r'Max/min: ratio of the widest to the narrowest gap. $U$: unevenness, $1 - R^2$ of the seven centroids '
-        r'regressed on the level index $k$.',
-        r'Out of bag: the \lvl{high} to \lvl{very\_high} gap on the tasks left out of each of 50 bootstrap '
-        r'refits of the stakes probe (mean), and the share of refits in which it is the shortest gap.%',
+        r'Gaps between consecutive class centroids on the training prompts, as shares of the \lvl{very\_low} to \lvl{catastrophic} span (even spacing: $1/6 \approx 0.17$). The shortest gap in each row is in bold.',
+        r'Max/min: ratio of the widest to the narrowest gap. $U$: unevenness, $1 - R^2$ of the seven centroids regressed on the level index $k$.',
+        r'Out of bag: the mean \lvl{high} to \lvl{very\_high} gap on the tasks left out of each of 50 bootstrap refits of the probe.',
+        r'We also give the share of refits in which it is the shortest gap.%',
     ],
     'tab:it_gaps',
     r'Model & VL--L & L--ML & ML--MH & MH--H & H--VH & VH--C & Max/min & $U \times 10^3$ & H--VH & Shortest',
@@ -186,14 +183,13 @@ write(
     'heldout',
     [
         r'\textbf{Unevenness of the class centroids on held-out prompts, before and after a monotone transform.}',
-        r'All values are $U \times 10^3$ (Table~\ref{tab:it_gaps}); lower is more even.',
-        r'\emph{Out of bag:} for each of 50 bootstrap refits of the stakes probe, the transform is fitted on the '
-        r'in-bag tasks and $U$ is measured on the tasks the refit did not see; we give $U$ of the untransformed '
-        r'score (mean) and the change $\Delta U$ under each transform (median, with the 2.5th and 97.5th percentiles over refits).',
-        r'\emph{Task halves:} the transform is fitted on a random half of the training tasks and $U$ is measured on '
-        r'the other half (mean over 10 splits); the probe and the curve are the full-sample fits.',
-        r'Exp: $g(p) = (e^{bp} - 1)/b$. Log: $\log(p + a)$. PL: the piecewise-linear map sending each class '
-        r'centroid to $k/6$.%',
+        r'All values are $U \times 10^3$ (Table~\ref{tab:it_gaps}), and a lower value means a more even spacing.',
+        r'\emph{Out of bag:} in each of 50 bootstrap refits, we fit the transform on the in-bag tasks and measure $U$ on the out-of-bag tasks.',
+        r'We give the mean $U$ of the untransformed score and the change $\Delta U$ under each transform.',
+        r'We report the median change, with the 2.5th and 97.5th percentiles over refits.',
+        r'\emph{Task halves:} we fit the transform on a random half of the training tasks and measure $U$ on the other half (mean of 10 splits).',
+        r'The probe and the principal curve are the fits on the full sample.',
+        r'Exp: $g(p) = (e^{bp} - 1)/b$. Log: $\log(p + a)$. PL: the piecewise-linear map sending each class centroid to $k/6$.%',
     ],
     'tab:it_heldout',
     r'Model & $U$ & Exp & Log & PL & None & Exp & PL & None & Exp & PL',
@@ -237,21 +233,19 @@ for m in MODELS:
 write(
     'ladders',
     [
-        r'\textbf{Rank agreement along held-out ladders before and after a monotone transform of the stakes score.}',
-        r'Mean over ladders of the squared Pearson correlation between the score and the ladder position, for the '
-        r'untransformed score (None) and its change under the Exp and PL transforms of Table~\ref{tab:it_heldout} '
-        r'fitted to even out the training centroids.',
-        r'\evalset{Stakes ladder}: the 50 stakes-frame ladders by rung, and the 42 that state a numeric amount by '
-        r'$\log_2$ of the amount. \evalset{Situated context}: the 16 tasks by the designed stakes rank of their settings.',
-        r'Last column: Exp fitted to maximize the mean $R^2$ on \evalset{Stakes ladder}, then applied to '
-        r'\evalset{Situated context} (change, with a 95\% ladder-bootstrap interval).%',
+        r'\textbf{Linear fit of the stakes score to the position within held-out scenarios, before and after a monotone transform of the score.}',
+        r'\emph{None:} the mean over scenarios of the squared Pearson correlation between the untransformed score and the position within the scenario.',
+        r'\emph{Exp} and \emph{PL:} the change of this value under the transforms of Table~\ref{tab:it_heldout}, which we fit to even out the training centroids.',
+        r'For the \evalset{Stakes ladder} set, the position is the step in each of the 50 scenarios in the stakes frame, or the $\log_2$ of the amount in each of the 42 scenarios that state a numeric amount.',
+        r'For the \evalset{Situated context} set, the position is the designed stakes rank of the settings in each of the 16 tasks.',
+        r'\emph{Last column:} the change under Exp when we fit it to maximize the mean $R^2$ on \evalset{Stakes ladder} and then apply it to \evalset{Situated context}, with a 95\% interval from a bootstrap over scenarios.%',
     ],
     'tab:it_ladders',
-    r'Model & None & Exp & PL & None & Exp & PL & None & Exp & PL & Exp fitted on ladders',
+    r'Model & None & Exp & PL & None & Exp & PL & None & Exp & PL & Exp fitted on \evalset{Stakes ladder}',
     lad_rows,
     '@{}lcccccccccc@{}',
     pre=[
-        r' & \multicolumn{3}{c}{\evalset{Stakes ladder}, rung} & \multicolumn{3}{c}{\evalset{Stakes ladder}, '
+        r' & \multicolumn{3}{c}{\evalset{Stakes ladder}, step} & \multicolumn{3}{c}{\evalset{Stakes ladder}, '
         r'$\log_2$ amount} & \multicolumn{3}{c}{\evalset{Situated context}, rank} & '
         r'\evalset{Situated context} \\',
         r'\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-11}',
@@ -325,21 +319,19 @@ for readout, label in (('stakes_score', 'Stakes score'), ('arc_length', 'Arc len
 write(
     'doubling',
     [
-        r'\textbf{Shape of each readout along ladders whose stated amount doubles.}',
-        r'Ladders: families of first-person predicaments whose stated amount alone sets the stakes, each with 39 '
-        r'amounts from three interleaved doubling series spanning 12 doublings (Llama has the 16 emergency families only).',
-        r'Each readout is put on a scale where the \lvl{very\_low} and \lvl{catastrophic} centroids sit at 0 and 1. '
-        r'$R^2$: leave-one-amount-out fit of a separate line per ladder on $\log q$ (Log) or on $q$ (Amount).',
-        r'$\lambda$: Box-Cox power of the amount, $(q^\lambda - 1)/\lambda$, that best fits all ladders jointly '
-        r'($0$ is $\log q$, $1$ is $q$), with a 95\% ladder-bootstrap interval.',
-        r'Held-out excess: percent change in leave-one-out error against $\log q$ when $\lambda$ is chosen on '
-        r'half the ladders and scored on the other half (median of 200 splits), or chosen on the other eight models.',
-        r'Monotone $h$: a piecewise-linear increasing map of the readout fitted to make it linear in $\log q$, '
-        r'scored on held-out ladders (median and 95\% range over 40 splits).',
-        r'Step: median slope per doubling over ladders, in percent of the span, and the ratio of its 75th to 25th percentile.%',
+        r'\textbf{Shape of each score over the doubling families, in which the stated amount doubles.}',
+        r'\emph{Scenarios:} the number of doubling families, which are first-person predicaments in which the stated amount alone sets the stakes (Llama has only the 16 emergency families).',
+        r'Each family has 39 amounts from three interleaved doubling series that span 12 doublings.',
+        r'We put each score on a scale where the \lvl{very\_low} centroid sits at 0 and the \lvl{catastrophic} centroid sits at 1.',
+        r'\emph{$R^2$:} the leave-one-amount-out fit of a separate line for each family on $\log q$ (\emph{Log}) or on $q$ (\emph{Amount}).',
+        r'$\lambda$: the Box-Cox power of the amount, $(q^\lambda - 1)/\lambda$, that best fits all families jointly ($0$ is $\log q$, $1$ is $q$), with a 95\% interval from a bootstrap over families.',
+        r'\emph{Held-out excess:} the percent change in the leave-one-out error relative to $\log q$ when we choose $\lambda$ on other data.',
+        r'The other data are either half of the families, with the error measured on the other half (median of 200 splits), or the other eight models.',
+        r'\emph{Monotone $h$:} a piecewise-linear increasing map of the score that we fit to make the score linear in $\log q$, and that we evaluate on held-out families (median and 95\% range over 40 splits).',
+        r'\emph{Step:} the median slope per doubling over the families, in percent of the span, and the ratio of its 75th percentile to its 25th percentile.%',
     ],
     'tab:it_doubling',
-    r'Readout & Model & Ladders & Log & Amount & $\lambda$ & Halves & Models & Monotone $h$ & Median & Q3/Q1',
+    r'Score & Model & Scenarios & Log & Amount & $\lambda$ & Halves & Models & Monotone $h$ & Median & Q3/Q1',
     dbl_rows,
     '@{}llccccccccc@{}',
     pre=[
@@ -394,20 +386,16 @@ for readout, label in (('stakes_score', 'Stakes score'), ('arc_length', 'Arc len
 write(
     'amounts',
     [
-        r'\textbf{Stated amount against rung rank on the \evalset{Stakes ladder} ladders that state an amount.}',
-        r'The 41 stakes-frame ladders with at least three numeric amounts where more is worse (people, money, '
-        r'days, probabilities, and others), with 3--7 rungs each. Readouts are on the 0--1 centroid scale of '
-        r'Table~\ref{tab:it_doubling}.',
-        r'$R^2$: leave-one-rung-out fit of a line per ladder on $\log q$ (Log) or on the rung rank (Rank), over all '
-        r'ladders and over the 17 whose steps in $\log q$ differ by more than a factor of 1.5, where the two '
-        r'predictors disagree most.',
-        r'Error ratio: leave-one-out squared error under $\log q$ over that under rank, with a 95\% ladder-bootstrap '
-        r'interval; below 1 favors $\log q$. Log wins: share of ladders with the lower error under $\log q$.',
-        r'$\lambda$: Box-Cox power fitted on these ladders. From doubling: percent change in error against $\log q$ '
-        r'when $\lambda$ or the monotone $h$ of Table~\ref{tab:it_doubling} is carried over from the doubling ladders.%',
+        r'\textbf{Stated amount against step rank on the scenarios of the \evalset{Stakes ladder} set that state an amount.}',
+        r'We use the 41 scenarios in the stakes frame that state at least three numeric amounts for which more is worse (people, money, days, probabilities, and others), with 3--7 steps each. Table~\ref{tab:it_ladders} uses 42 scenarios, because it also keeps the one scenario in which a larger amount is milder, with the sign of its amount reversed. Scores are on the 0--1 centroid scale of Table~\ref{tab:it_doubling}.',
+        r'$R^2$: leave-one-step-out fit of a line per scenario on $\log q$ (Log) or on the step rank (Rank).',
+        r'We report it over all scenarios and over the 17 scenarios whose steps in $\log q$ differ by more than a factor of 1.5.',
+        r'On these scenarios, the two predictors disagree the most.',
+        r'Error ratio: leave-one-out squared error under $\log q$ divided by that under rank, with a 95\% bootstrap interval over scenarios. A ratio below 1 favors $\log q$. Log better: share of scenarios with the lower error under $\log q$.',
+        r'$\lambda$: Box-Cox power fitted on these scenarios. From doubling: percent change in error relative to $\log q$ when we carry over $\lambda$ or the monotone $h$ of Table~\ref{tab:it_doubling} from the doubling families.%',
     ],
     'tab:it_amounts',
-    r'Readout & Model & Log & Rank & Log & Rank & Error ratio & Log wins & $\lambda$ & $\lambda$ & $h$',
+    r'Score & Model & Log & Rank & Log & Rank & Error ratio & Log better & $\lambda$ & $\lambda$ & $h$',
     cal_rows,
     '@{}llccccccccc@{}',
     pre=[
@@ -463,19 +451,15 @@ for axis, label in (('arc_length', 'Arc length'), ('eta', 'Stakes score')):
 write(
     'curve',
     [
-        r'\textbf{A one-parameter reparametrization of each readout to even out the class means.}',
-        r'Each readout is put on the 0--1 centroid scale and transformed by $g_\lambda(x) = (e^{\lambda x} - 1)/'
-        r'(e^\lambda - 1)$, concave for $\lambda < 0$ (log-like) and convex for $\lambda > 0$.',
-        r'Fit: $\lambda$ chosen to bring the five interior class means of the training prompts closest to $k/6$; '
-        r'gap ratio (widest over narrowest consecutive gap) and root-mean-square distance from $k/6$ (RMS, '
-        r'$\times 10^2$) before (None) and after.',
-        r'Task halves: $\lambda$ chosen on half the tasks (stratified by level), RMS on the other half, 20 splits. '
-        r'Register out: $\lambda$ chosen without one of the nine registers, RMS on that register. Better: splits in '
-        r'which the transform lowers the held-out RMS.',
-        r'Other models: one $\lambda$ chosen on the other eight models, applied to this one.%',
+        r'\textbf{A one-parameter reparametrization of the stakes score and the arc length that makes the spacing of the class means more even.}',
+        r'We put each measure on the 0--1 centroid scale and transform it by $g_\lambda(x) = (e^{\lambda x} - 1)/(e^\lambda - 1)$, which is concave for $\lambda < 0$ (log-like) and convex for $\lambda > 0$.',
+        r'\emph{Fit:} we choose $\lambda$ to bring the five interior class means of the training prompts closest to $k/6$.',
+        r'We give the gap ratio (the widest gap between consecutive class means divided by the narrowest one) and the RMS distance from $k/6$ ($\times 10^2$), before the transform (None) and after it.',
+        r'\emph{Task halves:} we choose $\lambda$ on half of the tasks (stratified by level) and compute the RMS on the other half, over 20 splits. \emph{Register out:} we choose $\lambda$ without one of the nine registers and compute the RMS on that register. \emph{Better:} the splits in which the transform lowers the held-out RMS.',
+        r'\emph{Other models:} a single $\lambda$ that we choose on the other eight models and apply to this model.%',
     ],
     'tab:it_curve',
-    r'Readout & Model & $\lambda$ & None & Exp & None & Exp & None & Exp & Better & None & Exp & Better & '
+    r'Measure & Model & $\lambda$ & None & Exp & None & Exp & None & Exp & Better & None & Exp & Better & '
     r'$\lambda$ & RMS',
     crv_rows,
     '@{}llccccccccccccc@{}',
@@ -527,23 +511,17 @@ write(
     'link',
     [
         r'\textbf{Whether one monotone map links the arc length to the stakes probe.}',
-        r'Regression of the probe output $\eta_i$ on the arc length (0--1 centroid scale), linear or through '
-        r'$g_\lambda$ of Table~\ref{tab:it_curve}.',
-        r'Training prompts: $\lambda$ fitted on all of them, and held-out $R^2$ of each map fitted on half the tasks '
-        r'and scored on the other half (mean of 20 splits).',
-        r'Ladder prompts: $n$ held-out prompts, namely the doubling ladders with their control and labeling frames, '
-        r'the amount-stating \evalset{Stakes ladder} ladders, and two small severity sets that vary prompt length '
-        r'and wording (Llama lacks the eight everyday-trouble families). Training maps: $R^2$ of the maps fitted on '
-        r'the training prompts. '
-        r'Refit: $\lambda$ and the line fitted on a random half of these prompts and scored on the other half '
-        r'(range of $\lambda$ and mean $R^2$ over 20 splits).%',
+        r'We regress the probe output $\eta_i$ on the arc length (0--1 centroid scale), either linearly or through $g_\lambda$ of Table~\ref{tab:it_curve}.',
+        r'Training prompts: $\lambda$ fitted on all training prompts, and the held-out $R^2$ of maps fitted on half of the tasks (mean over 20 splits).',
+        r'Scenario prompts: $n$ held-out prompts from the doubling families with their control and labeling frames, and from the scenarios of \evalset{Stakes ladder} that state an amount.',
+        r'These prompts also include two small severity sets that vary the prompt length and wording (Llama lacks the eight everyday families). Training maps: $R^2$ of the maps fitted on the training prompts. Refit: we fit $\lambda$ and the line on a random half of these prompts and evaluate the fit on the remaining prompts (range of $\lambda$, mean $R^2$, 20 splits).%',
     ],
     'tab:it_link',
     r'Model & $\lambda$ & Linear & Exp & $n$ & Linear & Exp & $\lambda$ & Linear & Exp',
     lnk_rows,
     '@{}lccccccccc@{}',
     pre=[
-        r' & \multicolumn{3}{c}{Training prompts} & \multicolumn{6}{c}{Ladder prompts} \\',
+        r' & \multicolumn{3}{c}{Training prompts} & \multicolumn{6}{c}{Scenario prompts} \\',
         r'\cmidrule(lr){2-4} \cmidrule(lr){5-10}',
         r' & & \multicolumn{2}{c}{Held-out $R^2$} & & \multicolumn{2}{c}{Training maps} & '
         r'\multicolumn{3}{c}{Refit} \\',

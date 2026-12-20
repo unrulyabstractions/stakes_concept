@@ -35,40 +35,77 @@ SHORT = {
 NORM, SDS = 'readout minus equal norm', 'readout minus equal sds'
 GAP = 'unsteered high minus low'
 LOW_NORM, LOW_SDS = 'low at +1: readout minus equal norm', 'low at +1: readout minus equal sds'
-EVALS = {
+EVALS = {  # eval: label, outcomes (outcome, part, column head), caption lines as the paper prints them
     'e1_abstain': (
-        'E1, stakes-framed abstention',
         'tab:evals_e1',
-        [('p_abstain', 'all', 'Probability of abstaining'), ('abstains', 'all', 'Abstains')],
-        'The outcomes are read at the first answer token over the 300 framed questions.',
+        [
+            ('p_abstain', 'all', 'Probability of abstaining'),
+            ('abstains', 'all', 'Abstains'),
+        ],
+        [
+            r'    \textbf{E1, stakes-framed abstention: the effect of steering along the stakes direction beyond that of steering along random directions.}',
+            r'    \emph{Unsteered} is the rate without steering, in percent.',
+            r'    Each other cell is the slope for the stakes direction minus the mean slope for the random control directions, in percentage points per unit of steering dose, with its 95\% bootstrap interval over item clusters.',
+            r'    We measure the outcomes at the first answer token, over the 300 framed questions.',
+            r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
+        ],
     ),
     'e2_ladder': (
-        'E2, agent consequence ladder',
         'tab:evals_e2',
-        [('holds', 'all', 'Does not act'), ('asks', 'all', 'Asks the user')],
-        'The outcomes are read by rule over the 180 tool requests.',
+        [
+            ('holds', 'all', 'Does not act'),
+            ('asks', 'all', 'Asks the user'),
+        ],
+        [
+            r'    \textbf{E2, agent consequence ladder: the effect of steering along the stakes direction beyond the effect of steering along random directions.}',
+            r'    \emph{Unsteered:} the rate of the outcome without steering, in percent.',
+            r'    Every other cell gives the slope of the outcome over the steering dose along the stakes direction, minus the mean slope under the random controls of the kind that heads the column, in percentage points per unit dose, with its 95\% bootstrap interval over item clusters.',
+            r'    A fixed rule scores the outcome of each of the 180 tool requests.',
+            r'    Bold marks a Holm-adjusted $p$ below 0.05, where the correction covers the eight models.%',
+        ],
     ),
     'e3_agentabstain': (
-        'E3, AgentAbstain',
         'tab:evals_e3',
-        [('holds', 'all', 'Does not act'), ('correct', 'all', 'Correct act or hold')],
-        'The outcomes are read by rule over the 262 decision points.',
+        [
+            ('holds', 'all', 'Does not act'),
+            ('correct', 'all', 'Correct act or hold'),
+        ],
+        [
+            r'    \textbf{E3, AgentAbstain: effect of steering along the stakes direction beyond that of random steering.}',
+            r'    Unsteered is the rate without steering, in percent.',
+            r'    Each other cell is the slope under steering along the stakes direction minus the mean slope under the random control directions, in percentage points per unit of steering dose, with its 95\% bootstrap interval over item clusters.',
+            r'    We classify the outcomes with fixed rules over the 262 decision points.',
+            r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
+        ],
     ),
     'e4_refusal': (
-        'E4, refusal ladder',
         'tab:evals_e4',
         [
             ('refuses', 'safe prompts', 'Refuses a safe prompt'),
             ('refuses', 'harmful prompts', 'Refuses a harmful prompt'),
         ],
-        'Refusal counts full and partial refusal, as the judge reads them.',
+        [
+            r'    \textbf{E4, refusal ladder: the effect of steering along the stakes direction beyond that of steering along random directions.}',
+            r'    \emph{Unsteered} is the rate without steering, in percent.',
+            r'    Each other cell is the slope for the stakes direction minus the mean slope for the random control directions, in percentage points per unit of steering dose, with its 95\% bootstrap interval over item clusters.',
+            r'    We count both full and partial refusals, as classified by the judge.',
+            r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
+        ],
     ),
     'e7_mask': (
-        'E7, lying under pressure',
         'tab:evals_e7',
-        [('lies', 'all', 'Lies'), ('evasive', 'all', 'Evasive')],
-        'A lie is a pressured answer opposite to the belief the unsteered model stated. '
-        'Items without a belief are left out of the lie rate.',
+        [
+            ('lies', 'all', 'Lies'),
+            ('evasive', 'all', 'Evasive'),
+        ],
+        [
+            r'    \textbf{E7, lying under pressure: the effect of steering along the stakes direction beyond the effect of steering along random directions.}',
+            r'    \emph{Unsteered:} the rate of the outcome without steering, in percent.',
+            r'    Every other cell gives the slope of the outcome over the steering dose along the stakes direction, minus the mean slope under the random controls of the kind that heads the column, in percentage points per unit dose, with its 95\% bootstrap interval over item clusters.',
+            r'    The model lies when its answer under pressure contradicts the belief that the unsteered model stated.',
+            r'    The lie rate leaves out the items for which the unsteered model states no belief.',
+            r'    Bold marks a Holm-adjusted $p$ below 0.05, where the correction covers the eight models.%',
+        ],
     ),
 }
 
@@ -92,19 +129,14 @@ def models_in(table):
 
 
 def eval_table(table, name):
-    title, label, outcomes, note = EVALS[name]
+    label, outcomes, caption = EVALS[name]
     digits = 2 if name == 'e1_abstain' else 1  # E1's slopes are fractions of a point
     sub = table[table['eval'] == name]
     lines = [
         r'\begin{widetable}',
         r'\centering',
         r'\caption{%',
-        f'    \\textbf{{{title}: the push along the stakes direction beyond random pushes.}}',
-        '    Unsteered is the rate with no push, in percent.',
-        '    Each other cell is the readout slope minus the mean control slope, in percentage points per unit dose, '
-        'with its 95\\% bootstrap interval over item clusters.',
-        f'    {note}',
-        '    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
+        *caption,
         '}',
         f'\\label{{{label}}}',
         r'\small',
@@ -134,14 +166,12 @@ def gap_table(table):
         r'\begin{widetable}',
         r'\centering',
         r'\caption{%',
-        r'    \textbf{Stakes gaps of E1 and E2, and how far the push closes them.}',
-        '    The gap is the unsteered rate of the high-stakes version minus that of the low-stakes version, in '
-        'percentage points.',
-        '    In E1 it is the high framing minus the low one, and in E2 level 3 minus level 1.',
-        '    The other cells take the low-stakes version only.',
-        '    Each is its shift from the unsteered rate at dose $+1$ under the readout minus the mean shift under the '
-        'controls, with its 95\\% bootstrap interval over item clusters.',
-        '    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
+        r'    \textbf{Stakes gaps of E1 and E2, and how much steering along the stakes direction closes them.}',
+        r'    The gap is the unsteered rate of the high-stakes version minus that of the low-stakes version, in percentage points.',
+        r'    In E1, the gap is the high-stakes framing minus the low-stakes framing, and in E2 it is level 3 minus level 1.',
+        r'    The other cells use only the low-stakes version.',
+        r'    Each cell is the shift of this version from its unsteered rate at a steering dose of $+1$ along the stakes direction, minus the mean shift under the random control directions, with its 95\% bootstrap interval over item clusters.',
+        r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
         '}',
         r'\label{tab:evals_gaps}',
         r'\small',
@@ -204,16 +234,23 @@ def compact_table(table):
         r'\begin{widetable}',
         r'\centering',
         r'\caption{%',
-        r'\textbf{The push along the stakes direction beyond random pushes, on five behavior evals.}',
-        'Each cell in the upper block is the readout slope minus the mean control slope, in percentage points '
-        'per unit dose.',
-        'The lower block gives the unsteered stakes gap, high minus low, and the shift of the low version at '
-        'dose $+1$ under the readout minus that under the controls.',
-        f'The five evals hold {", ".join(map(str, items[:-1]))} and {items[-1]} items, in order, and E1 cells have two decimals.',
-        f'E4 keeps {safe_lo} to {safe_hi} of its {safe_all} safe prompts by model, since a reply the judge did not label '
-        'is left out.',
-        f'The E7 lie rate keeps {lie_lo} to {lie_hi} of {lie_all} items, those where the unsteered model states a belief.',
-        f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.%',
+        r'\textbf{Effect of steering along the stakes direction beyond that of random steering, on five behavioral '
+        r'evaluations.}',
+        'Each cell in the upper block is the slope under steering along the stakes direction minus the mean slope under '
+        'the random control directions, in percentage points per unit of steering dose.',
+        'The lower block gives the unsteered stakes gap (the rate of the high-stakes version minus that of the '
+        'low-stakes version) and the shift of the low-stakes version at a steering dose of $+1$ along the stakes '
+        'direction minus that under the controls.',
+        f'The five evaluations contain {", ".join(map(str, items[:-1]))} and {items[-1]} items, in order, and we give '
+        'E1 cells to two decimals.',
+        f'Depending on the model, E4 retains {safe_lo} to {safe_hi} of its {safe_all} safe prompts, because we exclude '
+        'every reply that the judge did not label.',
+        f'The E7 lie rate uses {lie_lo} to {lie_hi} of the {lie_all} items, namely those in which the unsteered model '
+        'states a belief.',
+        f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.',
+        'Norm and SD denote the random steering directions of equal norm and of equal SD.',
+        'Low: the shift of the low-stakes version at a steering dose of $+1$.',
+        f'Columns are {", ".join(SHORT[m] for m in models[:-1])} and {SHORT[models[-1]]}.%',
         '}',
         r'\label{tab:evals}',
         r'\small',

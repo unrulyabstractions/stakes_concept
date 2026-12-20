@@ -85,7 +85,7 @@ GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the
         ],
     ),
     (
-        'Level-wise readouts',
+        'Level-wise scores',  # the per-model tables call them probes
         [
             ('piecewise', 'Two half-range probes', 'Two half-range probes'),
             ('lda-posterior', 'Expected level, shared covariance', 'Expected level, shared spread'),
@@ -127,12 +127,12 @@ lines = [
     r'\begin{widetable}',
     r'\centering',
     r'\caption{%',
-    r'    \textbf{Readouts that use the curve, against the stakes probe.}',
-    r'    Means over the nine models.',
-    r'    \emph{Ladder $\rho$:} mean Spearman $\rho$ over the 50 ladders of the stakes frame of the \evalset{Stakes ladder} set.',
-    r'    \emph{AUROC} and \emph{TPR} (at a 1\% false-positive rate): means over the four external datasets.',
-    r'    \emph{Null rise:} median over the four null frames of the rise along a ladder relative to its rise in the stakes frame (lower is better).',
-    r'    \emph{Wins:} models in which the readout is above the stakes probe.%',
+    r'    \textbf{Scores that use the principal curve, compared with the stakes probe.}',
+    r'    We report means over the nine models.',
+    r'    \emph{Order $\rho$:} the order correlation, which is the mean Spearman $\rho$ between the score and the designed order over the 50 scenarios in the stakes frame of the \evalset{Stakes ladder} set.',
+    r'    \emph{AUROC} and \emph{TPR} (at a 1\% false-positive rate): the means over the four external datasets.',
+    r'    \emph{Null rise:} the rise of the score over the steps of a scenario in a null frame, relative to its rise in the stakes frame, as the median over the four null frames (lower is better).',
+    r'    \emph{Wins:} the number of models in which the score exceeds the stakes probe on the metric to its left.%',
     r'}',
     r'\label{tab:curve_probes_summary}',
     r'\small',
@@ -140,13 +140,13 @@ lines = [
     r'\begin{adjustbox}{max width=\linewidth}',
     r'\begin{tabular}{@{}lcccccc@{}}',
     r'\toprule',
-    r'Readout & Ladder $\rho$ & Wins & AUROC & Wins & TPR & Null rise \\',
+    r'Score & Order $\rho$ & Wins & AUROC & Wins & TPR & Null rise \\',
     r'\midrule',
 ]
 for g, (title, items) in enumerate(GROUPS):
     if g:
         lines.append(r'\addlinespace')
-    lines.append(rf'\multicolumn{{7}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
+    lines.append(rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
     for m, tex, _ in items:
         r = summary.loc[m]
         w1 = '--' if m == 'paper' else f'{int(r.ladder_rho_wins)}/9'
@@ -160,7 +160,7 @@ lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable
 
 
 # ------------------------------------------------------------------ per-model tables
-def per_model(metric, label, caption):
+def per_model(metric, label, caption, unit='probe'):
     out = [
         r'\begin{widetable}',
         r'\centering',
@@ -173,14 +173,15 @@ def per_model(metric, label, caption):
         r'\begin{adjustbox}{max width=\linewidth}',
         r'\begin{tabular}{@{}l' + 'c' * 9 + '@{}}',
         r'\toprule',
-        'Readout & ' + ' & '.join(s for _, s, _, _ in MODELS) + r' \\',
+        unit.capitalize() + ' & ' + ' & '.join(s for _, s, _, _ in MODELS) + r' \\',
         r'\midrule',
     ]
     ref = P[metric].loc['paper']
     for g, (title, items) in enumerate(GROUPS):
         if g:
             out.append(r'\addlinespace')
-        out.append(rf'\multicolumn{{10}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
+        title = title.replace('Level-wise scores', f'Level-wise {unit}s')
+        out.append(rf'\tabband\multicolumn{{10}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
         for m, tex, _ in items:
             cells = []
             for k, *_ in MODELS:
@@ -197,20 +198,25 @@ def per_model(metric, label, caption):
 per_model(
     'ladder_rho',
     'tab:curve_probes_ladder',
-    r'    \textbf{Ladder $\rho$ of each readout in each model.}'
+    r'    \textbf{Order correlation $\rho$ of each probe in each model.}'
     '\n'
-    r'    Mean Spearman $\rho$ over the 50 ladders of the stakes frame.'
+    r'    The order correlation is the mean Spearman $\rho$ between the score and the designed order over the 50 '
+    r'scenarios of the \evalset{Stakes ladder} set in the stakes frame.'
     '\n'
-    r'    Bold values are above the stakes probe of the same model at two decimals.',
+    r'    Bold values exceed the value of the stakes probe in the same model, when both are rounded to two decimals.'
+    '\n'
+    r'    We refit the stakes probe for this comparison, so its values differ from those of Table~\ref{tab:ladder} '
+    r'by at most 0.02.',
 )
 per_model(
     'ext_auroc',
     'tab:curve_probes_auroc',
-    r'    \textbf{External AUROC of each readout in each model.}'
+    r'    \textbf{External AUROC of each probe in each model.}'
     '\n'
     r'    Mean AUROC over the four external datasets.'
     '\n'
-    r'    Bold values are above the stakes probe of the same model at two decimals.',
+    r'    Bold marks values that exceed the AUROC of the stakes probe in the same model, with both rounded to two '
+    r'decimals.',
 )
 
 # ------------------------------------------------------------------ figure
@@ -233,7 +239,7 @@ plt.rcParams.update(
 order = MEAN.sort_values('ladder_rho', ascending=False).index.tolist()
 y = {m: i for i, m in enumerate(order)}
 panels = [
-    ('ladder_rho', 'Stakes order (ρ)\nhigher is better', (0.45, 1.0), None),
+    ('ladder_rho', 'Order correlation\nhigher is better', (0.45, 1.0), None),
     ('ext_auroc', 'External AUROC\nhigher is better', (0.75, 0.97), None),
     ('ext_tpr', 'TPR at 1% FPR\nhigher is better', (0.0, 0.72), None),
     ('null_rise', 'Control rise\nlower is better', (-0.15, 1.0), 0.85),

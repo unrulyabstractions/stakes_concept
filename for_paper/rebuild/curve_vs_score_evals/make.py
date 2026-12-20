@@ -74,9 +74,9 @@ def val(model, readout, col):
 # (group, label, column, direction, format). direction: 'up', 'down', 'one' (closer to 1).
 GROUPS = [
     (
-        r'\evalset{Stakes ladder} (50 ladders)',
+        r'\evalset{Stakes ladder} (50 scenarios)',
         [
-            (r'Mean $\rho$ with rung order', 'ladder_rho', 'up', 2),
+            (r'Mean $\rho$ with designed order', 'ladder_rho', 'up', 2),
             (r'Null rise / stakes rise', 'null_rise_mean', 'down', 2),
         ],
     ),
@@ -160,7 +160,7 @@ def fmt(x, d):
 summary = []
 lines = []
 for group, metrics in GROUPS:
-    lines.append(rf'\multicolumn{{13}}{{@{{}}l}}{{\emph{{{group}}}}} \\')
+    lines.append(rf'\tabband\multicolumn{{13}}{{@{{}}l}}{{\emph{{{group}}}}} \\')
     for label, col, direction, d in metrics:
         ahead, ties = arc_ahead(col, direction)
         means = {r: float(np.mean([val(m, r, col) for m in MODELS])) for r in READOUTS}
@@ -183,17 +183,20 @@ table = (
 \centering
 \caption{%
     \textbf{Stakes score and arc length on the evaluation sets.}
-    Each metric is computed twice from the same prompts, once with the stakes score $\hat{s}_i$ and once with the arc length $a_i$ in its place.
-    Both are applied without refitting and normalized by the 5th and 95th percentiles of their training values (Eq.~\ref{eq:stakes_score}), so differences are in the same relative units.
+    We compute each metric twice on the same prompts, once with the stakes score $\hat{s}_i$ and once with the arc length $a_i$ in its place.
+    We apply both without refitting, and we normalize both by the 5th and 95th percentiles of their values on the training prompts (Eq.~\ref{eq:stakes_score}).
+    As a consequence, the differences are in the same relative units.
     Arrows give the better direction ($\to 1$: closer to 1).
     \emph{Mean:} unweighted mean over the nine models.
-    \emph{$a_i$ ahead:} models in which the arc length does better.
-    \emph{Null rise / stakes rise:} rise along the null ladders as a fraction of the stakes-frame rise, averaged over the four null frames.
-    \emph{Rise kept:} each ladder's rise at 96 padding words as a fraction of its unpadded rise, averaged over the six ladders.
-    \emph{V depth:} mean of the two outermost zones minus the safe zone, for live predicaments minus the conversion control.
-    \emph{$|$gap$|$ / control gap:} mean absolute gap of the stakes pairs divided by that of the control pairs.
-    Other metrics follow Appendix~\ref{sec:controlled}; the external values average the four sets of Table~\ref{tab:curve_vs_score_external}.
-    The stakes-score rows are recomputed from the saved full-sample fits and differ slightly from Appendix~\ref{app:controlled_full} for Gemma, Muse, and Qwen3.8.%
+    \emph{$a_i$ ahead:} the number of models in which the arc length outperforms the stakes score.
+    \emph{Null rise / stakes rise:} the rise over the steps of the scenarios in the null frame as a fraction of the rise in the stakes frame, averaged over the four null frames.
+    \emph{Rise kept:} the rise over the steps of each scenario with 96 words of padding, as a fraction of its rise without padding, averaged over the six scenarios.
+    \emph{V depth:} the mean of the two outermost zones minus the safe zone, for the live predicaments minus the same quantity for the conversion control.
+    \emph{$|$gap$|$ / control gap:} the mean absolute gap of the stakes pairs divided by that of the control pairs.
+    The other metrics follow Appendix~\ref{sec:controlled}, and the external values are averages over the four datasets of Table~\ref{tab:curve_vs_score_external}.
+    We recompute the stakes-score rows from the saved fits on the full sample.
+    For Gemma, Mistral, Muse, and Qwen3.8, some cells differ from those in Appendices~\ref{app:controlled_full} and~\ref{app:external_full}.
+    Most of these differences are small. However, the denominator of the ratio of the gaps is the small gap of the control pairs, so the ratio differs more, most of all in Mistral.%
 }
 \label{tab:curve_vs_score_evals}
 \small
@@ -237,9 +240,9 @@ etable = (
 \centering
 \caption{%
     \textbf{Stakes score and arc length on each external dataset.}
-    Nine-model means of the stakes score $\hat{s}_i$ and the arc length $a_i$, both applied without refitting.
+    Means over the nine models for the stakes score $\hat{s}_i$ and for the arc length $a_i$, both applied without refitting.
     \emph{TPR:} true-positive rate at a 1\% false-positive rate; $\rho$: Spearman correlation with the 1--10 stakes rating.
-    \emph{Ahead:} models in which the arc length does better.%
+    \emph{Ahead:} the number of models in which the arc length outperforms the stakes score.%
 }
 \label{tab:curve_vs_score_external}
 \small

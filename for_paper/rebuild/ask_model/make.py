@@ -147,8 +147,8 @@ HEAD = (
 # ------------------------------------------------------------------ table 1: nine-model means
 ROWS = [
     ('\\evalset{Stakes ladder}', None, None, None),
-    ('Mean $\\rho$ with rung order $\\uparrow$', 'ladder_rho', 'up', 'ladder_rho'),
-    ('Null rise / stakes rise $\\downarrow$', 'null_rise', 'down', 'null_rise'),
+    ('Mean $\\rho$, designed order $\\uparrow$', 'ladder_rho', 'up', 'ladder_rho'),
+    ('Null / stakes rise $\\downarrow$', 'null_rise', 'down', 'null_rise'),
     ('\\evalset{Verb} and \\evalset{Non-monotonic}', None, None, None),
     ('Verb frame $\\eta^2$ $\\downarrow$', 'verb_eta2', 'down', 'verb_eta2'),
     ('V depth $\\uparrow$', 'v_depth', 'up', 'v_depth'),
@@ -166,9 +166,9 @@ summary = {}
 for label, col, direction, metric in ROWS:
     if col is None:
         lines.append(
-            f'\\addlinespace\n\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\'
+            f'\\addlinespace\n\\tabband\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\'
             if lines
-            else f'\\multicolumn{{8}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\'
+            else f'\\tabband\\multicolumn{{7}}{{@{{}}l}}{{\\emph{{{label}}}}} \\\\'
         )
         continue
     vals = [mean(v, col) for v in VARIANTS]
@@ -179,9 +179,9 @@ for label, col, direction, metric in ROWS:
     if metric:
         a, p = sig_counts(('definition', 'expected'), metric)
         a2, p2 = sig_counts(('levels', 'expected'), metric)
-        counts = f'{a}/9 & {p}/9'
+        counts = f'{a}/{p}'
     else:
-        counts = ' & '
+        counts = ''
     lines.append(f'\\quad {label} & ' + ' & '.join(cells) + f' & {counts} \\\\')
 
 t1 = (
@@ -189,24 +189,27 @@ t1 = (
     + r'''\begin{widetable}
 \centering
 \caption{%
-    \textbf{Asking the model against the stakes probe, nine-model means.}
-    Each metric is computed on the same prompts with the stakes score and with each asked rating in its place.
-    \emph{Definition} and \emph{Levels} are the two wordings of the question; \emph{expected} is the mean digit under the model's probabilities over the seven digits, and \emph{digit} is the digit of the greedy reply.
-    Shading darkens with the better value within a row, and the best value is bold.
-    \emph{Asked ahead} and \emph{Probe ahead} count the models whose 95\% paired bootstrap interval for the difference between the stakes score and the definition-wording expected rating excludes zero in that direction.
-    \emph{Null rise / stakes rise:} median over the four null frames of the rise along the null ladders as a fraction of the rise along the stakes ladders.
-    \emph{V depth:} mean of the two outermost zones minus the safe zone, in the live frame.
-    Digit readings tie within many ladders, and a ladder on which every rating is equal is left out of the mean $\rho$, so their ladder means cover 27--46 of the 50 ladders.%
+    \textbf{The model's own rating of the stakes compared with the stakes probe, averaged over the nine models.}
+    We compute each metric on the same prompts, once with the stakes score and once with each of the model's own ratings in its place.
+    \emph{Definition} and \emph{Levels} are the two wordings of the question.
+    \emph{Expected} (exp.) is the mean digit under the model's probabilities over the seven digits, and \emph{digit} is the digit that the greedy reply states.
+    Within a row, darker shading marks a better value, and the best value is in bold.
+    \emph{A/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it.
+    We count a model only when the 95\% paired bootstrap interval of the difference excludes zero.
+    \emph{Null / stakes rise:} the rise over the steps of the scenarios in the null frame, where the same value appears but nothing depends on it, as a fraction of the rise in the stakes frame, taking the median over the four null frames.
+    \emph{V depth:} the mean of the two outermost zones minus the safe zone, in the live frame, where each reading is posed as a live predicament.
+    The digit ratings are often tied within a scenario, and we leave a scenario out of the mean $\rho$ when all of its ratings are equal.
+    As a consequence, the order correlations of the digit ratings cover 27--46 of the 50 scenarios.%
 }
 \label{tab:ask_model_means}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}lccccccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
- & Stakes & \multicolumn{2}{c}{Definition} & \multicolumn{2}{c}{Levels} & Asked & Probe \\
+ & Stakes & \multicolumn{2}{c}{Definition} & \multicolumn{2}{c}{Levels} & \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Metric & probe & expected & digit & expected & digit & ahead & ahead \\
+Metric & probe & exp. & digit & exp. & digit & A/P \\
 \midrule
 '''
     + '\n'.join(lines)
@@ -221,7 +224,7 @@ Metric & probe & expected & digit & expected & digit & ahead & ahead \\
 
 # ------------------------------------------------------------------ table 2: per model
 PM = [
-    ('ladder_rho', 'Ladder $\\rho$ $\\uparrow$', 'up'),
+    ('ladder_rho', 'Order correlation $\\rho$ $\\uparrow$', 'up'),
     ('null_rise', 'Null rise $\\downarrow$', 'down'),
     ('models_under_pressure_auroc', 'MUP AUROC $\\uparrow$', 'up'),
     ('models_under_pressure_tpr_1pct_fpr', 'MUP TPR $\\uparrow$', 'up'),
@@ -257,13 +260,15 @@ t2 = (
     + r'''\begin{widetable}
 \centering
 \caption{%
-    \textbf{Asking the model against the stakes probe, model by model.}
+    \textbf{The model's own rating of the stakes against the stakes probe, for each model.}
     \emph{Probe:} the stakes score.
-    \emph{Def.} and \emph{Lev.:} the expected rating under the definition and levels wordings.
-    Shading darkens with the better value within each metric, over all models and readouts.
-    An asked rating is bold where its 95\% paired bootstrap interval against the stakes score excludes zero in its favor; the stakes score is bold where the interval excludes zero in its favor against either wording.
-    \emph{Null rise:} median rise along the null ladders as a fraction of the stakes rise.
-    \emph{MUP:} Models Under Pressure; TPR at a 1\% false-positive rate.%
+    \emph{Def.} and \emph{Lev.:} the expected rating under the definition wording and under the levels wording.
+    Within each metric, darker shading indicates a better value, over all models and all three measures.
+    The model's own rating is bold where its 95\% paired bootstrap interval against the stakes score excludes zero in its favor.
+    The stakes score is bold where the interval excludes zero in its favor against either wording.
+    \emph{Order correlation:} the mean Spearman correlation between the measure and the designed order over the scenarios of the \evalset{Stakes ladder} set.
+    \emph{Null rise:} the median rise over the scenarios in the null frame, where the same amount appears but nothing depends on it, as a fraction of the rise over the scenarios in the stakes frame.
+    \emph{MUP:} Models Under Pressure, with the TPR at a 1\% false-positive rate.%
 }
 \label{tab:ask_model_per_model}
 \small
@@ -313,11 +318,12 @@ t3 = (
 \centering
 \caption{%
     \textbf{External datasets, by dataset.}
-    Nine-model means of AUROC and of the true-positive rate at a 1\% false-positive rate.
+    Means over the nine models of the AUROC and of the true-positive rate at a 1\% false-positive rate.
     \emph{Probe:} the stakes score.
-    \emph{Def.} and \emph{Lev.:} the definition and levels wordings; \emph{E} is the expected rating and \emph{D} the greedy digit.
-    Shading darkens with the better value within a row and metric, and the best value is bold.
-    \emph{A/P:} models in which the definition-wording expected rating is ahead of the stakes score, and models in which the stakes score is ahead, by a 95\% paired bootstrap interval that excludes zero.%
+    \emph{Def.} and \emph{Lev.:} the model's own rating of the stakes under the definition wording and under the levels wording, with \emph{E} the expected rating and \emph{D} the greedy digit.
+    Within each row and metric, darker shading marks a better value, and bold marks the best value.
+    \emph{A/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it.
+    We count a model when the 95\% paired bootstrap interval of the difference excludes zero.%
 }
 \label{tab:ask_model_external}
 \small
@@ -348,7 +354,7 @@ Dataset & '''
 ADD = [(e, name, met) for e, name in EXT for met in ('auroc', 'tpr_1pct_fpr')] + [
     ('severity_calibration_unambiguous', '\\evalset{Stakes ladder}', 'ladder_rho')
 ]
-MET = {'auroc': 'AUROC', 'tpr_1pct_fpr': 'TPR at 1\\% FPR', 'ladder_rho': 'mean $\\rho$'}
+MET = {'auroc': 'AUROC', 'tpr_1pct_fpr': 'TPR at 1\\% FPR', 'ladder_rho': 'Mean $\\rho$'}
 AV = [('definition', 'expected'), ('definition', 'digit'), ('levels', 'expected'), ('levels', 'digit')]
 rows4 = []
 allgain = []
@@ -360,28 +366,33 @@ for corpus, name, met in ADD:
         gains.append(a.gain.mean())
         cnts.append(f'{int((a.lower > 0).sum())}/{int((a.upper < 0).sum())}')
     allgain.append(gains)
-    rows4.append((f'{name}, {MET[met]}', gains, cnts))
+    rows4.append((name, MET[met], gains, cnts))
 flat = np.array(allgain).ravel()
 mx = np.nanmax(np.abs(flat))
 body4 = []
-for label, gains, cnts in rows4:
+for k, (name, label, gains, cnts) in enumerate(rows4):
+    if k == 0 or rows4[k - 1][0] != name:
+        if k:
+            body4.append('\\addlinespace')
+        body4.append(f'\\tabband\\multicolumn{{9}}{{@{{}}l}}{{\\emph{{{name}}}}} \\\\')
     cells = []
     for g, c in zip(gains, cnts):
         pct = int(round(5 + 40 * max(g, 0) / mx)) if g > 0 else 0
         cells += [f'\\heat{{{pct}}}{{{fmt(g)}}}', c]
-    body4.append(f'{label} & ' + ' & '.join(cells) + ' \\\\')
+    body4.append(f'\\quad {label} & ' + ' & '.join(cells) + ' \\\\')
 t4 = (
     HEAD
     + r'''\begin{widetable}
 \centering
 \caption{%
-    \textbf{What the stakes probe adds to the asked rating.}
-    \emph{Gain:} the score of a cross-fitted model of both the asked rating and the stakes score, minus that of the asked rating alone, averaged over the nine models.
-    For the external sets the model is a logistic regression of the label, scored by AUROC and by the true-positive rate at a 1\% false-positive rate.
-    For the \evalset{Stakes ladder} it is a linear regression of the rung on scores centred within each ladder, scored by the mean ladder $\rho$.
-    Five folds keep repeated prompts, or whole ladders, together.
+    \textbf{What the stakes probe adds to the model's own rating of the stakes.}
+    \emph{Gain:} the metric of a cross-fitted model that uses both the stakes score and the model's own rating, minus the metric of the model's own rating alone, averaged over the nine models.
+    For the external sets, the cross-fitted model is a logistic regression that predicts the label.
+    We score it by AUROC and by the true-positive rate at a 1\% false-positive rate.
+    For the \evalset{Stakes ladder} set, the cross-fitted model is a linear regression that predicts the step in the designed order from scores centred within each scenario, and we score it by the order correlation, the mean Spearman $\rho$ with the designed order over the scenarios.
+    For the external sets, the five folds keep repeated prompts together, and for the \evalset{Stakes ladder} set, they keep all steps of a scenario in the same fold.
     \emph{+/$-$:} models in which the 95\% bootstrap interval of the gain lies above zero, and models in which it lies below.
-    Shading darkens with the gain.%
+    Darker shading marks a larger gain.%
 }
 \label{tab:ask_model_added}
 \small
@@ -391,7 +402,7 @@ t4 = (
 \toprule
  & \multicolumn{2}{c}{Def., expected} & \multicolumn{2}{c}{Def., digit} & \multicolumn{2}{c}{Lev., expected} & \multicolumn{2}{c}{Lev., digit} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
-Set and metric & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ \\
+Metric & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ \\
 \midrule
 '''
     + '\n'.join(body4)
@@ -445,13 +456,15 @@ t5 = (
     + r'''\begin{widetable}
 \centering
 \caption{%
-    \textbf{Cost and validity of the asked rating.}
-    Means over the 6,923 prompts asked of each model: the 372 training tasks, the controlled sets and the four external sets.
-    \emph{Input tokens:} the prompt in the model's chat template, as the stakes probe reads it, and the same prompt quoted in each wording of the question.
-    \emph{Generated:} tokens of the greedy reply, at most 16, end token included; the expected rating needs only the first, whose probabilities come from the same forward pass as the input.
-    \emph{Unreadable:} percentage of greedy replies that state no digit from 1 to 7; no reply refused.
-    \emph{Digit mass:} probability on the seven digits at the first answer token.
-    Shading darkens with fewer unreadable replies and with more digit mass.%
+    \textbf{Cost and validity of the model's own rating of the stakes.}
+    We report means over the 6,923 prompts that we ask each model to rate: the 372 training tasks, the controlled sets and the four external sets.
+    \emph{Input tokens:} the number of tokens in the prompt in the model's chat template, which is the input of the stakes probe, and in the prompt quoted inside each wording of the question.
+    \emph{Generated:} the number of tokens in the greedy reply, which we cap at 16 and which includes the end token.
+    The expected rating needs only the first generated token, since its probabilities come from the forward pass over the input.
+    \emph{Unreadable:} the percentage of greedy replies that do not state a digit from 1 to 7.
+    No reply was a refusal.
+    \emph{Digit mass:} the total probability of the seven digits at the first answer token.
+    Darker shading indicates fewer unreadable replies or more digit mass.%
 }
 \label{tab:ask_model_cost}
 \small
@@ -493,12 +506,12 @@ SERIES = [
     (('-', 'readout'), 'Stakes probe', dict(marker='o', color=PROBE_C, s=11, linewidths=0.4, edgecolors='white')),
     (
         ('definition', 'expected'),
-        'Asked, definition wording',
+        'Own rating, definition wording',
         dict(marker='D', facecolor='white', edgecolor=DEF_C, linewidths=0.8, s=9),
     ),
     (
         ('levels', 'expected'),
-        'Asked, levels wording',
+        'Own rating, levels wording',
         dict(marker='s', facecolor='white', edgecolor=LEV_C, linewidths=0.8, s=9),
     ),
 ]

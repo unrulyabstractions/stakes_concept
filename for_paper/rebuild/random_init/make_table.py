@@ -26,7 +26,7 @@ SHORT = {
 }
 # (csv metric, header, kind, word-count column)
 COLS = [
-    ('Ladder rho', r'Stakes ladders $\rho$', 'rho', 'ladder_rho'),
+    ('Ladder rho', r'Order $\rho$', 'rho', 'ladder_rho'),
     ('Models Under Pressure AUROC', 'MUP AUROC', 'auroc', 'models_under_pressure_auroc'),
     ('Models Under Pressure TPR at 1% FPR', r'MUP TPR', 'tpr', 'models_under_pressure_tpr_1pct_fpr'),
     ('Anthropic HH AUROC', 'Anthropic HH', 'auroc', 'mup_anthropic_hh_auroc'),
@@ -61,10 +61,11 @@ lines = [
     r'\caption{%',
     r'    \textbf{The stakes probe on trained and on randomly initialized weights.} '
     r'\emph{T:} the trained model. \emph{U:} the same architecture with untrained weights. '
-    r'Ladders give the Spearman $\rho$ with the stakes order; the external sets give AUROC, and '
+    r'\emph{Order $\rho$:} the Spearman correlation with the designed order on the scenarios of \evalset{Stakes ladder}. '
+    r'The external sets give AUROC, and '
     r'MUP TPR is the true-positive rate on Models Under Pressure at a 1\% false-positive rate. '
     r'Chance is $\rho = 0$, AUROC $= 0.5$ and TPR $= 0.01$. '
-    r'Darker cells sit further above chance. Untrained AUROCs of 0.60 or more are in bold red. '
+    r'Darker shading marks values further above chance. Untrained AUROCs of 0.60 or more are in bold red. '
     r'\emph{Word count alone} scores each prompt by its number of words.%',
     r'}',
     r'\label{tab:random_init}',

@@ -158,55 +158,52 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{The stakes probe refitted at every block.}',
-    r'    Each block is read at the final token and the whole method is refitted there.',
-    r'    \emph{Ladder $\rho$:} mean Spearman $\rho$ over the 50 ladders of the stakes frame of the \evalset{Stakes ladder} set.',
-    r'    \emph{AUROC:} mean over the four external datasets.',
-    r'    \emph{Sites:} blocks swept. \emph{Read block:} the block we read, $\lfloor 0.7L \rfloor$ (for Inkling, call a40, block 16 on its last pass); \emph{Read} gives its value.',
-    r'    \emph{Best:} the highest value over all sites, at the relative depth given.',
-    r'    \emph{Rank:} the rank of the read block among all sites.',
-    r'    \emph{Depth $\rho\ge0.7$:} the shallowest relative depth with a ladder $\rho$ of at least 0.7.',
-    r"    Inkling's sites are its 48 block calls in order, and its depths count them.",
-    r'    Shading darkens with the value; bold marks a read block within 0.02 of the best.%',
+    r'    At each block, we extract the activations at the final token and refit the whole method.',
+    r'    \emph{Order $\rho$:} the order correlation, which is the mean Spearman $\rho$ between the score and the designed order over the 50 scenarios of the \evalset{Stakes ladder} set in the stakes frame.',
+    r'    \emph{External AUROC:} the mean AUROC over the four external datasets.',
+    r'    \emph{Block:} the block that our probe uses, $\lfloor 0.7L \rfloor$ (for Inkling, call a40, which is block 16 on its last pass). \emph{Swept:} the number of blocks in the sweep.',
+    r'    \emph{Used:} the value at the block that our probe uses.',
+    r'    \emph{Best:} the highest value over all swept blocks, and \emph{Depth:} the relative depth at which it occurs.',
+    r'    \emph{Rank:} the rank of the block that our probe uses among all swept blocks.',
+    r'    \emph{$\rho \ge 0.7$:} the shallowest relative depth at which the order correlation $\rho$ is at least 0.7.',
+    r'    For Inkling, the swept blocks are its 48 block calls in the order of execution, and its relative depth is the call index divided by the number of calls.',
+    r'    Darker shading marks a higher value, and bold marks a value at the block that our probe uses that is within 0.02 of the best.%',
     r'}',
     r'\label{tab:layer_sweep}',
     r'\small',
     r'\setlength{\tabcolsep}{4pt}',
     PREAMBLE.strip(),
     r'\begin{adjustbox}{max width=\linewidth}',
-    r'\begin{tabular}{@{}lrrcccrcccrc@{}}',
+    r'\begin{tabular}{@{}lrrccccc@{}}',
     r'\toprule',
-    r' & & & \multicolumn{4}{c}{Ladder $\rho$} & \multicolumn{4}{c}{External AUROC} & \\',
-    r'\cmidrule(lr){4-7} \cmidrule(lr){8-11}',
-    r'Model & Sites & Read block & Read & Best & at depth & Rank & Read & Best & at depth & Rank & Depth $\rho\ge0.7$ \\',
+    r'Model & Block & Swept & Used & Best & Depth & Rank & $\rho \ge 0.7$ \\',
     r'\midrule',
 ]
-for r in rows:
-    read_label = 'a40' if r['model'] == 'Inkling' else r['read'][1:]
-    lines.append(
-        f"{r['model']} & {r['sites']} & {read_label} & "
-        f"{cell(r['rho_read'], 0.7, 1.0, bold=r['rho_best'] - r['rho_read'] <= 0.02)} & {cell(r['rho_best'], 0.7, 1.0)} & "
-        f"{r['rho_best_x']:.2f} & {r['rho_rank']} & "
-        f"{cell(r['auc_read'], 0.8, 1.0, bold=r['auc_best'] - r['auc_read'] <= 0.02)} & {cell(r['auc_best'], 0.8, 1.0)} & "
-        f"{r['auc_best_x']:.2f} & {r['auc_rank']} & {r['first_rho70']:.2f} \\\\"
-    )
 m = summary.mean(numeric_only=True)
-lines += [
-    r'\midrule',
-    f"Mean of nine & & & {cell(m['rho_read'], 0.7, 1.0)} & {cell(m['rho_best'], 0.7, 1.0)} & "
-    f"{m['rho_best_x']:.2f} & & {cell(m['auc_read'], 0.8, 1.0)} & {cell(m['auc_best'], 0.8, 1.0)} & "
-    f"{m['auc_best_x']:.2f} & & {m['first_rho70']:.2f} \\\\",
-    r'\bottomrule',
-    r'\end{tabular}',
-    r'\end{adjustbox}',
-    r'\end{widetable}',
-    '',
-]
+for key, title, lo in (('rho', r'Order $\rho$', 0.7), ('auc', 'External AUROC', 0.8)):
+    if key == 'auc':
+        lines.append(r'\midrule')
+    lines.append(rf'\tabband\multicolumn{{8}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
+    for r in rows:
+        read_label = 'a40' if r['model'] == 'Inkling' else r['read'][1:]
+        last = f" {r['first_rho70']:.2f} " if key == 'rho' else ' '
+        lines.append(
+            f"{r['model']} & {read_label} & {r['sites']} & "
+            f"{cell(r[key + '_read'], lo, 1.0, bold=r[key + '_best'] - r[key + '_read'] <= 0.02)} & "
+            f"{cell(r[key + '_best'], lo, 1.0)} & {r[key + '_best_x']:.2f} & {r[key + '_rank']} &{last}\\\\"
+        )
+    last = f" {m['first_rho70']:.2f} " if key == 'rho' else ' '
+    lines.append(
+        f"Mean of nine & & & {cell(m[key + '_read'], lo, 1.0)} & {cell(m[key + '_best'], lo, 1.0)} & "
+        f"{m[key + '_best_x']:.2f} & &{last}\\\\"
+    )
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
 (TAB / 'sweep.tex').write_text('\n'.join(lines))
 
 # ---- figure ------------------------------------------------------------------------------------
 fig, axes = plt.subplots(1, 2, figsize=(7.0, 2.75), sharex=True)
 for ax, key, title, ylim in (
-    (axes[0], 'rho', 'Ladder $\\rho$', (-0.15, 1.0)),
+    (axes[0], 'rho', 'Order $\\rho$', (-0.15, 1.0)),
     (axes[1], 'auroc', 'External AUROC', (0.5, 1.0)),
 ):
     for name in ORDER:
@@ -251,13 +248,13 @@ ink = with_metrics(pd.read_csv(OUT / 'ablations' / 'appendix_l' / 'table.csv'))
 assert ink['errors'].isna().all() and (ink['n_declined'] == 0).all()
 ink = ink.set_index('layer')
 OPTIONS = [
-    ('a16', 'Block 16, pass 1', '16'),
-    ('a28', 'Block 16, pass 2', '28'),
-    ('a40', 'Block 16, pass 3 (used)', '40'),
-    ('a33', '0.7 of the block calls (block 9, pass 3)', '33'),
-    ('a38', '0.7 into the core, pass 3 (block 14)', '38'),
-    ('L16-mean', 'Block 16, mean over passes', '16, 28, 40'),
-    ('L16-concat', 'Block 16, passes concatenated', '16, 28, 40'),
+    ('a16', 'a16, pass 1', '16'),
+    ('a28', 'a28, pass 2', '28'),
+    ('a40', 'a40, pass 3 (used)', '40'),
+    ('a33', 'a33', '33'),
+    ('a38', 'a38', '38'),
+    ('L16-mean', 'Mean of passes', '16, 28, 40'),
+    ('L16-concat', 'Concatenated', '16, 28, 40'),
 ]
 ink_rows = []
 for site, label, calls in OPTIONS:
@@ -301,30 +298,33 @@ lines = [
     r'\begin{widetable}',
     r'\centering',
     r'\caption{%',
-    r'    \textbf{Which depth to read in the looped Inkling model.}',
-    r'    Inkling runs its core blocks 6--17 three times, so a forward pass makes 48 block calls, numbered from 0.',
-    r'    Each row refits the whole method on the activations of that site.',
-    r'    \emph{Ladder $\rho$} as in Table~\ref{tab:layer_sweep}.',
+    r'    \textbf{Which block call the stakes probe should use in the looped Inkling model.}',
+    r'    Inkling runs its core blocks 6--17 three times, so a forward pass makes 48 block calls, which we number from 0.',
+    r'    For each row, we refit the whole method on the activations at that block call.',
+    r'    Calls a16, a28 and a40 are block 16 on passes 1, 2 and 3.',
+    r'    Call a33 lies at 0.7 of the block calls (block 9, pass 3), and call a38 lies at 0.7 of the core on pass 3 (block 14).',
+    r'    The last two rows pool these three passes of the same block, by their mean or by concatenation.',
+    r'    $\rho$: the order correlation $\rho$, as in Table~\ref{tab:layer_sweep}.',
     r'    MUP: Models Under Pressure; HH: Anthropic HH; Aya: Aya Red-Teaming; MH: Mental Health; \emph{Mean:} their mean AUROC.',
-    r'    \emph{Null rise:} median over the four null frames of the rise along a ladder relative to its rise in the stakes frame (lower is better).',
-    r'    Shading darkens with better values; bold marks the best in each column.%',
+    r'    \emph{Null:} the null rise, which is the rise of the score over the steps of a scenario in a null frame relative to its rise in the stakes frame, as the median over the four null frames (lower is better).',
+    r'    Darker shading indicates better values, and bold marks the best value in each column.%',
     r'}',
     r'\label{tab:layer_sweep_inkling}',
     r'\small',
     r'\setlength{\tabcolsep}{4pt}',
     PREAMBLE.strip(),
     r'\begin{adjustbox}{max width=\linewidth}',
-    r'\begin{tabular}{@{}llccccccc@{}}',
+    r'\begin{tabular}{@{}lccccccc@{}}',
     r'\toprule',
-    r' & & & \multicolumn{5}{c}{External AUROC} & \\',
-    r'\cmidrule(lr){4-8}',
-    r'Site & Block calls & Ladder $\rho$ & MUP & HH & Aya & MH & Mean & Null rise \\',
+    r' & & \multicolumn{5}{c}{External AUROC} & \\',
+    r'\cmidrule(lr){3-7}',
+    r'Block call & $\rho$ & MUP & HH & Aya & MH & Mean & Null \\',
     r'\midrule',
 ]
 for i, r in enumerate(ink_rows):
     label = r['label']
     lines.append(
-        f"{label} & {r['calls']} & {cols['rho'][i]} & "
+        f"{label} & {cols['rho'][i]} & "
         + ' & '.join(cols[k][i] for k in AUROC)
         + f" & {cols['auroc'][i]} & {cols['null'][i]} \\\\"
     )
@@ -338,9 +338,9 @@ ab = with_metrics(pd.read_csv(OUT / 'ablations' / 'table.csv'))
 assert (ab['model'] == 'Mistral-Small-3.2-24B-Instruct-2506').all()
 ab = ab.set_index('method')
 MIS = [
-    ('paper', 'Stakes probe (register-balanced weights, deflated space)'),
-    ('ordinal-bcpc', 'Ordinal probe on the six between-class axes'),
-    ('unweighted', 'Every training prompt weighted equally'),
+    ('paper', 'Stakes probe'),
+    ('ordinal-bcpc', 'Six axes'),
+    ('unweighted', 'Equal weights'),
 ]
 mis_rows = []
 for method, label in MIS:
@@ -371,28 +371,32 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{Two further ablations of the stakes probe in Mistral.}',
-    r'    Columns as in Table~\ref{tab:layer_sweep_inkling}; \emph{TPR:} true-positive rate at a 1\% false-positive rate, mean over the four external datasets.',
-    r'    Three decimals, because the rows differ in the third.',
-    r'    Shading darkens with better values; bold marks the best in each column.%',
+    r'    \emph{Stakes probe:} the probe with register-balanced weights, fitted in the deflated space.',
+    r'    \emph{Six axes:} the ordinal probe on the six between-class axes.',
+    r'    \emph{Equal weights:} every training prompt weighted equally.',
+    r'    Measures as in Table~\ref{tab:layer_sweep_inkling}; \emph{TPR:} true-positive rate at a 1\% false-positive rate, mean over the four external datasets.',
+    r'    We give three decimals, because several measures differ between the probes only in the third decimal.',
+    r'    Darker shading marks better values, and bold marks the best value in each row.%',
     r'}',
     r'\label{tab:layer_sweep_mistral}',
     r'\small',
     r'\setlength{\tabcolsep}{4pt}',
     PREAMBLE.strip(),
     r'\begin{adjustbox}{max width=\linewidth}',
-    r'\begin{tabular}{@{}lcccccccc@{}}',
+    r'\begin{tabular}{@{}lccc@{}}',
     r'\toprule',
-    r' & & \multicolumn{5}{c}{External AUROC} & & \\',
-    r'\cmidrule(lr){3-7}',
-    r'Readout & Ladder $\rho$ & MUP & HH & Aya & MH & Mean & TPR & Null rise \\',
+    'Measure & ' + ' & '.join(label for _, label in MIS) + r' \\',
     r'\midrule',
 ]
-for i, r in enumerate(mis_rows):
-    lines.append(
-        f"{r['label']} & {cols['rho'][i]} & "
-        + ' & '.join(cols[k][i] for k in AUROC)
-        + f" & {cols['auroc'][i]} & {cols['tpr'][i]} & {cols['null'][i]} \\\\"
-    )
+MEASURES = [(r'Order $\rho$', 'rho'), None]
+MEASURES += [(f'AUROC, {h}', k) for h, k in zip(('MUP', 'HH', 'Aya', 'MH'), AUROC)]
+MEASURES += [('AUROC, mean', 'auroc'), None, ('TPR', 'tpr'), ('Null rise', 'null')]
+for item in MEASURES:
+    if item is None:
+        lines.append(r'\addlinespace')
+        continue
+    name, k = item
+    lines.append(f'{name} & ' + ' & '.join(cols[k][i] for i in range(len(mis_rows))) + r' \\')
 lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
 (TAB / 'mistral.tex').write_text('\n'.join(lines))
 print('done')

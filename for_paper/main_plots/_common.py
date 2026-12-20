@@ -68,9 +68,13 @@ plt.rcParams.update(
 
 
 def _cell(s):
-    """'\\heatneg{5}{$-$0.013}' -> dict(value=-0.013, star=False, dagger=False); '--' -> value None."""
+    """'\\heatneg{5}{$-$0.013}' -> dict(value=-0.013, star=False, dagger=False, bold=False); '--' -> value None."""
     s = s.strip()
     m = re.fullmatch(r'\\heat(?:neg)?\{\d+\}\{(.*)\}', s)
+    if m:
+        s = m.group(1)
+    m = re.fullmatch(r'\\textbf\{(.*)\}', s)
+    bold = bool(m)
     if m:
         s = m.group(1)
     star = '$^{*}$' in s
@@ -78,8 +82,8 @@ def _cell(s):
     s = s.replace('$^{*}$', '').replace('$^{\\dagger}$', '')
     s = s.replace('$-$', '-').replace('$+$', '+').strip()
     if s in ('--', ''):
-        return dict(value=None, star=star, dagger=dagger, text=s)
-    return dict(value=float(s), star=star, dagger=dagger, text=s)
+        return dict(value=None, star=star, dagger=dagger, bold=bold, text=s)
+    return dict(value=float(s), star=star, dagger=dagger, bold=bold, text=s)
 
 
 def parse_table(name):

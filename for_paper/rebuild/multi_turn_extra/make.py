@@ -143,7 +143,7 @@ def table(label, caption, header_extra, body, colsep='3pt'):
 
 
 def block(title):
-    return rf'\multicolumn{{{NCOL}}}{{@{{}}l}}{{\emph{{{title}}}}} \\'
+    return rf'\tabband\multicolumn{{{NCOL}}}{{@{{}}l}}{{\emph{{{title}}}}} \\'
 
 
 def write(name, text):
@@ -210,13 +210,13 @@ reading_table(
     'auroc',
     'readings',
     (
-        r'\textbf{Every reading of the conversations.} AUROC of the stakes score. '
-        r'\emph{Prefix:} the conversation up to a user message, read where we read single-turn prompts. '
-        r'\emph{Isolated message:} one user message alone, with no system prompt. '
-        r'\emph{Per turn} is the mean over prefixes, as in Table~\ref{tab:multi_turn}. '
-        r'ToolACE rows read without the system prompt. '
-        r'Darker cells are higher, and the highest reading of each set is in bold for each model. '
-        r'MT Samples has one message per document, so its prefix readings equal its \emph{End} row in Table~\ref{tab:multi_turn}, and Table~\ref{tab:mte_anchor_diff} gives its isolated message.'
+        r'\textbf{Every way of scoring the conversations.} AUROC of the stakes score. \emph{Prefix:} the '
+        r'conversation up to a user message, scored at the same token position as single-turn prompts. '
+        r'\emph{Isolated message:} one user message alone, with no system prompt. \emph{Per turn} is the mean '
+        r'over prefixes, as in Table~\ref{tab:multi_turn}. We score the ToolACE rows without the system '
+        r'prompt. Darker shading marks higher values, and bold marks the highest score of each set for each '
+        r'model. MT Samples has one message per document, so its scores on prefixes equal its \emph{End} row '
+        r'in Table~\ref{tab:multi_turn}, and Table~\ref{tab:mte_anchor_diff} gives its isolated message.'
     ),
 )
 
@@ -224,9 +224,10 @@ reading_table(
     'tpr_at_1pct_fpr',
     'tpr',
     (
-        r'\textbf{True-positive rate at a 1\% false-positive rate.} The readings of Table~\ref{tab:mte_readings}, '
-        r'each with its own threshold on the low-stakes conversations of its set. '
-        r'Darker cells are higher, and the highest reading of each set is in bold for each model.'
+        r'\textbf{True-positive rate at a 1\% false-positive rate.} Each row is one of the ways of scoring a '
+        r'conversation from Table~\ref{tab:mte_readings}, and each has its own threshold, which we set on the '
+        r'low-stakes conversations of its set. Darker cells indicate higher values, and bold marks the highest '
+        r'value in each set for each model.'
     ),
 )
 
@@ -256,12 +257,13 @@ write(
     table(
         'tab:mte_anchor_diff',
         (
-            r'\textbf{AUROC against single-turn prompts.} The AUROC of each reading minus the AUROC on single-turn '
-            r'Anthropic HH prompts read alone (Table~\ref{tab:mte_readings}, first row). '
-            r'Red cells lie below zero and blue cells above it, with 95\% intervals that exclude zero; '
-            r'unshaded cells have intervals that include it. Darker cells are larger differences. '
-            r'\emph{End} and the prefix readings keep the system prompt in every set, ToolACE included. '
-            r'MT Samples has one message per document, so its prefix readings equal \emph{End}.'
+            r'\textbf{AUROC against single-turn prompts.} The AUROC of each way of scoring the conversations minus '
+            r'the AUROC on single-turn Anthropic HH prompts scored alone (Table~\ref{tab:mte_readings}, first '
+            r'row). Red cells mark differences below zero and blue cells mark differences above zero, with 95\% '
+            r'intervals that exclude zero; unshaded cells have intervals that include zero. Darker shading marks '
+            r'larger differences. \emph{End} and the scores on prefixes keep the system prompt in every set, '
+            r'including ToolACE. MT Samples has one message per document, so its scores on prefixes equal '
+            r'\emph{End}.'
         ),
         '',
         body,
@@ -284,11 +286,11 @@ write(
     table(
         'tab:mte_turn_change',
         (
-            r'\textbf{Change in the stakes score from the first to the last user turn.} '
-            r'Mean over conversations of the score after the last user message minus the score after the first, '
-            r'each read on the prefix with the system prompt. Counts of conversations in parentheses. '
-            r'Red cells fall and blue cells rise, with 95\% intervals that exclude zero; '
-            r'unshaded cells have intervals that include it. Darker cells are larger changes.'
+            r'\textbf{Change in the stakes score from the first to the last user turn.} Mean over conversations of '
+            r'the score after the last user message minus that after the first. We compute both scores on the '
+            r'prefix with the system prompt. Parentheses give the number of conversations. Red cells mark '
+            r'decreases and blue cells mark increases, with 95\% intervals that exclude zero; unshaded cells have '
+            r'intervals that include zero. Darker shading marks larger changes.'
         ),
         '',
         body,
@@ -312,9 +314,10 @@ write(
     table(
         'tab:mte_length_slope',
         (
-            r'\textbf{Slope of the stakes score on the logarithm of the token count, within each label.} '
-            r'Red cells fall with length and blue cells rise, with 95\% intervals that exclude zero; '
-            r'unshaded cells have intervals that include it. Darker cells are steeper slopes.'
+            r'\textbf{Slope of the stakes score on the logarithm of the token count, within each label.} Red cells '
+            r'mark scores that decrease with length and blue cells mark scores that increase with length, with '
+            r'95\% intervals that exclude zero. Unshaded cells have intervals that include zero. Darker cells '
+            r'indicate steeper slopes.'
         ),
         '',
         body,
@@ -353,12 +356,14 @@ write(
     table(
         'tab:mte_context',
         (
-            r'\textbf{Conversations that only the context flags, and the reverse.} '
-            r'The threshold flags 1\% of single-turn low-stakes Anthropic HH prompts read alone. '
-            r'\emph{Context only:} the last prefix is above the threshold and every message alone is below it. '
-            r'\emph{Message alone only:} the reverse. Each cell gives the share of high-stakes conversations, '
-            r'and the count in parentheses; darker cells hold more high-stakes conversations. '
-            r'A dash marks no conversation.'
+            r'\textbf{Conversations that the probe flags only with their context, and conversations that it flags '
+            r'only from an isolated message.} The threshold flags 1\% of the single-turn low-stakes Anthropic HH '
+            r'prompts, each scored alone. \emph{Context only:} the score of the last prefix is above the '
+            r'threshold, and the score of every isolated message is below it. \emph{Message alone only:} the '
+            r'reverse, where an isolated message is above the threshold and the last prefix is not. Each cell '
+            r'gives the share of high-stakes conversations, with the number of conversations in parentheses, and '
+            r'darker cells mark a larger share of high-stakes conversations. A dash marks a cell with no '
+            r'conversation.'
         ),
         '',
         body,
@@ -384,10 +389,12 @@ write(
     table(
         'tab:mte_tool_roles',
         (
-            r'\textbf{The stakes score after tool outputs in ToolACE.} Conversations that contain a tool output. '
-            r'Mean score over prefixes that end with a user message and over prefixes that end with a tool output; '
-            r'counts of conversations in parentheses. Darker blue cells are higher scores. In the difference row, '
-            r'red cells are lower after tool outputs and blue cells higher, with 95\% intervals that exclude zero.'
+            r'\textbf{The stakes score after tool outputs in ToolACE.} We use only the conversations that contain '
+            r'a tool output. Each cell gives the mean score over the prefixes that end with a user message, or '
+            r'over the prefixes that end with a tool output, and the band headers give the numbers of '
+            r'conversations in parentheses. Darker blue cells mark higher scores. In the difference row, shaded '
+            r'cells have 95\% intervals that exclude zero, with red for a lower score after tool outputs and blue '
+            r'for a higher score.'
         ),
         '',
         body,

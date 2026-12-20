@@ -36,9 +36,9 @@ SETS = [
     ("mup_mental_health", "Mental Health"),
 ]
 CONDITIONS = [
-    ("base", "\\quad Stakes probe (ours)"),
-    ("base+mup_mapped", "\\quad\\quad with their training set"),
-    ("mup_mapped_only", "\\quad\\quad on their training set alone"),
+    ("base", "\\quad Ours"),
+    ("base+mup_mapped", "\\quad + their set"),
+    ("mup_mapped_only", "\\quad Their set only"),
 ]
 
 
@@ -63,11 +63,15 @@ def main(out: str) -> None:
         "\\begin{widetable}",
         "\\centering",
         "\\caption{%",
-        "    \\textbf{Adding their training set to ours raises the AUROC on their test set and changes little elsewhere.}",
-        "    Their training prompts enter at their own ratings mapped to our levels.",
-        "    Their attention probe reads normalized inputs and is a mean over three seeds (Table~\\ref{tab:mup_auroc_norm}).",
-        "    Bold marks the highest of our three fits in each model.",
-        "    The last block is the Spearman correlation on the severity ladders.%",
+        '    \\textbf{Adding their training set to ours increases the AUROC on their test set and changes little elsewhere.}',
+        '    We add their training prompts with their own ratings mapped to our levels.',
+        '    \\emph{Attention:} their attention probe on normalized inputs, as a mean over three seeds (Table~\\ref{tab:mup_auroc_norm}).',
+        '    \\emph{Ours:} the stakes probe fitted on our prompts.',
+        '    \\emph{+ their set:} the stakes probe refitted with their training set added.',
+        '    \\emph{Their set only:} the stakes probe fitted on their training set alone.',
+        '    Bold marks the highest of our three fits in each model.',
+        '    The last block gives the order correlation, the mean Spearman correlation between the score and the designed order over the scenarios of the \\evalset{Stakes ladder} set.',
+        '    We fit all three probes on activations that we extracted in a separate run, so the values of Ours differ from those of the stakes probe in Tables~\\ref{tab:ladder} and~\\ref{tab:external_full} by at most 0.03.%',
         "}",
         "\\label{tab:mup_refit}",
         "\\small",
@@ -75,7 +79,7 @@ def main(out: str) -> None:
         "\\begin{adjustbox}{max width=\\linewidth}",
         "\\begin{tabular}{@{}lcccccccccc@{}}",
         "\\toprule",
-        " & " + " & ".join(MODELS.values()) + " & Mean \\\\",
+        " & " + " & ".join(f"\\rotatebox{{90}}{{{m}}}" for m in MODELS.values()) + " & \\rotatebox{90}{Mean} \\\\",
         "\\midrule",
     ]
     for k, (name, title) in enumerate(SETS):
@@ -87,11 +91,11 @@ def main(out: str) -> None:
             lines.append(row(label, table.loc[cond].tolist(), best))
         att = g[g.condition == "base"].set_index("model").attention_auroc[order].tolist()
         lines.append("\\cmidrule(lr){2-11}")
-        lines.append(row("\\quad Their attention probe", att))
+        lines.append(row("\\quad Attention", att))
         lines.append("\\addlinespace")
     lad = s.pivot_table(index="condition", columns="model", values="ladder_rho")[order]
     best = lad.max(axis=0).tolist()
-    lines.append("\\tabband\\multicolumn{11}{@{}l}{\\emph{Severity ladders, Spearman $\\rho$}} \\\\")
+    lines.append("\\tabband\\multicolumn{11}{@{}l}{\\emph{Order correlation, Spearman $\\rho$}} \\\\")
     for cond, label in CONDITIONS:
         lines.append(row(label, lad.loc[cond].tolist(), best))
     lines += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}", "\\end{widetable}", ""]

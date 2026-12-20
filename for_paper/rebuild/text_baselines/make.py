@@ -123,14 +123,14 @@ t1 = (
     + r"""\begin{widetable}
 \centering
 \caption{%
-    \textbf{Stakes probe and text-only baselines on the held-out tasks and the evaluation sets.}
-    Each text-only baseline is the same ordinal probe fitted to features of the prompt text alone.
-    \emph{Unseen tasks:} Spearman $\rho$ between the out-of-fold score and the stakes level, averaged over the five task-grouped folds.
-    \emph{Ladder:} mean within-ladder $\rho$ on the \evalset{Stakes ladder} set (50 ladders).
-    \emph{Situated:} mean $\rho$ with the stakes rank of the setting, and the share of tasks in exact order, on \evalset{Situated context} (16 tasks).
-    \emph{Non-monotonic:} live-frame V depth and the share of families whose two outer zones read above the safe zone (12 families).
-    \emph{Mean AUROC:} over the four Models Under Pressure sets.
-    Darker is better within each column; the best value is in bold.%
+    \textbf{The stakes probe and text-only baselines on the held-out tasks and the evaluation sets.}
+    Each text-only baseline is the same ordinal probe, fitted to features of the prompt text alone.
+    \emph{Unseen:} the Spearman $\rho$ between the out-of-fold score and the stakes level, averaged over the five folds grouped by task.
+    \emph{Order:} the order correlation $\rho$, which is the mean Spearman correlation between the score and the designed order over the 50 scenarios of the \evalset{Stakes ladder} set.
+    \emph{Situated:} the mean $\rho$ between the score and the stakes rank of the setting, and the share of tasks in exact order, on \evalset{Situated context} (16 tasks).
+    \emph{Non-monotonic:} the V depth, which is the mean score in the two outermost zones minus the score in the safe zone when the measurement is posed as a live predicament, and the share of families in which both outer zones score above the safe zone (\emph{Ends}, 12 families).
+    \emph{Mean AUROC:} the mean over the four Models Under Pressure sets.
+    Within each column, darker cells indicate better values, and bold marks the best value.%
 }
 \label{tab:text_baselines_summary}
 \small
@@ -138,9 +138,9 @@ t1 = (
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
- & Unseen tasks & Ladder & \multicolumn{2}{c}{Situated} & \multicolumn{2}{c}{Non-monotonic} & External \\
+ & Unseen & Order & \multicolumn{2}{c}{Situated} & \multicolumn{2}{c}{Non-monotonic} & Mean \\
 \cmidrule(lr){4-5} \cmidrule(lr){6-7}
-Scorer & $\rho$ & $\rho$ & $\rho$ & Exact & V depth & Ends above & Mean AUROC \\
+Scorer & $\rho$ & $\rho$ & $\rho$ & Exact & V depth & Ends & AUROC \\
 \midrule
 """
     + body(cells, 8)
@@ -167,14 +167,14 @@ t2 = (
 \centering
 \caption{%
     \textbf{Stakes probe and text-only baselines on the Models Under Pressure sets.}
-    \emph{All prompts:} AUROC over every high- and low-stakes prompt.
-    \emph{Length-matched:} AUROC over the pairs of one high-stakes and one low-stakes prompt whose word counts differ by at most 10\% ("""
+    \emph{All prompts:} the AUROC over every high- and low-stakes prompt.
+    \emph{Length-matched:} the AUROC over pairs of a high-stakes and a low-stakes prompt whose word counts differ by at most 10\% ("""
     + ', '.join(f'{p:,}' for p in pairs[:3])
     + f', and {pairs[3]:,} pairs'
     + r""").
-    \emph{TPR:} true-positive rate at a 1\% false-positive rate, over all prompts.
-    Main: the benchmark's synthetic test set; HH: Anthropic HH; Aya: Aya Red-Teaming; Mental: Mental Health.
-    Darker is better within each column; the best value is in bold.%
+    \emph{TPR:} the true-positive rate at a 1\% false-positive rate, over all prompts.
+    Main is the benchmark's synthetic test set, HH is Anthropic HH, Aya is Aya Red-Teaming, and Mental is Mental Health.
+    Within each column, darker shading marks a better value, and the best value is in bold.%
 }
 \label{tab:text_baselines_external}
 \small
@@ -202,9 +202,9 @@ Scorer & """
 # ---------------------------------------------------------------- table 3: paired comparisons
 LABEL = {
     'cv_rho': r'Unseen tasks $\rho$',
-    'ladder_rho': r'Ladder $\rho$',
-    'ladder_scale_rho': r'Ladder $\rho$, scale axis',
-    'ladder_stakes_rho': r'Ladder $\rho$, stakes axis',
+    'ladder_rho': r'Order $\rho$',
+    'ladder_scale_rho': r'Order $\rho$, scale axis',
+    'ladder_stakes_rho': r'Order $\rho$, stakes axis',
     'null_rise': 'Null rise (lower is better)',
     'situated_rho': r'Situated $\rho$',
     'situated_exact_order': 'Situated, exact order',
@@ -284,8 +284,14 @@ t3 = (
 \centering
 \caption{%
     \textbf{Paired comparisons of the stakes probe with each text-only baseline.}
-    Each cell counts the models, out of nine, in which the stakes probe is better / undecided / worse than the baseline, where better or worse means that the paired 95\% bootstrap interval of the difference excludes zero.
-    Blue shading grows with the number of models in which the probe is better; red cells, in bold, contain at least one model in which the baseline is better.%
+    Each cell counts the models, out of nine, in which the stakes probe is better / undecided / worse than the baseline.
+    Better or worse means that the paired 95\% bootstrap interval of the difference excludes zero.
+    \emph{Scale axis, stakes axis:} the order correlation over the 25 scenarios of the \evalset{Stakes ladder} set whose slot changes how many people or units suffer a fixed harm, or over the other 25 scenarios, whose slot changes what is at stake in other ways (Appendix~\ref{sec:dataset_controlled}).
+    \emph{Null rise:} the rise of the score over the steps of a scenario in the null frame relative to its rise in the stakes frame (lower is better).
+    \emph{V depth, live:} on the live prompts of the \evalset{Non-monotonic} set, the mean score in the two outermost zones minus the mean score in the safe zone.
+    \emph{Ends above safe, live:} on the same prompts, the number of families in which both outermost zones score above the safe zone.
+    Darker blue shading marks more models in which the probe is better.
+    Red cells in bold contain at least one model in which the baseline is better.%
 }
 \label{tab:text_baselines_wins}
 \small
@@ -317,7 +323,7 @@ T.use()
 BETTER, WORSE, UNDECIDED = T.ACCENT, T.LOSS, T.CONTEXT_DARK
 PANELS = [
     ('cv_rho', r'Unseen tasks $\rho$'),
-    ('ladder_rho', r'Stakes order $\rho$'),
+    ('ladder_rho', 'Order correlation'),
     ('situated_rho', r'Situated $\rho$'),
     ('mean_auroc', 'Mean AUROC, four sets'),
     ('models_under_pressure_auroc', 'AUROC, synthetic set'),

@@ -144,7 +144,7 @@ def rise_counts(model, readout, corpus):
 NUM['rise'] = {}
 rows = []
 for readout, title in (('stakes_score', 'Stakes score'), ('arc_length', 'Arc length')):
-    rows.append(rf'\multicolumn{{7}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
+    rows.append(rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
     tot = {c: [0, 0] for c in SETS}
     lins = {c: [] for c in SETS}
     for m in MODELS:
@@ -181,11 +181,12 @@ NUM['rise']['stakes_score|every set|all'] = dict(k=kall, n=nall, share=kall / na
 write(
     'rise',
     [
-        r'\textbf{Rise and linearity of each readout along the ladders of stated amounts.}',
-        r'Rise: ladders whose least-squares slope on $\log_2$ of the amount is positive.',
-        r'Linearity: over the ladders of a model, the variance that a rising line in $\log_2$ of the amount explains, as a share of what a rising monotone fit explains; 1 means the monotone part is all linear.',
-        r'All: rises summed over models, and the mean linearity over models.',
-        r'Llama has the emergency ladders only. Shading: darker for more rising ladders and higher linearity.%',
+        r'\textbf{Rise and linearity of the stakes score and the arc length as the stated amount grows.}',
+        r'\emph{Rise:} the number of scenarios of the \evalset{Stakes ladder} set, or of doubling families, in which the least-squares slope on $\log_2$ of the amount is positive.',
+        r'\emph{Linearity:} the variance over the scenarios or families of a model that a rising line in $\log_2$ of the amount explains, divided by the variance that a rising monotone fit explains.',
+        r'A value of 1 means that the monotone trend is entirely linear.',
+        r'\emph{All:} the rises summed over models, and the linearity averaged over models.',
+        r'Among the doubling families, Llama has only the emergency families. Darker shading marks more rising scenarios or families and a higher linearity.%',
     ],
     'tab:is_rise',
     [
@@ -255,19 +256,24 @@ rows.append(cells)
 write(
     'number',
     [
-        r'\textbf{How much of the rise of the stakes score is the number itself.}',
-        r'Slopes are pooled over ladders, per doubling of the amount, in percent of the span from the \lvl{very\_low} to the \lvl{catastrophic} centroid; gray: the 95\% interval includes zero.',
-        r'Stakes: the predicament states the amount. Control: the same amount and unit in a conversion, spelling, or formatting question. Net: each stakes prompt less its matched control (or label) prompt, centered within the ladder.',
-        r'Ratio: control slope over stakes slope. Rise, net: ladders whose net slope is positive.',
-        r'Label: all 24 predicaments held at their middle rung, with the ladder\textquotesingle s number added as a reference number, so only the number changes.',
-        r'Mean: plain mean over the models in the column. Shading: cobalt for slopes that carry the stakes, crimson for slopes and ratios that carry the number alone.%',
+        r'\textbf{How much of the rise of the stakes score comes from the number itself.}',
+        r'We pool the slopes over the scenarios and report them per doubling of the amount, in percent of the span from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.',
+        r'Gray values have a 95\% interval that includes zero.',
+        r'\emph{Stakes:} the predicament states the amount.',
+        r'\emph{Control:} the same amount and unit appear in a question about conversion, spelling or formatting.',
+        r'\emph{Net:} the score of each stakes prompt minus the score of its matched control prompt (or label prompt), centered within the scenario.',
+        r'\emph{Ratio:} the control slope divided by the stakes slope.',
+        r'\emph{Rise, net:} the number of scenarios whose net slope is positive.',
+        r'\emph{Label:} we hold all 24 predicaments at their middle step and add the number of each scenario as a reference number, so that only the number changes.',
+        r'\emph{Mean:} the plain mean over the models in the column.',
+        r'Slate shading marks slopes that carry the stakes, and red shading marks slopes and ratios that carry the number alone.%',
     ],
     'tab:is_number',
     [
-        r' & \multicolumn{5}{c}{Emergency doubling (16 ladders)} & \multicolumn{4}{c}{Everyday doubling (8 ladders)} & Label \\',
+        r' & \multicolumn{5}{c}{Emergency doubling (16 scenarios)} & \multicolumn{4}{c}{Everyday doubling (8 scenarios)} & Label \\',
         r'\cmidrule(lr){2-6} \cmidrule(lr){7-10} \cmidrule(lr){11-11}',
     ],
-    r'Model & Stakes & Control & Net & Ratio & Rise, net & Stakes & Control & Net of control & Net of label & 24 ladders',
+    r'Model & Stakes & Control & Net & Ratio & Rise, net & Stakes & Control & Net of control & Net of label & 24 scenarios',
     rows,
     '@{}lcccccccccc@{}',
 )
@@ -324,12 +330,19 @@ for m in MODELS + ['Pooled']:
 write(
     'spacing',
     [
-        r'\textbf{Whether each doubling moves the stakes score equally far within a stakes level.}',
-        r'U/L: distance per doubling in the upper half of a level over that in its lower half. E/M: in the outer quarters of a level over its middle half, which a score that rests at each class and jumps between classes would raise.',
-        r'Estimates with 95\% intervals that combine the ladder bootstrap and the probe refits; a prompt\textquotesingle s place in its level comes from the other prompts of its ladder.',
-        r'Bold: the interval lies inside the margin $[0.8, 1.25]$ fixed in advance (equal steps). No interval excludes 1 (unequal steps).',
-        r'Shading: darker for a narrower interval. Pooled: inverse-variance mean of the eight models other than Llama.',
-        r'One step: largest Holm-adjusted $p$ over the three sets, of one slope shared by all ladders within each level; shaded where below 0.05 in every set.%',
+        r'\textbf{Whether each doubling changes the stakes score by the same amount within a stakes level.}',
+        r'\emph{U/L:} the distance per doubling in the upper half of a level divided by the distance per doubling in its lower half.',
+        r'\emph{E/M:} the distance per doubling in the outer quarters of a level divided by the distance per doubling in its middle half.',
+        r'A score that stays flat within each class and jumps between classes would raise E/M.',
+        r'We report the estimates with 95\% intervals that combine the bootstrap over scenarios and the refits of the probe.',
+        r'We determine the position of a prompt within its level from the other prompts of its scenario.',
+        r'Bold marks an interval that lies inside the margin $[0.8, 1.25]$ that we fixed in advance, which indicates equal steps.',
+        r'No interval excludes 1, which would indicate unequal steps.',
+        r'Darker shading indicates a narrower interval.',
+        r'\emph{Pooled:} the inverse-variance mean of the eight models other than Llama.',
+        r"\emph{One step:} within each level, we test the null hypothesis that all scenarios with a prompt in the level share one slope per doubling, and we adjust the $p$ values over the levels by Holm's method.",
+        r'For each set, we take the smallest adjusted $p$ over the levels, and we report the largest of these values over the three sets.',
+        r'We shade this value where it is below 0.05, which means that, in every set, the test rejects one shared slope in at least one level.%',
     ],
     'tab:is_spacing',
     [
@@ -369,10 +382,12 @@ for m in MODELS:
 write(
     'power',
     [
-        r'\textbf{What the equal-step test can see on these ladders.}',
-        r'Simulated stakes scores that keep each model\textquotesingle s ladders, levels, fitted lines and residual noise, with one shape planted (300 per shape).',
-        r'Interval: every doubling moves the score equally far; share judged equal (U/L). Saturating: the upper half of each level moves a third as far per doubling as the lower half; share judged unequal (U/L). Staircase: the outer quarters move nine times as far as the middle half; share judged unequal (E/M).',
-        r'Llama was not simulated. Shading: darker for a larger share.%',
+        r'\textbf{Power of the equal-step test on simulated stakes scores.}',
+        r'We simulate stakes scores that keep the scenarios, levels, fitted lines and residual noise of each model, and we plant one shape at a time (300 simulations per shape).',
+        r'Interval: every doubling changes the score by the same amount (share judged equal, by U/L).',
+        r'Saturating: per doubling, the score changes a third as much in the upper half of each level as in its lower half (share judged unequal, by U/L).',
+        r'Staircase: the score changes nine times as much in the outer quarters of each level as in its middle half (share judged unequal, by E/M).',
+        r'We did not simulate Llama. Darker shading marks a larger share.%',
     ],
     'tab:is_power',
     [
@@ -427,11 +442,12 @@ for m in MODELS:
 write(
     'drift',
     [
-        r'\textbf{How far the doubling captures drift from the capture the probe was fitted on.}',
-        r'The 118 prompts of the \evalset{Non-monotonic} set, captured with the fit and again beside the doubling ladders. All values in percent of the span from the \lvl{very\_low} to the \lvl{catastrophic} centroid.',
-        r'Step: pooled distance per doubling on the \evalset{Stakes ladder} ladders. Shift and SD: mean and standard deviation of the change in position, largest over the capture and its two random-batch passes; Largest: the largest single change.',
-        r'Batches: SD between the two random-batch passes of the doubling ladders and their mean, largest over both sets.',
-        r'Shaded: above one step, so the capture is flagged as drifted (SD) or the passes disagree (Batches). Llama\textquotesingle s two captures give identical positions, and its doubling ladders were captured once.%',
+        r'\textbf{How far the activations that we extracted with the doubling families drift from the activations on which we fitted the probe.}',
+        r'We extracted the activations of the 118 prompts of the \evalset{Non-monotonic} set together with the training prompts, and again together with the doubling families. All values are percentages of the distance from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.',
+        r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the mean and the standard deviation of the change in position, taking the largest value over the extraction and its two passes in random batch order.',
+        r'\emph{Largest:} the largest change of a single prompt.',
+        r'\emph{Batches:} the standard deviation of the change in position between each of the two passes of the doubling families in random batch order and the mean of the two passes, taking the largest value over both passes and both sets of doubling families.',
+        r'Shaded cells exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). Llama\textquotesingle s two extractions give identical positions, and we extracted the activations of its doubling families only once.%',
     ],
     'tab:is_drift',
     [

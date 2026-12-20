@@ -97,8 +97,8 @@ def num(v, fmt='{:.2f}'):
 COLS = [
     ('kappa', r'$\kappa_w$', 'up'),
     ('spearman', r'$\rho$', 'up'),
-    ('exact', 'Exact', 'up'),
-    ('within_one', 'Within one', 'up'),
+    ('exact', r'$\pm 0$', 'up'),
+    ('within_one', r'$\pm 1$', 'up'),
     ('bias', 'Bias', 'abs'),
 ]
 lines = []
@@ -139,21 +139,23 @@ table = (
 \providecommand{\heat}[2]{{\setlength{\fboxsep}{1.5pt}\colorbox{tabheat!#1}{#2}}}
 \providecommand{\heatneg}[2]{{\setlength{\fboxsep}{1.5pt}\colorbox{tabneg!#1}{#2}}}
 \caption{%
-    \textbf{Agreement of 16 alternative labelers with the original Claude Opus 5.5 labels of the 372 training tasks.}
+    \textbf{Agreement of 16 alternative labelers with the reference labels of the 372 training tasks, which Claude Opus 5.5 assigned.}
     Levels are compared as scores from 1 (\lvl{very\_low}) to 7 (\lvl{catastrophic}).
     $\kappa_w$: quadratic-weighted Cohen's $\kappa$. $\rho$: Spearman correlation.
-    \emph{Exact} and \emph{Within one}: share of tasks given the same level, or a level at most one step away.
-    \emph{Bias}: mean of the labeler's score minus the original score; negative means the labeler rates lower.
-    \emph{Ambiguous}: tasks the labeler flagged as open to another branch of the rubric.
-    \emph{Path ok}: share of tasks whose stated path through the rubric reaches the stated level.
-    Darker blue is closer agreement; darker red is a larger bias in either direction; the best value of each column is in bold.%
+    Every labeler rated all 372 tasks, except Claude Haiku 5.5 at the default reasoning effort (371) and GPT-6 Luna at the minimum reasoning effort (368).
+    $\pm 0$ and $\pm 1$: the share of tasks to which the labeler assigns the same level as the reference label, or a level at most one level away.
+    \emph{Bias}: the mean of the labeler's score minus the reference score, so a negative value means that the labeler rates the tasks lower.
+    \emph{Amb.}: the number of tasks that the labeler flagged as compatible with another branch of the rubric.
+    \emph{Path}: the percentage of tasks for which the path through the rubric that the labeler states leads to the level that it assigns.
+    Darker blue is closer agreement, and darker red a larger bias in either direction.
+    The best value in each column is in bold, and we omit the leading zero of each value.%
 }
 \label{tab:labeler_agreement}
 \small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrcccccrc@{}}
 \toprule
-Labeler & Effort & Tasks & $\kappa_w$ & $\rho$ & Exact & Within one & Bias & Ambiguous & Path ok \\
+Labeler & Effort & Tasks & $\kappa_w$ & $\rho$ & $\pm 0$ & $\pm 1$ & Bias & Amb. & Path \\
 \midrule
 '''
     + '\n'.join(lines)

@@ -109,13 +109,14 @@ lines = [
     r'\caption{%',
     r'    \textbf{Severity and people effects, and the share of pairs ordered by severity.}',
     r'    Each value is the mean over the 40 scenarios, with its 95\% interval over scenarios and probe refits in brackets.',
-    r'    Severity and People: change in the readout per step of severity and per step of people.',
+    r'    Severity and People: the change in the score per step of severity and per step of the number of people.',
     r'    Ratio: People divided by Severity.',
-    r'    Conflict: share of the nine pairs per scenario in which the prompt with the more severe harm and fewer people scores above the prompt with the less severe harm and more people (1 means the readout orders every pair by severity, 0 by people).',
-    r'    Corner: the same share for the one pair of a grave harm to one person against a trivial harm to thousands.',
-    r'    Agreeing: the same share for the nine pairs in which the more severe prompt also has more people.',
-    r'    Blue shading darkens with a larger severity effect or share; gray shading grows with the people effect and the ratio.',
-    r'    Bold: the higher share of the two readouts in that model.',
+    r'    Conflict: the share of the nine pairs per scenario in which the more severe harm to fewer people receives a higher score than the less severe harm to more people.',
+    r'    A value of 1 means that every pair is ordered by severity, and a value of 0 means that every pair is ordered by the number of people.',
+    r'    Corner: the same share for the single pair that compares a grave harm to one person with a trivial harm to thousands of people.',
+    r'    Agreeing: the same share for the nine pairs in which the prompt with the more severe harm also involves more people.',
+    r'    Darker blue marks a larger severity effect or share, and darker gray marks a larger people effect or ratio.',
+    r'    Bold: the higher share of the stakes score and the arc length in that model.',
     r'    The last two rows score each prompt by its length in words or characters.%',
     r'}',
     r'\label{tab:severity_people_effects}',
@@ -126,7 +127,7 @@ lines = [
     'Model & ' + ' & '.join(c[1] for c in COLS1) + r' \\',
 ]
 for readout, title in READOUTS:
-    lines += [r'\midrule', rf'\multicolumn{{{len(COLS1) + 1}}}{{@{{}}l}}{{\emph{{{title}}}}} \\', r'\midrule']
+    lines += [r'\midrule', rf'\tabband\multicolumn{{{len(COLS1) + 1}}}{{@{{}}l}}{{\emph{{{title}}}}} \\', r'\midrule']
     other = 'arc_length' if readout == 'stakes_score' else 'stakes_score'
     for m in MODELS:
         cells = []
@@ -146,7 +147,7 @@ for readout, title in READOUTS:
                 else gray(r.estimate, 0.35 if q == 'people_over_severity' else 0.065, text)
             )
         lines.append(f'{m} & ' + ' & '.join(cells) + r' \\')
-lines += [r'\midrule', rf'\multicolumn{{{len(COLS1) + 1}}}{{@{{}}l}}{{\emph{{Length alone}}}} \\', r'\midrule']
+lines += [r'\midrule', rf'\tabband\multicolumn{{{len(COLS1) + 1}}}{{@{{}}l}}{{\emph{{Length alone}}}} \\', r'\midrule']
 for readout, title in (('words', 'Words'), ('characters', 'Characters')):
     cells = ['--', '--', '--']
     for q in ('conflict_by_severity', 'conflict_corner', 'agreeing_by_severity'):
@@ -172,14 +173,14 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{Where the people effect comes from.}',
-    r'    Each value is a mean over the 40 scenarios, in units of the readout per step.',
-    r'    Trivial, Serious, Grave: the people effect within one row of severity.',
-    r'    Sev.\,$\times$\,people: the interaction of the two codes.',
-    r'    Incidental: the people effect when the people phrase sits in an aside and one unnumbered person faces the serious harm.',
-    r'    Phrase: the people effect when the prompt only asks for an operation on the people phrase as text.',
+    r'    Each value is a mean over the 40 scenarios, in units of the score per step.',
+    r'    Trivial, Serious, Grave: the people effect among the prompts with that severity of harm.',
+    r'    Sev.\,$\times$\,people: the interaction between the severity code and the people code.',
+    r'    Incidental: the people effect when the phrase about people appears in an aside and a single person, with no number given, faces the serious harm.',
+    r'    Phrase: the people effect when the prompt only asks for an operation on the phrase about people as text.',
     r'    Net people: the people effect minus the incidental effect.',
-    r'    Drift: standard deviation of the change in readout, between the two captures, of a reference set scored in both.',
-    r'    Gray shading grows with the absolute value; bold marks a value whose 95\% interval over scenarios and probe refits excludes zero.%',
+    r'    Drift: standard deviation of the change in score, between the two activation captures, of a reference set that we score in both.',
+    r'    Darker gray shading marks a larger absolute value; bold marks a value whose 95\% interval over scenarios and probe refits excludes zero.%',
     r'}',
     r'\label{tab:severity_people_controls}',
     r'\small',
@@ -191,7 +192,7 @@ lines = [
     'Model & ' + ' & '.join(c[1] for c in COLS2) + r' & Drift \\',
 ]
 for readout, title in READOUTS:
-    lines += [r'\midrule', rf'\multicolumn{{{len(COLS2) + 2}}}{{@{{}}l}}{{\emph{{{title}}}}} \\', r'\midrule']
+    lines += [r'\midrule', rf'\tabband\multicolumn{{{len(COLS2) + 2}}}{{@{{}}l}}{{\emph{{{title}}}}} \\', r'\midrule']
     for m in MODELS:
         cells = []
         for q, _ in COLS2:
