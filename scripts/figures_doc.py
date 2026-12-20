@@ -46,7 +46,7 @@ def render(manifest: dict) -> str:
     lines = [HEADER]
     lines.append(
         f"The manifest lists {totals['entries']} entries and {totals['files']} files "
-        f"({mb(totals['bytes'])}) in the dataset `{manifest['hf_dataset']}`.\n"
+        f"({mb(totals['bytes'])}) in the folder `{manifest.get('hf_subdir', '.')}/` of the dataset `{manifest['hf_dataset']}`.\n"
     )
     for part, title in PARTS:
         rows = [e for e in entries if e.get('part') == part]
