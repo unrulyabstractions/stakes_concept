@@ -67,7 +67,7 @@ Both datasets are public under CC BY 4.0. Only the first author can upload to th
 | Dataset | What it holds | Built by |
 |---|---|---|
 | `unrulyabstractions/stakes-score` | The prompt data: the labeled task set, every training prompt, and the controlled evaluation sets | `scripts/build_hf_dataset.py` |
-| `unrulyabstractions/stakes-score-results` | The inputs and scripts of every paper figure and table, each at its path in this repository, plus `MANIFEST.json` | `scripts/figure_manifest.py build --stage DIR`, then `hf upload` |
+| `unrulyabstractions/stakes-score`, folder `results/` | The inputs and scripts of every paper figure and table, each at its path in this repository, plus `MANIFEST.json` | `scripts/figure_manifest.py build --stage DIR`, then `hf upload` |
 
 Neither dataset copies another group's dataset text.
 The Models Under Pressure prompts and the tool-call text of the agent benchmarks are left out.
@@ -133,7 +133,7 @@ The scripts under `for_paper/rebuild/` find the repository from their own path, 
 
 5. Redraw the new entry with `scripts/rebuild_figures.py --figure <label>` and compare it with the paper's copy.
 6. Upload the staged inputs, which only the dataset owner can do:
-   `hf upload unrulyabstractions/stakes-score-results /tmp/stage . --repo-type dataset`.
+   `hf upload unrulyabstractions/stakes-score /tmp/stage results --repo-type dataset`.
    Check first that the stage holds no private paths and no text of other groups' datasets.
 7. Commit `sources.json`, `MANIFEST.json` and `docs/FIGURES.md` together.
    `tests/test_figures_doc.py` fails when `docs/FIGURES.md` is out of step with the manifest.

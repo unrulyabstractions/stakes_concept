@@ -42,7 +42,8 @@ def download(
     with tempfile.TemporaryDirectory(prefix='pull_figure_data_') as tmp:
         for p in todo:
             try:
-                got = Path(hf_hub_download(repo_id, p, repo_type='dataset', revision=revision, local_dir=tmp))
+                remote = f"{manifest['hf_subdir']}/{p}" if manifest.get('hf_subdir') else p
+                got = Path(hf_hub_download(repo_id, remote, repo_type='dataset', revision=revision, local_dir=tmp))
             except Exception as exc:  # noqa: BLE001 - report every failure, keep going
                 report['failed'].append(f'{p}: {type(exc).__name__}: {exc}')
                 continue

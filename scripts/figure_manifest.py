@@ -40,7 +40,9 @@ SOURCES = DATA_DIR / 'sources.json'
 MANIFEST = DATA_DIR / 'MANIFEST.json'
 # The Hugging Face account that holds the datasets. Set STAKES_HF_OWNER to use a mirror, such as an anonymous one.
 HF_OWNER = os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions')
-HF_REPO = f'{HF_OWNER}/stakes-score-results'
+HF_REPO = f'{HF_OWNER}/stakes-score'
+# The folder of that dataset that holds the figure inputs: file <p> of the manifest is <HF_SUBDIR>/<p> on the Hub.
+HF_SUBDIR = 'results'
 PAPER_PREFIX = 'out/paper_inputs/'
 SESSION_PREFIX = 'out/session_scripts/'
 
@@ -242,6 +244,7 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
     manifest = {
         'version': 1,
         'hf_dataset': HF_REPO,
+        'hf_subdir': HF_SUBDIR,
         'about': 'Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the '
         'stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; '
         'out/session_scripts/<p> is a script kept only on the Hub so far.',

@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 161 entries and 588 files (143.0 MB) in the dataset `unrulyabstractions/stakes-score-results`.
+The manifest lists 161 entries and 588 files (143.0 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 

@@ -12,7 +12,7 @@ A collaborator can pull only the inputs one figure needs, redraw it, and change 
 | `MANIFEST.json` | Every paper figure and table: its LaTeX label, its script, its run steps, and the bytes and sha256 of every input and code file. The pull and rebuild scripts read it. |
 | `sources.json` | The same entries without sizes and hashes. Edit it by hand when a figure changes. |
 
-The inputs live in the public Hugging Face dataset `unrulyabstractions/stakes-score-results`.
+The inputs live in the folder `results/` of the public Hugging Face dataset `unrulyabstractions/stakes-score`.
 Each file sits there at its path in this repository, such as `out/ask_model/table.csv`.
 One prefix stands for files that are not in this repository.
 
@@ -83,7 +83,7 @@ When a figure gains an input or a new script, edit its entry in `sources.json`, 
 
 ```
 .venv/bin/python scripts/figure_manifest.py build --stage /tmp/stage
-hf upload unrulyabstractions/stakes-score-results /tmp/stage . --repo-type dataset
+hf upload unrulyabstractions/stakes-score /tmp/stage results --repo-type dataset
 ```
 
 `build` hashes every file again, so rerun it whenever an input changes.

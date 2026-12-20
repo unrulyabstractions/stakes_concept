@@ -1,6 +1,7 @@
 {
  "version": 1,
- "hf_dataset": "unrulyabstractions/stakes-score-results",
+ "hf_dataset": "unrulyabstractions/stakes-score",
+ "hf_subdir": "results",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
   "entries": 161,
