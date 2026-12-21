@@ -42,7 +42,6 @@ MODELS = {
     'Qwen4': 'Qwen4-35B-A3B',
 }
 GRID_SHAPE = (3, 3)  # one panel per model, in MODELS order
-MISSING = {('Llama', 'safetybench'), ('Llama', 'toolemu')}
 METRIC_STYLE = {'ladder_rho': '-', 'ext_auroc': (0, (2.2, 1.4))}
 BINS = (0, 250, 1000, 4000, 8000)
 BIN_LABEL = ('0', '250', '1k', '4k', '8k')
@@ -174,8 +173,7 @@ def transfer_figure():
                     & (t['probe'] == probe)
                     & (t['model'] == model)
                 ]
-                # Llama has no agent caches (out/sites_e1): its agent rows are missing, every other row is there
-                assert len(r) == 1 or (len(r) == 0 and (model, data) in MISSING), (data, group, metric, probe, model)
+                assert len(r) == 1, (data, group, metric, probe, model)
                 keep.append(r.assign(label=label))
     t = pd.concat(keep, ignore_index=True)
     t.to_csv(STUDY / 'figure_transfer.csv', index=False)
@@ -209,18 +207,6 @@ def transfer_figure():
         ax.set_xlim(0.3, 1.0)
         ax.set_xticks([0.5, 0.75, 1.0], ['0.5', '0.75', '1'])
         ax.set_title(model, loc='left', size=T.FS_LABEL, weight='bold', pad=2)
-        if any(m == model for m, _ in MISSING):
-            ax.text(
-                0.65,
-                0.5,
-                'no agent data',
-                ha='center',
-                va='center',
-                size=T.FS_NOTE,
-                color=T.INK_3,
-                bbox=dict(fc=T.SURFACE, ec='none', pad=0.6),
-                zorder=4,
-            )
     for ax in axes[:, 0]:
         ax.set_yticks(y, [lab for *_, lab in TRANSFER_ROWS])
         ax.tick_params(axis='y', labelcolor=T.INK_2, labelsize=T.FS_TICK)

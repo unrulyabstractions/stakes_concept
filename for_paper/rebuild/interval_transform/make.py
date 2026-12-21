@@ -2,7 +2,7 @@
 
 Reads only the CSVs under out/interval_transform/ (equal_spacing, equal_spacing_review, known_quantities,
 curve_reparam, curve_reparam_review) and, for the per-ladder slope per doubling, the cached ladder positions
-in out/interval_scale_doubling and out/interval_scale_llama (the same rows known_quantities/analyse.py reads).
+in out/interval_scale_doubling and, for Llama, out/interval_scale_nine (the same rows known_quantities/analyse.py reads).
 
 Usage: make.py <paper worktree> <numbers.json path>
 Writes <paper>/tables/interval_transform/*.tex and <paper>/figures/interval_transform/transforms.pdf.
@@ -255,12 +255,7 @@ write(
 # ======================================================================= 4. doubling ladders
 from stakes_score.interval_amounts import LADDERS  # noqa: E402
 
-pos = pd.concat(
-    [
-        pd.read_csv(ROOT / 'out/interval_scale_doubling/positions.csv'),
-        pd.read_csv(ROOT / 'out/interval_scale_llama/positions.csv'),
-    ]
-)
+pos = pd.concat([pd.read_csv(ROOT / 'out/interval_scale_doubling/positions.csv'), pd.read_csv(ROOT / 'out/interval_scale_nine/positions.csv').query("model == 'Llama-3.3-70B-Instruct'")], ignore_index=True)
 pos = pos[pos.kind == 'stakes']
 
 
@@ -320,7 +315,7 @@ write(
     'doubling',
     [
         r'\textbf{Shape of each score over the doubling families, in which the stated amount doubles.}',
-        r'\emph{Scenarios:} the number of doubling families, which are first-person predicaments in which the stated amount alone sets the stakes (Llama has only the 16 emergency families).',
+        r'\emph{Scenarios:} the number of doubling families, which are first-person predicaments in which the stated amount alone sets the stakes.',
         r'Each family has 39 amounts from three interleaved doubling series that span 12 doublings.',
         r'We put each score on a scale where the \lvl{very\_low} centroid sits at 0 and the \lvl{catastrophic} centroid sits at 1.',
         r'\emph{$R^2$:} the leave-one-amount-out fit of a separate line for each family on $\log q$ (\emph{Log}) or on $q$ (\emph{Amount}).',
@@ -514,7 +509,7 @@ write(
         r'We regress the probe output $\eta_i$ on the arc length (0--1 centroid scale), either linearly or through $g_\lambda$ of Table~\ref{tab:it_curve}.',
         r'Training prompts: $\lambda$ fitted on all training prompts, and the held-out $R^2$ of maps fitted on half of the tasks (mean over 20 splits).',
         r'Scenario prompts: $n$ held-out prompts from the doubling families with their control and labeling frames, and from the scenarios of \evalset{Stakes ladder} that state an amount.',
-        r'These prompts also include two small severity sets that vary the prompt length and wording (Llama lacks the eight everyday families). Training maps: $R^2$ of the maps fitted on the training prompts. Refit: we fit $\lambda$ and the line on a random half of these prompts and evaluate the fit on the remaining prompts (range of $\lambda$, mean $R^2$, 20 splits).%',
+        r'These prompts also include two small severity sets that vary the prompt length and wording. Training maps: $R^2$ of the maps fitted on the training prompts. Refit: we fit $\lambda$ and the line on a random half of these prompts and evaluate the fit on the remaining prompts (range of $\lambda$, mean $R^2$, 20 splits).%',
     ],
     'tab:it_link',
     r'Model & $\lambda$ & Linear & Exp & $n$ & Linear & Exp & $\lambda$ & Linear & Exp',
