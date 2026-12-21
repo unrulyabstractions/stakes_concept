@@ -105,6 +105,10 @@ EXTERNAL_TEXT = re.compile(
 )
 EXTERNAL_SUFFIXES = ('.jsonl', '.json', '.parquet', '.pkl', '.pt')
 BANNED_PARTS = ('out/logs', 'out/llm_cache', 'out/agent_requests', '/notes/', '/.ssh/')
+# A capture taken after the Hub already held another box's capture of the same folder goes beside it, whole
+# (its passes in other batch orders too), so the earlier capture keeps its path. Llama's first doubling capture
+# (vast-66209805, the emergency families) is on the Hub and no longer on this machine.
+BESIDE = {('sites_doubling', 'Llama-3.3-70B-Instruct'): 'vast-67041296'}
 
 skipped: list[tuple[str, str]] = []
 
@@ -204,6 +208,11 @@ def plan_activations(now: float) -> dict[str, Path]:
             dirs, key=lambda d: (box_name(d).startswith('runpod-'), sum(f.stat().st_size for f in visible_files(d)))
         )
         for d in dirs:
+            if BESIDE.get((sites, model)) == box_name(d):
+                for f in visible_files(d.parent):
+                    if (f.suffix in ('.npy', '.pt') or f.name == 'model.json') and finished(f, now):
+                        plan[f'other_captures/{box_name(d)}/{sites}/{model}/{f.relative_to(d.parent)}'] = f
+                continue
             top = '' if d == main else f'other_captures/{box_name(d)}/'
             for f in visible_files(d):
                 # .npy/.pt arrays, plus model.json (the model name and layer index the arrays need).
@@ -229,7 +238,22 @@ def plan_activations(now: float) -> dict[str, Path]:
             joined = plan.get(f'cot/{rel}')
             if joined is None or joined.stat().st_size != f.stat().st_size:
                 plan[f'other_captures/{box_name(f)}/cot/{rel}'] = f
+    # The .pt beside an array holds the prompts of its rows. Those of other groups' sets stay on this machine.
+    for key in [k for k in plan if k.endswith('.pt') and EXTERNAL_TEXT.search(k)]:
+        skipped.append((str(plan.pop(key)), "rows of another group's dataset"))
     return plan
+
+
+def refuse_replacements(repo: str, plan: dict[str, Path], prefixes: list[str]) -> None:
+    """An activation file is never replaced on the Hub: a capture that differs goes under other_captures."""
+    api = HfApi()
+    clash = []
+    for pre in prefixes:
+        for e in api.list_repo_tree(repo, path_in_repo=pre, recursive=True, repo_type='dataset'):
+            if e.__class__.__name__ == 'RepoFile' and e.path in plan and e.size != plan[e.path].stat().st_size:
+                clash.append(e.path)
+    if clash:
+        sys.exit(f'refusing: {len(clash)} files on the Hub would be replaced by a different capture: {clash[:10]}')
 
 
 def check_banned(plan: dict[str, Path]) -> None:
@@ -343,6 +367,8 @@ def main() -> int:
         print(f'{repo}: {len(plan)} files, {total} bytes ({total / 1e9:.2f} GB) staged in {folder}')
         if args.dry_run:
             continue
+        if repo == ACT_REPO and not args.verify_only:
+            refuse_replacements(repo, plan, prefixes)
         if not args.verify_only and not upload(repo, folder):
             ok = False
             continue
