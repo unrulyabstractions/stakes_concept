@@ -304,3 +304,30 @@ def test_close_text_criterion_stops_only_rows_that_closed(olmo_think):
     batch = torch.tensor([[hf.pad_token_id] * (width - len(r)) + r for r in rows])
     stop = decoding._CloseText(hf, '</think>', 1, 5)
     assert stop(batch, None).tolist() == [True, False]
+
+
+def test_generate_records_work_inside_a_long_batch(tokenizer, tmp_path, monkeypatch):
+    """A batch of long replies writes a progress line every WORK_EVERY decode steps, before the batch ends."""
+    import torch
+    from transformers import Qwen3Config, Qwen3ForCausalLM
+
+    torch.manual_seed(0)
+    config = Qwen3Config(
+        vocab_size=len(tokenizer.tokenizer),
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=16,
+    )
+    model = Qwen3ForCausalLM(config).eval()
+    model.generation_config.eos_token_id = None
+    path = tmp_path / 'progress.tsv'
+    monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
+    monkeypatch.setattr(decoding, 'WORK_EVERY', 2)
+    monkeypatch.setattr(decoding, '_stop_ids', lambda model: set())
+    out = decoding.generate(model, tokenizer, ['a short prompt', 'another prompt'], max_new_tokens=6)
+    lines = [line.split('\t') for line in path.read_text().splitlines()]
+    assert [(p, t) for _, p, t in lines[:-1]] == [('0', '0')] * 3  # steps 2, 4 and 6
+    assert lines[-1][1] == '2' and int(lines[-1][2]) == sum(r['n_tokens'] for r in out) == 12

@@ -102,6 +102,26 @@ class _CloseText:
         )
 
 
+WORK_EVERY = 256  # decode steps between two progress lines inside one batch
+
+
+class _Working:
+    """Stopping criterion that stops nothing: every WORK_EVERY decode steps of a batch it records a progress line,
+    so a batch of long replies shows the box guard its work before the batch ends. The line counts no prompt and
+    no token: generate() records both when the batch ends."""
+
+    def __init__(self):
+        self.steps = 0
+
+    def __call__(self, input_ids, scores, **_):
+        import torch
+
+        self.steps += 1
+        if self.steps % WORK_EVERY == 0:
+            progress.record()
+        return torch.zeros(input_ids.shape[0], dtype=torch.bool, device=input_ids.device)
+
+
 def split(token_ids, prompt, tokenizer, style):
     """Locate the CoT in the generated `token_ids` of `prompt` (a formatted prompt).
 
@@ -217,15 +237,12 @@ def generate(
             key: value.to(model.device)
             for key, value in tokenizer.encode([texts[i] for i in indices], thinking).items()
         }
-        criteria = {}
-        if close_text:
-            from transformers import StoppingCriteriaList
+        from transformers import StoppingCriteriaList
 
-            criteria = dict(
-                stopping_criteria=StoppingCriteriaList(
-                    [_CloseText(tokenizer.tokenizer, close_text[0], inputs['input_ids'].shape[1], close_text[1])]
-                )
-            )
+        watchers = [_Working()]
+        if close_text:
+            watchers.append(_CloseText(tokenizer.tokenizer, close_text[0], inputs['input_ids'].shape[1], close_text[1]))
+        criteria = dict(stopping_criteria=StoppingCriteriaList(watchers))
         try:
             with torch.inference_mode():
                 output = model.generate(
