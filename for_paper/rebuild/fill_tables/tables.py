@@ -68,7 +68,6 @@ def PR(sec, a, b, d=2, pct=False, sep=' / ', wrap=False):
     )
 
 
-OLDFMT = sys.argv[1:] == ['old']
 G = 'G_controlled_full'
 H = 'H_external_full'
 E = 'E_guttman_full'
@@ -163,11 +162,6 @@ COL = {
         )
     ]
     + [CI(G, t + 'verb/*/question_minus_imperative')],
-    'deflation/deflation_summary': [V(M5, 'deflation/components_removed/*', 0)]
-    + [
-        P(M5, f'deflation/{k}/per_model/*')
-        for k in ('between_task_retained', 'within_task_retained', 'centroid_scatter_retained')
-    ],
     'external/external_full': ext('Models Under Pressure', (('English', 'French'), ('German', 'Hindi')))
     + ext('Anthropic HH')
     + ext('Aya Red-Teaming', (('English', 'French'), ('Hindi', 'Spanish')))
@@ -186,15 +180,6 @@ COL = {
         lambda m: (
             num(get(D, t + 'refit_stability/*/cosine/median', m), 3),
             f"({num(get(D, t + 'refit_stability/*/cosine/p5', m), 3)})",
-        ),
-        lambda m: (
-            f"{get(D, t + 'refit_stability/*/deflated_components/full', m)} / {get(D, t + 'refit_stability/*/deflated_components/refits_min', m)}--{get(D, t + 'refit_stability/*/deflated_components/refits_max', m)}",
-            None,
-        )
-        if OLDFMT
-        else (
-            str(get(D, t + 'refit_stability/*/deflated_components/full', m)),
-            f"({get(D, t + 'refit_stability/*/deflated_components/refits_min', m)}--{get(D, t + 'refit_stability/*/deflated_components/refits_max', m)})",
         ),
     ],
     'uncertainty/se_split': [
@@ -232,9 +217,9 @@ ROW = {
         for j in (1, 2, 3)
     ],
     'guttman/permutation': perm,
-    'readout/dom_arc': lambda m: [[m] + [num(get(M5, f'{t}dom_arc/*/{l}/{r}', m)) for l in L3 for r in 'RDO']],
+    'readout/dom_arc': lambda m: [[m] + [num(get(M5, f'{t}dom_arc/*/{l}/{r}', m)) for l in L3 for r in 'RPO']],
     'readout/dom_arc_folds': lambda m: [
-        [m if f == 1 else '', str(f)] + [num(get(F, f'{t}dom_arc_folds/*/{f}/{l}/{r}', m)) for l in L3 for r in 'RDO']
+        [m if f == 1 else '', str(f)] + [num(get(F, f'{t}dom_arc_folds/*/{f}/{l}/{r}', m)) for l in L3 for r in 'RPO']
         for f in range(1, 6)
     ],
 }

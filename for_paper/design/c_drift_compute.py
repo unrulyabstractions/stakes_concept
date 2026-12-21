@@ -1,7 +1,7 @@
 """Level centroids and the paper probe at every cached site, for the representation-drift appendix.
 
 For each of the nine models, at every block of the layer sweep (last token) and at every token
-position of the position sweep (0.7 L), this fits the paper readout (PCA, template deflation,
+position of the position sweep (0.7 L), this fits the paper readout (PCA,
 ordinal probe with the cross-validated lambda) on the nine training registers and stores:
   * the seven level centroids in residual-stream coordinates (register-weighted means),
   * the probe direction in residual-stream coordinates (readout_model weight).
@@ -87,7 +87,6 @@ def fit_site(slug, kind, layer, position):
         centroids=centroids.astype(np.float32),
         weight=model['weight'].astype(np.float64),
         lam=np.asarray(lam),
-        deflated=np.asarray(stages.filters.shape[1]),
         counts=counts,
         n=np.asarray(len(rows)),
     )

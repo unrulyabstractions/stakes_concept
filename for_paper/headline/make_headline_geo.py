@@ -2,20 +2,20 @@
 reply floating next to its own point, and below it the readout against random directions.
 
 The plane fills the figure width. Its points and the control strip come from these files:
-  out/paper_tables/core/Qwen3.8-27B/{pca,deflation,bcpc,ordinal}/model.npz     (the fitted chain, layer 44)
+  out/paper_tables/core/Qwen3.8-27B/{pca,bcpc,ordinal}/model.npz     (the fitted chain, layer 44)
   out/paper_tables/core/Qwen3.8-27B/{bcpc,ordinal}/training.parquet           (training prompts: BCPC1-6, eta)
   out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/
       ambiguous_requests.{npy,pt}                                              (the request, layer 44, last token)
   data/steering/Qwen3.8-27B.npz                                                (readout vector and norm)
   out/behavior/steering/all/test/<cond>/Qwen3.8-27B/{responses,caution}       (replies and judged caution)
   out/behavior/steering/all/tests.csv                                          (the analysis the strip must match)
-Each point is BCPC1-2 of PCA -> deflation -> BCPC applied to h + size * norm * v, where h is the cached
+Each point is BCPC1-2 of PCA -> BCPC applied to h + size * norm * v, where h is the cached
 last-token activation of the request and v the unit readout. The coloured line is the fitted principal curve
 (bcpc/model.npz curve_coefficients) from very low to catastrophic, coloured by the level ramp; the dots on it
 are the class centroids; behind it, a fixed level-stratified subsample of the training prompts. A push that
 leaves the view ends in an arrowhead at the edge, after a break mark.
 
-The probe's level boundaries: the ordinal probe scores eta = intercept + z @ coef on the deflated PCA
+The probe's level boundaries: the ordinal probe scores eta = intercept + z @ coef on the PCA
 scores z, and level k starts where eta passes threshold k. The BCPC basis is orthonormal, so in the plane,
 with BCPC3-6 held at the training mean, eta = mean(eta) + g . (b - mean(b)) with g = coef @ BCPC1-2. Each
 boundary eta = threshold_k is then a straight line perpendicular to g. The script prints, per line, the
@@ -98,7 +98,7 @@ def geometry():
     """BCPC1-2 of the request and of each push, the class centroids, and the source of each."""
     import torch
     from stakes_score.corpora.training.task_set import STAKES_LEVELS
-    from stakes_score.fitting import deflation as Dm, pca as P
+    from stakes_score.fitting import pca as P
     from stakes_score.fitting.bcpc import Bcpc
 
     assert tuple(STAKES_LEVELS) == T.LEVEL_KEYS
@@ -107,13 +107,11 @@ def geometry():
         with np.load(p) as a:
             return dict(a)
 
-    pca, dfl, od = (load(FIT / s / "model.npz") for s in ("pca", "deflation", "ordinal"))
+    pca, od = (load(FIT / s / "model.npz") for s in ("pca", "ordinal"))
     bc = Bcpc.from_arrays(load(FIT / "bcpc/model.npz"))
 
     def coords(X):
-        return bc.scores(
-            Dm.transform(P.transform(np.atleast_2d(X), pca["mean"], pca["components"]), dfl["filters"], dfl["patterns"])
-        )
+        return bc.scores(P.transform(np.atleast_2d(X), pca["mean"], pca["components"]))
 
     rec = torch.load(CACHE / f"{mh.SET}.pt", weights_only=False)["records"]
     i = [r["id"] for r in rec].index(mh.ROW)
@@ -292,7 +290,7 @@ def main():
     assert f"{mh.sds(mh.SIZE):.1f}" == "6.1" and r"$\pm 6.1$ SD" in CAPTION, mh.sds(mh.SIZE)
 
     src_pt = (
-        f"{FIT.relative_to(ROOT)}/{{pca,deflation,bcpc}}/model.npz applied to h + size*norm*v, "
+        f"{FIT.relative_to(ROOT)}/{{pca,bcpc}}/model.npz applied to h + size*norm*v, "
         f"h = {CACHE.relative_to(ROOT)}/{mh.SET}.npy row {mh.ROW}, v and norm from {STEER.relative_to(ROOT)}"
     )
     print("plotted coordinates (BCPC1, BCPC2):")

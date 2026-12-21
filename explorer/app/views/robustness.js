@@ -68,8 +68,8 @@ STAKES.views.robustness = {
     }
     async function methods() {
       const ms = [...new Set(R.methods.map((r) => r.method))];
-      const NAME = { paper: "Paper method", "arc-length": "Arc length instead of the probe", "confounds-erased": "Surface features erased", linear: "Linear instead of ordinal", lda: "Linear discriminant", "ordinal-bcpc": "Ordinal on curve coordinates", nested: "Nested levels", unweighted: "No sample weights", shuffled: "Shuffled labels", registers: "Hold out registers", domains: "Hold out domains", "no-deflation": "No deflation", "labels-binary": "2 levels", "labels-3": "3 levels", "labels-4": "4 levels", "labels-5": "5 levels" };
-      const name = (m) => NAME[m] || m.replace("leave-out-", "Leave out ").replace("pca-", "PCA to ").replace("curve-", "Curve, ").replace("deflation-", "Deflation ").replace(/_/g, " ");
+      const NAME = { paper: "Paper method", "arc-length": "Arc length instead of the probe", "confounds-erased": "Surface features erased", linear: "Linear instead of ordinal", lda: "Linear discriminant", "ordinal-bcpc": "Ordinal on curve coordinates", nested: "Nested levels", unweighted: "No sample weights", shuffled: "Shuffled labels", registers: "Hold out registers", domains: "Hold out domains", "labels-binary": "2 levels", "labels-3": "3 levels", "labels-4": "4 levels", "labels-5": "5 levels" };
+      const name = (m) => NAME[m] || m.replace("leave-out-", "Leave out ").replace("pca-", "PCA to ").replace("curve-", "Curve, ").replace(/_/g, " ");
       const order = ["paper", ...ms.filter((m) => m !== "paper")];
       const val = (c, m) => (R.methods.find((r) => r.method === c && r.model === m) || {})[state.metric] ?? null;
       body.innerHTML = `<div class="panel"><div class="sub">${mlabel()} for each fitting choice. Dashed line: the paper's method for ${S.esc(S.full(state.model))}.</div><div id="mt"></div></div>`;

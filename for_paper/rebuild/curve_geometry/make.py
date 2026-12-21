@@ -214,7 +214,7 @@ t2 = [
     )
     + r' & \\[1.5pt]',
     r'\addlinespace',
-    band('Median length of the shift (deflated units)'),
+    band('Median length of the shift (units of the principal coordinates)'),
     row('Real $-$ fictional', [RC.loc[m, 'fict_median_norm'] for m in MODELS], lambda v: fmt(v, 1)),
     row('Adjacent stakes levels', [RC.loc[m, 'stakes_single_median_norm'] for m in MODELS], lambda v: fmt(v, 1)),
 ]
@@ -242,7 +242,7 @@ def ho(fam, k, frame=HO):
 
 heat_rho = lambda v: rf'\heat{{{int(round(45 * max(0.0, min(1.0, (float(v) - 0.5) / 0.45))))}}}{{{fmt(v)}}}'
 t3 = [
-    band('Deflated training activations'),
+    band('Principal coordinates of the training activations'),
     row('Rank', [A.loc[m, 'rank'] for m in MODELS], lambda v: fmt(v, 0)),
     row('Participation ratio of task means', [ID.loc[m, 'taskmean_pr'] for m in MODELS], lambda v: fmt(v, 1)),
     row('TwoNN dimension of task means', [ID.loc[m, 'taskmean_twonn'] for m in MODELS], lambda v: fmt(v, 1)),
@@ -281,7 +281,7 @@ for m in MODELS:  # the full-rank refit is the stakes probe
         r'''    \textbf{Dimension of the representation of stakes.}
     \emph{Participation ratio:} $(\sum_j \lambda_j)^2 / \sum_j \lambda_j^2$ over the eigenvalues $\lambda_j$ of a covariance.
     \emph{TwoNN:} the two-nearest-neighbour estimate of the intrinsic dimension.
-    \emph{$\eta_i$ variance:} the variance of $\eta_i$ over the training prompts, which we split over the eigenaxes of the deflated covariance.
+    \emph{$\eta_i$ variance:} the variance of $\eta_i$ over the training prompts, which we split over the eigenaxes of the covariance of the principal coordinates.
     \emph{$\boldsymbol{\beta}$ energy:} the share of the squared norm of the probe weights that lies inside BCPC1--6.
     \emph{Probe refit:} the ordinal probe that we refit on the first $k$ axes, with the regularization strength $\lambda$ fixed at its full-sample value.
     The held-out values use five folds grouped by task, and we fit the axes on the training folds.
@@ -331,7 +331,7 @@ head4 = (
 cap4 = (
     r'''    \textbf{Shape of the stakes curve between \lvl{very\_low} and \lvl{catastrophic}.}
     \emph{BCPC:} the cubic curve in BCPC1--6 that we use in the main text, in plain coordinates or in the whitened metric (wh.).
-    \emph{Full:} the curve that we fit in the full deflated space through the mean of each combination of level and register.
+    \emph{Full:} the curve that we fit in the full space of the principal coordinates through the mean of each combination of level and register.
     \emph{Turning:} the total change in the direction of the tangent along the curve.
     \emph{Length / chord:} the length of the curve divided by the straight-line distance between its ends.
     \emph{Null:} the 95th percentile of the length-to-chord ratio over 30 resamples of the tasks, where in each resample we move every anchor onto a straight line.
@@ -381,13 +381,13 @@ head5 = (
     r'\cmidrule(lr){2-11} \cmidrule(lr){12-12} \cmidrule(lr){13-13}' + '\n'
     r'Score & ' + ' & '.join(MODELS) + r' & Mean & Mean & Mean \\'
 )
-cap5 = r'''    \textbf{Scores from principal curves fitted in the full deflated space, compared with the stakes score, the arc length of the main text and a straight line.}
+cap5 = r'''    \textbf{Scores from principal curves fitted in the full space of the principal coordinates, compared with the stakes score, the arc length of the main text and a straight line.}
     \emph{Context $\rho$:} mean within-task Spearman $\rho$ on the \evalset{Context} set, shaded as in Table~\ref{tab:curve_geometry_context}.
     \emph{Order $\rho$:} the order correlation, a mean over the 50 scenarios of \evalset{Stakes ladder} in the stakes frame.
     \emph{AUROC:} mean over the four external datasets.
     \emph{BCPC cubic (paper):} the arc length $a_i$ that we use in the main text, measured in the whitened metric of BCPC1--6.
-    \emph{Full curve:} the principal curve fitted in the full space of activations after template deflation.
-    \emph{Full metric:} the whitened metric built in the full deflated space.
+    \emph{Full curve:} the principal curve fitted in the full space of the principal coordinates.
+    \emph{Full metric:} the whitened metric built in the full space of the principal coordinates.
     \emph{In BCPC:} the full curve projected onto BCPC1--6, with arc length measured in the whitened metric of the main text.
     \emph{Straight line:} the degree-one fit through the same anchors, which gives the same score in both metrics.
     Figure~\ref{fig:curve_geometry_readouts} shows the order correlation and the AUROC of every model.'''

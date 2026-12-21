@@ -258,10 +258,6 @@ groups = [
     ('Model that writes the tasks, short sets', gen.drop(index=full)),
     ('Reference tasks, cut to the size of the short sets', cut),
     ('PCA dimension, 64--512', meth.loc[['pca-64', 'pca-128', 'pca-512']]),
-    (
-        r'Deflation threshold, 80--99\%, or none',
-        meth.loc[['deflation-80', 'deflation-90', 'deflation-99', 'no-deflation']],
-    ),
     ('Stakes levels, 2--5', meth.loc[['labels-binary', 'labels-3', 'labels-4', 'labels-5']]),
     ('One stakes level left out', meth.loc[[i for i in meth.index if i.startswith('leave-out')]]),
     ('LDA or linear regression', meth.loc[['lda', 'linear']]),

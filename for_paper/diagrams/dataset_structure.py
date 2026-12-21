@@ -177,7 +177,7 @@ def render_svg() -> str:
   <circle cx="151" cy="82" r="3.2" fill="#7A263F"/>
   <circle cx="453" cy="82" r="3.2" fill="#7A263F"/>
   <rect x="164" y="50" width="276" height="24" rx="12" fill="#EFEBE3" stroke="#7A263F" stroke-width="1"/>
-  <text x="302" y="65.8" text-anchor="middle" class="sans ann-crim">Between-task variation: stakes signal (95% kept)</text>
+  <text x="302" y="65.8" text-anchor="middle" class="sans ann-crim">Between-task variation: stakes signal</text>
 
   <!-- ==================== TASK 1 CARD (x=6..296, w=290) ==================== -->
   <rect x="6" y="88" width="290" height="382" rx="9" fill="#F5F5F2" stroke="#CECEC7" stroke-width="1.2"/>
@@ -275,15 +275,11 @@ def render_svg() -> str:
   <path d="M 602 120 L 608 120 L 608 459 L 602 459" fill="none" stroke="#8E8D86" stroke-width="1.45"/>
   <line x1="608" y1="184" x2="614" y2="184" stroke="#8E8D86" stroke-width="1.45"/>
 
-  <!-- Callout 1: Within-task deflation (y=118..250) -->
-  <rect x="614" y="118" width="140" height="132" rx="7.5" fill="#F5F5F2" stroke="#CECEC7" stroke-width="1.15"/>
-  <text x="623" y="138" class="sans ann-green">Within-task variation</text>
-  <text x="623" y="155" class="sans ann-sub">Same stakes across 9</text>
-  <text x="623" y="170" class="sans ann-sub">registers &amp; 58 templates.</text>
-  <line x1="623" y1="183" x2="745" y2="183" stroke="#E2E2DA" stroke-width="0.9"/>
-  <text x="623" y="201" class="sans ann-green">Template deflation</text>
-  <text x="623" y="218" class="sans ann-sub">removes 81–93% of</text>
-  <text x="623" y="233" class="sans ann-sub">within-task variance.</text>
+  <!-- Callout 1: Within-task variation (y=151..217) -->
+  <rect x="614" y="151" width="140" height="66" rx="7.5" fill="#F5F5F2" stroke="#CECEC7" stroke-width="1.15"/>
+  <text x="623" y="171" class="sans ann-green">Within-task variation</text>
+  <text x="623" y="188" class="sans ann-sub">Same stakes across 9</text>
+  <text x="623" y="203" class="sans ann-sub">registers &amp; 58 templates.</text>
 
   <!-- Callout 2: All 7 levels mini-histogram (y=260..470) -->
   <rect x="614" y="260" width="140" height="210" rx="7.5" fill="#F5F5F2" stroke="#CECEC7" stroke-width="1.15"/>

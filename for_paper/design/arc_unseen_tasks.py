@@ -7,7 +7,7 @@ test: on each fold we refit the between-class axes, the curve and its whitened m
 training tasks (as stakes_score.evaluation.guttman.refit does) and correlate the held-out prompts'
 a_i with their class. Rows of the two ambiguous tasks are not scored, as in cv_rho.
 
-Inputs are the saved full-sample fits of the nine models (deflated coordinates, BCPC and ordinal
+Inputs are the saved full-sample fits of the nine models (principal coordinates, BCPC and ordinal
 sweep). Before the fold refits, a full-sample BCPC refit must reproduce the saved arc lengths, and
 the saved model must equal the paper-figure cache, so the fit settings are the paper's.
 
@@ -44,9 +44,9 @@ FITS = {  # short name -> saved full-sample fit (identical bcpc/model.npz to for
 OUT = ROOT / "for_paper" / "design" / "data" / "arc_unseen_tasks.csv"
 
 
-def fit_bcpc(fit, D, y0, w):
+def fit_bcpc(fit, Z, y0, w):
     return bcpc.fit(
-        D,
+        Z,
         y0,
         w,
         fit.bcpc_components,
@@ -63,13 +63,13 @@ def one(fit, name, rel):
     cache = ROOT / "for_paper" / "cache" / pathlib.Path(rel).name / "bcpc" / "model.npz"
     assert filecmp.cmp(root / "bcpc" / "model.npz", cache, shallow=False), f"{name}: fit differs from cache"
     rows = pd.read_parquet(root / "bcpc" / "training.parquet")
-    defl = pd.read_parquet(root / "deflation" / "training.parquet")
-    assert (defl["task"].to_numpy() == rows["task"].to_numpy()).all()
+    pcs = pd.read_parquet(root / "pca" / "training.parquet")
+    assert (pcs["task"].to_numpy() == rows["task"].to_numpy()).all()
     rows["template"] = rows["register"] + "--" + rows["template_id"]
-    D = defl[[c for c in defl.columns if c.startswith("DPC_")]].to_numpy(np.float64)
+    Z = pcs[[c for c in pcs.columns if c.startswith("PC_")]].to_numpy(np.float64)
     y = classes(rows)
-    full = fit_bcpc(fit, D, y - 1, register_weights(rows))
-    gap = float(np.abs(full.arc_length(full.scores(D)) - rows["bcpc_arc_length"].to_numpy()).max())
+    full = fit_bcpc(fit, Z, y - 1, register_weights(rows))
+    gap = float(np.abs(full.arc_length(full.scores(Z)) - rows["bcpc_arc_length"].to_numpy()).max())
     assert gap < 1e-6, f"{name}: full-sample refit misses the saved arc length by {gap}"
     sweep = pd.read_parquet(root / "ordinal" / "sweep.parquet")
     lam = float(sweep.loc[sweep["chosen"]].iloc[0]["lam"])
@@ -78,10 +78,10 @@ def one(fit, name, rel):
     arc, probe = [], []
     for k in range(int(fold.max()) + 1):
         train, test = fold != k, (fold == k) & scored
-        m = fit_bcpc(fit, D[train], y[train] - 1, register_weights(rows.loc[train]))
-        arc.append(spearman(m.arc_length(m.scores(D[test])), y[test]))
-        p = ordinal.path(D, y, ordinal_weights(fit, rows, mask=train), [lam], N_CLASSES)[lam]
-        probe.append(spearman(p.score(D[test]), y[test]))
+        m = fit_bcpc(fit, Z[train], y[train] - 1, register_weights(rows.loc[train]))
+        arc.append(spearman(m.arc_length(m.scores(Z[test])), y[test]))
+        p = ordinal.path(Z, y, ordinal_weights(fit, rows, mask=train), [lam], N_CLASSES)[lam]
+        probe.append(spearman(p.score(Z[test]), y[test]))
     return dict(
         model=name,
         probe_unseen_rho=float(np.mean(probe)),

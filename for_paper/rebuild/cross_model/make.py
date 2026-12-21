@@ -86,18 +86,14 @@ def table(label, caption, colspec, head, rows, sep='4pt'):
 
 # ---------------------------------------------------------------- 1. maps over all 72 ordered pairs
 P = pd.read_parquet(f'{ROOT}/known_correspondence/pairs.parquet')
-P = P[P.space == 'deflated']
+P = P[P.space == 'pca']
 assert P.groupby('method').size().eq(72).all(), P.groupby('method').size()
 med = P.groupby('method').median(numeric_only=True)
-own = pd.read_csv(f'{ROOT}/known_correspondence/per_pair_deflated.csv')
+own = pd.read_csv(f'{ROOT}/known_correspondence/per_pair_pca.csv')
 assert len(own) == 72
 own_lad, own_au = own.own_B_ladder.median(), own.own_B_auroc.median()
 # cross-check against the angle's saved summaries
-sm = (
-    pd.read_csv(f'{ROOT}/known_correspondence/summary_methods_median.csv')
-    .query("space=='deflated'")
-    .set_index('method')
-)
+sm = pd.read_csv(f'{ROOT}/known_correspondence/summary_methods_median.csv').query("space=='pca'").set_index('method')
 ss = pd.read_csv(f'{ROOT}/known_correspondence/summary_subspace.csv').set_index('method')
 for m in ['offset', 'procrustes', 'similarity', 'ridge', 'null_shuffled_similarity']:
     for c in ['r2_heldout', 'r2_eval', 'stitch_ladder_rho', 'stitch_mup_auroc']:
@@ -132,7 +128,7 @@ write(
     'maps',
     table(
         'tab:cross_model_maps',
-        '    \\textbf{Maps from the deflated activations of one model to those of another model.}\n'
+        '    \\textbf{Maps from the principal coordinates of the activations of one model to those of another model.}\n'
         '    We report medians over the 72 ordered pairs of models.\n'
         '    \\emph{$R^2$:} the share of the variance of the target activations that the mapped source activations explain, over all coordinates or along the stakes probe direction of the target model.\n'
         '    \\emph{Held-out tasks:} 5-fold cross-validation grouped by task.\n'
@@ -185,7 +181,7 @@ write(
     'fitfree',
     table(
         'tab:cross_model_fitfree',
-        '    \\textbf{Similarity of the deflated activations without a fitted map.}\n'
+        '    \\textbf{Similarity of the principal coordinates of the activations without a fitted map.}\n'
         '    We give the median, minimum and maximum over the 36 unordered pairs of models.\n'
         '    \\emph{RSA:} the Spearman correlation between the two models\' pairwise distances among 1,500 prompts.\n'
         '    Darker cells mark higher values.',
@@ -437,7 +433,7 @@ write(
     table(
         'tab:cross_model_blind',
         '    \\textbf{Registration of two models\' activation clouds without prompt pairs.}\n'
-        '    Each cloud is the activations after template deflation, projected onto their top eight principal axes, centred and scaled.\n'
+        '    Each cloud is the principal coordinates of the activations, projected onto their top eight principal axes, centred and scaled.\n'
         '    We report medians over the 36 pairs of models.\n'
         '    \\emph{Level $\\rho$:} Spearman correlation, on held-out tasks, between the stakes level of a mapped prompt and the mean level of its 15 nearest target prompts.\n'
         '    \\emph{Twin rank:} the share of target prompts that lie closer to a mapped prompt than the same prompt in the target model, as a median over prompts (0 best, 0.5 chance), on held-out tasks and evaluation sets.\n'

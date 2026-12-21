@@ -165,8 +165,8 @@ def render_svg() -> str:
   <text x="421" y="32.5" class="sans card-title">Inspect Geometry</text>
 
   <rect x="394" y="48" width="162" height="60" rx="6.5" fill="#EDF6F0" stroke="#8CBFA0" stroke-width="1.1"/>
-  <text x="475" y="72" text-anchor="middle" class="sans body-bold" style="fill:#1D5A3B;">Template deflation</text>
-  <text x="475" y="92" text-anchor="middle" class="sans body-sub" style="fill:#246342;">Drops 88–93% surface var.</text>
+  <text x="475" y="72" text-anchor="middle" class="sans body-bold" style="fill:#1D5A3B;">Register-weighted PCA</text>
+  <text x="475" y="92" text-anchor="middle" class="sans body-sub" style="fill:#246342;">256 components</text>
 
   <line x1="475" y1="110" x2="475" y2="124" stroke="#72726C" stroke-width="1.35" marker-end="url(#stage-arr)"/>
 

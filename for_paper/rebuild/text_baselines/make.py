@@ -46,7 +46,7 @@ BASE = {
     'tfidf_word': 'TF-IDF, words',
     'tfidf_char': 'TF-IDF, characters',
     'e5': 'E5',
-    'e5_paper': 'E5, PCA and deflation',
+    'e5_paper': 'E5, PCA',
 }
 EXTERNAL = ['models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', 'mup_mental_health']
 EXT_NAME = ['Main', 'HH', 'Aya', 'Mental']

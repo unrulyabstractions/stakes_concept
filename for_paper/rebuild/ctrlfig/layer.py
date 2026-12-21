@@ -429,7 +429,7 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{Two further ablations of the stakes probe in Mistral.}',
-    r'    \emph{Stakes probe:} the probe with register-balanced weights, fitted in the deflated space.',
+    r'    \emph{Stakes probe:} the probe with register-balanced weights, fitted on the principal coordinates of the activations.',
     r'    \emph{Six axes:} the ordinal probe on the six between-class axes.',
     r'    \emph{Equal weights:} every training prompt weighted equally.',
     r'    Measures as in Table~\ref{tab:layer_sweep_inkling}; \emph{TPR:} true-positive rate at a 1\% false-positive rate, mean over the four external datasets.',

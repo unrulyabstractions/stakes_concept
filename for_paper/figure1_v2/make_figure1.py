@@ -2,8 +2,8 @@
 
   1 Write and label        helper LLMs write tasks and label them; tasks per level
   2 Build the dataset      every task in every template; 8 controlled sets
-  3 Geometry and score     cache one activation, remove template directions, the real arch of
-                           the nine models, the real score positions along w
+  3 Geometry and score     cache one activation, the real arch of the nine models,
+                           the real score positions along w
   4 Test the score         R3 and R4 as a report card: one keyword and one mark per test
   5 Does it hold up?       R2, R5 and R6 as the same report card
 
@@ -55,7 +55,6 @@ SOURCES = {
     f"{REPO}/stakes_score/corpora/inference/data/severity_role_swap.json (dog_toddler)",
     "9 models from 8 families": f"{PAPER}/sections/introduction.tex l.19",
     "one layer, last prompt token": f"{PAPER}/sections/pipeline.tex l.22-23",
-    "remove template directions": f"{PAPER}/sections/pipeline.tex l.26",
     "R1 centroids found without their order trace an arch; same in all 9 models": f"{PAPER}/sections/pipeline.tex l.27-28; sections/results_cross_model.tex l.37",
     "arch: GPA mean shape and 9 aligned shapes, first two axes": f"{REPO}/for_paper/figure1_v2/figure1_data.json from "
     f"{REPO}/out/cross_model_registration/shape_correspondence_free/gpa_mean_shape.npy",

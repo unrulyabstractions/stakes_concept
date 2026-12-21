@@ -22,7 +22,7 @@ fits = pd.read_csv(B / 'fits.csv')
 out = []
 for p in sorted((M / 'out/ablations/permutation').glob('*/prep.pkl')):
     P = pickle.loads(p.read_bytes())
-    rows, D, fit = P['rows'], P['D'], P['fit']
+    rows, D, fit = P['rows'], P['Z'], P['fit']
     y = classes(rows)
     lam = float(fits[(fits.model == P['model']) & (fits.kind == 'full')].lam.iloc[0])
     fold = ordinal.task_folds(y, rows['task'])

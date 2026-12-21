@@ -79,7 +79,7 @@ GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the
         [
             ('probe-arc', '$\\eta_i$ + $a_i$', 'Stakes probe + arc length'),
             ('bcpc-arc', 'BCPC1--6 + $a_i$', 'BCPC1–6 + arc length'),
-            ('deflated-arc', 'Deflated activations + $a_i$', 'Template-removed + arc length'),
+            ('pca-arc', 'Principal coordinates + $a_i$', 'Principal coordinates + arc length'),
             ('bcpc-soft-arc', 'BCPC1--6 + soft $a_i$', 'BCPC1–6 + soft arc length'),
             ('soft-arc', 'Soft $a_i$', 'Soft arc length'),
         ],
