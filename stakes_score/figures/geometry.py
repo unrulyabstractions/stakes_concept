@@ -4,7 +4,7 @@ readouts (the BCPC arc length and the ordinal stakes score) by labelled stakes l
 Every figure reads the fit stage's bcpc/ and ordinal/ outputs. The arc length is put on the
 training scale of the stakes score: its SCALE_QUANTILES over the training prompts map to 0 and 1.
 A class centroid's stakes score is its class's register-weighted mean score, as the score is
-linear in the deflated coordinates.
+linear in the principal coordinates.
 """
 
 import numpy as np

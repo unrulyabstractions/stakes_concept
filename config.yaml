@@ -14,10 +14,6 @@ cache:
 fit:
   pca_components: 256        # weighted principal directions kept; must be fewer than the tasks
 
-  deflation:
-    min_between_task: 0.95   # deflate noise components while this share of between-task variance is kept
-    shrinkage: 1.0e-9        # B + shrinkage * trace(B) / k * I
-
   bcpc:
     components: 6            # leading between-class directions kept: BCPC1-6 (all K - 1)
     curve_degree: 3          # polynomial curve through the class centroids: one degree, or one per BCPC
@@ -43,5 +39,5 @@ evaluate:
   level: 0.95                # intervals: value -+ z(level) * sqrt(se_fit^2 + se_test^2)
   seed: 0                    # test resamples and label permutations
   permutations: 999          # stakes-label permutations per model, Guttman permutation control
-  variants: true             # Bayesian and fixed-k bootstrap check (3 refits each; --skip-bootstrap: off)
+  variants: true             # Bayesian bootstrap check (3 refits; --skip-bootstrap: off)
   workers: null              # processes for the test resamples; null = every CPU

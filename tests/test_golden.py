@@ -25,7 +25,7 @@ def golden_values(model_dir):
     model = np.load(model_dir / 'ordinal' / 'model.npz')
     out = {
         f'ordinal/{key}': float(model[key])
-        for key in ('lam', 'deflated', 'bias', 'stakes_bias', 'scale_low', 'scale_high', 'intercept')
+        for key in ('lam', 'bias', 'stakes_bias', 'scale_low', 'scale_high', 'intercept')
     }
     out['ordinal/weight_norm'] = float(np.linalg.norm(model['weight']))
     training = pd.read_parquet(model_dir / 'ordinal' / 'training.parquet')

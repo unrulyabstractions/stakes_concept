@@ -60,7 +60,7 @@ def _model(config, spec, store, workers, references):
     rows, X, settings = load_training(config.activations_dir(spec), spec.layer)
     entry['refit_stability'] = diagnostics.refit_stability(config, spec, X)
     if spec.slug == diagnostics.VARIANT_MODEL and evaluation.variants:
-        log(f'{spec.slug}: Bayesian and fixed-k bootstrap refits')
+        log(f'{spec.slug}: Bayesian bootstrap refits')
         store['variants'] = diagnostics.variants(
             config, spec, rows, X, settings, entry['refit_stability']['first_refits_correlation_evaluation']
         )
@@ -71,8 +71,6 @@ def run(config, specs, workers):
     fit, evaluation = config.fit, config.evaluate
     settings = dict(
         pca_components=fit.pca_components,
-        min_between_task=fit.min_between_task,
-        deflation_shrinkage=fit.deflation_shrinkage,
         bcpc_components=fit.bcpc_components,
         bootstrap_replicates=fit.bootstrap_replicates,
         bootstrap_seed=fit.bootstrap_seed,

@@ -35,8 +35,6 @@ class FitConfig:
     """Settings of the fit stage."""
 
     pca_components: int
-    min_between_task: float
-    deflation_shrinkage: float
     bcpc_components: int
     curve_degree: tuple[int, ...]  # one per BCPC
     curve_smoothing: tuple[float, ...]  # one per BCPC
@@ -56,7 +54,7 @@ class EvaluateConfig:
     level: float  # confidence level of the intervals
     seed: int  # seed of the test resamples and the permutations
     permutations: int  # label permutations per model, Guttman control
-    variants: bool  # the Bayesian and fixed-k bootstrap check
+    variants: bool  # the Bayesian bootstrap check
     workers: int | None  # processes for the test resamples; None: every CPU
 
 
@@ -104,8 +102,7 @@ CAPTURE_KEYS = {'layers', 'positions', 'limit'}
 CAPTURE_OPTIONAL_KEYS = {'extra_corpora', 'corpora', 'batch_seeds'}
 EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 'workers'}
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
-FIT_KEYS = {'pca_components', 'deflation', 'bcpc', 'ordinal', 'bootstrap'}
-DEFLATION_KEYS = {'min_between_task', 'shrinkage'}
+FIT_KEYS = {'pca_components', 'bcpc', 'ordinal', 'bootstrap'}
 BCPC_KEYS = {'components', 'curve_degree', 'smoothing', 'extension', 'readout_shrinkage', 'readout_iterations'}
 ORDINAL_KEYS = {'exclude_tasks'}
 BOOTSTRAP_KEYS = {'replicates', 'seed'}
@@ -225,13 +222,12 @@ def _cache(raw):
 def _fit(raw):
     _check_keys(raw, FIT_KEYS, 'fit')
     for name, keys in (
-        ('deflation', DEFLATION_KEYS),
         ('bcpc', BCPC_KEYS),
         ('ordinal', ORDINAL_KEYS),
         ('bootstrap', BOOTSTRAP_KEYS),
     ):
         _check_keys(raw[name], keys, f'fit.{name}')
-    deflation, bcpc, bootstrap = raw['deflation'], raw['bcpc'], raw['bootstrap']
+    bcpc, bootstrap = raw['bcpc'], raw['bootstrap']
 
     components = _positive_int(bcpc['components'], 'fit.bcpc.components')
     if components > MAX_BCPC:
@@ -255,8 +251,6 @@ def _fit(raw):
 
     return FitConfig(
         pca_components=_positive_int(raw['pca_components'], 'fit.pca_components'),
-        min_between_task=_number(deflation['min_between_task'], 'fit.deflation.min_between_task', 0, 1, low_open=True),
-        deflation_shrinkage=_number(deflation['shrinkage'], 'fit.deflation.shrinkage', 0),
         bcpc_components=components,
         curve_degree=curve_degree,
         curve_smoothing=curve_smoothing,

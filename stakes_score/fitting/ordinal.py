@@ -2,9 +2,8 @@
 
 P(y <= k) = sigmoid(theta_k - eta), eta = x @ coef + intercept, classes 1 .. K. `path` minimises
 -sum_i w_i log P(y_i) + lambda * tr(C) / p * |coef|^2 / 2, C the weighted covariance of the
-fitted rows, with L-BFGS in the eigenbasis of C. Null directions of C (those removed by
-deflation) are dropped. The thresholds stay ordered because the fit uses theta_1 and the logs of
-their gaps.
+fitted rows, with L-BFGS in the eigenbasis of C. Null directions of C are
+dropped. The thresholds stay ordered because the fit uses theta_1 and the logs of their gaps.
 
 `select` chooses lambda by cross-validation grouped by task and stratified by class (`task_folds`):
 lowest held-out weighted negative log-likelihood, first over COARSE_GRID, then over REFINE_STEPS

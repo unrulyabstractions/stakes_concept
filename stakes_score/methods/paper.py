@@ -3,14 +3,14 @@ parts exchangeable, and the readouts made linear on raw activations.
 
 A scorer maps raw activations X (N, hidden) to one stakes_score per row: a function of X
 rescaled so that the training prompts' SCALE_QUANTILES of it map to 0 and 1, as the paper's
-readout is. Its `info` holds what the fit chose (lambda, deflated components, label merges, ...).
+readout is. Its `info` holds what the fit chose (lambda, label merges, ...).
 """
 
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from ..fit import classes, fit_deflated, readout_model, select_lambda, training_scale
+from ..fit import classes, fit_pca, readout_model, select_lambda, training_scale
 from ..fitting.weights import register_weights
 
 
@@ -35,13 +35,13 @@ class Scorer:
 
 @dataclass
 class Linear:
-    """A linear readout of the deflated coordinates: eta = D @ coef + intercept."""
+    """A linear readout of the principal coordinates: eta = Z @ coef + intercept."""
 
     coef: np.ndarray
     intercept: float
 
-    def score(self, D):
-        return self.intercept + D @ self.coef
+    def score(self, Z):
+        return self.intercept + Z @ self.coef
 
 
 def affine(weight, bias):
@@ -50,8 +50,8 @@ def affine(weight, bias):
 
 
 def linear_scorer(stages, readout, info):
-    """Scorer of a linear readout of the deflated coordinates, mapped through the PCA and the
-    deflation onto raw activations (fit.readout_model)."""
+    """Scorer of a linear readout of the principal coordinates, mapped through the PCA
+    onto raw activations (fit.readout_model)."""
     model = readout_model(stages, readout)
     return Scorer(
         affine(model['weight'], float(model['bias'])), float(model['scale_low']), float(model['scale_high']), info
@@ -64,18 +64,18 @@ def uniform_weights(rows, multiplicity=None):
     return count / count.sum()
 
 
-def select_probe(fit, rows, D, y, weigh=register_weights):
-    """(ordinal probe at the cross-validated lambda, info) of classes y (1 .. K) on D, as the
+def select_probe(fit, rows, Z, y, weigh=register_weights):
+    """(ordinal probe at the cross-validated lambda, info) of classes y (1 .. K) on Z, as the
     paper selects it (fit.select_lambda)."""
-    _, fits, lam = select_lambda(fit, rows, D, y, weigh)
+    _, fits, lam = select_lambda(fit, rows, Z, y, weigh)
     return fits[lam], dict(lam=float(lam), converged=bool(fits[lam].converged), n_classes=int(np.max(y)))
 
 
-def paper(X, rows, fit, labels=None, weigh=register_weights, n_removed=None):
-    """The paper's readout: weighted PCA, template deflation and the ordinal probe at the
-    cross-validated lambda. `labels` (1 .. K per row) replace the stakes classes, `weigh`
-    replaces the register weights and `n_removed` fixes the deflated component count."""
-    stages = fit_deflated(fit, rows, X, n_removed=n_removed, weigh=weigh)
+def paper(X, rows, fit, labels=None, weigh=register_weights):
+    """The paper's readout: weighted PCA and the ordinal probe at the cross-validated
+    lambda. `labels` (1 .. K per row) replace the stakes classes and `weigh` replaces the
+    register weights."""
+    stages = fit_pca(fit, rows, X, weigh=weigh)
     y = classes(rows) if labels is None else np.asarray(labels)
-    probe, info = select_probe(fit, rows, stages.D, y, weigh)
-    return linear_scorer(stages, probe, info | dict(deflated=int(stages.filters.shape[1])))
+    probe, info = select_probe(fit, rows, stages.Z, y, weigh)
+    return linear_scorer(stages, probe, info)

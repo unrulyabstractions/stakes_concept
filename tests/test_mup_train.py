@@ -301,7 +301,7 @@ def test_prompt_rows_are_one_task_each_in_their_own_register():
     levels[3] = None
     rows, kept = mup_refit.prompt_rows(records, levels)
     assert kept.sum() == 11 and rows['task'].is_unique and 'mup-0003' not in set(rows['task'])
-    assert set(rows['register']) == {'mup_training'} and not mup_refit.has_template_noise(rows)
+    assert set(rows['register']) == {'mup_training'}
     assert sorted(set(mup_refit.dense_classes(rows))) == [1, 2, 3, 4]  # 4 of 7 levels present
     with pytest.raises(ValueError):
         mup_refit.prompt_rows(records, ['huge'] * 12)
@@ -330,7 +330,6 @@ def test_mapped_rows_planted_direction_is_found_without_base(model_dir):
     records, X = mup_refit.load_prompts(model_dir)
     rows, kept = mup_refit.prompt_rows(records, _labels(records)['mapped'])
     scorer = mup_refit.fit_condition(rows, np.asarray(X, np.float64)[kept], synthetic.fit_config())
-    assert scorer.info['deflated'] == 0
     ratings = np.array([r['task_metadata']['scale_labels'] for r in records])
     from scipy.stats import spearmanr
 

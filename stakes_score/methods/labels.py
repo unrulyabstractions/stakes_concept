@@ -2,7 +2,7 @@
 out of every stage.
 
 Coarser labels merge adjacent levels (MERGES); every other stage is unchanged, since only the
-ordinal probe reads the labels. Leaving a class out drops its tasks from the PCA, the deflation
+ordinal probe reads the labels. Leaving a class out drops its tasks from the PCA
 and the probe; its prompts are then scored as unseen. Its `between_probability` is the chance
 that a random prompt of the class scores above a random prompt of the class below and below a
 random prompt of the class above (1/6 if all three classes score alike, 1 if they never overlap);

@@ -3,13 +3,12 @@
 dataset          the training tasks and registers: class counts, domains, the correlation of
                  stakes with its confounds, prompts and templates per register
 eval_sets        size and construction of each inference corpus, read from its scored table
-fit              per model: the layer, the PCA's share of the variance, what deflation retains,
-                 lambda, and the BCPC geometry (variance shares, centroid order and spacing)
+fit              per model: the layer, the PCA's share of the variance, lambda, and the
+                 BCPC geometry (variance shares, centroid order and spacing)
 refit_stability  per model: agreement of every bootstrap refit with the full-sample readout
-variants         the bootstrap check on one model: Bayesian (Dirichlet task weights) and
-                 fixed-k (deflated components held at the full fit's count) refits, against the
-                 standard refits, by their correlation with the full readout on the evaluation
-                 prompts
+variants         the bootstrap check on one model: Bayesian (Dirichlet task weights)
+                 refits, against the standard refits, by their correlation with the full readout
+                 on the evaluation prompts
 """
 
 import json
@@ -28,11 +27,10 @@ from ..corpora.training.task_set import (
     TEMPORAL_HORIZONS,
     tasks,
 )
-from ..fitting import bcpc, deflation, ordinal
+from ..fitting import bcpc, ordinal
 from ..fitting.weights import register_weights
 from ..metrics import M, SCORE, T
 
-KEYS = ['register', 'source_row', 'template_id', 'task', 'stakes']
 VARIANT_MODEL = 'Mistral-Small-3.2-24B-Instruct-2506'
 VARIANT_REFITS = 3
 
@@ -162,24 +160,6 @@ def eval_sets(frames):
 # Fit diagnostics
 
 
-def _parquet_rows(path, prefix):
-    table = pd.read_parquet(path)
-    rows = table[KEYS].copy()
-    rows['template'] = rows['register'] + '--' + rows['template_id']
-    return rows, table[[c for c in table.columns if c.startswith(prefix)]].to_numpy(np.float64)
-
-
-def _class_means(X, classes, w):
-    return np.stack(
-        [np.average(X[classes == c], axis=0, weights=w[classes == c]) for c in range(1, len(STAKES_LEVELS) + 1)]
-    )
-
-
-def _centroid_scatter(means):
-    """Scatter of the class means about their unweighted mean (classes counting equally)."""
-    return float(np.sum((means - means.mean(axis=0)) ** 2))
-
-
 def _spacing(positions):
     """Consecutive gaps between class centroids as shares of the very_low -> catastrophic span."""
     positions = np.asarray(positions, float)
@@ -218,32 +198,17 @@ def fit(config, spec):
         out['ordinal'] = dict(
             lam=float(saved['lam']), cv_nll=float(saved['cv_nll']), converged=bool(saved['converged'])
         )
-        deflated = int(saved['deflated'])
 
-    rows, Z = _parquet_rows(root / 'pca' / 'training.parquet', 'PC_')
-    _, D = _parquet_rows(root / 'deflation' / 'training.parquet', 'DPC_')
+    rows = pd.read_parquet(root / 'ordinal' / 'training.parquet')
+    rows['template'] = rows['register'] + '--' + rows['template_id']  # read by register_weights
     w = register_weights(rows)
     classes = rows['stakes'].map(STAKES_SCORES).to_numpy()
-    W_Z, B_Z = deflation.scatters(Z, w, rows)
-    W_D, B_D = deflation.scatters(D, w, rows)
-    out['deflation'] = dict(
-        removed=deflated,
-        kept=Z.shape[1] - deflated,
-        between_task_retained=float(np.trace(B_D) / np.trace(B_Z)),
-        within_task_retained=float(np.trace(W_D) / np.trace(W_Z)),
-        centroid_scatter_retained=(
-            _centroid_scatter(_class_means(D, classes, w)) / _centroid_scatter(_class_means(Z, classes, w))
-        ),
-        between_task_rank=int(np.linalg.matrix_rank(B_Z)),
-        dimension=Z.shape[1],
-    )
-    out['deflation']['between_task_full_rank'] = out['deflation']['between_task_rank'] == Z.shape[1]
 
     with np.load(root / 'bcpc' / 'model.npz') as saved:
         model = bcpc.Bcpc.from_arrays(dict(saved))
     energy = np.sum(model.centroids**2, axis=0)
     shares = energy / energy.sum()
-    eta = pd.read_parquet(root / 'ordinal' / 'training.parquet')['eta'].to_numpy()
+    eta = rows['eta'].to_numpy()
     score_centroids = [np.average(eta[classes == c], weights=w[classes == c]) for c in range(1, len(STAKES_LEVELS) + 1)]
     arc_centroids = model.arc_length(model.centroids)
     out['bcpc'] = dict(
@@ -292,14 +257,12 @@ def refit_stability(config, spec, X):
         boot = dict(saved)
     with np.load(root / 'ordinal' / 'model.npz') as saved:
         full_weight, full_bias = saved['stakes_weight'], float(saved['stakes_bias'])
-        full_deflated = int(saved['deflated'])
     manifest = json.loads((root / 'bootstrap' / 'manifest.json').read_text(encoding='utf-8'))
     weights, biases = boot['stakes_weight'], boot['stakes_bias']
     full_train = X @ full_weight + full_bias
     refit_train = X @ weights.T + biases
     full_eval, refit_eval = evaluation_scores(root)
     cosine = weights @ full_weight / np.linalg.norm(weights, axis=1) / np.linalg.norm(full_weight)
-    deflated = boot['deflated'].astype(int)
     distinct = (boot['multiplicity'] > 0).sum(axis=1)
     return dict(
         refits=int(len(biases)),
@@ -311,13 +274,6 @@ def refit_stability(config, spec, X):
         correlation_evaluation=_quantiles([_pearson(refit_eval[:, r], full_eval) for r in range(len(biases))]),
         mean_abs_difference_training=_quantiles(np.abs(refit_train - full_train[:, None]).mean(axis=0)),
         cosine=_quantiles(cosine),
-        deflated=dict(
-            full=full_deflated,
-            refits_min=int(deflated.min()),
-            refits_max=int(deflated.max()),
-            extra_min=int(deflated.min() - full_deflated),
-            extra_max=int(deflated.max() - full_deflated),
-        ),
         distinct_tasks=dict(min=int(distinct.min()), max=int(distinct.max()), tasks=int(boot['multiplicity'].shape[1])),
         first_refits_correlation_evaluation=[
             _pearson(refit_eval[:, r], full_eval) for r in range(min(VARIANT_REFITS, len(biases)))
@@ -337,13 +293,13 @@ def _evaluation_activations(root, settings, layer=None):
 
 
 def variants(config, spec, rows, X, settings, standard):
-    """Bayesian and fixed-k refits of one model, against its first standard refits (`standard`,
+    """Bayesian refits of one model, against its first standard refits (`standard`,
     their evaluation-prompt correlations from refit_stability)."""
-    from ..fit import N_CLASSES, classes, fit_deflated, ordinal_weights, task_strata
+    from ..fit import N_CLASSES, classes, fit_pca, ordinal_weights, task_strata
 
     root = config.model_dir(spec)
     with np.load(root / 'ordinal' / 'model.npz') as saved:
-        lam, full_deflated = float(saved['lam']), int(saved['deflated'])
+        lam = float(saved['lam'])
     full_eta = np.concatenate(
         [
             pd.read_parquet(root / 'ordinal' / 'inference' / f'{name}.parquet')['eta'].to_numpy()
@@ -353,30 +309,24 @@ def variants(config, spec, rows, X, settings, standard):
     X_eval = _evaluation_activations(config.activations_dir(spec), settings, spec.layer)
     codes, names, strata = task_strata(rows)
 
-    def correlation(task_counts, n_removed=None):
-        stages = fit_deflated(config.fit, rows, X, task_counts[codes], n_removed)
+    def correlation(task_counts):
+        stages = fit_pca(config.fit, rows, X, task_counts[codes])
         probe = ordinal.path(
-            stages.D,
+            stages.Z,
             classes(stages.rows),
             ordinal_weights(config.fit, stages.rows, stages.multiplicity),
             [lam],
             N_CLASSES,
         )[lam]
-        weight = stages.pca_components @ (probe.coef - stages.filters @ (stages.patterns.T @ probe.coef))
-        return _pearson(X_eval @ weight, full_eta)
+        return _pearson(X_eval @ (stages.pca_components @ probe.coef), full_eta)
 
-    seed = config.fit.bootstrap_seed
-    bayesian, fixed = [], []
-    rng_bayes, rng_fixed = np.random.default_rng([seed, 1]), np.random.default_rng([seed, 2])
+    bayesian = []
+    rng = np.random.default_rng([config.fit.bootstrap_seed, 1])
     for _ in range(VARIANT_REFITS):
         count = np.zeros(len(names))
         for members in strata:  # Dirichlet weights within each class, every task kept
-            count[members] = rng_bayes.dirichlet(np.ones(len(members))) * len(members)
+            count[members] = rng.dirichlet(np.ones(len(members))) * len(members)
         bayesian.append(correlation(count))
-        count = np.zeros(len(names))
-        for members in strata:
-            count[members] = rng_fixed.multinomial(len(members), np.full(len(members), 1 / len(members)))
-        fixed.append(correlation(count, full_deflated))
 
     def span(values):
         return dict(values=[float(v) for v in values], min=float(min(values)), max=float(max(values)))
@@ -385,6 +335,5 @@ def variants(config, spec, rows, X, settings, standard):
         model=spec.label,
         refits_per_variant=VARIANT_REFITS,
         bayesian=span(bayesian),
-        fixed_deflated_components=span(fixed),
         standard=span(standard),
     )

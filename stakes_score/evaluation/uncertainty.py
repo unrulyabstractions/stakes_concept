@@ -2,7 +2,7 @@
 
 se_fit   the metric's standard deviation over the bootstrap refits of the fit stage
          (`<model>/ordinal/bootstrap/inference/`), which resample training tasks within each
-         stakes class and refit the PCA, deflation and ordinal probe
+         stakes class and refit the PCA and ordinal probe
 se_test  its standard deviation over test resamples of each corpus under the full fit:
          prompts within each label for Models Under Pressure, whole templates within
          TEST_STRATA for every other corpus

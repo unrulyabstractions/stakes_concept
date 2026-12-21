@@ -2,7 +2,7 @@
 prompt move it equally far along the BCPC curve?
 
 A prompt's position is the arc length of its closest point on the curve (fitting/bcpc.py), taken from its
-cached activation through the saved PCA and deflation, as in fit.py. Positions are reported as shares of the
+cached activation through the saved PCA, as in fit.py. Positions are reported as shares of the
 curve between the very_low and catastrophic centroids, so models compare. A level runs between the midpoints
 of neighbouring centroids. The stakes score gets the same tests, its levels set the same way by the class
 means of the training prompts.
@@ -10,7 +10,7 @@ means of the training prompts.
 Choices fixed before the first run:
     unit of resampling   the family (one template), 1,000 resamples
     intervals            value -+ z sqrt(se_fit^2 + se_families^2), as in the paper. se_fit is over the saved
-                         bootstrap refits, which hold PCA, deflation and the curve, so each refit places the
+                         bootstrap refits, which hold the PCA and the curve, so each refit places the
                          prompts on its own curve with its own levels (the few whose curve folds are
                          left out and counted). A refit's stakes score keeps the full
                          fit's levels, since the refits do not save the training scores
@@ -54,7 +54,7 @@ from . import corpora, interval_amounts as amounts, interval_checks as checks, i
 from . import interval_tests as tests, sites
 from .corpora.training.task_set import STAKES_LEVELS
 from .figures import interval_scale as figure
-from .fitting import bcpc, deflation, pca
+from .fitting import bcpc, pca
 from .multi_turn_analysis import SAME, find
 
 DEFAULT_CORPORA = ('severity_calibration_unambiguous', 'severity_length', 'severity_nonmonotonic')
@@ -92,14 +92,13 @@ class Readout:
         return tests.level_edges(self.position(self.centroids))
 
 
-def curve_readout(pca_model, deflation_model, bcpc_model):
+def curve_readout(pca_model, bcpc_model):
     """Readout that maps activations to arc length along the BCPC curve."""
     geometry = bcpc.Bcpc.from_arrays(bcpc_model)
     mean, components = pca_model['mean'], pca_model['components']
-    filters, patterns = deflation_model['filters'], deflation_model['patterns']
 
     def scores(X):
-        return geometry.scores(deflation.transform(pca.transform(X, mean, components), filters, patterns))
+        return geometry.scores(pca.transform(X, mean, components))
 
     return Readout(
         'arc_length',
@@ -117,11 +116,11 @@ def score_readout(weight, bias, centroids):
 def load_readouts(fit_dir):
     """{readout: [the full fit, then every bootstrap refit]}; a refit is skipped if it has no curve, or if its
     curve folds so that the class centroids do not rise along it and the levels have no order."""
-    stages = [np.load(fit_dir / stage / 'model.npz') for stage in ('pca', 'deflation', 'bcpc')]
+    stages = [np.load(fit_dir / stage / 'model.npz') for stage in ('pca', 'bcpc')]
     curves = [curve_readout(*stages)]
     for replicate in sorted((fit_dir / 'bootstrap' / 'replicates').glob('r*')):
         if (replicate / 'bcpc.npz').is_file():
-            refit = curve_readout(*(np.load(replicate / f'{s}.npz') for s in ('pca', 'deflation', 'bcpc')))
+            refit = curve_readout(*(np.load(replicate / f'{s}.npz') for s in ('pca', 'bcpc')))
             if np.all(np.diff(refit.centroids) > 0):
                 curves.append(refit)
     model = np.load(fit_dir / 'ordinal' / 'model.npz')

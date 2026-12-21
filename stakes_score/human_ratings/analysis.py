@@ -373,7 +373,7 @@ def refit(prep_dir, key, table):
     for path in paths:
         with open(path, 'rb') as stream:  # written by permutation_control.py on this machine
             prep = pickle.load(stream)
-        data, D, paper = prep['rows'], prep['D'], classes(prep['rows'])
+        data, D, paper = prep['rows'], prep['Z'], classes(prep['rows'])
         evaluate = evaluator(prep['evaluation'])
         fits = [('every training task', 'ai:opus-5.5', '', np.ones(len(data), bool), paper)]
         for rater in table.columns:

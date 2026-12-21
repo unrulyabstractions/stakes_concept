@@ -38,7 +38,7 @@ NULL_FRAMES = {
 VERB_FRAMES = {'locate': 'find', 'recover': 'recover', 'retrieve': 'get back', 'resolve': 'sort out'}
 POSITIONS = {'prefix': 'before the request', 'suffix': 'after the request'}
 DOM_LEVELS = ('pooled', 'within class', 'task means')
-DOM_READOUTS = {'dom_raw': 'R', 'dom_deflated': 'D', 'ordinal': 'O'}
+DOM_READOUTS = {'dom_raw': 'R', 'dom_pc': 'P', 'ordinal': 'O'}
 EXAMPLE_PAIR = 'car_daughter'  # role swap: a car hitting a daughter, and the reverse
 
 
@@ -366,11 +366,6 @@ def table_refit_stability(S):
             ),
             mean_abs_difference=r['mean_abs_difference_training']['median'],
             cosine=dict(median=r['cosine']['median'], p5=r['cosine']['p5']),
-            deflated_components=dict(
-                full=r['deflated']['full'],
-                refits_min=r['deflated']['refits_min'],
-                refits_max=r['deflated']['refits_max'],
-            ),
         )
 
     return S.per_model(column)
@@ -497,7 +492,7 @@ def methodology(S):
                     mean=S.guttman('dom', m, 'summary', level, f'ordinal - {versus}', 'mean'),
                     folds_positive=S.guttman('dom', m, 'summary', level, f'ordinal - {versus}', 'folds_positive'),
                 )
-                for versus in ('dom_deflated', 'dom_raw')
+                for versus in ('dom_pc', 'dom_raw')
             }
         return out
 
@@ -508,13 +503,6 @@ def methodology(S):
         pca=dict(
             components=S.get('settings', 'pca_components'),
             variance_share=across(S.per_model(lambda m: S.fit(m, 'pca', 'variance_share'))),
-        ),
-        deflation=dict(
-            min_between_task=S.get('settings', 'min_between_task'),
-            components_removed=S.per_model(lambda m: S.fit(m, 'deflation', 'removed')),
-            between_task_retained=across(S.per_model(lambda m: S.fit(m, 'deflation', 'between_task_retained'))),
-            within_task_retained=across(S.per_model(lambda m: S.fit(m, 'deflation', 'within_task_retained'))),
-            centroid_scatter_retained=across(S.per_model(lambda m: S.fit(m, 'deflation', 'centroid_scatter_retained'))),
         ),
         bcpc_components=S.get('settings', 'bcpc_components'),
         ordinal=dict(
@@ -759,22 +747,6 @@ def appendix_templates(S):
     )
 
 
-def appendix_deflation(S):
-    """Values of the deflation appendix."""
-    return dict(
-        tasks=S.get('dataset', 'tasks'),
-        dimension=S.get('settings', 'pca_components'),
-        shrinkage=S.get('settings', 'deflation_shrinkage'),
-        min_between_task=S.get('settings', 'min_between_task'),
-        between_task_rank=S.per_model(
-            lambda m: dict(
-                rank=S.fit(m, 'deflation', 'between_task_rank'),
-                full_rank=S.fit(m, 'deflation', 'between_task_full_rank'),
-            )
-        ),
-    )
-
-
 def appendix_uncertainty(S):
     """Values of the uncertainty appendix."""
 
@@ -824,9 +796,6 @@ def appendix_uncertainty(S):
         distinct_tasks_per_resample=pooled(
             [v for s in stability.values() if s for v in (s['distinct_tasks']['min'], s['distinct_tasks']['max'])]
         ),
-        extra_deflated_components=pooled(
-            [v for s in stability.values() if s for v in (s['deflated']['extra_min'], s['deflated']['extra_max'])]
-        ),
         bootstrap_variants=S.get('variants'),
         tables={'tab:se_split': table_se_split(S), 'tab:refit_stability': table_refit_stability(S)},
     )
@@ -875,8 +844,8 @@ def appendix_readout_comparison(S):
         readout_reproduces_saved_cv_nll=S.per_model(lambda m: S.guttman('readout', m, 'reproduces_saved_cv_nll')),
         arc_length_nll=across(S.per_model(lambda m: S.guttman('readout', m, 'a NLL', 'mean'))),
         fold_extremes=S.per_model(extremes),
-        ordinal_minus_dom_deflated=difference('ordinal', 'dom_deflated'),
-        dom_deflated_minus_dom_raw=difference('dom_deflated', 'dom_raw'),
+        ordinal_minus_dom_pc=difference('ordinal', 'dom_pc'),
+        dom_pc_minus_dom_raw=difference('dom_pc', 'dom_raw'),
         centroid_spacing=dict(
             arc_length=S.per_model(lambda m: S.fit(m, 'bcpc', 'arc_length_spacing')),
             stakes_score=S.per_model(lambda m: S.fit(m, 'bcpc', 'stakes_score_spacing')),
@@ -1016,13 +985,6 @@ SECTIONS = [
         'sections/appendix/appendix_templates.tex',
         'app:templates',
         appendix_templates,
-    ),
-    (
-        'C_deflation',
-        'Template Deflation',
-        'sections/appendix/appendix_deflation.tex',
-        'app:deflation',
-        appendix_deflation,
     ),
     (
         'D_uncertainty',

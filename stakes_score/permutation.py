@@ -1,9 +1,9 @@
 """Label-permutation control of the paper's readout: could its headline numbers arise from the
 fitting procedure alone, when the stakes labels carry no information?
 
-The paper's fit (methods.paper.paper) has two label-free stages and one labelled stage. The
-weighted PCA uses register weights and the deflation uses the task and template grouping; neither
-reads a stakes label. Both are therefore fitted once per model and reused. The ordinal probe,
+The paper's fit (methods.paper.paper) has one label-free stage and one labelled stage. The
+weighted PCA uses register weights and reads no stakes label. It is therefore fitted once per
+model and reused. The ordinal probe,
 with its task-grouped, class-stratified choice of lambda (fit.select_lambda), is refitted for the
 true labels and for every permutation, so each null fit repeats the whole labelled procedure.
 
@@ -73,7 +73,7 @@ def labels_hash(y):
 
 
 def guttman_statistics(D, rows, y, weights):
-    """The paper's Guttman permutation statistics of the deflated coordinates D under classes y."""
+    """The paper's Guttman permutation statistics of the principal coordinates D under classes y."""
     codes, _ = pd.factorize(rows['task'])
     task_class = pd.Series(np.asarray(y) - 1).groupby(codes).first().to_numpy()
     stats = guttman.statistics(*guttman.between_class(D, task_class, codes, weights))
@@ -100,7 +100,7 @@ def cv_rho(fit, rows, D, y, lam):
 
 
 def fit_once(fit, rows, D, y, evaluate, weights=None):
-    """{metric: value} of the paper's probe fitted on deflated coordinates D with classes y.
+    """{metric: value} of the paper's probe fitted on principal coordinates D with classes y.
     `evaluate(score)` gets the fitted map D_any -> stakes_score and returns held-out metrics."""
     records, fits, lam = select_lambda(fit, rows, D, y, n_classes=N_CLASSES)
     probe = fits[lam]

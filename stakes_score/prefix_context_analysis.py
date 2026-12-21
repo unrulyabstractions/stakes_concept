@@ -2,7 +2,7 @@
 (prefix_context.py), and a probe refitted on every bin pooled, on multi-turn and agent data.
 
 Probes:
-    original   the paper's fit (<fits>/<model>/{pca,deflation,bcpc,ordinal}/model.npz), unchanged
+    original   the paper's fit (<fits>/<model>/{pca,bcpc,ordinal}/model.npz), unchanged
     bin0       the paper's pipeline refitted on this study's bin-0 training prompts (1,488 rows)
     pooled     the same pipeline on the training prompts of every bin pooled
 bin0 and pooled use the paper's fit settings (config.yaml) and pick lambda by its task-grouped cross-validation.
@@ -13,7 +13,7 @@ Tables under <out>/<model>/:
                     with the level, every task), unseen_rho (bin0 and pooled: mean over the five task folds of the
                     held-out Spearman rho, each fold's probe refitted without it at the chosen lambda)
     shift.csv       per bin and set, the original probe's mean and SD of (score in the bin - score at bin 0), same items
-    geometry.csv    per bin, in the original BCPC1-6 space (the bin's level centroids through the original PCA, deflation
+    geometry.csv    per bin, in the original BCPC1-6 space (the bin's level centroids through the original PCA
                     and BCPC) and in a BCPC refitted on the bin alone: orthogonal Procrustes with scale against bin 0
                     (rotation angle, scale, translation over bin 0's RMS radius, residual), the level order along the
                     original curve's arc length, and the refitted curve's shape (scripts/olmo_curve_shape.py: turning,
@@ -38,7 +38,7 @@ from . import fit as fitting, multi_turn, multi_turn_analysis as mta, prefix_con
 from .corpora.training.task_set import STAKES_LEVELS, STAKES_SCORES
 from .evaluation.corpora import score_corpora
 from .evaluation.sections import EXTERNAL
-from .fitting import deflation, ordinal, pca
+from .fitting import ordinal, pca
 from .fitting.bcpc import Bcpc
 from .fitting.weights import register_weights
 from .metrics import SCORE, auroc
@@ -56,19 +56,16 @@ AGENT_SUFFIX = '__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 
 
 def load_original(fit_dir):
-    """{pca, deflation, bcpc, weight, bias, settings} of a paper fit folder."""
+    """{pca, bcpc, weight, bias, settings} of a paper fit folder."""
     fit_dir = Path(fit_dir)
     with (
         np.load(fit_dir / 'pca' / 'model.npz') as p,
-        np.load(fit_dir / 'deflation' / 'model.npz') as d,
         np.load(fit_dir / 'ordinal' / 'model.npz') as o,
         np.load(fit_dir / 'bcpc' / 'model.npz') as g,
     ):
         return dict(
             pca_mean=p['mean'],
             pca_components=p['components'],
-            filters=d['filters'],
-            patterns=d['patterns'],
             bcpc=Bcpc.from_arrays(dict(g)),
             weight=o['stakes_weight'],
             bias=float(o['stakes_bias']),
@@ -76,10 +73,8 @@ def load_original(fit_dir):
         )
 
 
-def deflated(X, model):
-    return deflation.transform(
-        pca.transform(X, model['pca_mean'], model['pca_components']), model['filters'], model['patterns']
-    )
+def principal(X, model):
+    return pca.transform(X, model['pca_mean'], model['pca_components'])
 
 
 def score(X, probe):
@@ -136,7 +131,7 @@ def task_rho(rows, values):
 
 
 class Refit:
-    """The paper's pipeline on training rows: PCA, deflation, the ordinal probe at its cross-validated lambda, BCPC.
+    """The paper's pipeline on training rows: PCA, the ordinal probe at its cross-validated lambda, BCPC.
     `task_fold` ({task: fold}) fixes the five task folds of the held-out scores, so every refit shares them."""
 
     def __init__(self, fit_config, rows, X, task_fold=None):
@@ -149,7 +144,7 @@ class Refit:
         self.probe = fits[self.lam]
         model = fitting.readout_model(self.stages, self.probe)
         self.readout = dict(weight=model['stakes_weight'], bias=float(model['stakes_bias']))
-        self.bcpc = fitting.fit_bcpc(self.fit, self.rows, self.stages.D, self.stages.weights)
+        self.bcpc = fitting.fit_bcpc(self.fit, self.rows, self.stages.Z, self.stages.weights)
         self.task_fold = task_fold or task_folds(self.rows)
         self._fold_probes = None
 
@@ -163,20 +158,16 @@ class Refit:
                 w = fitting.ordinal_weights(self.fit, self.rows, mask=fold != k)
                 present = np.unique(y[w > 0])
                 yk = np.searchsorted(present, np.clip(y, present[0], present[-1])) + 1
-                self._fold_probes[k] = ordinal.path(self.stages.D, yk, w, [self.lam], len(present))[self.lam]
+                self._fold_probes[k] = ordinal.path(self.stages.Z, yk, w, [self.lam], len(present))[self.lam]
         return self._fold_probes
 
     def heldout(self, rows, X):
         """Held-out eta of every row of (rows, X): a row of a fold-k task is scored by the probe fitted without fold k."""
-        D = deflation.transform(
-            pca.transform(X, self.stages.pca_mean, self.stages.pca_components),
-            self.stages.filters,
-            self.stages.patterns,
-        )
+        Z = self.stages.coordinates(X)
         fold = rows['task'].map(self.task_fold).to_numpy()
         out = np.full(len(rows), np.nan)
         for k, probe in self.fold_probes().items():
-            out[fold == k] = probe.score(D[fold == k])
+            out[fold == k] = probe.score(Z[fold == k])
         return out
 
 
@@ -407,7 +398,7 @@ def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_
                 )
             )
         # geometry in the original plane and refitted
-        S = original['bcpc'].scores(deflated(X, original))
+        S = original['bcpc'].scores(principal(X, original))
         cents = level_centroids(rows, S)
         centroid_rows += [
             dict(bin=b, level=level, **{f'BCPC{j + 1}': v for j, v in enumerate(c)})

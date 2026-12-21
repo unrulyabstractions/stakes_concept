@@ -9,7 +9,7 @@ selectivity      task-level Spearman rho of a score with stakes and with each co
                  partial rho with stakes given all four (ranks residualised on the confounds'
                  ranks by least squares, then correlated)
 erased           the paper's readout after LEACE erasure (Belrose et al. 2023) of the four
-                 confounds from the deflated coordinates: no linear function of the erased
+                 confounds from the principal coordinates: no linear function of the erased
                  coordinates predicts a confound better than a constant on the training rows
 shuffled         the paper's readout on stakes labels permuted among tasks (each task keeps one
                  label, each class its task count): the baseline a real readout must beat
@@ -28,7 +28,7 @@ from ..corpora.training.task_set import (
     tasks,
 )
 from ..evaluation.diagnostics import PREDICAMENT_SCENARIOS, _rank
-from ..fit import classes, fit_deflated, ordinal_weights
+from ..fit import classes, fit_pca, ordinal_weights
 from ..metrics import spearman
 from .paper import Linear, linear_scorer, paper, select_probe
 
@@ -114,19 +114,18 @@ def r_squared(D, c, weights):
 
 
 def erased(X, rows, fit):
-    """The paper's readout fitted on deflated coordinates with the confounds LEACE-erased."""
-    stages = fit_deflated(fit, rows, X)
+    """The paper's readout fitted on principal coordinates with the confounds LEACE-erased."""
+    stages = fit_pca(fit, rows, X)
     weights = ordinal_weights(fit, rows)
     C = confound_table(rows['task'], task_metadata(rows)).to_numpy()
-    mean, E = leace(stages.D, C, weights)
-    erased_D = stages.D - (stages.D - mean) @ E
-    probe, info = select_probe(fit, rows, erased_D, classes(rows))
-    # eta = erased_D @ coef + b = D @ (coef - E @ coef) + mean @ E @ coef + b
+    mean, E = leace(stages.Z, C, weights)
+    erased_Z = stages.Z - (stages.Z - mean) @ E
+    probe, info = select_probe(fit, rows, erased_Z, classes(rows))
+    # eta = erased_Z @ coef + b = Z @ (coef - E @ coef) + mean @ E @ coef + b
     readout = Linear(probe.coef - E @ probe.coef, probe.intercept + mean @ E @ probe.coef)
-    info |= dict(deflated=int(stages.filters.shape[1]))
     for k, name in enumerate(CONFOUNDS):
-        info[f'r2_{name}_before'] = r_squared(stages.D, C[:, k], weights)
-        info[f'r2_{name}_after'] = r_squared(erased_D, C[:, k], weights)
+        info[f'r2_{name}_before'] = r_squared(stages.Z, C[:, k], weights)
+        info[f'r2_{name}_after'] = r_squared(erased_Z, C[:, k], weights)
     return linear_scorer(stages, readout, info)
 
 

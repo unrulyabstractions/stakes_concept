@@ -8,19 +8,16 @@ higher stakes. The methods here return a paper.Scorer, whose `info` holds what t
 each rescales its score so the training prompts' 5th and 95th percentiles map to 0 and 1, as the
 paper's stakes_score does.
 
-    paper                       weighted PCA, template deflation, ordinal probe (the paper)
+    paper                       weighted PCA, ordinal probe (the paper)
     labels-binary, labels-3, labels-4, labels-5
                                 coarser labels (labels.MERGES)
     leave-out-<class>           one interior class left out of every stage (labels.leave_out)
     confounds-erased            the four confounds LEACE-erased before the probe
     shuffled                    stakes labels permuted among tasks
-    no-deflation                no template deflation
-    deflation-80 .. -99         deflation keeping 80, 90, 95 (the paper) or 99% of the
-                                between-task variance
     pca-64 .. pca-512           64, 128, 256 (the paper) or 512 principal components
     unweighted                  every row weighted equally in every stage
     ordinal-bcpc, lda, linear, arc-length
-                                other readouts of the deflated coordinates (readouts)
+                                other readouts of the principal coordinates (readouts)
 
 A runner (RUNNERS, generalization.py) is not one fit but the paper's method refitted on each
 split of the training tasks: registers, domains, nested, curve-10 .. curve-75. evaluate.py takes
@@ -59,8 +56,6 @@ METHODS = {
     **{f'leave-out-{level}': partial(labels.leave_out, level=level) for level in labels.INTERIOR},
     'confounds-erased': confounds.erased,
     'shuffled': confounds.shuffled,
-    'no-deflation': partial(paper, n_removed=0),
-    **{f'deflation-{share}': _with(min_between_task=share / 100) for share in (80, 90, 95, 99)},
     **{f'pca-{k}': _with(pca_components=k) for k in (64, 128, 256, 512)},
     'unweighted': partial(paper, weigh=uniform_weights),
     'ordinal-bcpc': readouts.ordinal_bcpc,

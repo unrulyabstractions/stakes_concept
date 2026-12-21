@@ -6,16 +6,14 @@ and 'last') and writes, per model:
     pca/        model.npz (mean, components; total_variance and component_variance, the weighted
                 variance of the training activations and of each component's scores);
                 training.parquet, inference/<corpus>.parquet (PC_*)
-    deflation/  model.npz (filters, patterns, ratios); training.parquet,
-                inference/<corpus>.parquet (DPC_*)
     bcpc/       model.npz (BCPC, curve, readout); training.parquet (BCPC*, bcpc_arc_length):
                 a diagnostic of the class geometry, not part of the readout
     ordinal/    the readout: the L2-regularised proportional-odds probe of the stakes class on
-                the deflated coordinates (fitting.ordinal), whose logit eta is the score
-        model.npz       coef, intercept, thresholds (DPC space); weight, bias (eta = x @ weight +
+                the principal coordinates (fitting.ordinal), whose logit eta is the score
+        model.npz       coef, intercept, thresholds (PC space); weight, bias (eta = x @ weight +
                         bias on raw activations x); stakes_weight, stakes_bias (stakes_score =
                         x @ stakes_weight + stakes_bias); scale_low, scale_high (the training eta
-                        at SCALE_QUANTILES); lam, cv_nll, cv_se, folds, seed, deflated, converged;
+                        at SCALE_QUANTILES); lam, cv_nll, cv_se, folds, seed, converged;
                         levels (the class labels), settings (JSON of the training caches'
                         extraction settings), config (JSON of the fit settings), pca_components
         sweep.parquet   one row per lambda tried: held-out NLL (mean, se over folds), coef norm,
@@ -26,8 +24,8 @@ and 'last') and writes, per model:
 and `<output_dir>/ordinal_sweep.csv`, every model's sweep.
 
 The tasks in `fit.ordinal.exclude_tasks` are left out of every fit of the ordinal probe (the full
-fit, the cross-validation folds and the bootstrap refits) but still scored; the PCA, deflation and
-BCPC are fitted on every task. ordinal/training.parquet records each row's fit weight
+fit, the cross-validation folds and the bootstrap refits) but still scored; the PCA and BCPC are
+fitted on every task. ordinal/training.parquet records each row's fit weight
 (ordinal_fit_weight, zero for an excluded task).
 lambda is chosen by 5-fold cross-validation grouped by task and stratified by class
 (ordinal.select). For every lambda tried, the full-data fit scores the unambiguous calibration
@@ -37,25 +35,25 @@ a reversal. These counts are only reported; they play no part in the choice of l
 stakes_score is eta rescaled by the training corpus: (eta - scale_low) / (scale_high -
 scale_low), so 0 and 1 mark the 5th and 95th percentiles of eta over the training prompts.
 
-With `fit.bootstrap.replicates` = R > 0, the PCA, deflation and ordinal probe are also refitted
+With `fit.bootstrap.replicates` = R > 0, the PCA and ordinal probe are also refitted
 on R task-level resamples (see `bootstrap`), at the lambda chosen on the full fit, and ordinal/
 also holds
     bootstrap.npz   each refit's stakes_score readout on raw activations, scaled by the
                     percentiles of its own resampled training prompts (stakes_weight (R, d),
-                    stakes_bias (R,)), its task multiplicities (R, tasks) over `tasks`, its
-                    deflated component count and whether its probe converged
+                    stakes_bias (R,)), its task multiplicities (R, tasks) over `tasks` and
+                    whether its probe converged
     bootstrap/inference/<corpus>.parquet
                     INFERENCE_KEYS and stakes_score_1 .. stakes_score_R, each refit's score of
                     every row, in the row order of ordinal/inference/<corpus>.parquet
 Every refit's fitted stages are also kept under `<model>/bootstrap/`:
-    replicates/r<NNN>/{pca,deflation,ordinal,bcpc}.npz
+    replicates/r<NNN>/{pca,ordinal,bcpc}.npz
                     the refit's models, in the format of the full fit's <stage>/model.npz
                     (bcpc.npz is absent if the BCPC fit of that resample failed); NNN is the
                     draw number, so a failed draw leaves a gap
     tasks.csv       one row per training task (task, stakes) and one column r<NNN> per kept
                     refit, the number of times that refit drew the task
-    manifest.json   seed, lambda, fit settings, draws kept and failed, and each kept refit's
-                    deflated component count and convergence
+    manifest.json   seed, lambda, fit settings, draws kept and failed, and whether each
+                    kept refit converged
 The pipeline is deterministic, so resampling the training tasks is its only source of fit
 variation.
 """
@@ -72,11 +70,11 @@ import pandas as pd
 
 from . import corpora, sites
 from .corpora.training.task_set import STAKES_LEVELS, STAKES_SCORES
-from .fitting import bcpc, deflation, ordinal, pca
+from .fitting import bcpc, ordinal, pca
 from .fitting.weights import register_weights
 from .metrics import REFERENCE, SCORE, T, per_ladder, with_rung
 
-STAGES = ('pca', 'deflation', 'bcpc', 'ordinal', 'bootstrap')
+STAGES = ('pca', 'bcpc', 'ordinal', 'bootstrap')
 TRAINING_KEYS = ['register', 'source_row', 'template_id', 'task', 'stakes']
 INFERENCE_KEYS = ['source_row', 'template_id', 'task']
 PROGRESS_EVERY = 25
@@ -191,34 +189,29 @@ def _write(path, value):
 
 
 @dataclass
-class Deflated:
-    """PCA and deflation fitted on the training rows, with the fitted rows, their deflated
-    coordinates, register weights and multiplicities (None for the full fit, where every row
-    counts once)."""
+class Projected:
+    """PCA fitted on the training rows, with the fitted rows, their principal coordinates,
+    register weights and multiplicities (None for the full fit, where every row counts once)."""
 
     pca_mean: np.ndarray
     pca_components: np.ndarray
-    filters: np.ndarray
-    patterns: np.ndarray
-    ratios: np.ndarray
     rows: pd.DataFrame
-    D: np.ndarray
+    Z: np.ndarray
     weights: np.ndarray
     multiplicity: np.ndarray | None = None
 
     def coordinates(self, X):
-        """(principal, deflated) coordinates of the rows of X."""
-        Z = pca.transform(X, self.pca_mean, self.pca_components)
-        return Z, deflation.transform(Z, self.filters, self.patterns)
+        """Principal coordinates of the rows of X."""
+        return pca.transform(X, self.pca_mean, self.pca_components)
 
 
-def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None, weigh=register_weights):
-    """Fit PCA and deflation on the training rows.
+def fit_pca(fit, rows, X, multiplicity=None, weigh=register_weights):
+    """Fit the PCA on the training rows.
 
     `multiplicity`, if given, counts row i as multiplicity[i] copies of itself (a bootstrap
     resample; fractional for a Bayesian one); rows with multiplicity 0 are left out of every
-    stage, and the returned rows and coordinates cover only the rows kept. `n_removed`, if given,
-    fixes the number of deflated components. `weigh(rows, multiplicity)` gives the row weights.
+    stage, and the returned rows and coordinates cover only the rows kept.
+    `weigh(rows, multiplicity)` gives the row weights.
     """
     weights = weigh(rows, multiplicity)
     pca_mean, pca_components = pca.fit(X, weights, fit.pca_components)
@@ -227,20 +220,16 @@ def fit_deflated(fit, rows, X, multiplicity=None, n_removed=None, weigh=register
         kept = np.asarray(multiplicity) > 0
         rows, Z, weights = rows.loc[kept].reset_index(drop=True), Z[kept], weights[kept]
         multiplicity = np.asarray(multiplicity, np.float64)[kept]
-    filters, patterns, ratios = deflation.fit(
-        Z, weights, rows, fit.min_between_task, fit.deflation_shrinkage, n_removed
-    )
-    D = deflation.transform(Z, filters, patterns)
-    return Deflated(pca_mean, pca_components, filters, patterns, ratios, rows, D, weights, multiplicity)
+    return Projected(pca_mean, pca_components, rows, Z, weights, multiplicity)
 
 
-def select_lambda(fit, rows, D, y, weigh=register_weights, n_classes=None):
+def select_lambda(fit, rows, Z, y, weigh=register_weights, n_classes=None):
     """(lambda sweep records, {lambda: full-data ordinal probe}, chosen lambda) of classes y
-    (1 .. n_classes, default max(y)) on coordinates D: cross-validation grouped by task
+    (1 .. n_classes, default max(y)) on coordinates Z: cross-validation grouped by task
     (ordinal.select), rows weighted by `weigh` without fit.ordinal_exclude_tasks."""
     fold = ordinal.task_folds(y, rows['task'])
     return ordinal.select(
-        D,
+        Z,
         y,
         fold,
         lambda mask: ordinal_weights(fit, rows, mask=mask, weigh=weigh),
@@ -250,10 +239,10 @@ def select_lambda(fit, rows, D, y, weigh=register_weights, n_classes=None):
 
 
 def fit_readout(fit, rows, X):
-    """The paper's readout fitted on the training rows: (PCA and deflation stages, the lambda
+    """The paper's readout fitted on the training rows: (PCA stage, the lambda
     sweep with the chosen lambda marked, {lambda: full-data ordinal probe}, chosen lambda)."""
-    stages = fit_deflated(fit, rows, X)
-    records, fits, lam = select_lambda(fit, rows, stages.D, classes(rows), n_classes=N_CLASSES)
+    stages = fit_pca(fit, rows, X)
+    records, fits, lam = select_lambda(fit, rows, stages.Z, classes(rows), n_classes=N_CLASSES)
     sweep = pd.DataFrame(records).sort_values('lam', ignore_index=True)
     sweep['chosen'] = sweep['lam'] == lam
     return stages, sweep, fits, lam
@@ -287,11 +276,11 @@ def training_scale(eta, multiplicity=None):
 
 
 def readout_model(stages, probe):
-    """The probe's eta as an affine map of raw activations, through the PCA and the deflation,
-    raw and scaled by the training percentiles."""
-    weight = stages.pca_components @ (probe.coef - stages.filters @ (stages.patterns.T @ probe.coef))
+    """The probe's eta as an affine map of raw activations, through the PCA, raw and scaled
+    by the training percentiles."""
+    weight = stages.pca_components @ probe.coef
     bias = probe.intercept - stages.pca_mean @ weight
-    low, high = training_scale(probe.score(stages.D), stages.multiplicity)
+    low, high = training_scale(probe.score(stages.Z), stages.multiplicity)
     return dict(
         weight=weight,
         bias=np.asarray(bias),
@@ -313,8 +302,6 @@ def probe_metadata(fit, settings):
     fit_settings = dict(
         registers=list(corpora.TRAINING),
         pca_components=fit.pca_components,
-        min_between_task=fit.min_between_task,
-        deflation_shrinkage=fit.deflation_shrinkage,
         exclude_tasks=list(fit.ordinal_exclude_tasks),
     )
     return dict(
@@ -325,10 +312,10 @@ def probe_metadata(fit, settings):
     )
 
 
-def fit_bcpc(fit, rows, D, weights):
-    """The BCPC model of the deflated coordinates D."""
+def fit_bcpc(fit, rows, Z, weights):
+    """The BCPC model of the principal coordinates Z."""
     return bcpc.fit(
-        D,
+        Z,
         classes(rows) - 1,
         weights,
         fit.bcpc_components,
@@ -354,7 +341,7 @@ def task_strata(rows):
 
 
 def bootstrap(fit, rows, X, lam, settings, out_dir):
-    """Refit PCA, deflation, BCPC and the ordinal probe (at `lam`) on `fit.bootstrap_replicates`
+    """Refit PCA, BCPC and the ordinal probe (at `lam`) on `fit.bootstrap_replicates`
     task-level resamples, writing every refit's models and the provenance record to `out_dir`.
 
     Each replicate draws, within each stakes class, as many tasks as the class holds, with
@@ -365,7 +352,7 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
     codes, names, strata = task_strata(rows)
     task_stakes = rows.groupby(codes)['stakes'].first().to_numpy()
     rng = np.random.default_rng(fit.bootstrap_seed)
-    stakes_weight, stakes_bias, counts, deflated, converged, failed = [], [], [], [], [], 0
+    stakes_weight, stakes_bias, counts, converged, failed = [], [], [], [], 0
     kept_ids, bcpc_failed = [], []
     width = max(3, len(str(fit.bootstrap_replicates)))
     shutil.rmtree(out_dir, ignore_errors=True)
@@ -376,9 +363,9 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
         for members in strata:
             count[members] = rng.multinomial(len(members), np.full(len(members), 1 / len(members)))
         try:
-            stages = fit_deflated(fit, rows, X, count[codes])
+            stages = fit_pca(fit, rows, X, count[codes])
             probe = ordinal.path(
-                stages.D, classes(stages.rows), ordinal_weights(fit, stages.rows, stages.multiplicity), [lam], N_CLASSES
+                stages.Z, classes(stages.rows), ordinal_weights(fit, stages.rows, stages.multiplicity), [lam], N_CLASSES
             )[lam]
             model = readout_model(stages, probe)
         except (ValueError, np.linalg.LinAlgError) as exc:
@@ -388,7 +375,6 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
         rid = f'r{replicate:0{width}d}'
         rdir = out_dir / 'replicates' / rid
         _write(rdir / 'pca.npz', dict(mean=stages.pca_mean, components=stages.pca_components))
-        _write(rdir / 'deflation.npz', dict(filters=stages.filters, patterns=stages.patterns, ratios=stages.ratios))
         _write(
             rdir / 'ordinal.npz',
             model
@@ -397,7 +383,6 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
                 intercept=np.asarray(probe.intercept),
                 thresholds=probe.thresholds,
                 lam=np.asarray(lam),
-                deflated=np.asarray(stages.filters.shape[1]),
                 converged=np.asarray(probe.converged),
                 replicate=np.asarray(replicate),
                 tasks=names,
@@ -406,7 +391,7 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
             ),
         )
         try:
-            _write(rdir / 'bcpc.npz', fit_bcpc(fit, stages.rows, stages.D, stages.weights).arrays())
+            _write(rdir / 'bcpc.npz', fit_bcpc(fit, stages.rows, stages.Z, stages.weights).arrays())
         except (ValueError, np.linalg.LinAlgError) as exc:
             bcpc_failed.append(rid)
             print(f'bootstrap replicate {replicate}: BCPC fit failed: {exc}', flush=True)
@@ -414,7 +399,6 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
         stakes_weight.append(model['stakes_weight'])
         stakes_bias.append(float(model['stakes_bias']))
         counts.append(count)
-        deflated.append(stages.filters.shape[1])
         converged.append(probe.converged)
         if replicate % PROGRESS_EVERY == 0 or replicate == fit.bootstrap_replicates:
             print(f'bootstrap {replicate}/{fit.bootstrap_replicates} ({time.perf_counter() - start:.0f}s)', flush=True)
@@ -447,9 +431,7 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
             readout_shrinkage=fit.readout_shrinkage,
             readout_iterations=fit.readout_iterations,
         ),
-        replicates=[
-            dict(id=rid, deflated=int(d), converged=bool(c)) for rid, d, c in zip(kept_ids, deflated, converged)
-        ],
+        replicates=[dict(id=rid, converged=bool(c)) for rid, c in zip(kept_ids, converged)],
     )
     _write(out_dir / 'manifest.json', manifest)
     return dict(
@@ -457,7 +439,6 @@ def bootstrap(fit, rows, X, lam, settings, out_dir):
         stakes_bias=np.asarray(stakes_bias),
         tasks=names,
         multiplicity=np.stack(counts).astype(np.int32),
-        deflated=np.asarray(deflated),
         converged=np.asarray(converged),
         failed=np.asarray(failed),
         lam=np.asarray(lam),
@@ -494,12 +475,12 @@ def reversal_counts(rhos):
     return out
 
 
-def ladder_sweep(reference, D, fits):
+def ladder_sweep(reference, Z, fits):
     """({lambda: reversal counts}, per-ladder rows) of every lambda's full-data fit on the
-    reference ladders `reference` with deflated coordinates D."""
+    reference ladders `reference` with principal coordinates Z."""
     counts, ladders = {}, []
     for lam, probe in fits.items():
-        rhos = ladder_rhos(reference, probe.score(D))
+        rhos = ladder_rhos(reference, probe.score(Z))
         counts[lam] = reversal_counts(rhos)
         ladders += [dict(lam=lam, ladder=t, axis=a, rho=r) for t, (a, r) in rhos.items()]
     return counts, ladders
@@ -520,10 +501,9 @@ def run_model(fit, model_dir, source_dir=None, layer=None):
 
     start = time.perf_counter()
     stages, sweep, fits, lam = fit_readout(fit, rows, X)
-    D = stages.D
-    print(f'deflated {stages.filters.shape[1]} of {fit.pca_components} components', flush=True)
-    geometry = fit_bcpc(fit, rows, D, stages.weights)
-    bcpc_scores = geometry.scores(D)
+    Z = stages.Z
+    geometry = fit_bcpc(fit, rows, Z, stages.weights)
+    bcpc_scores = geometry.scores(Z)
     best = sweep.loc[sweep['chosen']].iloc[0]
     probe = fits[lam]
     print(
@@ -543,7 +523,6 @@ def run_model(fit, model_dir, source_dir=None, layer=None):
         cv_se=np.asarray(best['cv_se']),
         folds=np.asarray(ordinal.FOLDS),
         seed=np.asarray(ordinal.SEED),
-        deflated=np.asarray(stages.filters.shape[1]),
         converged=np.asarray(probe.converged),
         **probe_metadata(fit, settings),
     )
@@ -557,20 +536,17 @@ def run_model(fit, model_dir, source_dir=None, layer=None):
         print(
             f'bootstrap: {len(replicates["stakes_bias"])} replicates kept, '
             f'{int(replicates["failed"])} failed, '
-            f'{int((~replicates["converged"]).sum())} not converged; deflated components '
-            f'{replicates["deflated"].min()}-{replicates["deflated"].max()}',
+            f'{int((~replicates["converged"]).sum())} not converged',
             flush=True,
         )
-    Z = stages.coordinates(X)[0]
     w = stages.weights / stages.weights.sum()
     variance = dict(total_variance=np.asarray(pca.total_variance(X, w, stages.pca_mean)), component_variance=w @ Z**2)
     del X
 
-    eta = probe.score(D)
+    eta = probe.score(Z)
     keys = rows[TRAINING_KEYS]
     tables = {
         'pca/training.parquet': pd.concat([keys, _columns('PC_', Z)], axis=1),
-        'deflation/training.parquet': pd.concat([keys, _columns('DPC_', D)], axis=1),
         'bcpc/model.npz': geometry.arrays(),
         'bcpc/training.parquet': pd.concat([keys, _columns('BCPC', bcpc_scores)], axis=1).assign(
             bcpc_arc_length=geometry.arc_length(bcpc_scores)
@@ -585,19 +561,18 @@ def run_model(fit, model_dir, source_dir=None, layer=None):
     for name in corpora.INFERENCE:
         records, acts, _ = load_cache(source_dir / 'activations' / 'inference' / f'{name}.pt', settings, layer)
         acts = acts.double().numpy()
-        Z, D = stages.coordinates(acts)
-        eta = probe.score(D)
+        Z = stages.coordinates(acts)
+        eta = probe.score(Z)
         meta = inference_rows(records)
         keys = meta[INFERENCE_KEYS]
         tables[f'pca/inference/{name}.parquet'] = pd.concat([keys, _columns('PC_', Z)], axis=1)
-        tables[f'deflation/inference/{name}.parquet'] = pd.concat([keys, _columns('DPC_', D)], axis=1)
         tables[f'ordinal/inference/{name}.parquet'] = meta.assign(eta=eta, **{SCORE: scaled(eta, model)})
         if replicates:
             tables[f'ordinal/bootstrap/inference/{name}.parquet'] = pd.concat(
                 [keys, replicate_scores(acts, replicates)], axis=1
             )
         if name == REFERENCE:
-            counts, ladders = ladder_sweep(meta, D, fits)
+            counts, ladders = ladder_sweep(meta, Z, fits)
             sweep = pd.concat([sweep, pd.DataFrame([counts[lam] for lam in sweep['lam']])], axis=1)
         print(f'{name}: {len(records):,} inference rows', flush=True)
     chosen = sweep.loc[sweep['chosen']].iloc[0]
@@ -608,7 +583,6 @@ def run_model(fit, model_dir, source_dir=None, layer=None):
     tables.update(
         {
             'pca/model.npz': dict(mean=stages.pca_mean, components=stages.pca_components, **variance),
-            'deflation/model.npz': dict(filters=stages.filters, patterns=stages.patterns, ratios=stages.ratios),
             'ordinal/model.npz': model,
             'ordinal/sweep.parquet': sweep,
             'ordinal/ladders.parquet': pd.DataFrame(ladders).sort_values(['lam', 'ladder'], ignore_index=True),

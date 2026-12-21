@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from scipy.stats import spearmanr
 
-from stakes_score.fit import classes, fit_deflated
+from stakes_score.fit import classes, fit_pca
 from stakes_score.permutation import fit_once, p_value, permutations, permuted_classes, summary_table
 from tests.test_methods import fit_config, synthetic
 
@@ -59,17 +59,17 @@ def control(seed, noise):
             )
         )
     fit = fit_config()
-    stages = fit_deflated(fit, rows, X)
-    held_D = stages.coordinates(held_X)[1]
+    stages = fit_pca(fit, rows, X)
+    held_Z = stages.coordinates(held_X)
     truth = classes(held_rows)
 
     def evaluate(score):
-        return dict(held_out_rho=float(spearmanr(score(held_D), truth)[0]))
+        return dict(held_out_rho=float(spearmanr(score(held_Z), truth)[0]))
 
-    observed = fit_once(fit, rows, stages.D, classes(rows), evaluate)
+    observed = fit_once(fit, rows, stages.Z, classes(rows), evaluate)
     null = pd.DataFrame(
         [
-            fit_once(fit, rows, stages.D, y, evaluate)
+            fit_once(fit, rows, stages.Z, y, evaluate)
             for y in permutations(rows, fit.ordinal_exclude_tasks, N_PERMUTATIONS, seed)
         ]
     )

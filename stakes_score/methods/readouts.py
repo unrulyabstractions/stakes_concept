@@ -1,7 +1,7 @@
-"""Readout ablations: other readouts of the paper's deflated coordinates.
+"""Readout ablations: other readouts of the paper's principal coordinates.
 
 ordinal-bcpc   the ordinal probe on the BCPC scores (the K - 1 between-class axes) in place of
-               the full deflated space
+               all the principal coordinates
 lda            the leading discriminant of weighted linear discriminant analysis of the stakes
                classes, signed so catastrophic scores above very_low
 linear         ridge regression of the level index (1 .. K), lambda chosen by the task-grouped
@@ -12,7 +12,7 @@ arc-length     the BCPC curve's arc length of each row (the paper's geometry, us
 import numpy as np
 from scipy.linalg import eigh
 
-from ..fit import classes, fit_bcpc, fit_deflated, ordinal_weights
+from ..fit import classes, fit_bcpc, fit_pca, ordinal_weights
 from ..fitting import ordinal
 from ..fitting.weights import register_weights
 from .paper import Linear, Scorer, linear_scorer, select_probe
@@ -21,13 +21,13 @@ LDA_RIDGE = 1e-6  # added to the within-class scatter, in units of its trace / d
 
 
 def ordinal_bcpc(X, rows, fit):
-    """The ordinal probe on the BCPC scores of the deflated coordinates."""
-    stages = fit_deflated(fit, rows, X)
-    geometry = fit_bcpc(fit, rows, stages.D, stages.weights)
-    probe, info = select_probe(fit, rows, geometry.scores(stages.D), classes(rows))
+    """The ordinal probe on the BCPC scores of the principal coordinates."""
+    stages = fit_pca(fit, rows, X)
+    geometry = fit_bcpc(fit, rows, stages.Z, stages.weights)
+    probe, info = select_probe(fit, rows, geometry.scores(stages.Z), classes(rows))
     weight = geometry.components @ probe.coef
     readout = Linear(weight, probe.intercept - geometry.mean @ weight)
-    return linear_scorer(stages, readout, info | dict(deflated=int(stages.filters.shape[1])))
+    return linear_scorer(stages, readout, info)
 
 
 def discriminant(D, y, weights):
@@ -48,10 +48,10 @@ def discriminant(D, y, weights):
 
 
 def lda(X, rows, fit):
-    """The leading discriminant of the stakes classes on the deflated coordinates."""
-    stages = fit_deflated(fit, rows, X)
-    direction = discriminant(stages.D, classes(rows), ordinal_weights(fit, rows))
-    return linear_scorer(stages, Linear(direction, 0.0), dict(deflated=int(stages.filters.shape[1])))
+    """The leading discriminant of the stakes classes on the principal coordinates."""
+    stages = fit_pca(fit, rows, X)
+    direction = discriminant(stages.Z, classes(rows), ordinal_weights(fit, rows))
+    return linear_scorer(stages, Linear(direction, 0.0), {})
 
 
 def ridge(D, y, weights, lam):
@@ -67,9 +67,9 @@ def ridge(D, y, weights, lam):
 
 
 def linear(X, rows, fit):
-    """Ridge regression of the level index on the deflated coordinates."""
-    stages = fit_deflated(fit, rows, X)
-    D, y = stages.D, classes(rows).astype(np.float64)
+    """Ridge regression of the level index on the principal coordinates."""
+    stages = fit_pca(fit, rows, X)
+    Z, y = stages.Z, classes(rows).astype(np.float64)
     fold = ordinal.task_folds(y, rows['task'])
     test_weights = register_weights(rows)
     loss = np.zeros(len(ordinal.COARSE_GRID))
@@ -77,20 +77,18 @@ def linear(X, rows, fit):
         test = fold == k
         w = test_weights[test] / test_weights[test].sum()
         for j, lam in enumerate(ordinal.COARSE_GRID):
-            model = ridge(D, y, ordinal_weights(fit, rows, mask=~test), lam)
-            loss[j] += w @ (model.score(D[test]) - y[test]) ** 2
+            model = ridge(Z, y, ordinal_weights(fit, rows, mask=~test), lam)
+            loss[j] += w @ (model.score(Z[test]) - y[test]) ** 2
     lam = float(ordinal.COARSE_GRID[np.argmin(loss)])
-    return linear_scorer(
-        stages, ridge(D, y, ordinal_weights(fit, rows), lam), dict(lam=lam, deflated=int(stages.filters.shape[1]))
-    )
+    return linear_scorer(stages, ridge(Z, y, ordinal_weights(fit, rows), lam), dict(lam=lam))
 
 
 def arc_length(X, rows, fit):
     """The BCPC arc length of each row as its score."""
-    stages = fit_deflated(fit, rows, X)
-    geometry = fit_bcpc(fit, rows, stages.D, stages.weights)
+    stages = fit_pca(fit, rows, X)
+    geometry = fit_bcpc(fit, rows, stages.Z, stages.weights)
 
     def function(A):
-        return geometry.arc_length(geometry.scores(stages.coordinates(A)[1]))
+        return geometry.arc_length(geometry.scores(stages.coordinates(A)))
 
-    return Scorer.fitted(function, X, dict(deflated=int(stages.filters.shape[1])))
+    return Scorer.fitted(function, X)

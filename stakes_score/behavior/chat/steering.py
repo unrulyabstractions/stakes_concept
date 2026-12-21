@@ -9,7 +9,7 @@ pass, so the push and its reading act at the one call the readout's activations 
 Directions (`directions`), fitted on the readout's training activations, each stored as a unit vector:
     readout          the paper's readout weight on raw activations (fit.readout_model)
     mean_difference  mean of the high-stakes training prompts (the three classes above the middle one)
-                     minus the mean of the low-stakes ones (the three below), in the deflated
+                     minus the mean of the low-stakes ones (the three below), in the principal
                      coordinates, mapped back to raw activations
     random_<k>       a draw from a normal distribution with the training activations' covariance,
                      made orthogonal to the two stakes directions
@@ -92,7 +92,7 @@ def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
     stages, _, probes, lam = fit.fit_readout(fit_config, rows, X)
     model = fit.readout_model(stages, probes[lam])
     y, middle = fit.classes(rows), (fit.N_CLASSES + 1) / 2
-    high, low = (fit.ordinal_weights(fit_config, rows, mask=mask) @ stages.D for mask in (y > middle, y < middle))
+    high, low = (fit.ordinal_weights(fit_config, rows, mask=mask) @ stages.Z for mask in (y > middle, y < middle))
     stakes = np.stack([model['weight'], stages.pca_components @ (high - low)])
     basis = np.linalg.qr(stakes.T)[0]
     weights = stages.weights / stages.weights.sum()

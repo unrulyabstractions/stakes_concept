@@ -4,9 +4,9 @@ the probe on the original labels.
 A cell is one model and one label set: 'original' (the paper's Opus labels), '<rubric>' (the consensus
 of every labeler and sample under that rubric, rubric_variants.consensus) or '<rubric>:<labeler>' (one
 labeler's median over its samples). Each cell is the paper's readout at the paper's site (0.7, last):
-the weighted PCA and template deflation, which do not read the labels and so are fitted once per model,
+the weighted PCA, which does not read the labels and so is fitted once per model,
 then the ordinal probe at its cross-validated lambda on the cell's labels (methods.paper.select_probe).
-A task without a label in the cell keeps its rows in the PCA and deflation, which read no labels,
+A task without a label in the cell keeps its rows in the PCA, which reads no labels,
 and weighs 0 in every stage that reads them: the ordinal fits, the held-out loss that picks lambda,
 the BCPC curve and pair_rank_own. Its original label is never read. Levels that no task reaches are merged away: the labels are renumbered 1 .. K over the
 levels present.
@@ -48,7 +48,7 @@ from .corpora.training.task_set import STAKES_LEVELS
 from .evaluation.corpora import score_corpora
 from .evaluation.guttman import TEMPLATE, sign_changes
 from .evaluation.sections import EXTERNAL
-from .fit import fit_bcpc, fit_deflated, ordinal_weights, readout_model
+from .fit import fit_bcpc, fit_pca, ordinal_weights, readout_model
 from .fitting import ordinal
 from .fitting.weights import register_weights
 from .methods.paper import linear_scorer, select_probe
@@ -64,7 +64,7 @@ LEVEL_SCORES = np.arange(1, len(STAKES_LEVELS) + 1)
 
 
 class ModelFit:
-    """The label-free stages of one model: training rows, PCA and deflation, evaluation data and
+    """The label-free stages of one model: training rows, PCA, evaluation data and
     the held-out folds. `fit_config` is the paper's (config.yaml fit), with its ordinal exclusions."""
 
     def __init__(self, model, model_dir, fit_config, original):
@@ -72,9 +72,9 @@ class ModelFit:
         self.model_dir = Path(model_dir) / model
         rows, X, self.fit = runs.training_fit(self.spec, fit_config, self.model_dir)
         self.rows = rows
-        self.stages = fit_deflated(self.fit, rows, X)
+        self.stages = fit_pca(self.fit, rows, X)
         if len(self.stages.rows) != len(rows):
-            raise ValueError(f'{model}: the deflation dropped rows')
+            raise ValueError(f'{model}: the PCA stage dropped rows')
         self.evaluation = runs.evaluation_data(self.spec, self.model_dir)
         self.original = dict(original)
         y0 = rows['task'].map(self.original).to_numpy()
@@ -105,7 +105,7 @@ class ModelFit:
         )
         # Unlabeled tasks weigh 0 in the held-out loss that picks lambda too, not only in the fits.
         weigh = labeled_weights(unlabeled)
-        probe, info = select_probe(fit, self.rows, self.stages.D, y, weigh)
+        probe, info = select_probe(fit, self.rows, self.stages.Z, y, weigh)
         scorer = linear_scorer(self.stages, probe, info)
         weight = readout_model(self.stages, probe)['weight']
         frames = {n: r.assign(**{SCORE: np.asarray(scorer(X), np.float64)}) for n, (r, X) in self.evaluation.items()}
@@ -151,9 +151,9 @@ class ModelFit:
             w = ordinal_weights(fit, self.rows, mask=train)
             present = np.unique(y[w > 0])  # a fold can miss a rare level: renumber over the rest
             yk = np.searchsorted(present, np.clip(y, present[0], present[-1])) + 1
-            probe = ordinal.path(self.stages.D, yk, w, [lam], len(present))[lam]
+            probe = ordinal.path(self.stages.Z, yk, w, [lam], len(present))[lam]
             test = ~train
-            eta = pd.Series(probe.score(self.stages.D[test])).groupby(tasks[test]).mean()
+            eta = pd.Series(probe.score(self.stages.Z[test])).groupby(tasks[test]).mean()
             own = pd.Series(y[test]).groupby(tasks[test]).first()
             for task, value in eta.items():
                 out[task] = (
@@ -173,7 +173,7 @@ class ModelFit:
         rows = self.rows.assign(stakes=pd.Series(y).map(dict(enumerate(STAKES_LEVELS, 1))).to_numpy())
         weights = self.stages.weights * (np.asarray(mask) > 0)
         try:
-            model = fit_bcpc(self.fit, rows, self.stages.D, weights)
+            model = fit_bcpc(self.fit, rows, self.stages.Z, weights)
             arc = model.arc_length(model.centroids)
             orders = bool(np.all(np.diff(arc) > 0))
         except ValueError:  # bcpc.REQUIRE_ORDER: catastrophic does not lie beyond very_low

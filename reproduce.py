@@ -14,7 +14,7 @@
 
 Stages:
     1. cache      final-prompt-token activations of every model on every corpus
-    2. fit        PCA, deflation, BCPC and the ordinal stakes readout of every model, with
+    2. fit        PCA, BCPC and the ordinal stakes readout of every model, with
                   bootstrap refits on task resamples unless skipped
     3. evaluate   every value the manuscript reports, computed once, and written to one folder
                   per section: <output_dir>/manuscript/<section>/values.json

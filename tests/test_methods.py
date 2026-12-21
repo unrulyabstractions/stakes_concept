@@ -9,7 +9,7 @@ import pytest
 from stakes_score import methods
 from stakes_score.config import FitConfig
 from stakes_score.corpora.training.task_set import STAKES_LEVELS, tasks
-from stakes_score.fit import classes, fit_deflated, readout_model
+from stakes_score.fit import classes, fit_pca, readout_model, select_lambda
 from stakes_score.methods import confounds, generalization, labels, readouts
 from stakes_score.methods.paper import paper, select_probe
 from stakes_score.metrics import spearman
@@ -57,8 +57,6 @@ def synthetic(seed=0, hidden=HIDDEN, per_class=TASKS_PER_CLASS):
 def fit_config(**changes):
     config = FitConfig(
         pca_components=16,
-        min_between_task=0.95,
-        deflation_shrinkage=1e-9,
         bcpc_components=6,
         curve_degree=(3,) * 6,
         curve_smoothing=(1e-5,) * 6,
@@ -81,11 +79,26 @@ def test_paper_matches_the_fit_stage(data):
     rows, X = data
     fit = fit_config()
     scorer = paper(X, rows, fit)
-    stages = fit_deflated(fit, rows, X)
-    probe, _ = select_probe(fit, rows, stages.D, classes(rows))
+    stages = fit_pca(fit, rows, X)
+    probe, _ = select_probe(fit, rows, stages.Z, classes(rows))
     model = readout_model(stages, probe)
     np.testing.assert_allclose(scorer(X), X @ model['stakes_weight'] + model['stakes_bias'], atol=1e-9)
     assert spearman(classes(rows), scorer(X)) > 0.9
+
+
+def test_paper_weight_is_the_probe_mapped_through_the_pca(data):
+    """The raw-activation weight is pca_components @ coef, and scoring through the PCA equals x @ weight + bias."""
+    rows, X = data
+    fit = fit_config()
+    stages = fit_pca(fit, rows, X)
+    _, probes, lam = select_lambda(fit, rows, stages.Z, classes(rows))
+    probe, model = probes[lam], readout_model(stages, probes[lam])
+    np.testing.assert_array_equal(model['weight'], stages.pca_components @ probe.coef)
+    unseen = X + np.random.default_rng(1).standard_normal(X.shape)
+    through_pca = probe.score((unseen - stages.pca_mean) @ stages.pca_components)
+    np.testing.assert_allclose(through_pca, unseen @ model['weight'] + model['bias'], atol=1e-9)
+    scale = model['scale_high'] - model['scale_low']
+    np.testing.assert_allclose(paper(X, rows, fit)(unseen), (through_pca - model['scale_low']) / scale, atol=1e-9)
 
 
 @pytest.mark.parametrize('name', [n for n in methods.METHODS if not n.startswith('pca-')])

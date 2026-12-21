@@ -207,7 +207,7 @@ def test_run_on_a_synthetic_fit_with_a_corpus_of_doublings(synthetic_fit, tmp_pa
     }
     positions = pd.read_csv(out / 'positions.csv')
     assert len(positions) == 2 * (174 + 119 + 118 + len(records))
-    saved = pd.read_parquet(synthetic_fit / 'deflation' / 'inference' / f'{LADDERS}.parquet').filter(like='DPC_')
+    saved = pd.read_parquet(synthetic_fit / 'pca' / 'inference' / f'{LADDERS}.parquet').filter(like='PC_')
     geometry = interval_scale.bcpc.Bcpc.from_arrays(np.load(synthetic_fit / 'bcpc' / 'model.npz'))
     ladder = positions[(positions['corpus'] == LADDERS) & (positions['readout'] == 'arc_length')]
     expected = geometry.arc_length(geometry.scores(saved.to_numpy()))[ladder['source_row']]

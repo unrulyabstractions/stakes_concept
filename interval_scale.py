@@ -3,7 +3,7 @@
     python interval_scale.py --models gemma-4-31B-it Qwen3.8-27B \\
                              --fits-dir FITS [FITS ...] --sites-dir SITES [SITES ...]
 
---fits-dir names folders of fitted models (<folder>/<model>/{pca,deflation,bcpc,ordinal,bootstrap}) and
+--fits-dir names folders of fitted models (<folder>/<model>/{pca,bcpc,ordinal,bootstrap}) and
 --sites-dir folders of cached activations (<folder>/<model>/activations), both searched in order. The first
 --sites-dir that holds a model's training activations must be the capture its fit was trained on; the run
 recomputes the saved arc lengths from it and stops if they differ. Another corpus whose metadata states

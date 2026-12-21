@@ -27,10 +27,6 @@ capture:
 fit:
   pca_components: 256        # weighted principal directions kept; must be fewer than the tasks
 
-  deflation:
-    min_between_task: 0.95   # deflate noise components while this share of between-task variance is kept
-    shrinkage: 1.0e-9        # B + shrinkage * trace(B) / k * I
-
   bcpc:
     components: 6            # leading between-class directions kept: BCPC1-6 (all K - 1)
     curve_degree: 3          # polynomial curve through the class centroids: one degree, or one per BCPC

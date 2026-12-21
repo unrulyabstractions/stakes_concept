@@ -2,11 +2,11 @@
 length.
 
 Reads, per model, the fit stage's bcpc/training.parquet (BCPC1 .. and the arc length a_i),
-bcpc/model.npz (the class centroids), deflation/training.parquet (the deflated coordinates) and
+bcpc/model.npz (the class centroids), pca/training.parquet (the principal coordinates) and
 ordinal/sweep.parquet (the readout's lambda and cross-validated NLL). Every analysis uses the
 five task-grouped folds of the readout's lambda selection (fitting.ordinal.task_folds), and,
 except where noted, refits the between-class axes, the curve and a_i on each fold's training
-tasks (bcpc.fit with the fit settings); the PCA and deflation are not refitted.
+tasks (bcpc.fit with the fit settings); the PCA is not refitted.
 
 polynomial   Axis j of a linear embedding of a single gradient is about cos(j pi t): a degree-j
              function of position that changes sign j times. Sign changes of each axis's
@@ -24,7 +24,7 @@ readout      The ordinal probe (at the full fit's lambda) and a_i, both fitted p
              NLL, rho with the class, and rho(eta, a).
 dom          Agreement with a_i of the ordinal probe and two difference-of-means directions
              (catastrophic minus very low, register-weighted), on the raw activations and on the
-             deflated coordinates: held-out Spearman rho pooled, within class (mean over
+             principal coordinates: held-out Spearman rho pooled, within class (mean over
              classes) and over task means.
 """
 
@@ -58,9 +58,9 @@ PAIRS = [
     ('a + residuals', 'a + poly(a)'),
     ('BCPC1-6', 'a'),
 ]
-DOM_READOUTS = ['dom_raw', 'dom_deflated', 'ordinal']
+DOM_READOUTS = ['dom_raw', 'dom_pc', 'ordinal']
 DOM_LEVELS = ['pooled', 'within class', 'task means']
-DOM_DIFFERENCES = [('ordinal', 'dom_deflated'), ('ordinal', 'dom_raw'), ('dom_deflated', 'dom_raw')]
+DOM_DIFFERENCES = [('ordinal', 'dom_pc'), ('ordinal', 'dom_raw'), ('dom_pc', 'dom_raw')]
 CV_MATCH = 1e-4  # tolerance on reproducing the saved cv_nll (nats)
 
 
@@ -82,12 +82,12 @@ def rho(x, y):
 
 @dataclass
 class ModelData:
-    """One model's fit: BCPC coordinates, arc length, deflated coordinates and its readout."""
+    """One model's fit: BCPC coordinates, arc length, principal coordinates and its readout."""
 
     spec: object
     Z: np.ndarray  # (n, K) BCPC coordinates of the full fit
     a: np.ndarray  # (n,) arc length of the full fit
-    D: np.ndarray  # (n, p) deflated coordinates
+    X: np.ndarray  # (n, p) principal coordinates
     centroids: np.ndarray  # (7, K) saved class centroids in BCPC scores
     readout: dict  # the saved readout's lam, cv_nll, cv_se
     refit: tuple = None  # (Z by fold, a by fold), once computed
@@ -119,9 +119,9 @@ def load(config, specs):
     for spec in specs:
         root = config.model_dir(spec)
         table = pd.read_parquet(root / 'bcpc' / 'training.parquet')
-        deflated = pd.read_parquet(root / 'deflation' / 'training.parquet')
-        if not same_rows(deflated, table):
-            raise ValueError(f'{spec.slug}: deflation and bcpc training rows differ.')
+        projected = pd.read_parquet(root / 'pca' / 'training.parquet')
+        if not same_rows(projected, table):
+            raise ValueError(f'{spec.slug}: pca and bcpc training rows differ.')
         if rows is None:
             rows = table[KEYS].copy()
         elif not same_rows(table, rows):
@@ -134,7 +134,7 @@ def load(config, specs):
             spec=spec,
             Z=table[axes].to_numpy(),
             a=table['bcpc_arc_length'].to_numpy(),
-            D=deflated[[c for c in deflated.columns if c.startswith('DPC_')]].to_numpy(np.float64),
+            X=projected[[c for c in projected.columns if c.startswith('PC_')]].to_numpy(np.float64),
             centroids=centroids,
             readout=dict(lam=float(chosen['lam']), cv_nll=float(chosen['cv_nll']), cv_se=float(chosen['cv_se'])),
         )
@@ -161,7 +161,7 @@ def refit(data, m):
     for k in range(FOLDS):
         train = data.fold != k
         model = bcpc.fit(
-            m.D[train],
+            m.X[train],
             y[train],
             register_weights(data.rows.loc[train]),
             fit.bcpc_components,
@@ -171,7 +171,7 @@ def refit(data, m):
             fit.readout_iterations,
             fit.curve_extension,
         )
-        Z_fold[k] = model.scores(m.D)
+        Z_fold[k] = model.scores(m.X)
         a_fold[k] = model.arc_length(Z_fold[k])
     m.refit = Z_fold, a_fold
     return m.refit
@@ -278,21 +278,21 @@ def polynomial(data):
 # Permutation control
 
 
-def between_class(D, task_class, task_code, weights):
+def between_class(X, task_class, task_code, weights):
     """The centroids on the leading CLAIMED_AXES between-class axes (7 x 3) and the between-class
     share of the weighted variance, for one class label (0 = very_low) per task."""
     classes = task_class[task_code]
-    onehot = np.zeros((len(D), N_CLASSES))
-    onehot[np.arange(len(D)), classes] = weights
+    onehot = np.zeros((len(X), N_CLASSES))
+    onehot[np.arange(len(X)), classes] = weights
     mass = onehot.sum(axis=0)
-    means = (onehot.T @ D) / mass[:, None]
+    means = (onehot.T @ X) / mass[:, None]
     centred = means - means.mean(axis=0)  # classes count equally
     _, _, vt = np.linalg.svd(centred, full_matrices=False)
     components = vt[:CLAIMED_AXES].T
     signs = np.sign(centred[-1] @ components)  # catastrophic scores positive
     components = components * np.where(signs == 0, 1.0, signs)
-    overall = weights @ D / weights.sum()
-    total = weights @ np.sum((D - overall) ** 2, axis=1) / weights.sum()
+    overall = weights @ X / weights.sum()
+    total = weights @ np.sum((X - overall) ** 2, axis=1) / weights.sum()
     between = mass @ np.sum((means - overall) ** 2, axis=1) / mass.sum()
     return centred @ components, between / total
 
@@ -322,10 +322,10 @@ def permutation(data, n_permutations, seed):
 
     out, pooled = dict(permutations=n_permutations, models={}), []
     for name, m in data.models.items():
-        profiles, share = between_class(m.D, task_class, task_code, w)
+        profiles, share = between_class(m.X, task_class, task_code, w)
         check_centroids(m, profiles, CLAIMED_AXES)
         real = statistics(profiles, share)
-        null = pd.DataFrame([statistics(*between_class(m.D, labels, task_code, w)) for labels in permutations])
+        null = pd.DataFrame([statistics(*between_class(m.X, labels, task_code, w)) for labels in permutations])
         pooled.append(null)
         cosine = null['cosine_fit'].to_numpy()
         out['models'][name] = dict(
@@ -389,7 +389,7 @@ def redundancy(data, refit_axes):
     for name, m in data.models.items():
         loss, converged = fold_losses(data, m, refit_axes)
         nll = {features: _fold_stats(loss[features]) for features in loss.columns}
-        nll['readout (DPC)'] = dict(mean=m.readout['cv_nll'], se=m.readout['cv_se'])
+        nll['readout (PC)'] = dict(mean=m.readout['cv_nll'], se=m.readout['cv_se'])
         differences = {f'{first} - {second}': _fold_stats(loss[first] - loss[second]) for first, second in PAIRS}
         added = differences['a + residuals - a']
         gap = differences['uniform - a']['mean']
@@ -421,15 +421,15 @@ def readout(data):
             t = standardised(a, train, data.weights)[:, None]
             w_fit = train_weights(data, train)
             w_test = data.weights[test] / data.weights[test].sum()
-            probe = ordinal.path(m.D, y, w_fit, [lam], N_CLASSES)[lam]
+            probe = ordinal.path(m.X, y, w_fit, [lam], N_CLASSES)[lam]
             curve = ordinal.path(t, y, w_fit, [LAMBDA], N_CLASSES)[LAMBDA]
-            eta = probe.score(m.D)
+            eta = probe.score(m.X)
             records.append(
                 {
                     'fold': k + 1,
                     'prompts': int(test.sum()),
                     'tasks': int(data.rows.loc[test, 'task'].nunique()),
-                    'readout NLL': float(w_test @ probe.loss(m.D[test], y[test])),
+                    'readout NLL': float(w_test @ probe.loss(m.X[test], y[test])),
                     'a NLL': float(w_test @ curve.loss(t[test], y[test])),
                     'readout rho(class)': rho(eta[test], y[test]),
                     'a rho(class)': rho(a[test], y[test]),
@@ -484,14 +484,14 @@ def dom(data, config):
     out = dict(models={})
     for name, m in data.models.items():
         lam = m.readout['lam']
-        spaces = {'dom_raw': _raw_activations(config, m.spec, data.rows), 'dom_deflated': m.D}
+        spaces = {'dom_raw': _raw_activations(config, m.spec, data.rows), 'dom_pc': m.X}
         records = []
         for k in range(FOLDS):
             train, test = data.fold != k, data.fold == k
             a = refit(data, m)[1][k]
             weights = np.where(train, data.weights, 0.0)
             scores = {r: X @ _difference_of_means(X, y, weights) for r, X in spaces.items()}
-            scores['ordinal'] = ordinal.path(m.D, y, train_weights(data, train), [lam], N_CLASSES)[lam].score(m.D)
+            scores['ordinal'] = ordinal.path(m.X, y, train_weights(data, train), [lam], N_CLASSES)[lam].score(m.X)
             for r in DOM_READOUTS:
                 records.append(
                     {'fold': k + 1, 'readout': r, **_arc_agreement(scores[r][test], a[test], y[test], task[test])}

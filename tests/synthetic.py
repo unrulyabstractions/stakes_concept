@@ -54,8 +54,6 @@ def fit_config(**changes):
     """FitConfig for the fake caches: 24 PCA components, no bootstrap."""
     config = FitConfig(
         pca_components=24,
-        min_between_task=0.95,
-        deflation_shrinkage=1e-9,
         bcpc_components=6,
         curve_degree=(3,) * 6,
         curve_smoothing=(1e-5,) * 6,

@@ -6,16 +6,14 @@ Conditions (CONDITIONS):
     base+mup_mapped   those rows and the prompts at their own ratings mapped to our levels
     mup_rubric_only   the prompts at their rubric labels alone
     mup_mapped_only   the prompts at their mapped ratings alone
-Each is fitted by the paper's method (methods.paper: weighted PCA, template deflation, the
+Each is fitted by the paper's method (methods.paper: weighted PCA and the
 ordinal probe at the cross-validated lambda) with the paper's fit settings, at the paper's site
 (block 0.7 of the depth, last prompt token), on the activations of one capture.
 
 How the prompts enter the fit. They form one more register, `mup_training`, with one template, so
 register weighting gives them the weight of one of the paper's registers (a ninth of the total
-beside the eight). Each prompt is its own task (its row number; the dataset's own ids repeat), so
-it adds between-task variance and no template noise to the deflation. A fit with no task seen in
-more than one template (the prompts alone) has no template noise to estimate and deflates no
-component. When a level holds no row, the levels are renumbered densely for the ordinal probe.
+beside the eight). Each prompt is its own task (its row number; the dataset's own ids repeat).
+When a level holds no row, the levels are renumbered densely for the ordinal probe.
 A prompt whose rubric label was declined is left out. The four external test sets are checked to
 share no prompt or pair with the training prompts (corpora.check_disjoint).
 """
@@ -87,19 +85,13 @@ def dense_classes(rows):
     return np.searchsorted(present, y) + 1
 
 
-def has_template_noise(rows):
-    """Whether some task is seen in more than one template."""
-    return bool((rows.groupby('task')['template'].nunique() > 1).any())
-
-
 def fit_condition(rows, X, fit_config):
     """The paper's readout fitted on a condition's rows (see the module docstring)."""
     present = set(rows['task'])
     fit_config = replace(
         fit_config, ordinal_exclude_tasks=tuple(t for t in fit_config.ordinal_exclude_tasks if t in present)
     )
-    n_removed = None if has_template_noise(rows) else 0
-    return methods.paper(X, rows, fit_config, labels=dense_classes(rows), n_removed=n_removed)
+    return methods.paper(X, rows, fit_config, labels=dense_classes(rows))
 
 
 def scored(spec, scorer, train_rows, model_dir):
@@ -152,8 +144,8 @@ def run_model(model, model_dir, fit_config, labels, conditions, log=print):
         out[condition] = scored(spec, scorer, rows, model_dir)
         row = out[condition][0]
         log(
-            f'{model} {condition}: {len(rows):,} rows, lambda {scorer.info["lam"]:.3g}, '
-            f'{scorer.info["deflated"]} deflated; ladder rho {row["ladder_rho"]:.3f}; AUROC '
+            f'{model} {condition}: {len(rows):,} rows, lambda {scorer.info["lam"]:.3g}; '
+            f'ladder rho {row["ladder_rho"]:.3f}; AUROC '
             + ' '.join(f'{name} {row[f"{name}_auroc"]:.3f}' for name in corpora.EXTERNAL)
         )
     return out

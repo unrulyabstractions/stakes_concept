@@ -18,7 +18,7 @@ Written under --output (default out/ablations):
                               runner   held-out rho (heldout_*), held-out selectivity
                                        (heldout_partial_rho_stakes, ...), the splits and their
                                        test rho; nested also fixed_stages_*, the contrast that
-                                       fits PCA and deflation once on every task
+                                       fits the PCA once on every task
     table.csv               every entry, rebuilt from the entries
 An entry whose file exists is skipped unless --force.
 """

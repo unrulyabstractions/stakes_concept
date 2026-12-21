@@ -5,8 +5,8 @@ Every split holds out whole tasks, so no prompt of a held-out task is seen in tr
                 the other registers' other folds train (one fit per register)
     domains     leave one domain out: the tasks of one domain are held out (one fit per domain)
     nested      the paper's FOLDS task folds (fitting.ordinal.task_folds), the method refitted
-                whole inside each fold, PCA and deflation included; `fixed_stages` is the
-                contrast that fits PCA and deflation once on every task
+                whole inside each fold, PCA included; `fixed_stages` is the
+                contrast that fits the PCA once on every task
     curve-<f>   the nested folds with each fold's training tasks subsampled to a share f within
                 every stakes class (at least MIN_TASKS per class)
 
@@ -17,7 +17,7 @@ and each split's scorer, so that the caller can also score the evaluation sets w
 import numpy as np
 import pandas as pd
 
-from ..fit import classes, fit_deflated
+from ..fit import classes, fit_pca
 from ..fitting import ordinal
 from ..metrics import spearman
 from .paper import select_probe
@@ -118,15 +118,15 @@ def held_out(method, X, rows, fit, splits):
 
 
 def fixed_stages(X, rows, fit):
-    """Held-out score of every row under the nested folds with PCA and deflation fitted once on
+    """Held-out score of every row under the nested folds with the PCA fitted once on
     every task and only the ordinal probe refitted per fold: the contrast to nested CV."""
-    stages = fit_deflated(fit, rows, X)
+    stages = fit_pca(fit, rows, X)
     score = np.full(len(rows), np.nan)
     for _, train, test in nested_splits(rows):
         check_disjoint(rows, train, test)
         part = rows.loc[train].reset_index(drop=True)
-        probe, _ = select_probe(fit, part, stages.D[train], classes(part))
-        score[test] = probe.score(stages.D[test])
+        probe, _ = select_probe(fit, part, stages.Z[train], classes(part))
+        score[test] = probe.score(stages.Z[test])
     return score
 
 
