@@ -198,6 +198,7 @@ def generate(
     max_batch_tokens=32768,
     max_batch_size=64,
     read_logits=None,
+    stop_texts=(),
 ):
     """Greedy continuation of each prompt in `texts`, one dict per input, in order.
 
@@ -211,6 +212,9 @@ def generate(
     is decoded again in batches of half its size, and later calls with the same model keep that
     size. `read_logits(token_ids, logits)`, if given, is called on each reply with the raw logits of
     its steps (a list of vocabulary-sized tensors), and what it returns is kept under `read`.
+    A reply also stops at the first of `stop_texts` it writes (at most one of them may be longer than one
+    token). That longer one is cut from text and token_ids, while n_tokens counts it, and the dict gets
+    `stopped`: whether the reply ended at a stop before the token cap.
     """
     import torch
 
@@ -226,6 +230,14 @@ def generate(
             stop |= set(close_ids)
         else:
             close_text = (style.close, _close_width(close_ids))
+    for text in stop_texts:
+        stop_ids = tokenizer.tokenizer.encode(text, add_special_tokens=False)
+        if len(stop_ids) == 1:
+            stop |= set(stop_ids)
+        elif close_text:
+            raise ValueError('Only one stop text may be longer than one token.')
+        else:
+            close_text = (text, _close_width(stop_ids))
     lengths = [n + max_new_tokens for n in tokenizer.lengths(texts, thinking)]
     results = [None] * len(texts)
     # An earlier call's limit came from its own prompts: try twice as many, and halve again if needed.
@@ -276,7 +288,7 @@ def generate(
         for row, i in enumerate(indices):
             ids = sequences[row, inputs['input_ids'].shape[1] :].tolist()
             end = next((k + 1 for k, token in enumerate(ids) if token in stop), len(ids))
-            ids = ids[:end]
+            ids, span = ids[:end], None
             if close_text:  # end the reply at its close delimiter, as a stop token would
                 span = _find_text(
                     ids,
@@ -286,6 +298,11 @@ def generate(
                 )
                 ids = ids if span is None else ids[: span[1]]
             results[i] = dict(n_tokens=len(ids), token_ids=ids, **split(ids, prompts[i], tokenizer, style))
+            if stop_texts:
+                results[i]['stopped'] = span is not None or bool(ids and ids[-1] in stop)
+                if span is not None and close_text[0] in stop_texts:  # its first token may also hold reply text
+                    written = tokenizer.tokenizer.decode(ids, skip_special_tokens=True)
+                    results[i] |= dict(text=written.partition(close_text[0])[0].strip(), token_ids=ids[: span[0]])
             if read_logits:
                 results[i]['read'] = read_logits(ids, [step[row] for step in output.logits])
         progress.record(len(indices), sum(results[i]['n_tokens'] for i in indices))
