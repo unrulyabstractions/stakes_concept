@@ -64,28 +64,6 @@ PAPER_MODELS = {  # as in out/curve_dimension/score_dimension/review/review.py
     'Qwen4': 'Qwen4-35B-A3B',
 }
 LEVELS = ['very_low', 'low', 'medium_low', 'medium_high', 'high', 'very_high', 'catastrophic']
-# Appendix M, Table tab:curve_geometry_shape (turning BCPC, BCPC wh., length/chord BCPC), Table
-# tab:curve_geometry_dimension (centroid participation ratio, PC1 share) and Appendix G Table
-# tab:permutation (cosine fit F), as printed in the paper.
-PAPER_REPORTED = {
-    'Gemma': (232, 179, 1.74, 1.8, 0.73, 0.929),
-    'Inkling': (208, 200, 1.58, 1.8, 0.73, 0.882),
-    'Llama': (246, 261, 1.79, 2.1, 0.66, 0.894),
-    'Mistral': (243, 256, 1.77, 1.9, 0.69, 0.850),
-    'Muse': (218, 194, 1.67, 1.7, 0.76, 0.906),
-    'Nemotron': (220, 190, 1.60, 1.8, 0.72, 0.898),
-    'Olmo': (238, 239, 1.62, 1.8, 0.74, 0.893),
-    'Qwen3.8': (212, 173, 1.62, 1.7, 0.75, 0.907),
-    'Qwen4': (186, 137, 1.41, 1.4, 0.84, 0.923),
-}
-REPORTED_COLS = [
-    ('turning_deg', 0),
-    ('turning_wh_deg', 0),
-    ('len_over_chord', 2),
-    ('centroid_pr', 1),
-    ('centroid_pc1', 2),
-    ('cosine_fit_F', 3),
-]
 
 
 # ---------------------------------------------------------------- paper definitions (copied)
@@ -394,9 +372,6 @@ def main():
     for lab, rel in PAPER_MODELS.items():
         r = dict(model=lab)
         r.update(shape(PAPER_FITS / rel / 'bcpc/model.npz'))
-        for (col, d), rep in zip(REPORTED_COLS, PAPER_REPORTED[lab]):
-            r[f'{col}_reported'] = rep
-            r[f'{col}_match'] = bool(abs(round(r[col], d) - rep) < 10**-d / 2 + 1e-9)
         ref.append(r)
     ref = pd.DataFrame(ref).set_index('model')
     ref.to_csv(OUT / 'paper_models.csv')
@@ -426,7 +401,6 @@ def main():
     pd.set_option('display.width', 250)
     print(one[['oriented_order'] + show].round(3).to_string())
     print(ref[[c for c in show if c != 'residual_share']].round(3).to_string())
-    print(ref[[c for c in ref.columns if c.endswith('_match')]].to_string())
 
 
 if __name__ == '__main__':

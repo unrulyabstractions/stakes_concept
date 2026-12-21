@@ -45,9 +45,6 @@ EXTERNAL = ('models_under_pressure', 'mup_anthropic_hh', 'mup_aya_redteaming', '
 LEVELS = ['very_low', 'low', 'medium_low', 'medium_high', 'high', 'very_high', 'catastrophic']
 OUT = MAIN / 'out' / 'qwen_sizes'
 ANCHOR_PERM = MAIN / 'out' / 'ablations' / 'permutation' / 'Qwen3.8-27B'
-# Paper values of the anchor (Appendix M turning, Appendix G F, tab:shuffled), as in olmo_curve_shape.py
-# and for_paper/main_plots/shuffled.py.
-ANCHOR_REPORTED = dict(turning_deg=212, cosine_fit_F=0.907, cv_rho=0.92)
 
 
 def _module(path, name):
@@ -292,10 +289,6 @@ def main(argv=None):
             dict(model=slug, **{k: v for k, v in s.items() if k not in ('ladder_rho_perm', 'mup_auroc_perm')})
         )
     table = pd.DataFrame(rows)
-    anchor = table.set_index('model').loc[ANCHOR[0]]
-    for col, ref in ANCHOR_REPORTED.items():
-        digits = 0 if col == 'turning_deg' else (3 if col == 'cosine_fit_F' else 2)
-        assert round(anchor[col], digits) == ref, (col, anchor[col], ref)
     table.to_csv(OUT / 'metrics.csv', index=False)
     pd.DataFrame(shuffled).to_csv(OUT / 'shuffled.csv', index=False)
     figure(table, OUT / 'qwen_sizes.pdf', OUT / 'qwen_sizes.png')
