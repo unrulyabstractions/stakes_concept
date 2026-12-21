@@ -475,6 +475,11 @@ def move_all_but_host_kept(model, device):
         module._parameters[key] = parameter
 
 
+def _init_owner(concrete):
+    """The class in the MRO of the model class `concrete` that defines `_init_weights`; None if none does."""
+    return next((cls for cls in getattr(concrete, '__mro__', ()) if '_init_weights' in cls.__dict__), None)
+
+
 def random_model(spec, config, seed):
     """The architecture of `config` with the model class's own default initialisation
     (`from_config`, which runs `_init_weights`), seeded with torch.manual_seed(seed), in
@@ -500,6 +505,30 @@ def random_model(spec, config, seed):
                 config, dtype=getattr(torch, activation_dtype()), attn_implementation=spec.attention
             )
 
+    def build_reporting(device):
+        # A 70B model takes about half an hour on one CPU core: a progress line each minute of initialised
+        # modules shows the box guard that work, which no prompt or token counts yet.
+        import time
+
+        from . import progress
+
+        base, last = _init_owner(model_class._model_mapping[type(config)]), [time.time()]
+        if base is None:
+            return build(device)
+        plain = base.__dict__['_init_weights']
+
+        def reporting(self, module):
+            plain(self, module)
+            if time.time() - last[0] >= 60:
+                last[0] = time.time()
+                progress.record()
+
+        base._init_weights = reporting
+        try:
+            return build(device)
+        finally:
+            base._init_weights = plain
+
     host_map = auto_map = None
     if torch.cuda.is_available():
         host_map = host_device_map(config, 0)
@@ -509,7 +538,7 @@ def random_model(spec, config, seed):
             auto_map = _get_device_map(build('meta'), 'auto', None, None)
     on_gpu = auto_map is not None and set(auto_map.values()) == {0}
     torch.manual_seed(seed)
-    model = build('cuda:0' if on_gpu else 'cpu')
+    model = build_reporting('cuda:0' if on_gpu else 'cpu')
     # aminmax propagates NaN and, unlike isfinite, allocates nothing (Qwen4 holds a 41 GB tensor).
     with torch.no_grad():
         bad = [

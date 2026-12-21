@@ -295,3 +295,20 @@ def test_the_model_is_built_where_the_trained_load_would_put_it(monkeypatch, dev
     models.random_model(SPEC, 'config', 0)
     assert built == ['meta', built_on]
     assert dispatched == ([] if built_on == 'cuda:0' else [device_map])
+
+
+def test_the_build_records_its_work_and_restores_the_initialiser(tmp_path, monkeypatch):
+    """Initialising the weights writes progress lines for the box guard, and the class keeps its own initialiser."""
+    import time
+
+    from transformers import GPT2PreTrainedModel
+
+    plain = GPT2PreTrainedModel.__dict__['_init_weights']
+    path = tmp_path / 'progress.tsv'
+    monkeypatch.setenv('STAKES_PROGRESS_FILE', str(path))
+    clock = iter(range(0, 10**6, 61))
+    monkeypatch.setattr(time, 'time', lambda: next(clock))  # each initialised module is a minute after the last
+    models.random_model(SPEC, _tiny_gpt2_config(), 0)
+    lines = path.read_text().splitlines()
+    assert len(lines) > 3 and all(line.split('\t')[1:] == ['0', '0'] for line in lines)
+    assert GPT2PreTrainedModel.__dict__['_init_weights'] is plain
