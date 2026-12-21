@@ -92,9 +92,10 @@ TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 # Never upload these. Checked against every planned source path.
 BANNED_NAMES = re.compile(
     r'(^\.env|^entry\.json$|^destroyed\.json$|proof|^registry\.json$|^id_(rsa|ed25519|ecdsa)'
-    r'|\.pem$|\.key$|^VERIFICATION_LOG\.md$)',
+    r'|\.pem$|\.key$|^VERIFICATION_LOG\.md$|^prep\.pkl$)',
     re.I,
 )
+# prep.pkl (permutation_control.prepare) keeps the metadata text of other groups' evaluation sets.
 BANNED_PARTS = ('out/logs', 'out/llm_cache', 'out/agent_requests', '/notes/', '/.ssh/')
 
 skipped: list[tuple[str, str]] = []
@@ -169,6 +170,9 @@ def plan_small(now: float) -> dict[str, Path]:
     for source, name in WHOLE.items():
         for f in visible_files(MAIN / source):
             rel = f.relative_to(MAIN / source)
+            if f.name == 'prep.pkl':
+                skipped.append((str(f), "holds other groups' evaluation text"))
+                continue
             if f.suffix in WHOLE_SUFFIXES and 'broken' not in rel.parts and finished(f, now):
                 key = f'{PREFIX}/{name}/{rel}'
                 if key in plan and plan[key].stat().st_size != f.stat().st_size:
