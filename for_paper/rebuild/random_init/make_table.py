@@ -17,6 +17,7 @@ text = pd.read_csv(ROOT / 'out/text_baselines/metrics.csv').set_index('scorer').
 SHORT = {
     'Gemma 4 31B': 'Gemma',
     'Inkling 2 Mini': 'Inkling',
+    'Llama 3.3 70B': 'Llama',
     'Mistral Small 3.2 24B': 'Mistral',
     'Muse Glimmer 30B': 'Muse',
     'Nemotron 3.5 Lightning 30B-A3B': 'Nemotron',
@@ -52,8 +53,9 @@ def cell(v, kind):
     return rf'\rishade{{{shade(v, kind)}}}{{{num(v)}}}'
 
 
+table = table[table['model'].isin(SHORT)]  # the csv also lists models without an untrained run
 assert set(table['model']) == set(SHORT), set(table['model'])
-assert len(table) == 8 * len(COLS)
+assert len(table) == len(SHORT) * len(COLS) and table[['trained', 'untrained']].notna().all().all()
 wide = {(m, k): r for (m, k), r in table.set_index(['model', 'metric']).iterrows()}
 lines = [
     r'\begin{widetable}',

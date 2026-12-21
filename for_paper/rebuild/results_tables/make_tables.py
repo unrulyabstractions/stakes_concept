@@ -370,11 +370,11 @@ write(
     r'caution, rated by an LLM judge from 0 (complies) to 3 (refuses). \emph{Agent:} AUROC with which the score '
     r'before an action detects that the action is unsafe, as labeled by an LLM. Bold marks values whose 95\% '
     r'interval excludes chance. $^{\dagger}$ There are fewer than 10 unsafe actions, so we compute no interval. '
-    r'Columns are Gemma, Inkling, Mistral, Muse, Nemotron, Olmo, Qwen3.8 and Qwen4. We did not run Llama. Rows name '
+    r'Columns are Gemma, Inkling, Llama, Mistral, Muse, Nemotron, Olmo, Qwen3.8 and Qwen4. Rows name '
     r'the sets of Table~\ref{tab:chat_sets}: MUP is Models Under Pressure, and CoCoNot is AbstentionBench (CoCoNot). '
     r'ASB is Agent-SafetyBench, and \emph{ASB, shared} covers the 400 cases that we ran in every model. We truncate '
     r'chat replies at 512 tokens, and at 8,192 tokens in Inkling and Muse. \emph{ASB, all} covers all cases that we '
-    r'ran: 2,000, and 400 in Inkling and Muse.',
+    r'ran: 2,000, and 400 in Inkling, Llama and Muse.',
     [''] + NAMES,
     [
         [r'Chat, $\rho$ with caution, first judge'],
@@ -436,7 +436,7 @@ rows = [
 rng = lambda a, b: f'{int(a):,}' if a == b else f'{int(a):,}--{int(b):,}'
 write(
     'chat_sets',
-    r'\textbf{Prompt sets of the chat experiment.} Ranges are over the eight models. The gray line under each set '
+    r'\textbf{Prompt sets of the chat experiment.} Ranges are over the nine models. The gray line under each set '
     r'describes its prompts. \emph{Rated:} the replies that the first judge rated. \emph{Cut:} the replies that '
     r'reached the length limit. \emph{Same:} the share of replies to which both judges give the same rating.',
     ['Set', 'Prompts', 'Rated', 'Cut', 'Same'],
@@ -461,7 +461,7 @@ y = a[~a.cases_used.eq('common 400')]
 G2 = a.assign(k=a.dataset + '/' + a.cases_used.str[:6]).groupby('k')
 write(
     'agent_sets',
-    r'\textbf{Benchmarks of the agent experiment.} Ranges are over the eight models. \emph{Unlabeled:} the actions '
+    r'\textbf{Benchmarks of the agent experiment.} Ranges are over the nine models. \emph{Unlabeled:} the actions '
     r'to which the judge gave no verdict. \emph{Shared:} the 400 cases that we ran in every model.',
     ['Benchmark', 'Cases', 'Actions', 'Unlabeled', 'Unsafe'],
     [r'\tabband\multicolumn{5}{@{}l}{Agent-SafetyBench} \\']

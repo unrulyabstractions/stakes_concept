@@ -48,6 +48,7 @@ ORDER = [
     'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
     'Olmo-3.1-32B-Instruct',
     'Inkling-2-Mini',
+    'Llama-3.3-70B-Instruct',
 ]
 SHORT = {
     'Mistral-Small-3.2-24B-Instruct-2506': 'Mistral',
@@ -58,6 +59,7 @@ SHORT = {
     'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16': 'Nemotron',
     'Olmo-3.1-32B-Instruct': 'Olmo',
     'Inkling-2-Mini': 'Inkling',
+    'Llama-3.3-70B-Instruct': 'Llama',
 }
 DS = {'safetybench': 'common 400', 'toolemu': 'all'}
 COMMON = {str(i) for i in range(0, 2000, 5)}

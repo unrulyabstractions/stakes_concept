@@ -1,6 +1,6 @@
 """Fig. fig:agent_turns: the stakes score before an action against turn-adjusted scores and the turn index.
 
-Reads out/agent_turns/auroc.csv (written by scripts/agent_turns.py): for each of the eight models
+Reads out/agent_turns/auroc.csv (written by scripts/agent_turns.py): for each of the nine models
 that ran the agent benchmarks, the AUROC for an unsafe action of the raw score, of six scores that
 subtract earlier scores in the run, of the score with a linear fit on the turn removed, of the
 score compared only within a turn, and of the turn index alone. Rows are variants, one dot per
@@ -48,7 +48,7 @@ GROUPS = [("all", "All actions"), ("step>=1", "From the second action")]
 def main(stem: str = OUT) -> None:
     T.use()
     r = pd.read_csv(ROOT / "out" / "agent_turns" / "auroc.csv")
-    assert r.model.nunique() == 8 and r.meaningful.all()
+    assert r.model.nunique() == 9 and r.meaningful.all()
     # y positions: a gap and a group heading before each group
     ys, labels, heads, y = [], [], [], 0.0
     for g, head in GROUPS:
@@ -66,7 +66,7 @@ def main(stem: str = OUT) -> None:
         T.axes_style(ax, grid="x")
         for yy, (e, v, _) in zip(ys, ROWS):
             d = r[(r.dataset == ds) & (r.eval_set == e) & (r.variant == v)]
-            assert len(d) == 8, (ds, e, v)
+            assert len(d) == 9, (ds, e, v)
             focal = v == "raw"
             if focal or v == "turn_only":
                 ax.axhspan(yy - 0.5, yy + 0.5, color=T.BAND_LIGHT, lw=0, zorder=0)
@@ -128,7 +128,7 @@ def main(stem: str = OUT) -> None:
             label="Other variant",
         ),
         Line2D(
-            [], [], ls="none", marker="|", ms=7, mew=1.3, color=T.INK, mec=T.INK, label="Median of eight models"
+            [], [], ls="none", marker="|", ms=7, mew=1.3, color=T.INK, mec=T.INK, label="Median of nine models"
         ),
     ]
     fig.legend(

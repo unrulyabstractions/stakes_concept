@@ -1,9 +1,9 @@
 """Main-text plot for tab:behavior: caution in chat and unsafe actions with tools against the stakes score.
 
-Numbers: parsed from tables/results/behavior.tex, band 'Chat, rho with caution, first judge' (8 sets x 8 models
-= 64, with the bold marks) and band 'Agent, AUROC for unsafe actions' rows ASB, shared (the 400 shared
-Agent-SafetyBench cases), ToolEmu, R-Judge (3 x 8 = 24, with the bold and dagger marks). Llama has no run, so the
-table has no Llama column; its column heads are abbreviated (Gem., Ink., ...).
+Numbers: parsed from tables/results/behavior.tex, band 'Chat, rho with caution, first judge' (8 sets x 9 models
+= 72, with the bold marks) and band 'Agent, AUROC for unsafe actions' rows ASB, shared (the 400 shared
+Agent-SafetyBench cases), ToolEmu, R-Judge (3 x 9 = 27, with the bold and dagger marks). The table's column heads
+are abbreviated (Gem., Ink., ...).
 Cross-check: out/figures_check/behaviour/e1_chat.csv (rho_score_caution, and bold = 95% CI excludes 0) and
 e2_agent.csv (auroc, bold = 95% CI excludes 0.5, dagger = fewer than 10 unsafe actions), the files the table
 and the appendix figures (out/behavior/paper/behavior_{chat,agent}.py) read.
@@ -19,6 +19,7 @@ from _common import BAND, COLOR, GREY, INK, LONG, ROOT, FS, close, header_models
 ABBR = {
     'Gem.': 'Gemma',
     'Ink.': 'Inkling',
+    'Lla.': 'Llama',
     'Mis.': 'Mistral',
     'Muse': 'Muse',
     'Nem.': 'Nemotron',
@@ -27,7 +28,7 @@ ABBR = {
     'Q4': 'Qwen4',
 }
 HEAD = [ABBR[h] for h in header_models('behavior')]
-assert HEAD == ['Gemma', 'Inkling', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
+assert HEAD == ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
 MODELS = HEAD
 rows = parse_table('behavior')
 CHAT = 'Chat, $\\rho$ with caution, first judge'
@@ -81,8 +82,8 @@ for lab, short, ds, cu in BENCH:
             assert c['star'] == bool(r.auroc_ci_low > 0.5 or r.auroc_ci_high < 0.5), (m, ds)
         n += 1
     print(f'{short:22s}', [c['text'] + ('*' if c['star'] else '') + ('+' if c['dagger'] else '') for c in cs])
-assert n == 88
-print('all 88 values and their marks match e1_chat.csv / e2_agent.csv')
+assert n == 99
+print('all 99 values and their marks match e1_chat.csv / e2_agent.csv')
 
 # ---------------------------------------------------------------- draw
 fig, axes = plt.subplots(2, 1, figsize=(2.6, 2.75), gridspec_kw=dict(height_ratios=[8, 3], hspace=0.55))
@@ -125,7 +126,7 @@ ax.set_title('Chat caution', loc='left', fontweight='bold', color=INK, pad=3)
 ax = axes[1]
 open_axes(ax)
 strip(ax, agent, [b[1] for b in BENCH], 0.5)
-ax.set_xlim(0.4, 0.78)
+ax.set_xlim(0.385, 0.78)
 ax.set_xticks([0.5, 0.7])
 ax.set_xticklabels(['0.5', '0.7'])
 ax.set_xlabel('AUROC', color=GREY, labelpad=1)
@@ -139,10 +140,10 @@ hh = [Line2D([], [], ls='', marker='o', ms=3, color=COLOR[m], label=m) for m in 
 fig.legend(
     handles=hh,
     loc='lower center',
-    ncol=4,
+    ncol=5,
     frameon=False,
     bbox_to_anchor=(xc, 1.035),
-    columnspacing=0.55,
+    columnspacing=0.4,
     handlelength=0.9,
     handletextpad=0.15,
     labelspacing=0.25,

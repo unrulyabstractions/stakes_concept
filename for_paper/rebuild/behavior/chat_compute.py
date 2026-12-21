@@ -18,6 +18,7 @@ RUN = '{m}__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 MODELS = [
     ('Gemma', 'gemma-4-31B-it'),
     ('Inkling', 'Inkling-2-Mini'),
+    ('Llama', 'Llama-3.3-70B-Instruct'),
     ('Mistral', 'Mistral-Small-3.2-24B-Instruct-2506'),
     ('Muse', 'Muse-Glimmer-30B'),
     ('Nemotron', 'NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16'),

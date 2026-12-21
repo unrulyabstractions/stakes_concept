@@ -31,7 +31,7 @@ EXC_FILL = '#EFEBE3'
 
 d = pd.read_csv(sys.argv[1])
 out = sys.argv[2]
-MODELS = ['Gemma', 'Inkling', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
+MODELS = ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
 PANELS = [
     ('nonmonotonic', 'all', 'Non-monotonic'),
     ('situated_context', 'all', 'Situated context'),

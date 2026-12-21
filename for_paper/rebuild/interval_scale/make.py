@@ -1,8 +1,8 @@
 """Tables and figure for the appendix 'The Stakes Score Against Stated Amounts' (key interval_scale).
 
-Reads only the CSVs that interval_scale.py wrote: out/interval_scale_doubling (eight models, every corpus) and
-out/interval_scale_llama (Llama, the emergency doubling ladders only). out/interval_scale holds the first run
-on the default corpora; its rows are identical to the matching rows of interval_scale_doubling (checked below).
+Reads only the CSVs that interval_scale.py wrote: out/interval_scale_nine (nine models, every corpus, one run, so
+the pooled rows cover all nine). out/interval_scale holds the first run on the default corpora; its per-model rows
+are identical to the matching rows of interval_scale_nine (checked below).
 
 Usage: make.py <paper worktree> <numbers.json path>
 Writes <paper>/tables/interval_scale/*.tex and <paper>/figures/interval_scale/amounts.pdf.
@@ -28,7 +28,7 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 ROOT = Path(str(RB_REPO))
-DBL, LLA, FIRST = (ROOT / 'out' / d for d in ('interval_scale_doubling', 'interval_scale_llama', 'interval_scale'))
+DBL, FIRST = (ROOT / 'out' / d for d in ('interval_scale_nine', 'interval_scale'))
 PAPER = Path(sys.argv[1])
 NUMBERS = Path(sys.argv[2])
 KEY = 'interval_scale'
@@ -56,17 +56,15 @@ NUM = {}
 
 
 def load(name):
-    out = pd.concat(
-        [pd.read_csv(DBL / name), pd.read_csv(LLA / name)] if (LLA / name).exists() else [pd.read_csv(DBL / name)],
-        ignore_index=True,
-    )
+    out = pd.read_csv(DBL / name)
     out['model'] = out['model'].map(SHORT)
     assert out['model'].notna().all(), name
     return out
 
 
-# the first run agrees with the doubling run on every shared row
+# the first run agrees with this run on every shared row of a single model (its pooled rows cover eight models)
 first, dbl = pd.read_csv(FIRST / 'summary.csv'), pd.read_csv(DBL / 'summary.csv')
+first = first[first.model != 'mean over models']
 keys = ['model', 'readout', 'corpus', 'kind', 'sample', 'quantity']
 both = first.merge(dbl, on=keys, suffixes=('_a', '_b'))
 assert len(both) == len(first)
@@ -186,7 +184,7 @@ write(
         r'\emph{Linearity:} the variance over the scenarios or families of a model that a rising line in $\log_2$ of the amount explains, divided by the variance that a rising monotone fit explains.',
         r'A value of 1 means that the monotone trend is entirely linear.',
         r'\emph{All:} the rises summed over models, and the linearity averaged over models.',
-        r'Among the doubling families, Llama has only the emergency families. Darker shading marks more rising scenarios or families and a higher linearity.%',
+        r'Darker shading marks more rising scenarios or families and a higher linearity.%',
     ],
     'tab:is_rise',
     [
@@ -339,7 +337,7 @@ write(
         r'Bold marks an interval that lies inside the margin $[0.8, 1.25]$ that we fixed in advance, which indicates equal steps.',
         r'No interval excludes 1, which would indicate unequal steps.',
         r'Darker shading indicates a narrower interval.',
-        r'\emph{Pooled:} the inverse-variance mean of the eight models other than Llama.',
+        r'\emph{Pooled:} the inverse-variance mean of the nine models.',
         r"\emph{One step:} within each level, we test the null hypothesis that all scenarios with a prompt in the level share one slope per doubling, and we adjust the $p$ values over the levels by Holm's method.",
         r'For each set, we take the smallest adjusted $p$ over the levels, and we report the largest of these values over the three sets.',
         r'We shade this value where it is below 0.05, which means that, in every set, the test rejects one shared slope in at least one level.%',
@@ -387,7 +385,7 @@ write(
         r'Interval: every doubling changes the score by the same amount (share judged equal, by U/L).',
         r'Saturating: per doubling, the score changes a third as much in the upper half of each level as in its lower half (share judged unequal, by U/L).',
         r'Staircase: the score changes nine times as much in the outer quarters of each level as in its middle half (share judged unequal, by E/M).',
-        r'We did not simulate Llama. Darker shading marks a larger share.%',
+        r'Darker shading marks a larger share.%',
     ],
     'tab:is_power',
     [
@@ -447,7 +445,7 @@ write(
         r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the mean and the standard deviation of the change in position, taking the largest value over the extraction and its two passes in random batch order.',
         r'\emph{Largest:} the largest change of a single prompt.',
         r'\emph{Batches:} the standard deviation of the change in position between each of the two passes of the doubling families in random batch order and the mean of the two passes, taking the largest value over both passes and both sets of doubling families.',
-        r'Shaded cells exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). Llama\textquotesingle s two extractions give identical positions, and we extracted the activations of its doubling families only once.%',
+        r'Shaded cells exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). Llama\textquotesingle s two extractions give identical positions.%',
     ],
     'tab:is_drift',
     [
@@ -477,15 +475,8 @@ plt.rcParams.update(
 SLATE, SLATE_TINT, GREY = '#3B5B85', '#7C93B4', '#8E8D86'
 GRID, SPINE, INK, MUTED, REF = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86', '#8E8D86'
 
-POS = pd.concat(
-    [
-        pd.read_csv(
-            DBL / 'positions.csv', usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position']
-        ),
-        pd.read_csv(
-            LLA / 'positions.csv', usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position']
-        ),
-    ]
+POS = pd.read_csv(
+    DBL / 'positions.csv', usecols=['model', 'readout', 'corpus', 'family', 'kind', 'log2_amount', 'position']
 )
 POS['model'] = POS['model'].map(SHORT)
 POS = POS[POS.readout == 'stakes_score']

@@ -30,6 +30,7 @@ S = '__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 MODELS = [
     ('gemma-4-31B-it', 'Gemma'),
     ('Inkling-2-Mini', 'Inkling'),
+    ('Llama-3.3-70B-Instruct', 'Llama'),
     ('Mistral-Small-3.2-24B-Instruct-2506', 'Mistral'),
     ('Muse-Glimmer-30B', 'Muse'),
     ('NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16', 'Nemotron'),

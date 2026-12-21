@@ -13,6 +13,7 @@
     - NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16-random-init
     - Olmo-3.1-32B-Instruct-random-init
     - Inkling-2-Mini-random-init
+    - Llama-3.3-70B-Instruct-random-init
   layer: '0.7'
   position: last
   method: paper
