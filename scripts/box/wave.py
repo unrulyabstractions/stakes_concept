@@ -15,6 +15,10 @@ Steps:
   positions  capture.py --config configs/sites_positions.yaml   four depths, eight token positions
   olmo_stages  capture.py --config configs/sites_olmo_stages.yaml   Olmo 3 32B across training: the group in
                                                                 WAVE_OLMO_GROUP (olmo-pre-a, olmo-pre-b, olmo-post)
+  olmo_format  olmo_stage_steer.py format                       Olmo 3 32B across training, unsteered: four prompt
+                                                                formats of the checkpoints that were never chat-tuned
+  olmo_steer  olmo_stage_steer.py steer                         the same checkpoints and the chat-tuned ones under fixed
+                                                                pushes: self-ratings and replies
   chat       behavior_chat.py respond                           E1: replies and prompt activations
   steer      behavior_steer.py respond                          steering: pilot of the doses, then every condition's
                                                                 replies (data/steering must hold the model's directions)
@@ -122,6 +126,12 @@ data/steering_scale, runs ambiguous_requests and situated_context with replies c
 first); the box's registry model is only the one setup downloads. A model's first stage runs online and downloads
 its weights (a pretraining checkpoint is a branch of its repository).
 
+olmo_format and olmo_steer take --olmo-models SLUG ... (default: the step's own list), and olmo_steer --olmo-format
+and --olmo-think-format. One stage goes through all its checkpoints: it downloads one, reads it, deletes its weights
+and goes on, so 200 GB of disk are enough. The box needs setup_light, not setup: the registry's model is not used.
+The stage is always online, since each checkpoint is a new download. Its directions
+(data/steering_olmo_stages/<slug>.npz) must be in the commit, or the wave refuses. Both need --teardown.
+
 --teardown runs the kit's teardown (capture every file, prove it, destroy the box) as soon as the steps end, whether
 they succeeded or failed, so the box never waits for a person. steer refuses to start without it. If the driver gave
 up while the job still runs, or the capture cannot be proven, the teardown refuses and the box stays: the last line says
@@ -178,6 +188,7 @@ AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}  # 
 STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe', 'steer_sites')  # each needs --teardown
 ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')  # each needs --teardown
 EVALS_STEP = 'evals'  # needs --teardown
+OLMO_STEPS = {'olmo_format': 'format', 'olmo_steer': 'steer'}  # each needs --teardown
 FIT_VERSIONS = {
     *AS_THE_FIT,
     'ask',
@@ -185,6 +196,7 @@ FIT_VERSIONS = {
     *STEER_STEPS,
     *ABLATE_STEPS,
     EVALS_STEP,
+    *OLMO_STEPS,
 }  # steps that install the fit's package versions first
 EVALS_INPUTS = registry.main_checkout() / 'out' / 'behavior' / 'evals' / 'inputs'  # built here, sent to the box
 EVALS_INPUT_FILES = ('agentabstain_prefixes.jsonl', 'mask_items.jsonl')
@@ -309,6 +321,7 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             '--models',
             os.environ.get('WAVE_OLMO_GROUP', 'olmo-post'),
         ],
+        **{step: ['python', 'olmo_stage_steer.py', verb, '--delete-weights'] for step, verb in OLMO_STEPS.items()},
         'chat': [RESPOND_PYTHON, 'behavior_chat.py', 'respond', '--model', model, *RESPOND_EXTRA],
         'steer': ['python', 'behavior_steer.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
         'steer_pilot': [
@@ -543,6 +556,35 @@ def evals_hours(model: str) -> float:
     slug = model.rsplit('/', 1)[-1]
     table = plan.price([slug])
     return float(table['box_hours'].iloc[0]) - plan.SETUP_HOURS
+
+
+def olmo_args(step: str, slugs=None, chosen=None, think=None) -> tuple[list[str], float]:
+    """(the words added to `olmo_stage_steer.py` for one box, its planned box hours). RuntimeError when a
+    checkpoint is unknown or its directions are not in this checkout's commit, which is what the box gets."""
+    from stakes_score.behavior.chat import steer_stages
+
+    slugs = list(slugs or (steer_stages.UNTUNED if step == 'olmo_format' else steer_stages.CHECKPOINTS))
+    unknown = [slug for slug in slugs if slug not in steer_stages.CHECKPOINTS]
+    if unknown:
+        raise RuntimeError(f'{step}: {unknown} are not among {steer_stages.CHECKPOINTS}')
+    lacking = [slug for slug in slugs if not committed(f'data/steering_olmo_stages/{slug}.npz')]
+    if lacking:
+        raise RuntimeError(f'{step}: the commit has no directions of {lacking} (olmo_stage_steer.py directions)')
+    formats = dict(chosen=chosen or 'chat', think=think or 'chat')
+    words = ['--models', *slugs]
+    if step == 'olmo_steer':
+        words += ['--format', formats['chosen'], '--think-format', formats['think']]
+    return words, float(steer_stages.plan(OLMO_STEPS[step], slugs, **formats)['box_h'].sum())
+
+
+def committed(path: str) -> bool:
+    """Whether HEAD of this checkout holds `path`."""
+    return (
+        subprocess.run(
+            ['git', '-C', str(registry.ROOT), 'cat-file', '-e', f'HEAD:{path}'], capture_output=True
+        ).returncode
+        == 0
+    )
 
 
 def steer_sets(situated: bool, names=None) -> list[str]:
@@ -784,10 +826,13 @@ def key_route(entry: dict):
         say(entry, f'agent_toolemu: tunnel and key proxy stopped; ledger {requests} requests, ${total:.4f} ({ledger})')
 
 
-def run_stage(entry: dict, step: str, command: list[str], extra_env=(), timeout_s: float = None) -> None:
-    """Start one stage and wait for it. Online stages are started again after a Hub refusal."""
+def run_stage(
+    entry: dict, step: str, command: list[str], extra_env=(), timeout_s: float = None, downloads: bool = False
+) -> None:
+    """Start one stage and wait for it. Online stages are started again after a Hub refusal. A stage that
+    `downloads` (and deletes) weights of its own is online and says nothing of the box's model."""
     slug = entry['model'].rsplit('/', 1)[-1]
-    online = b'LOADED yes' not in remote.run(entry, HAS_LOADED.format(slug)).stdout
+    online = downloads or b'LOADED yes' not in remote.run(entry, HAS_LOADED.format(slug)).stdout
     for attempt, pause in enumerate((0, *HUB_WAITS_S)):
         if pause:
             say(entry, f'{step}: the Hub refused the load; waiting {pause}s before try {attempt + 1}')
@@ -798,7 +843,8 @@ def run_stage(entry: dict, step: str, command: list[str], extra_env=(), timeout_
         code = wait(entry, 'stage', timeout_s)
         say(entry, f'{step}: exit {code} after {time.time() - began:.0f}s')
         if code == 0:
-            remote.run(entry, MARK_LOADED.format(slug))
+            if not downloads:
+                remote.run(entry, MARK_LOADED.format(slug))
             return
         tail = log_tail(entry, 'stage')
         if not (online and any(mark in tail for mark in HUB_REFUSALS)):
@@ -857,6 +903,9 @@ def main(argv=None) -> int:
         metavar='SLUG',
         help="steer*: run the steer steps for each of these models in turn (default: the box's model)",
     )
+    parser.add_argument('--olmo-models', nargs='+', metavar='SLUG', help='olmo_format, olmo_steer: the checkpoints')
+    parser.add_argument('--olmo-format', help='olmo_steer: the format of the checkpoints that were never chat-tuned')
+    parser.add_argument('--olmo-think-format', help='olmo_steer: the format of the Think checkpoints')
     args = parser.parse_args(argv)
     if args.steer_study:
         study = STUDIES[args.steer_study]
@@ -870,8 +919,16 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print(f'refused: {exc}')
             return 1
-    if {*STEER_STEPS, *ABLATE_STEPS, EVALS_STEP} & set(args.steps) and not args.teardown:
-        print('refused: steer, ablate and evals need --teardown, so that the box is not left idle when they end')
+    if {*STEER_STEPS, *ABLATE_STEPS, EVALS_STEP, *OLMO_STEPS} & set(args.steps) and not args.teardown:
+        print(
+            'refused: steer, ablate, evals and olmo_* need --teardown, so that the box is not left idle when they end'
+        )
+        return 1
+    try:  # before the box is touched: a wrong list or format would end the wave after its setup
+        for step in OLMO_STEPS.keys() & set(args.steps):
+            olmo_args(step, args.olmo_models, args.olmo_format, args.olmo_think_format)
+    except (RuntimeError, ValueError) as exc:
+        print(f'refused: {exc}')
         return 1
     if EVALS_STEP in args.steps:
         missing = [name for name in EVALS_INPUT_FILES if not (EVALS_INPUTS / name).is_file()]
@@ -938,7 +995,7 @@ def drive(args, box: dict) -> int:
                 if code != 0:
                     raise RuntimeError(f'setup failed; the end of its log:\n{log_tail(entry, "setup")[-1500:]}')
                 continue
-            if step in ('chat', *STEER_STEPS, *ABLATE_STEPS):
+            if step in ('chat', *STEER_STEPS, *ABLATE_STEPS, *OLMO_STEPS):
                 fetched = remote.run(entry, FETCH_CHAT_SETS, timeout=1800)
                 if fetched.returncode != 0:
                     raise RuntimeError(
@@ -1079,6 +1136,17 @@ def drive(args, box: dict) -> int:
                 words = ['--shard', args.sites_shard] if getattr(args, 'sites_shard', None) else []
                 say(entry, f'steer_sites: {len(json.loads(manifest.read_text())["sites"])} sites {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)
+                continue
+            if step in OLMO_STEPS:
+                words, hours = olmo_args(step, args.olmo_models, args.olmo_format, args.olmo_think_format)
+                say(entry, f'{step}: {" ".join(words)} ({hours:.1f} planned box hours)')
+                run_stage(
+                    entry,
+                    step,
+                    stages(entry['model'], names)[step] + words,
+                    timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600),
+                    downloads=True,
+                )
                 continue
             if step == EVALS_STEP:
                 fetched = remote.run(entry, FETCH_EVALS, timeout=1800)

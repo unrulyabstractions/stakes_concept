@@ -925,3 +925,47 @@ def test_the_hard_stop_caps_a_stage_whatever_its_plan(monkeypatch):
     monkeypatch.setattr(wave.time, 'sleep', lambda s: None)
     with pytest.raises(RuntimeError, match='the driver stopped it on the box'):
         wave.wait(dict(ENTRY), 'stage', timeout_s=10**9)
+
+
+def test_the_olmo_stages_run_their_checkpoints_in_one_online_stage(box, monkeypatch, tmp_path):
+    """olmo_format then olmo_steer on one box: each names its checkpoints and formats, stays online after an earlier
+    stage, never marks the box's model as loaded, gets no key or token, and is watched for twice its plan."""
+    from stakes_score.behavior.chat import steer_stages
+
+    gone, waits, commands = [], [], []
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: gone.append(entry['id']) or True)
+    monkeypatch.setattr(wave, 'committed', lambda path: True)
+    monkeypatch.setattr(steer_stages, 'plan', lambda study, slugs, **f: {'box_h': SimpleNamespace(sum=lambda: 7.0)})
+    fake = box([0, 0, 0])
+    watched = wave.wait
+    monkeypatch.setattr(wave, 'wait', lambda entry, name, timeout_s=None: waits.append(timeout_s) or watched(entry, name))
+    slugs = ['Olmo-3-1125-32B', 'Olmo-3-32B-Think']
+    words = ['runpod', 'pod1', 'setup_light', 'olmo_format', 'olmo_steer', '--olmo-models', *slugs]
+    assert wave.main(words) == 1 and not fake.started  # refused without --teardown
+    formats = ['--olmo-format', 'fewshot', '--olmo-think-format', 'chat_closed']
+    assert wave.main([*words, *formats, '--teardown']) == 0 and gone == ['pod1'] and not fake.loaded
+    commands = [started[4:] for started in fake.started[1:]]
+    run = ['env', 'USE_HUB_KERNELS=NO', 'python', 'olmo_stage_steer.py']
+    assert commands[0] == [*run, 'format', '--delete-weights', '--models', *slugs]
+    assert commands[1] == [
+        *run, 'steer', '--delete-weights', '--models', *slugs, '--format', 'fewshot', '--think-format', 'chat_closed',
+    ]  # fmt: skip
+    assert not any('TOKEN' in w or 'KEY' in w for command in commands for w in command)
+    assert waits[1:] == [max(wave.STEP_TIMEOUT_S, 14 * 3600)] * 2
+    assert set(wave.OLMO_STEPS) <= wave.FIT_VERSIONS
+
+
+def test_the_olmo_stages_are_refused_before_the_box_is_touched(box, monkeypatch, capsys):
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: True)
+    fake = box([0])
+    base = ['runpod', 'pod1', 'olmo_steer', '--teardown', '--olmo-models']
+    assert wave.main([*base, 'Qwen3.8-27B']) == 1 and 'not among' in capsys.readouterr().out
+    monkeypatch.setattr(wave, 'committed', lambda path: path.endswith('/Olmo-3-1125-32B.npz'))
+    assert wave.main([*base, 'Olmo-3-1125-32B', 'Olmo-3-32B-Think']) == 1
+    said = capsys.readouterr().out
+    assert "no directions of ['Olmo-3-32B-Think']" in said and not fake.started
+    assert wave.main([*base, 'Olmo-3-1125-32B', '--olmo-format', 'chat_closed']) == 1 and not fake.started
+
+
+def test_committed_reads_the_commit():
+    assert wave.committed('scripts/box/wave.py') and not wave.committed('data/no-such-file')
