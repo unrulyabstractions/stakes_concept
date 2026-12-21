@@ -276,13 +276,18 @@ def run(a) -> None:
 
 def place(a) -> None:
     """Hard-link the captured clone's out/ into this checkout's out/ (or --to), so the CPU stages read it here.
-    Refuses before linking anything when a file there differs, or when the capture has no proof yet."""
+    Refuses before linking anything when a file there differs, or when the capture has no proof yet. --skip
+    leaves out top folders of out/ (llm_cache: a box's cached call may differ from this machine's)."""
     box_dir = registry.boxes_dir() / f'{a.provider}-{a.id}'
     src = box_dir / 'files' / 'workspace' / 'stakes' / 'out'
     dst = Path(a.to) if a.to else registry.ROOT / 'out'
     if not any(box_dir.glob('proof_*.tsv')) or not src.is_dir():
         raise SystemExit(f'refused: no proven capture with an out/ folder in {box_dir}')
-    pairs = [(f, dst / f.relative_to(src)) for f in sorted(src.rglob('*')) if f.is_file() and not f.is_symlink()]
+    pairs = [
+        (f, dst / f.relative_to(src))
+        for f in sorted(src.rglob('*'))
+        if f.is_file() and not f.is_symlink() and f.relative_to(src).parts[0] not in (a.skip or ())
+    ]
     there = [(f, t) for f, t in pairs if t.exists()]
     clash = [str(t) for f, t in there if not (os.path.samefile(f, t) or filecmp.cmp(f, t, shallow=False))]
     if clash:
@@ -337,6 +342,7 @@ def main(argv=None) -> None:
     p.add_argument('provider', choices=registry.PROVIDERS, help='cloud provider')
     p.add_argument('id', help='box id at the provider')
     p.add_argument('--to', help="folder to link into (default: this checkout's out/)")
+    p.add_argument('--skip', nargs='+', help='top folders of out/ to leave out, e.g. llm_cache')
     a = parser.parse_args(argv)
     if getattr(a, 'command', None) and a.command[0] == '--':
         a.command = a.command[1:]
