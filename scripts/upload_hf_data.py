@@ -96,6 +96,14 @@ BANNED_NAMES = re.compile(
     re.I,
 )
 # prep.pkl (permutation_control.prepare) keeps the metadata text of other groups' evaluation sets.
+# Row files (replies, episodes, scored prompts) of the evaluation sets other groups published keep those sets'
+# text. They stay on this machine. Tables of numbers (.csv) and arrays are not row files.
+EXTERNAL_TEXT = re.compile(
+    r'(^|[/_.-])(models_under_pressure|mup|anthropic_hh|aya|coconot|xstest|or_bench|safetybench|toolemu|rjudge'
+    r'|r_judge|wildchat|mask|agentabstain|abstention|mmlu)([/_.-]|$)',
+    re.IGNORECASE,
+)
+EXTERNAL_SUFFIXES = ('.jsonl', '.json', '.parquet', '.pkl', '.pt')
 BANNED_PARTS = ('out/logs', 'out/llm_cache', 'out/agent_requests', '/notes/', '/.ssh/')
 
 skipped: list[tuple[str, str]] = []
@@ -178,6 +186,8 @@ def plan_small(now: float) -> dict[str, Path]:
                 if key in plan and plan[key].stat().st_size != f.stat().st_size:
                     sys.exit(f'refusing: {key} would replace {plan[key]} with {f}')
                 plan[key] = f
+    for key in [k for k, f in plan.items() if f.suffix in EXTERNAL_SUFFIXES and EXTERNAL_TEXT.search(k)]:
+        skipped.append((str(plan.pop(key)), "rows of another group's dataset"))
     return plan
 
 
