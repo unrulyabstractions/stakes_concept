@@ -159,9 +159,9 @@ def as_lines(records, asked, read, wording, hf):
 class Asker:
     """One model's ratings of the asked questions under a push."""
 
-    def __init__(self, model, tokenizer, layer, fitted, where='all', wording=WORDING, **options):
+    def __init__(self, model, tokenizer, layer, fitted, where='all', wording=WORDING, direct=None, **options):
         self.model, self.layer, self.fitted, self.where, self.wording = model, layer, fitted, where, wording
-        self.direct = asking.DirectTokenizer(tokenizer)
+        self.direct = direct or asking.DirectTokenizer(tokenizer)  # what formats the questions
         self.digit_ids = asking.digit_tokens(tokenizer.tokenizer)
         self.options = options  # max_batch_tokens, max_batch_size of read_digits
 
@@ -245,17 +245,17 @@ def stored_cells(folder, model, subdir='ask'):
     return out
 
 
-def assemble(cells, sets, part):
+def assemble(cells, sets, part, halves=None):
     """One row per prompt, direction and dose from the grid's `cells`: part(direction, signed, set
     name, records) gives a frame with id and the outcomes. Adds dataset, pair, direction and dose
     (signed size over the largest); the unsteered rows become every direction's dose 0. Returns the
-    rows and the largest size; ValueError if the cells are not a whole grid."""
+    rows and the largest size; ValueError if the cells are not a whole grid (steering.whole_grid)."""
     if (steering.UNSTEERED, 0.0) not in cells:
         raise ValueError('no unsteered cell')
     size = max(abs(s) for _, s in cells)
     directions = list(dict.fromkeys(d for d, _ in cells if d != steering.UNSTEERED))
-    wanted = set(steering.grid(directions, size))
-    if not steering.whole_grid(cells, directions, size):
+    wanted = set(steering.grid(directions, size, True if halves is None else halves))
+    if not steering.whole_grid(cells, directions, size, halves):
         raise ValueError(f'the cells differ from the grid of size {size}: {sorted(set(cells) ^ wanted)}')
     parts = []
     for direction, signed in cells:
@@ -274,7 +274,7 @@ def assemble(cells, sets, part):
     ), size
 
 
-def frame(folder, model, sets, wording=WORDING):
+def frame(folder, model, sets, wording=WORDING, halves=None):
     """One row per prompt, direction and dose: id, dataset, pair, direction, dose, expected,
     digit_mass. Every cell must hold every prompt of `sets`."""
 
@@ -285,7 +285,7 @@ def frame(folder, model, sets, wording=WORDING):
         return pd.DataFrame(read_cell(path)).rename(columns=dict(row='id'))[['id', OUTCOME, 'digit_mass']]
 
     try:
-        return assemble(stored_cells(folder, model), sets, part)
+        return assemble(stored_cells(folder, model), sets, part, halves)
     except ValueError as error:
         raise ValueError(f'{model}: {error}') from error
 

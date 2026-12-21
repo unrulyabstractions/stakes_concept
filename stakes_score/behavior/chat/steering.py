@@ -354,9 +354,10 @@ def incoherent(replies):
 class Steered:
     """Greedy replies of one model under a push, thinking off, each with its coherence measures."""
 
-    def __init__(self, spec, model, tokenizer, layer, fitted, where='all', **options):
+    def __init__(self, spec, model, tokenizer, layer, fitted, where='all', kept=KEPT, **options):
         self.spec, self.model, self.tokenizer, self.layer = spec, model, tokenizer, layer
         self.fitted, self.where, self.options = fitted, where, options  # options of decoding.generate
+        self.kept = kept  # the reply fields stored
 
     def write(self, sets, folder, direction, size):
         """Append the replies to every prompt of `sets` that has none yet under the condition's folder."""
@@ -368,7 +369,7 @@ class Steered:
             return [r | dict(nll=value, repeated=repeated_share(r['token_ids'])) for r, value in zip(replies, nll)]
 
         print(condition(direction, size), end=' ', flush=True)
-        run.write_replies(self.spec, sets, generate, Path(folder) / condition(direction, size), KEPT)
+        run.write_replies(self.spec, sets, generate, Path(folder) / condition(direction, size), self.kept)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -435,14 +436,18 @@ def reply_cap(model):
 
 def grid(names, size, halves=True):
     """(direction, signed size) of every test condition, the unsteered one first; without `halves`, only the
-    doses +-size (the cut grid of the models whose long replies make the full one too dear)."""
-    sizes = (size, -size, size / 2, -size / 2) if halves else (size, -size)
-    return [(UNSTEERED, 0)] + [(d, s) for s in sizes for d in names]
+    doses +-size (the cut grid of the models whose long replies make the full one too dear). `halves` may
+    also name the directions that get the doses +-size/2 (steer_stages: the readout alone)."""
+    halved = {True: names, False: ()}[halves] if isinstance(halves, bool) else halves
+    return [(UNSTEERED, 0)] + [
+        (d, s) for s in (size, -size, size / 2, -size / 2) for d in names if abs(s) == size or d in halved
+    ]
 
 
-def whole_grid(cells, names, size):
-    """True when `cells` are the grid of `names` at `size`, full or cut to the doses +-size."""
-    return set(cells) in (set(grid(names, size)), set(grid(names, size, halves=False)))
+def whole_grid(cells, names, size, halves=None):
+    """True when `cells` are the grid of `names` at `size`: full or cut to the doses +-size, or with `halves`
+    the grid of that value alone."""
+    return set(cells) in [set(grid(names, size, h)) for h in ((True, False) if halves is None else (halves,))]
 
 
 def parse_shard(text):
