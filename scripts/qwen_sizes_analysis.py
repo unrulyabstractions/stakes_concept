@@ -104,8 +104,8 @@ def shuffled_row(directory, n_expected):
         mean_auroc_p=float((1 + np.sum(null_auc >= obs_auc)) / (1 + len(null))),
         null_pattern_rate=float(null['guttman_pattern'].mean()),
         null_F_p95=float(np.quantile(null['guttman_cosine_fit'], 0.95)),
-        F_deflated=observed['guttman_cosine_fit'],
-        sign_changes_deflated=observed['guttman_sign_changes'],
+        F_perm=observed['guttman_cosine_fit'],
+        sign_changes_perm=observed['guttman_sign_changes'],
     )
 
 
@@ -286,7 +286,7 @@ def main(argv=None):
         # the permutation fit repeats the paper fit: its true-label numbers must equal the row's
         assert abs(s['ladder_rho_perm'] - r['ladder_rho']) < 1e-6, (slug, s['ladder_rho_perm'], r['ladder_rho'])
         assert abs(s['mup_auroc_perm'] - r['models_under_pressure_auroc']) < 1e-6, slug
-        assert abs(s['F_deflated'] - r['cosine_fit_F']) < 1e-6, (slug, s['F_deflated'], r['cosine_fit_F'])
+        assert abs(s['F_perm'] - r['cosine_fit_F']) < 1e-6, (slug, s['F_perm'], r['cosine_fit_F'])
         rows.append(r)
         shuffled.append(
             dict(model=slug, **{k: v for k, v in s.items() if k not in ('ladder_rho_perm', 'mup_auroc_perm')})

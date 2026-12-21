@@ -5,8 +5,8 @@
     python permutation_control.py --table-only                                 # rebuild table.csv
 
 Per model it reads the training and evaluation activations at layer 0.7 and the last token from
-<boxes-dir>/runpod-*/files/workspace/stakes/out/sites_layers/<model>/, fits the PCA and the
-deflation once, fits the probe on the true labels (observed.json) and on each permutation, and
+<boxes-dir>/runpod-*/files/workspace/stakes/out/sites_layers/<model>/, fits the PCA
+once, fits the probe on the true labels (observed.json) and on each permutation, and
 appends one row per permutation to <out-dir>/<model>/null.csv as it finishes, so a rerun resumes.
 The permutations come from one generator seeded by --seed, so permutation i is the same in every
 run. <out-dir>/table.csv holds, per model and metric, the observed value, the null mean, 95th and
@@ -69,10 +69,10 @@ def model_dir(boxes_dir, model):
 
 
 def prepare(model, boxes_dir, config_path, path):
-    """Fit the label-free stages once and pickle what every permutation needs to `path`."""
+    """Fit the label-free PCA once and pickle what every permutation needs to `path`."""
     from stakes_score import corpora, sites
     from stakes_score.config import load_config
-    from stakes_score.fit import fit_deflated, inference_rows
+    from stakes_score.fit import fit_pca, inference_rows
     from stakes_score.metrics import REFERENCE
     from stakes_score.runs import RunSpec, training_fit
 
@@ -80,7 +80,7 @@ def prepare(model, boxes_dir, config_path, path):
     directory = model_dir(boxes_dir, model)
     start = time.perf_counter()
     rows, X, fit = training_fit(spec, load_config(config_path).fit, directory)
-    stages = fit_deflated(fit, rows, X)
+    stages = fit_pca(fit, rows, X)
     del X
     evaluation = {}
     for name in (REFERENCE, *EXTERNAL):
@@ -88,7 +88,7 @@ def prepare(model, boxes_dir, config_path, path):
         records, X = sites.load(directory, 'inference', name, spec.layer, spec.position)
         evaluation[name] = (
             inference_rows(records).drop(columns='text'),
-            stages.coordinates(np.asarray(X, np.float64))[1],
+            stages.coordinates(np.asarray(X, np.float64)),
         )
     prep = dict(
         model=model,
@@ -96,9 +96,8 @@ def prepare(model, boxes_dir, config_path, path):
         spec=spec,
         fit=fit,
         rows=rows.drop(columns='text'),
-        D=stages.D,
+        Z=stages.Z,
         weights=stages.weights,
-        deflated=int(stages.filters.shape[1]),
         evaluation=evaluation,
     )
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -106,8 +105,7 @@ def prepare(model, boxes_dir, config_path, path):
         pickle.dump(prep, stream)
     path.with_suffix('.tmp').replace(path)
     print(
-        f'{model}: prepared {len(rows):,} rows, {stages.D.shape[1]} PCs, '
-        f'{prep["deflated"]} deflated ({time.perf_counter() - start:.0f}s)',
+        f'{model}: prepared {len(rows):,} rows, {stages.Z.shape[1]} PCs ({time.perf_counter() - start:.0f}s)',
         flush=True,
     )
     return prep
@@ -146,7 +144,7 @@ def _fit(task):
     index, y = task
     p = _PREP
     start = time.perf_counter()
-    out = fit_once(p['fit'], p['rows'], p['D'], y, p['evaluate'], p['weights'])
+    out = fit_once(p['fit'], p['rows'], p['Z'], y, p['evaluate'], p['weights'])
     return dict(permutation=index, **out, seconds=time.perf_counter() - start)
 
 
@@ -171,7 +169,6 @@ def run_model(model, args):
             observed |= dict(
                 model=model,
                 directory=repo_relative(prep['directory']),
-                deflated=prep['deflated'],
                 excluded_tasks=list(fit.ordinal_exclude_tasks),
                 training_rows=len(rows),
                 training_tasks=int(rows['task'].nunique()),

@@ -50,7 +50,7 @@ def model_rows(model, root, fits_dirs):
         rows, X = training[b]
         keep = rows['key'].isin(common).to_numpy() if only_common else slice(None)
         rows, X = rows[keep].reset_index(drop=True), X[keep]
-        return pca_.level_centroids(rows, original['bcpc'].scores(pca_.deflated(X, original))), len(rows)
+        return pca_.level_centroids(rows, original['bcpc'].scores(pca_.principal(X, original))), len(rows)
 
     out = []
     reference, n0 = centroids(0, True)

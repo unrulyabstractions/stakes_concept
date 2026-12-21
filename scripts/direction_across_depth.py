@@ -14,13 +14,13 @@ Per model and block (the blocks and their names of out/sweeps/<slug>__layers.csv
              fit.fit_readout), as one direction of the raw activation: fit.readout_model(...)['weight'], the
              direction steering.directions calls `readout`. Beside it `mean_difference`, the mean of the tasks
              above the middle stakes class minus the mean of those below it, as steering.directions builds it.
-  transfer   the probe of the paper's block (its weight and bias on raw activations, so its PCA and deflation too)
+  transfer   the probe of the paper's block (its weight and bias on raw activations, so its PCA too)
              applied unchanged to the activations of this block: the order correlation (ladder_rho) and the mean
              AUROC of the four Models Under Pressure sets, scored as the sweep scores them (runs.scored_row).
              The refitted values beside them are the sweep's own. At the paper's block the two must agree.
   ceiling    at CEILING depths, two cosines between probes of the same block that differ only in their tasks, so
              each bounds what a cosine across blocks can reach. `cosine_halves`: the tasks are split into two
-             disjoint halves within each stakes class and the probe is refitted on each half (PCA, deflation and
+             disjoint halves within each stakes class and the probe is refitted on each half (PCA and
              the ordinal probe at the full fit's lambda, as fit.bootstrap refits a resample). A half holds half
              the tasks, so this bound is low. `cosine_resamples`: the same between two independent task resamples
              with replacement, as fit.bootstrap draws them. `chance` is 1 / sqrt(hidden size), the expected
@@ -161,7 +161,7 @@ def directions(stages, model, fit_config):
     rows = stages.rows
     y, middle = fit.classes(rows), (fit.N_CLASSES + 1) / 2
     high, low = (
-        fit.ordinal_weights(fit_config, rows, stages.multiplicity, mask=mask) @ stages.D
+        fit.ordinal_weights(fit_config, rows, stages.multiplicity, mask=mask) @ stages.Z
         for mask in (y > middle, y < middle)
     )
     return model['weight'], stages.pca_components @ (high - low)
@@ -177,14 +177,14 @@ def full_fit(spec, fit_config, model_dir):
 
 
 def part_fit(fit_config, rows, X, multiplicity, lam):
-    """The paper's fit with every row counted `multiplicity` times, at a fixed lambda: PCA, deflation and the
+    """The paper's fit with every row counted `multiplicity` times, at a fixed lambda: PCA and the
     ordinal probe, as fit.bootstrap refits a resample. Returns directions()."""
     from stakes_score import fit
     from stakes_score.fitting import ordinal
 
-    stages = fit.fit_deflated(fit_config, rows, X, multiplicity)
+    stages = fit.fit_pca(fit_config, rows, X, multiplicity)
     probe = ordinal.path(
-        stages.D,
+        stages.Z,
         fit.classes(stages.rows),
         fit.ordinal_weights(fit_config, stages.rows, stages.multiplicity),
         [lam],
@@ -242,7 +242,6 @@ def fit_model(slug, every=1, force=False, config=None):
                 x=float(sweep['x'][i]),
                 is_read=layer == read,
                 lam=float(lam),
-                deflated=int(stages.filters.shape[1]),
                 rho_refit=float(sweep['rho'][i]),
                 auroc_refit=float(sweep['auroc'][i]),
                 rho_transfer=rho,

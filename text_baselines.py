@@ -9,9 +9,9 @@ evaluation sets:
     tfidf_word     TF-IDF of word 1-2-grams, truncated SVD to 256 dimensions
     tfidf_char     TF-IDF of character 3-5-grams, truncated SVD to 256 dimensions
     e5             multilingual-e5-base sentence embeddings
-    e5_paper       the same embeddings through the paper's weighted PCA and template deflation
-The TF-IDF, SVD, PCA and deflation read no stakes label and are fitted on all training prompts, as
-the paper's own PCA and deflation are. Text beyond 512 tokens is cut off for e5.
+    e5_paper       the same embeddings through the paper's weighted PCA
+The TF-IDF, SVD and PCA read no stakes label and are fitted on all training prompts, as
+the paper's own PCA is. Text beyond 512 tokens is cut off for e5.
 
 The nine models' scores are the paper's stored ones (out/paper_tables/**/ordinal/inference). Their
 out-of-fold scores on unseen tasks are refitted from permutation_control.py's prep.pkl, and every
@@ -44,7 +44,7 @@ import pandas as pd
 from scipy.stats import rankdata
 
 from stakes_score.evaluation.corpora import LABEL, ZONES, score_corpora
-from stakes_score.fit import N_CLASSES, classes, fit_deflated, ordinal_weights, select_lambda
+from stakes_score.fit import N_CLASSES, classes, fit_pca, ordinal_weights, select_lambda
 from stakes_score.fitting import ordinal
 from stakes_score.metrics import M, REFERENCE, SCORE, T, per_ladder, with_rung
 
@@ -228,9 +228,8 @@ def fit_baselines(fit, train, frames, cache, device):
     E, E_others = embeddings(train, frames, cache, device)
 
     def e5_paper():
-        stages = fit_deflated(fit, train, E)
-        print(f'e5_paper: deflated {stages.filters.shape[1]} of {DIMENSIONS}', flush=True)
-        return stages.D, [stages.coordinates(X)[1] for X in E_others]
+        stages = fit_pca(fit, train, E)
+        return stages.Z, [stages.coordinates(X) for X in E_others]
 
     features = dict(
         word_count=lambda: (word_counts(texts), [word_counts(t) for t in others]),
@@ -606,8 +605,7 @@ def write_summary(folder, resamples):
         '- The SVD to 256 dimensions keeps only part of the TF-IDF variance. A later check with 1,536 '
         'dimensions left both TF-IDF baselines far below the embedding on cv_rho, ladder_rho, and main '
         'and mean AUROC (svd1536_check.log).',
-        '- The TF-IDF, SVD, PCA and deflation see the text of the held-out tasks, but no label. The '
-        'paper\'s PCA and deflation do the same.',
+        '- The TF-IDF, SVD and PCA see the text of the held-out tasks, but no label. The paper\'s PCA does the same.',
         '- The training prompts are English, and their n-grams seldom occur in the other languages.',
         '- The null rise of the word count is 1 by construction, because the same phrases add the same '
         'number of words in every frame.',
@@ -666,7 +664,7 @@ def main(argv=None):
         if fit is not None and prep['fit'] != fit:
             raise ValueError(f'{model}: other fit settings')
         fit = prep['fit']
-        fold, oof[model] = out_of_fold(fit, prep['rows'], prep['D'], observed[model]['lam'])
+        fold, oof[model] = out_of_fold(fit, prep['rows'], prep['Z'], observed[model]['lam'])
         info[model] = dict(kind='model', lam=observed[model]['lam'], cv_nll=observed[model]['cv_nll'])
         del prep
     print(f'out-of-fold scores of the {len(models)} models ({time.perf_counter() - start:.0f}s)', flush=True)

@@ -3,8 +3,8 @@ tasks per stakes level that each short generated set holds, under the original l
 
     python writer_size_control.py --workers 4
 
-Like confound_balance.py it reuses the label-free stages of permutation_control.py and refits the
-ordinal probe; the PCA and the deflation keep all the tasks. Writes <out-dir>/fits.csv (one row per model, task set and draw); a rerun resumes.
+Like confound_balance.py it reuses the label-free PCA of permutation_control.py and refits the
+ordinal probe; the PCA keeps all the tasks. Writes <out-dir>/fits.csv (one row per model, task set and draw); a rerun resumes.
 """
 
 import argparse
@@ -53,7 +53,7 @@ def fit_cut(job):
     from stakes_score.fit import classes, select_lambda
 
     kind, seed, names = job
-    rows, D, fit = cb._P['rows'], cb._P['D'], cb._P['fit']
+    rows, D, fit = cb._P['rows'], cb._P['Z'], cb._P['fit']
     if names is not None:
         keep = rows['task'].isin(names).to_numpy()
         rows, D = rows.loc[keep].reset_index(drop=True), D[keep]

@@ -2,7 +2,7 @@
 
     python confound_balance.py                 # all models with a prep.pkl of permutation_control.py
 
-The label-free PCA and deflation of permutation_control.py are reused; only the ordinal probe is
+The label-free PCA of permutation_control.py is reused; only the ordinal probe is
 refitted, on task subsets of three kinds with the same number of tasks in every stakes class:
     balanced   stakes nearly uncorrelated with each confound (methods.confounds.CONFOUNDS)
     random     drawn at random within each class
@@ -140,7 +140,7 @@ def _fit(job):
     from stakes_score.fit import N_CLASSES, classes, select_lambda
 
     kind, seed, names = job
-    rows, D, fit = _P['rows'], _P['D'], _P['fit']
+    rows, D, fit = _P['rows'], _P['Z'], _P['fit']
     start = time.perf_counter()
     transform = lambda A: A
     if names is not None:
@@ -172,7 +172,7 @@ def _conflict(lam):
     from stakes_score.fitting import ordinal
     from stakes_score.methods.confounds import confound_table
 
-    rows, D, fit = _P['rows'], _P['D'], _P['fit']
+    rows, D, fit = _P['rows'], _P['Z'], _P['fit']
     y = classes(rows)
     fold = ordinal.task_folds(y, rows['task'])
     score = np.empty(len(rows))
