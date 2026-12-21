@@ -93,7 +93,8 @@ after a wait when its log shows a Hub refusal. Every later stage runs with HF_HU
 of the chat experiment are fetched before it.
 WAVE_EXTRA_<STEP> adds words to the command of that one stage (WAVE_EXTRA_AGENT_SAFETYBENCH='--shard 0/5' runs the
 400 cases every model shares); WAVE_RESPOND_EXTRA reaches every respond stage. A stage that runs past its limit
-(WAVE_STEP_HOURS, or twice the planned hours of a steering or evals stage) is stopped on the box, and the wave fails.
+(WAVE_STEP_HOURS, or twice the planned hours of a steering or evals stage, and never more than WAVE_HARD_STOP_HOURS)
+is stopped on the box, and the wave fails.
 The script creates nothing, and destroys a box only with --teardown. It exits 0 when every step ended with
 exit 0.
 
@@ -143,6 +144,7 @@ POLL_S = 20
 TEARDOWN_TRIES = 3
 LOST_POLLS = 15  # this many probes without an answer in a row: give up on the box
 STEP_TIMEOUT_S = float(os.environ.get('WAVE_STEP_HOURS', 4)) * 3600  # the driver stops watching after this
+HARD_STOP_S = float(os.environ.get('WAVE_HARD_STOP_HOURS', 'inf')) * 3600  # no stage runs longer, whatever its plan
 HUB_REFUSALS = ('429 Too Many Requests', 'could not verify publisher trust status', 'rate limit')
 HUB_WAITS_S = (60, 120, 180, 240, 300, 300, 300, 300)
 ONLINE = ['env', 'USE_HUB_KERNELS=NO']
@@ -661,7 +663,7 @@ def send_probe_inputs(
 
 def wait(entry: dict, name: str, timeout_s: float = None) -> int:
     """Watch the job `name` until it ends; its exit code. RuntimeError when the box stops answering."""
-    timeout_s = STEP_TIMEOUT_S if timeout_s is None else timeout_s
+    timeout_s = min(STEP_TIMEOUT_S if timeout_s is None else timeout_s, HARD_STOP_S)
     started, lost, last_said = time.time(), 0, 0.0
     while True:
         time.sleep(POLL_S)

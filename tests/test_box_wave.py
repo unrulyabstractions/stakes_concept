@@ -917,3 +917,11 @@ def test_a_stage_past_its_limit_is_stopped_on_the_box(monkeypatch):
     with pytest.raises(RuntimeError, match='the driver stopped it on the box'):
         wave.wait(dict(ENTRY), 'stage', timeout_s=-1)
     assert asked == ['probe', 'stop']
+
+
+def test_the_hard_stop_caps_a_stage_whatever_its_plan(monkeypatch):
+    monkeypatch.setattr(wave, 'HARD_STOP_S', -1.0)
+    monkeypatch.setattr(wave.remote, 'probe', lambda entry, mode='probe': {'BOXID': entry['id'], 'JOB': 'stage', 'ALIVE': '0' if mode == 'stop' else '1', 'AGE': '3'})
+    monkeypatch.setattr(wave.time, 'sleep', lambda s: None)
+    with pytest.raises(RuntimeError, match='the driver stopped it on the box'):
+        wave.wait(dict(ENTRY), 'stage', timeout_s=10**9)
