@@ -445,7 +445,7 @@ write(
         r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the mean and the standard deviation of the change in position, taking the largest value over the extraction and its two passes in random batch order.',
         r'\emph{Largest:} the largest change of a single prompt.',
         r'\emph{Batches:} the standard deviation of the change in position between each of the two passes of the doubling families in random batch order and the mean of the two passes, taking the largest value over both passes and both sets of doubling families.',
-        r'Shaded cells exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). Llama\textquotesingle s two extractions give identical positions.%',
+        r'Shaded cells exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). Llama\textquotesingle s two extractions give identical positions of the \evalset{Non-monotonic} prompts.%',
     ],
     'tab:is_drift',
     [
