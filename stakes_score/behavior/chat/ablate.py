@@ -140,7 +140,7 @@ def ablate(model, layer, direction):
         moved = project_out(hidden, direction)
         return (moved, *output[1:]) if isinstance(output, (tuple, list)) else moved
 
-    handle = model.get_decoder().layers[layer].register_forward_hook(hook)
+    handle = steering.hook_block(model, layer, hook)
     try:
         yield
     finally:
@@ -307,7 +307,7 @@ def probe_lines(model, tokenizer, layer, probe, stored, **options):
 
 
 def _load(args):
-    from ... import models, sites
+    from ... import models
 
     (spec,) = models.select([args.model])
     fitted = load(spec.slug, args.directions_dir, args.directions)
@@ -317,7 +317,7 @@ def _load(args):
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
-    layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
+    layer = steering.block_site(config, fitted['layer'])
     return spec, fitted, model, tokenizer, layer
 
 

@@ -2,7 +2,9 @@
 
 A push adds one fixed vector to the output of one decoder block, the block the readout is fitted at
 (the paper's layer), at every prompt token and every generated token (where='all', the default), or
-at the prompt's tokens only (where='prompt').
+at the prompt's tokens only (where='prompt'). In a looped model (loop.py) a core block runs once per
+pass, so the push and its reading act at the one call the readout's activations were read at
+(`block_site`: for Inkling 2 Mini's '0.7', block 16 on its third pass, application a40).
 
 Directions (`directions`), fitted on the readout's training activations, each stored as a unit vector:
     readout          the paper's readout weight on raw activations (fit.readout_model)
@@ -51,7 +53,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from ... import decoding, fit, progress, runs
+from ... import decoding, fit, loop, models, progress, runs, sites
 from ...activations import token_batches
 from . import datasets, run
 
@@ -174,9 +176,35 @@ def condition(direction, size):
 # The push
 
 
+def block_site(config, layer):
+    """Where a push and its reading act for the layer name `layer` ('0.7', 'L16', 'a40') of the model of
+    transformers config `config`: the block index for a model that does not loop, or for a looped model the
+    loop.Call that names the layer's application (its block on its last pass for a depth, as loop.resolve
+    reads the cached activations)."""
+    looped = loop.from_config(config)
+    if looped is None:
+        return sites.layer_index(str(layer), models.num_layers(config))
+    return loop.call_of(looped, str(layer))
+
+
+def hook_block(model, layer, hook):
+    """Register the forward hook `hook` on the output of `layer` (block_site): every call of a block index,
+    or the one call of a loop.Call in each forward pass. Returns the handle. A block index of a block that
+    runs more than once in a forward pass raises: the hook would act at every pass."""
+    decoder = model.get_decoder()
+    if isinstance(layer, loop.Call):
+        return loop.register_call_hook(decoder, layer, hook)
+    looped = loop.from_config(model.config)
+    if looped is not None and looped.passes(layer) > 1:
+        raise ValueError(
+            f'Block {layer} runs {looped.passes(layer)} times in a forward pass; name one call (steering.block_site).'
+        )
+    return decoder.layers[layer].register_forward_hook(hook)
+
+
 @contextlib.contextmanager
 def push(model, layer, added, where='all', mask=None):
-    """While open, the output of decoder block `layer` has the vector `added` added to it, at every
+    """While open, the output of decoder block `layer` (block_site) has the vector `added` added to it, at every
     position (padding included, which the attention mask hides) of every forward pass, or with
     where='prompt' only of the passes over more than one token: with a generation cache that is the
     prompt's. The sum is taken in float32 and rounded once to the model's own type.
@@ -214,7 +242,7 @@ def push(model, layer, added, where='all', mask=None):
             moved[at] = (hidden[at].float() + added.to(hidden.device)).to(hidden.dtype)
         return (moved, *output[1:]) if isinstance(output, (tuple, list)) else moved
 
-    handle = model.get_decoder().layers[layer].register_forward_hook(hook)
+    handle = hook_block(model, layer, hook)
     try:
         yield
     finally:
@@ -222,18 +250,16 @@ def push(model, layer, added, where='all', mask=None):
 
 
 def last_outputs(model, tokenizer, layer, texts):
-    """Output of block `layer` at the final token of each prompt, as float32 (N, hidden)."""
+    """Output of block `layer` (block_site) at the final token of each prompt, as float32 (N, hidden)."""
     import torch
 
     seen = []
-    handle = (
-        model.get_decoder()
-        .layers[layer]
-        .register_forward_hook(
-            lambda _m, _i, output: seen.append(
-                (output[0] if isinstance(output, (tuple, list)) else output)[:, -1].float().cpu()
-            )
-        )
+    handle = hook_block(
+        model,
+        layer,
+        lambda _m, _i, output: seen.append(
+            (output[0] if isinstance(output, (tuple, list)) else output)[:, -1].float().cpu()
+        ),
     )
     try:
         with torch.inference_mode():

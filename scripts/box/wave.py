@@ -40,7 +40,10 @@ Steps:
   agent_<D>  behavior_agent.py respond --dataset D              E2: D is rjudge, abstention, safetybench or toolemu
   evals      behavior_evals.py respond                          the behavior evals under steering (E1, E2, E3, E4, E7)
                                                                 on the cut grid; the driver fetches the public sets and
-                                                                sends out/behavior/evals/inputs (MASK, AgentAbstain)
+                                                                sends out/behavior/evals/inputs (MASK, AgentAbstain);
+                                                                a model outside evals.common.SIZES (Inkling) gets
+                                                                --size from --steer-size or this machine's pilot, else
+                                                                reads the pilot that steer wrote on the box
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
   random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
                                                                 the paper's site, randomly initialised weights
@@ -510,6 +513,20 @@ def steer_pilot_hours(model: str) -> float:
 
     seconds, _ = steering_plan.rate(model.rsplit('/', 1)[-1])
     return steering_plan.pilot_replies() * seconds / 3600
+
+
+def evals_size_words(model: str, size=None, folder=None) -> list[str]:
+    """--size for `behavior_evals.py respond` of a model outside evals.common.SIZES: the given size, else this
+    machine's steering pilot under `folder`; none (the box reads the pilot that steer wrote there) without either."""
+    from stakes_score.behavior.chat import steering
+    from stakes_score.behavior.evals import common
+
+    folder = STEER_OUT if folder is None else folder
+    slug = model.rsplit('/', 1)[-1]
+    if slug in common.SIZES:
+        return []
+    size = size or steering.chosen_size(folder / 'pilot', slug)
+    return [] if size is None else ['--size', str(size)]
 
 
 def evals_hours(model: str) -> float:
@@ -1060,12 +1077,17 @@ def drive(args, box: dict) -> int:
                 for name in EVALS_INPUT_FILES:
                     remote.send(entry, EVALS_INPUTS / name, f'{EVALS_BOX_INPUTS}/{name}')
                 hours = evals_hours(entry['model'])
+                words = evals_size_words(entry['model'], args.steer_size, folder)
                 say(
                     entry,
-                    f'evals: public sets fetched, {len(EVALS_INPUT_FILES)} input files sent, {hours:.1f} planned hours',
+                    f'evals: public sets fetched, {len(EVALS_INPUT_FILES)} input files sent, {hours:.1f} planned hours '
+                    f'{" ".join(words)}',
                 )
                 run_stage(
-                    entry, step, stages(entry['model'], names)[step], timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600)
+                    entry,
+                    step,
+                    stages(entry['model'], names)[step] + words,
+                    timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600),
                 )
                 continue
             if step == 'ablate_probe':

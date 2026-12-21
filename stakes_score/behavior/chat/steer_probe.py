@@ -131,7 +131,7 @@ def prompt_push(model, layer, added, pushed):
         moved = (hidden.float() + where * added.to(hidden.device)).to(hidden.dtype)
         return (moved, *output[1:]) if isinstance(output, (tuple, list)) else moved
 
-    handle = model.get_decoder().layers[layer].register_forward_hook(hook)
+    handle = steering.hook_block(model, layer, hook)
     try:
         yield
     finally:
@@ -152,7 +152,6 @@ def token_readings(
     columns = [probe['stakes_weight']] + ([probe['weight']] if probe['weight'] is not None else [])
     weights = torch.as_tensor(np.stack(columns, 1), dtype=torch.float32)
     biases = np.array([probe['stakes_bias']] + ([probe['bias']] if probe['weight'] is not None else []))
-    block = model.get_decoder().layers[layer]
     out = [None] * len(prompts)
     for indices in token_batches([len(s) for s in sequences], max_batch_tokens, max_batch_size):
         width = max(len(sequences[i]) for i in indices)
@@ -173,7 +172,7 @@ def token_readings(
 
         opened = steering.push(model, layer, added) if where == 'all' else prompt_push(model, layer, added, pushed)
         with opened:
-            handle = block.register_forward_hook(capture)  # after the push's hook: sees its sum
+            handle = steering.hook_block(model, layer, capture)  # after the push's hook: sees its sum
             try:
                 with torch.inference_mode():
                     model(input_ids=ids.to(model.device), attention_mask=mask.to(model.device), use_cache=False)
@@ -309,7 +308,7 @@ class Prober:
 
 def run(args):
     """The `probe_replies` step: every cell of this shard of the grid that has replies."""
-    from ... import models, sites
+    from ... import models
 
     (spec,) = models.select([args.model])
     if not args.skip_kernels:
@@ -334,7 +333,7 @@ def run(args):
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
-    layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
+    layer = steering.block_site(config, fitted['layer'])
     prober = Prober(
         model,
         tokenizer,

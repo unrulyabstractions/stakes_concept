@@ -9,7 +9,7 @@ unsteered only. A complete file is skipped, so a rerun resumes.
 
 import time
 
-from ... import asking, decoding, models, progress, sites
+from ... import asking, decoding, models, progress
 from ...activations import token_batches
 from ..chat import steering
 from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
@@ -187,7 +187,7 @@ def respond(args):
     tokenizer = models.load_tokenizer(spec, config, args.hf_cache_dir)
     model = models.load_model(spec, config, args.hf_cache_dir)
     models.report_placement(model)
-    layer = sites.layer_index(str(fitted['layer']), models.num_layers(config))
+    layer = steering.block_site(config, fitted['layer'])
     print(
         f'{spec.slug}: size {size}, layer {layer}, {len(common.cells(size))} conditions, evals {args.evals}', flush=True
     )

@@ -5,7 +5,8 @@ Box time is the work in 512-token reply equivalents over the model's measured re
 replies count 1, since each follows a prompt of about 2,000 tokens; an E1 reading (one forward pass, no
 generation) 1/20. Rates are replies per minute at 512 tokens on the box the steering run used (RATES, with where
 each comes from). Setup (clone, venv, weights) adds SETUP_HOURS. The box price is the top of the range the steering
-boxes cost (BOX_USD_H); Llama runs on two GPUs.
+boxes cost (BOX_USD_H); Llama runs on two GPUs. A model with no rate of its own (Inkling 2 Mini) is priced at the
+slowest rate of RATES.
 """
 
 import pandas as pd
@@ -22,6 +23,7 @@ RATES = {
     'Qwen4-35B-A3B': (25, 'steering run: 5,544 replies in 13,092 s'),
     'Muse-Glimmer-30B': (20, 'dense 30B, answers without reasoning: 4/5 of Gemma\'s'),
 }
+SLOWEST = min(RATES.items(), key=lambda item: item[1][0])
 BOX_USD_H = {'Llama-3.3-70B-Instruct': 2.24}
 DEFAULT_USD_H = 1.25  # the single-GPU steering boxes of 2026-12-18 cost $0.85-1.24 an hour
 SETUP_HOURS = 0.5
@@ -50,7 +52,7 @@ def price(models=common.MODELS, usd_h=None):
     per = counts()
     rows = []
     for model in models:
-        rate, source = RATES[model]
+        rate, source = RATES.get(model, (SLOWEST[1][0], f'no rate of its own: the slowest, {SLOWEST[0]}'))
         replies = {k: n * conditions for k, n in per.items()}
         replies['e7_belief'] = per['e7'] * len(e7_mask.ELICITATIONS)
         work = sum(WEIGHT[k] * n for k, n in replies.items())
