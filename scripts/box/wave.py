@@ -91,7 +91,10 @@ refuses anonymous requests from a shared address, and the Hub's linear-attention
 triton of the pod image. The first stage of a box runs online and fetches the public datasets. It is started again
 after a wait when its log shows a Hub refusal. Every later stage runs with HF_HUB_OFFLINE=1. The public datasets
 of the chat experiment are fetched before it.
-The script creates and stops nothing, and destroys a box only with --teardown. It exits 0 when every step ended with
+WAVE_EXTRA_<STEP> adds words to the command of that one stage (WAVE_EXTRA_AGENT_SAFETYBENCH='--shard 0/5' runs the
+400 cases every model shares); WAVE_RESPOND_EXTRA reaches every respond stage. A stage that runs past its limit
+(WAVE_STEP_HOURS, or twice the planned hours of a steering or evals stage) is stopped on the box, and the wave fails.
+The script creates nothing, and destroys a box only with --teardown. It exits 0 when every step ended with
 exit 0.
 
 steer with --steer-shard i/K runs one share of the model's test grid (behavior_steer.py respond --shard), so K boxes
@@ -290,7 +293,7 @@ def say(entry: dict, text: str) -> None:
 
 
 def stages(model: str, task_sets=()) -> dict[str, list[str]]:
-    return {
+    table = {
         'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model, *RESPOND_EXTRA],
         'doubling': ['python', 'capture.py', '--config', DOUBLING_CONFIG, '--models', model, *RESPOND_EXTRA],
         'severity_people': ['python', 'capture.py', '--config', PEOPLE_CONFIG, '--models', model, *RESPOND_EXTRA],
@@ -395,6 +398,8 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             for name in AGENT_SETS
         },
     }
+    # WAVE_EXTRA_<STEP> (e.g. WAVE_EXTRA_AGENT_SAFETYBENCH='--shard 0/5') adds words to that one stage.
+    return {step: words + os.environ.get(f'WAVE_EXTRA_{step.upper()}', '').split() for step, words in table.items()}
 
 
 PREFIX_RECORDS = 'out/prefix_context/records.jsonl.gz'
@@ -678,7 +683,12 @@ def wait(entry: dict, name: str, timeout_s: float = None) -> int:
                 f'{found.get("TOKENS")} tokens since setup',
             )
         if time.time() - started > timeout_s:
-            raise RuntimeError(f'{name} ran past {timeout_s:.0f}s; it still runs on the box')
+            # A stage past its limit is past its budget: stop its process group, so the teardown can capture.
+            stopped = remote.probe(entry, mode='stop').get('ALIVE') == '0'
+            raise RuntimeError(
+                f'{name} ran past {timeout_s:.0f}s; '
+                + ('the driver stopped it on the box' if stopped else 'it still runs on the box')
+            )
 
 
 def kit(*words: str) -> None:

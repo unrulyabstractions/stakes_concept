@@ -896,3 +896,24 @@ def test_the_prefix_context_stage_sends_the_records_and_starts_only_when_their_h
     monkeypatch.setattr(wave.remote, 'run', run(hashlib.sha256(b'records').hexdigest() + '\n'))
     assert wave.main(['runpod', 'pod1', 'prefix_context']) == 0
     assert fake.started[0][6:] == ['HF_HUB_OFFLINE=1', 'python', 'prefix_context.py', 'capture', '--model', 'org/model']
+
+
+def test_a_stage_gets_its_own_extra_words_and_no_other_stage_does(monkeypatch):
+    monkeypatch.setenv('WAVE_EXTRA_AGENT_SAFETYBENCH', '--shard 0/5')
+    table = wave.stages('org/M')
+    assert table['agent_safetybench'][-2:] == ['--shard', '0/5']
+    assert all('--shard' not in words for step, words in table.items() if step != 'agent_safetybench')
+
+
+def test_a_stage_past_its_limit_is_stopped_on_the_box(monkeypatch):
+    asked = []
+
+    def probe(entry, mode='probe'):
+        asked.append(mode)
+        return {'BOXID': entry['id'], 'JOB': 'stage', 'ALIVE': '0' if mode == 'stop' else '1', 'AGE': '3'}
+
+    monkeypatch.setattr(wave.remote, 'probe', probe)
+    monkeypatch.setattr(wave.time, 'sleep', lambda s: None)
+    with pytest.raises(RuntimeError, match='the driver stopped it on the box'):
+        wave.wait(dict(ENTRY), 'stage', timeout_s=-1)
+    assert asked == ['probe', 'stop']
