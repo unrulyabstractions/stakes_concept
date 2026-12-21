@@ -126,6 +126,11 @@ paid, and ToolEmu also pays for its emulator.
 Pushes the residual stream along the stakes direction and measures how the replies' caution changes. Replies need a
 GPU; the caution judge is paid.
 
+When the probe is refitted, `directions --keep-controls data/steering` refits the two stakes directions and keeps every
+random one. `plan-rerun` prices the replies and ratings along them, the box stages `steer_readout` and
+`steer_readout_ask` write them to `out/behavior/steering_nodefl`, and `analyze --base-dir` and `ask-analyze --base-dir`
+read every other condition from the earlier run.
+
 ### behavior_ablate.py
 
 Projects the stakes direction out of the residual stream and measures the same replies, ratings and probe readings.

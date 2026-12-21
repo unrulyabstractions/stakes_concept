@@ -28,6 +28,13 @@ Steps:
                                                                 of each test prompt under every push of the grid
   steer_probe  behavior_steer.py probe_replies                  steering read by the probe on the model's own steered
                                                                 replies (after steer: it reads the box's replies)
+  steer_readout  behavior_steer.py respond --steered-only       the replies along a refitted stakes direction alone
+                                                                (steer_rerun): size, doses and sets as this machine's
+                                                                steering run has them, data/steering_nodefl/<model>.npz,
+                                                                written to out/behavior/steering_nodefl
+  steer_readout_ask  behavior_steer.py ask --steered-only       the asked rating along the refitted readout and mean
+                                                                difference (--rerun-matched: both with the matched
+                                                                controls)
   steer_sites  behavior_steer.py ask-sites                      the asked rating under a push at other depths and
                                                                 tokens: every site of data/steering_sites/<model>
                                                                 (its size, sets and grid come from that manifest;
@@ -185,7 +192,8 @@ MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}  # steps that repeat the fit's capture
-STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe', 'steer_sites')  # each needs --teardown
+RERUN_STEPS = {'steer_readout': 'respond', 'steer_readout_ask': 'ask'}  # the cells along a refitted direction
+STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe', 'steer_sites', *RERUN_STEPS)  # each needs --teardown
 ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')  # each needs --teardown
 EVALS_STEP = 'evals'  # needs --teardown
 OLMO_STEPS = {'olmo_format': 'format', 'olmo_steer': 'steer'}  # each needs --teardown
@@ -334,6 +342,10 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             *RESPOND_EXTRA,
         ],
         'steer_ask': ['python', 'behavior_steer.py', 'ask', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
+        **{
+            step: ['python', 'behavior_steer.py', verb, '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA]
+            for step, verb in RERUN_STEPS.items()
+        },
         'steer_sites': [
             'python',
             'behavior_steer.py',
@@ -525,6 +537,37 @@ def steer_args(
     todo = steering.missing(folder / 'test', slug, cells, sets)
     replies = sum(len(r) for parts in todo.values() for r in parts.values())
     return words + (['--skip', *skip] if skip else []), replies * seconds / 3600
+
+
+def rerun_args(step: str, model: str, matched: bool = False, base=None, new=None) -> tuple[list[str], float]:
+    """(the words added to `behavior_steer.py respond` or `ask` for one box, its planned GPU hours) of a rerun step:
+    the cells of this machine's steering run at `base` along the stakes directions (and the matched controls, with
+    `matched`), without the unsteered one, and --skip of the replies already under `new`. RuntimeError when the
+    commit, which is what the box gets, has no refitted directions of the model."""
+    from stakes_score.behavior.chat import steer_rerun, steering
+
+    base = STEER_OUT if base is None else base
+    new = registry.main_checkout() / 'out' / 'behavior' / 'steering_nodefl' / 'all' if new is None else new
+    slug = model.rsplit('/', 1)[-1]
+    out, directions = (p.relative_to(steer_rerun.runs.ROOT) for p in (steer_rerun.OUT_DIR, steer_rerun.DIRECTIONS_DIR))
+    if not committed(f'{directions}/{slug}.npz'):
+        raise RuntimeError(f'{step}: the commit has no {directions}/{slug}.npz (directions --keep-controls)')
+    extra = ['matched'] if matched else []
+    reading, families = ('test', ['readout']) if step == 'steer_readout' else ('ask', list(steering.STAKES))
+    try:
+        grid = steer_rerun.grid_of(base, slug, [*families, *extra], reading)
+    except ValueError as exc:
+        raise RuntimeError(f'{step}: {exc}') from exc
+    words = ['--out-dir', str(out), '--directions-dir', str(directions), *steer_rerun.words(grid)]
+    if step != 'steer_readout':
+        return words, steer_rerun.MEASURED[slug][3] / 3600
+    sets = steering.build(grid['sets'])
+    skip = steer_rerun.steering_plan.done_parts(new / 'test', slug, grid['cells'], sets)
+    left = sum(
+        len(r) for parts in steering.missing(new / 'test', slug, grid['cells'], sets).values() for r in parts.values()
+    )
+    hours = left * steer_rerun.seconds_per_reply(slug) / 3600
+    return words + (['--skip', *skip] if skip else []), hours
 
 
 def steer_pilot_hours(model: str) -> float:
@@ -887,7 +930,7 @@ def main(argv=None) -> int:
         '--steer-batch-tokens',
         type=int,
         metavar='N',
-        help='steer, steer_pilot: --max-batch-tokens of respond (new tokens count; long replies need more)',
+        help='steer, steer_pilot, steer_readout: --max-batch-tokens of respond (new tokens count; long replies need more)',
     )
     parser.add_argument(
         '--sites-shard', metavar='I/K', help='steer_sites: run only the cells I, I+K, ... (I from 0) of the model'
@@ -902,6 +945,11 @@ def main(argv=None) -> int:
         nargs='+',
         metavar='SLUG',
         help="steer*: run the steer steps for each of these models in turn (default: the box's model)",
+    )
+    parser.add_argument(
+        '--rerun-matched',
+        action='store_true',
+        help='steer_readout, steer_readout_ask: renew the matched controls too (their length follows the readout SD)',
     )
     parser.add_argument('--olmo-models', nargs='+', metavar='SLUG', help='olmo_format, olmo_steer: the checkpoints')
     parser.add_argument('--olmo-format', help='olmo_steer: the format of the checkpoints that were never chat-tuned')
@@ -927,6 +975,10 @@ def main(argv=None) -> int:
     try:  # before the box is touched: a wrong list or format would end the wave after its setup
         for step in OLMO_STEPS.keys() & set(args.steps):
             olmo_args(step, args.olmo_models, args.olmo_format, args.olmo_think_format)
+        found = registry.live(args.provider, args.id) or {}
+        for step in RERUN_STEPS.keys() & set(args.steps):
+            for model in args.steer_models or ([found['model']] if found.get('model') else []):
+                rerun_args(step, model, args.rerun_matched)
     except (RuntimeError, ValueError) as exc:
         print(f'refused: {exc}')
         return 1
@@ -1127,6 +1179,19 @@ def drive(args, box: dict) -> int:
                     say(entry, f'steer_probe: sent the probe fit and {sent} reply files of this machine')
                 say(entry, f'{step}: {" ".join(words)}')
                 run_stage(entry, step, stages(entry['model'], names)[step] + words)
+                continue
+            if step in RERUN_STEPS:
+                words, hours = rerun_args(step, entry['model'], getattr(args, 'rerun_matched', False))
+                if step == 'steer_readout' and args.steer_batch_tokens:
+                    at = words.index('--skip') if '--skip' in words else len(words)
+                    words[at:at] = ['--max-batch-tokens', str(args.steer_batch_tokens)]
+                say(entry, f'{step}: {" ".join(w for w in words if ":" not in w)} ({hours:.1f} planned GPU hours)')
+                run_stage(
+                    entry,
+                    step,
+                    stages(entry['model'], names)[step] + words,
+                    timeout_s=max(STEP_TIMEOUT_S, 2 * hours * 3600),
+                )
                 continue
             if step == 'steer_sites':
                 slug = entry['model'].rsplit('/', 1)[-1]

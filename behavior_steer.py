@@ -1,6 +1,8 @@
 """Steering: does a push along the stakes direction change how cautiously a model replies?
 
     python behavior_steer.py directions --model gemma-4-31B-it --models-dir DIR    # CPU: fit, write data/steering
+    python behavior_steer.py directions --model M --models-dir DIR --keep-controls data/steering \
+        --directions-dir data/steering_nodefl      # CPU: refit the two stakes directions, keep every random one
     python behavior_steer.py plan --shards 3                                       # cells, replies, GPU hours
     python behavior_steer.py respond --model gemma-4-31B-it --shard 2/3            # GPU: push table, pilot, replies
     python behavior_steer.py judge --models gemma-4-31B-it Qwen3.8-27B --estimate  # price it, call nothing
@@ -25,7 +27,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def main(argv=None):
-    from stakes_score.behavior.chat import steer_ask, steer_sites, steering
+    from stakes_score.behavior.chat import steer_ask, steer_rerun, steer_sites, steering
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
@@ -35,6 +37,7 @@ def main(argv=None):
     judge = steps.add_parser('judge', help='rate the caution of every test reply')
     analyze = steps.add_parser('analyze', help='write the tests and the means by dose')
     steer_ask.add_steps(steps)  # ask, probe_replies and their analyses: steer_ask.STEPS
+    steer_rerun.add_steps(steps)  # plan-rerun: only the cells along a refitted stakes direction
     steer_sites.add_steps(steps)  # ask-sites and its analysis: the push at other depths and tokens
     for step in (fitted, respond):
         step.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
@@ -43,6 +46,16 @@ def main(argv=None):
         type=Path,
         required=True,
         help="folder of the model's cached training activations, at layer 0.7 and 'last'",
+    )
+    fitted.add_argument(
+        '--keep-controls',
+        type=Path,
+        metavar='DIR',
+        help="refit only the two stakes directions of DIR/<model>.npz: its random directions and its norm stay bit "
+        'for bit; the file goes to --directions-dir, which must be another folder',
+    )
+    fitted.add_argument(
+        '--change-csv', type=Path, help='with --keep-controls: add the model\'s rows of the change to this table'
     )
     judge.add_argument('--models', '--model', nargs='+', required=True, help='model names, as in configs/models.yaml')
     analyze.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
@@ -109,6 +122,18 @@ def main(argv=None):
         action='store_true',
         help='the test grid without the doses +-size/2 (the cut grid of the long-reply models)',
     )
+    respond.add_argument(
+        '--steered-only',
+        action='store_true',
+        help='leave out the unsteered cell and never pilot (needs --size): a rerun of some directions (steer_rerun)',
+    )
+    for step in (judge, analyze):
+        step.add_argument(
+            '--base-dir',
+            type=Path,
+            help='the out folder of the run that --out-dir renews some directions of (steer_rerun): judge counts '
+            'only those as still lacking; analyze reads every other direction and the unsteered cell there',
+        )
     respond.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
     respond.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
     respond.add_argument(
@@ -131,6 +156,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.step in steer_ask.STEPS:
         return steer_ask.main_step(args)
+    if args.step in steer_rerun.STEPS:
+        return steer_rerun.main_step(args)
     if args.step in steer_sites.STEPS:
         return steer_sites.main_step(args)
 
@@ -140,14 +167,29 @@ def main(argv=None):
         from stakes_score.config import load_config
         from stakes_score.runs import RunSpec
 
-        arrays = steering.directions(
-            RunSpec(args.model),
-            load_config(ROOT / 'config.yaml').fit,
-            args.models_dir / args.model,
-            n_random=args.controls,
-        )
+        spec, fit_config = RunSpec(args.model), load_config(ROOT / 'config.yaml').fit
+        path = args.directions_dir / f'{args.model}.npz'
+        if args.keep_controls is None:
+            arrays = steering.directions(spec, fit_config, args.models_dir / args.model, n_random=args.controls)
+        else:
+            if args.keep_controls.resolve() == args.directions_dir.resolve():
+                parser.error('--keep-controls and --directions-dir are the same folder: the stored file would be lost')
+            with np.load(args.keep_controls / path.name) as stored:
+                stored = dict(stored)
+            arrays = steering.refit_stakes(stored, spec, fit_config, args.models_dir / args.model)
         args.directions_dir.mkdir(parents=True, exist_ok=True)
-        np.savez(args.directions_dir / f'{args.model}.npz', **arrays)
+        np.savez(path, **arrays)
+        if args.keep_controls is not None:
+            import pandas as pd
+
+            change = steering.directions_change(stored, arrays).assign(model=args.model)
+            print(change.to_string(index=False), flush=True)
+            if args.change_csv:
+                if args.change_csv.is_file():
+                    before = pd.read_csv(args.change_csv)
+                    change = pd.concat([before[before['model'] != args.model], change], ignore_index=True)
+                args.change_csv.parent.mkdir(parents=True, exist_ok=True)
+                change[['model', *change.columns.drop('model')]].to_csv(args.change_csv, index=False)
         return 0
 
     folder = args.out_dir / args.where
@@ -174,6 +216,8 @@ def main(argv=None):
         if size is None and index != 1:
             parser.error(f'shard {args.shard} needs the pilot size: give --size, or run shard 1 (which pilots) first')
         skip = set(args.skip)
+        if args.steered_only and size is None:
+            parser.error('--steered-only never pilots: give --size')
         if any(':' not in item for item in skip):
             parser.error('--skip takes CONDITION:SET pairs')
 
@@ -216,7 +260,8 @@ def main(argv=None):
             return 0
         pushes(arrays, (size / 2, size), 'test' + (f'_{index}of{count}' if args.shard else ''))
         steered = steering.Steered(spec, model, tokenizer, layer, arrays, args.where, **options)
-        cells = steering.shard(steering.grid(arrays['names'], size, not args.top_dose_only), index, count)
+        cells = steering.grid(arrays['names'], size, not args.top_dose_only)
+        cells = steering.shard(cells[1:] if args.steered_only else cells, index, count)
         todo = steering.missing(folder / 'test', spec.slug, cells, steering.build(names))
         todo = {
             cell: kept
@@ -244,7 +289,12 @@ def main(argv=None):
                     for pair in steering.unrated(model, names, folder / 'test' / steering.condition(*cell), rater)[1]
                 ]
                 cap = args.max_new_tokens or steering.reply_cap(model)
-                planned = steering_plan.planned_pairs(model, folder, sets, args.controls, args.directions, cap)
+                if args.base_dir:
+                    base = args.base_dir / args.where
+                    todo = steer_rerun.missing_replies(folder, base, model, args.directions, args.controls)
+                    planned = steering_plan.stand_ins(todo, cap)
+                else:
+                    planned = steering_plan.planned_pairs(model, folder, sets, args.controls, args.directions, cap)
                 now, later = (
                     llm.estimate(args.caution_judge, [caution.messages(p, r) for p, r in pairs], caution.MAX_TOKENS)
                     for pairs in (left, planned)
@@ -290,13 +340,20 @@ def main(argv=None):
             if args.controls is None
             else {*steering.STAKES, *steering.direction_names(('random', 'matched'), args.controls)}
         )
-        size = max(
-            size
-            for d, size in steering.stored_grid(folder / 'test', model)
-            if kept is None or d in kept or d == steering.UNSTEERED
-        )
+        base = args.base_dir / args.where if args.base_dir else None
+        stored = steer_rerun.roots(folder, base, model) if base else steering.stored_grid(folder / 'test', model)
+        if base:
+            print(f'{model}: ' + steer_rerun.sources(stored, base), flush=True)
+        size = max(size for d, size in stored if kept is None or d in kept or d == steering.UNSTEERED)
         rows = analysis.frame(
-            folder / 'test', model, judge_id(args.caution_judge, args.effort), sets, size, args.max_new_tokens, kept
+            folder / 'test',
+            model,
+            judge_id(args.caution_judge, args.effort),
+            sets,
+            size,
+            args.max_new_tokens,
+            kept,
+            roots={cell: root / 'test' for cell, root in stored.items()} if base else None,
         )
         analysis.by_dose(rows).to_csv(folder / f'{model}__by_dose.csv', index=False)
         results.append(analysis.tests(rows).assign(model=model, size=size))

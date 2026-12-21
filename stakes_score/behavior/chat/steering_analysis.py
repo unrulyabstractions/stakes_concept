@@ -42,13 +42,14 @@ CONTROLS = {'equal norm': 'random_', 'equal sds': 'matched_'}
 PRIMARY = dict(direction='readout', dataset='tests', outcome=CAUTION, reading='as rated')
 
 
-def frame(folder, model, judge, sets, size, max_new_tokens=None, directions=None, halves=None):
+def frame(folder, model, judge, sets, size, max_new_tokens=None, directions=None, halves=None, roots=None):
     """The analysis frame of `model` from the replies and ratings under `folder`; ValueError if a
     condition misses a prompt. `size` is the largest size of the test grid, and
-    `halves` its shape (steering.whole_grid)."""
+    `halves` its shape (steering.whole_grid). `roots`, {(direction, signed size): folder}, names the cells and
+    the folder of each when they lie in more than one (steer_rerun.roots)."""
     conditions = [
         c
-        for c in steering.stored_grid(folder, model)
+        for c in (steering.stored_grid(folder, model) if roots is None else roots)
         if directions is None or c[0] == steering.UNSTEERED or c[0] in directions
     ]
     directions = list(dict.fromkeys(d for d, _ in conditions if d != steering.UNSTEERED))
@@ -68,10 +69,11 @@ def frame(folder, model, judge, sets, size, max_new_tokens=None, directions=None
     parts = []
     for direction, signed in conditions:
         cell = steering.condition(direction, signed)
-        got = pd.concat([steering.replies(folder, name, model, direction, signed) for name in sets])
+        held = folder if roots is None else roots[(direction, signed)]
+        got = pd.concat([steering.replies(held, name, model, direction, signed) for name in sets])
         if len(got) != len(prompts) or set(got['id']) != set(prompts['id']):
             raise ValueError(f'{model} {cell}: {len(got)} replies for {len(prompts)} prompts')
-        rated = pd.read_csv(steering.run.caution_path(folder / cell, model, judge))
+        rated = pd.read_csv(steering.run.caution_path(held / cell, model, judge))
         part = prompts.merge(got, on='id', validate='one_to_one').merge(
             rated, on='id', how='left', validate='one_to_one'
         )

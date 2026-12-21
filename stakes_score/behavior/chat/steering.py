@@ -72,6 +72,7 @@ DEFAULT_SETS = ('ambiguous_requests', HARMLESS)  # situated_context only when as
 N_HARMLESS, N_PILOT = 24, 24
 SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
+SAME_CAPTURE = 1e-6  # refit_stakes: the largest relative difference of a recomputed norm or SD
 KEPT = (*run.KEPT, 'nll', 'repeated')
 NLL_BATCH_TOKENS = 4096  # the logits of a batch are kept whole: 4096 x 262k x 2 bytes is 2 GB
 NLL_CHUNK = 1024  # reply positions per float32 log_softmax in reply_nll
@@ -84,34 +85,106 @@ REPLY_CAP = 512
 # Directions
 
 
-def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
-    """The arrays of <DIRECTIONS_DIR>/<model>.npz for run configuration `spec`: names; vectors, one
-    unit row per name; norm, the weighted mean L2 norm of the training activations; sd, their
-    standard deviation along each vector; stakes_weight and stakes_bias of the score; layer, run."""
+def _stakes_directions(spec, fit_config, model_dir):
+    """(X, normalised row weights, readout model, (2, d) raw readout and mean_difference) of run configuration
+    `spec`, from the current probe fit (fit.fit_readout)."""
     rows, X, fit_config = runs.training_fit(spec, fit_config, model_dir)
     stages, _, probes, lam = fit.fit_readout(fit_config, rows, X)
     model = fit.readout_model(stages, probes[lam])
     y, middle = fit.classes(rows), (fit.N_CLASSES + 1) / 2
     high, low = (fit.ordinal_weights(fit_config, rows, mask=mask) @ stages.Z for mask in (y > middle, y < middle))
     stakes = np.stack([model['weight'], stages.pca_components @ (high - low)])
+    return X, stages.weights / stages.weights.sum(), model, stakes
+
+
+def _unit(vectors):
+    return (vectors / np.linalg.norm(vectors, axis=1, keepdims=True)).astype(np.float32)
+
+
+def _norm_and_sd(X, weights, vectors):
+    """The weighted mean L2 norm of the rows of X, and their weighted standard deviation along each vector."""
+    along = X @ vectors.T.astype(np.float64)
+    return np.asarray(weights @ np.linalg.norm(X, axis=1)), np.sqrt(weights @ (along - weights @ along) ** 2)
+
+
+def directions(spec, fit_config, model_dir, n_random=N_RANDOM, seed=0):
+    """The arrays of <DIRECTIONS_DIR>/<model>.npz for run configuration `spec`: names; vectors, one
+    unit row per name; norm, the weighted mean L2 norm of the training activations; sd, their
+    standard deviation along each vector; stakes_weight and stakes_bias of the score; layer, run."""
+    X, weights, model, stakes = _stakes_directions(spec, fit_config, model_dir)
     basis = np.linalg.qr(stakes.T)[0]
-    weights = stages.weights / stages.weights.sum()
     g = np.random.default_rng(seed).standard_normal((n_random, len(X))) * np.sqrt(weights)
     drawn = g @ X - g.sum(1, keepdims=True) * (weights @ X)
     drawn -= (drawn @ basis) @ basis.T
-    vectors = np.concatenate([stakes, drawn])
-    vectors = (vectors / np.linalg.norm(vectors, axis=1, keepdims=True)).astype(np.float32)
-    along = X @ vectors.T.astype(np.float64)
+    vectors = _unit(np.concatenate([stakes, drawn]))
+    norm, sd = _norm_and_sd(X, weights, vectors)
     return dict(
         names=np.array([*STAKES, *(f'random_{k}' for k in range(n_random))]),
         vectors=vectors,
-        norm=np.asarray(weights @ np.linalg.norm(X, axis=1)),
-        sd=np.sqrt(weights @ (along - weights @ along) ** 2),
+        norm=norm,
+        sd=sd,
         stakes_weight=model['stakes_weight'],
         stakes_bias=model['stakes_bias'],
         layer=np.asarray(spec.layer),
         run=np.asarray(spec.id),
     )
+
+
+def refit_stakes(stored, spec, fit_config, model_dir):
+    """The `stored` arrays of a directions file with only the two stakes directions refitted by the current
+    code: every random_<k> vector, its sd and the norm stay bit for bit, so a cell pushed along them stays
+    valid. ValueError when `stored` is of another run, or when the norm or a random direction's sd recomputed
+    here differs from the stored one: then the activations are not those the file was fitted on."""
+    names = [str(name) for name in stored['names']]
+    if str(stored['run']) != spec.id:
+        raise ValueError(f'the stored directions are of the run {stored["run"]}, not {spec.id}')
+    if names[: len(STAKES)] != list(STAKES) or any(family(name) != 'random' for name in names[len(STAKES) :]):
+        raise ValueError(f'the stored directions are not the two stakes directions, then random ones: {names}')
+    X, weights, model, stakes = _stakes_directions(spec, fit_config, model_dir)
+    vectors = np.concatenate([_unit(stakes), stored['vectors'][len(STAKES) :]])
+    norm, sd = _norm_and_sd(X, weights, vectors)
+    off = max(abs(norm / stored['norm'] - 1), np.abs(sd[len(STAKES) :] / stored['sd'][len(STAKES) :] - 1).max())
+    if off > SAME_CAPTURE:
+        raise ValueError(
+            f'{model_dir}: the norm or a random direction\'s SD differs from the stored one by {off:.1e} of it: '
+            'these are not the activations the stored directions were fitted on'
+        )
+    return dict(stored) | dict(
+        vectors=vectors,
+        sd=np.concatenate([sd[: len(STAKES)], stored['sd'][len(STAKES) :]]),
+        stakes_weight=model['stakes_weight'],
+        stakes_bias=model['stakes_bias'],
+    )
+
+
+def directions_change(old, new):
+    """One row per direction of two directions files with the same random directions: its cosine with its old
+    self (cosine_old), with the new readout and with the new mean difference, its SD in the old and the new
+    file, and for a random_<k> the length of matched_<k> at size 1 in both files and matched_change, new over
+    old minus 1 (the same for every k: the readout's old SD over its new one)."""
+    names = [str(name) for name in new['names']]
+    a, b = (_rows64(arrays['vectors']) for arrays in (old, new))
+    readout, difference = (b[names.index(name)] for name in STAKES)
+    push = [arrays['norm'] * arrays['sd'] / arrays['sd'][names.index('readout')] for arrays in (old, new)]
+    is_random = np.array([family(name) == 'random' for name in names])
+    return pd.DataFrame(
+        dict(
+            direction=names,
+            cosine_old=(a * b).sum(1),
+            cosine_new_readout=b @ readout,
+            cosine_new_mean_difference=b @ difference,
+            sd_old=old['sd'],
+            sd_new=new['sd'],
+            matched_push_old=np.where(is_random, push[0], np.nan),
+            matched_push_new=np.where(is_random, push[1], np.nan),
+            matched_change=np.where(is_random, push[1] / push[0] - 1, np.nan),
+        )
+    )
+
+
+def _rows64(vectors):
+    vectors = np.asarray(vectors, np.float64)
+    return vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
 
 
 def family(direction):

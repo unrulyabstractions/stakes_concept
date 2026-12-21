@@ -205,7 +205,8 @@ def run(args):
     folder = args.out_dir / args.where
     size = args.size or pilot_size(folder, spec.slug)
     fitted = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
-    cells = shard(steering.grid(fitted['names'], size, not args.top_dose_only), *parse_shard(args.shard))
+    cells = steering.grid(fitted['names'], size, not args.top_dose_only)
+    cells = shard(cells[1:] if args.steered_only else cells, *parse_shard(args.shard))
     sets = steering.build(args.datasets)
     print(
         f'{spec.slug}: size {size}, {len(cells)} cells of this shard, {sum(map(len, sets.values()))} prompts a cell',
@@ -274,18 +275,19 @@ def assemble(cells, sets, part, halves=None):
     ), size
 
 
-def frame(folder, model, sets, wording=WORDING, halves=None):
+def frame(folder, model, sets, wording=WORDING, halves=None, roots=None):
     """One row per prompt, direction and dose: id, dataset, pair, direction, dose, expected,
-    digit_mass. Every cell must hold every prompt of `sets`."""
+    digit_mass. Every cell must hold every prompt of `sets`. `roots`, {(direction, signed size): folder},
+    names the cells and the folder of each when they lie in more than one (steer_rerun.roots)."""
 
     def part(direction, signed, name, records):
-        path = ask_path(folder, model, direction, signed, name)
+        path = ask_path(folder if roots is None else roots[(direction, signed)], model, direction, signed, name)
         if not complete(path, records, wording):
             raise ValueError(f'{path}: missing or incomplete for {len(records)} prompts')
         return pd.DataFrame(read_cell(path)).rename(columns=dict(row='id'))[['id', OUTCOME, 'digit_mass']]
 
     try:
-        return assemble(stored_cells(folder, model), sets, part, halves)
+        return assemble(stored_cells(folder, model) if roots is None else list(roots), sets, part, halves)
     except ValueError as error:
         raise ValueError(f'{model}: {error}') from error
 
@@ -341,10 +343,15 @@ def by_dose(rows, outcomes=(OUTCOME, 'digit_mass')):
 
 def analyze(args):
     """The `ask-analyze` step: tests.csv and by_dose.csv under <out_dir>/<where>/ask."""
+    from . import steer_rerun
+
     folder = args.out_dir / args.where
     sets, results, means = steering.build(args.datasets), [], []
     for model in args.models:
-        rows, size = frame(folder, model, sets, args.wording)
+        joined = steer_rerun.roots(folder, args.base_dir / args.where, model, 'ask') if args.base_dir else None
+        if joined:
+            print(f'{model}: ' + steer_rerun.sources(joined, args.base_dir / args.where), flush=True)
+        rows, size = frame(folder, model, sets, args.wording, roots=joined)
         results.append(tests(rows, args.resamples).assign(model=model, size=size))
         means.append(by_dose(rows).assign(model=model))
     table = pd.concat(results, ignore_index=True)
@@ -397,6 +404,7 @@ def add_steps(steps):
     )
     asked.add_argument('--size', type=float, help="the largest size, in place of the pilot's")
     asked.add_argument('--top-dose-only', action='store_true', help='the grid without the doses +-size/2')
+    asked.add_argument('--steered-only', action='store_true', help='the grid without its unsteered cell (steer_rerun)')
     asked.add_argument('--shard', default='0/1', metavar='I/K', help='the cells I, I+K, ... of the grid')
     asked.add_argument('--max-batch-tokens', type=int, default=16384, help='token budget of one forward batch')
     asked.add_argument('--max-batch-size', type=int, default=64, help='most prompts in one batch')
@@ -404,6 +412,11 @@ def add_steps(steps):
         '--hf-cache-dir', type=Path, help='Hugging Face cache folder for the weights (default: the HF default)'
     )
     asked.add_argument('--skip-kernels', action='store_true', help='do not install the Qwen linear-attention kernels')
+    analyzed.add_argument(
+        '--base-dir',
+        type=Path,
+        help='the out folder of the run that --out-dir renews some directions of (steer_rerun)',
+    )
     analyzed.add_argument(
         '--resamples', type=int, default=analysis.RESAMPLES, help='bootstrap resamples for the intervals'
     )

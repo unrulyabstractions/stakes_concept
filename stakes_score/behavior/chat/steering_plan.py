@@ -113,6 +113,11 @@ def planned_pairs(model, folder, sets, controls=steering.N_RANDOM, families=stee
     size = grid_size(folder, model)
     grid = steering.grid(steering.direction_names(families, controls), size or 1.0)
     todo = steering.missing(folder / 'test', model, grid, sets) if size else {cell: sets for cell in grid}
+    return stand_ins(todo, max_new_tokens)
+
+
+def stand_ins(todo, max_new_tokens):
+    """(prompt, stand-in reply of 4 bytes per new token) of every reply of `todo` (steering.missing)."""
     filler = 'x' * (4 * max_new_tokens)
     return [(r['text'], filler) for parts in todo.values() for records in parts.values() for r in records]
 
