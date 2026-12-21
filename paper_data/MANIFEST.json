@@ -4,9 +4,9 @@
  "hf_subdir": "results",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 161,
-  "files": 588,
-  "bytes": 143166459,
+  "entries": 160,
+  "files": 585,
+  "bytes": 142519936,
   "restricted": 33,
   "missing": 0,
   "entries_needing_restricted_data": 2
@@ -203,7 +203,6 @@
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt",
     "out/paper_tables/core/Qwen3.8-27B/bcpc/model.npz",
-    "out/paper_tables/core/Qwen3.8-27B/deflation/model.npz",
     "out/paper_tables/core/Qwen3.8-27B/ordinal/model.npz",
     "out/paper_tables/core/Qwen3.8-27B/pca/model.npz"
    ],
@@ -241,7 +240,7 @@
    "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Also reads the self-ratings under ask/ and the situated_context replies. Those 8 files are not on the Hub yet, and the Hub copies of the Qwen3.8 27B caution ratings and tests.csv are older than the ones that drew the paper copy, so the entry rebuilds from the Hub only after the next upload. Checked 2026-12-18 from the local inputs: identical 80 dpi rasters.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 14827000
+   "input_bytes": 14193408
   },
   {
    "label": "fig:pipeline",
@@ -4096,30 +4095,6 @@
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 0
-  },
-  {
-   "label": "tab:deflation_summary",
-   "paper_file": "tables/deflation/deflation_summary.tex",
-   "included_from": "app/deflation.tex",
-   "part": "app1",
-   "script": "for_paper/rebuild/fill_tables/tables.py",
-   "function": null,
-   "status": "manual",
-   "inputs": [
-    "artifacts/manuscript/05_methodology/values.json",
-    "out/paper_tables/llama/manuscript/05_methodology/values.json",
-    "out/paper_tables/manuscript/05_methodology/values.json"
-   ],
-   "code": [
-    "for_paper/rebuild/fill_tables/merge.py",
-    "for_paper/rebuild/fill_tables/tables.py"
-   ],
-   "run": null,
-   "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Cells filled from values.json; table skeleton hand-made.",
-   "needs_restricted_data": [],
-   "missing_inputs": [],
-   "input_bytes": 22011
   },
   {
    "label": "tab:external_full",
@@ -10413,12 +10388,6 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/paper_tables/core/Qwen3.8-27B/deflation/model.npz": {
-   "bytes": 633592,
-   "sha256": "153c3ba48feb579446c99dc7698338a926376ce682f3480c92eac88b7becc6ea",
-   "kind": "data",
-   "git": "ignored"
-  },
   "out/paper_tables/core/Qwen3.8-27B/ordinal/model.npz": {
    "bytes": 101775,
    "sha256": "de0a531ead8968bc2f91dc56f33058436fdde0678e3fe5a91c7731755ffb7935",
@@ -10485,12 +10454,6 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/paper_tables/llama/manuscript/05_methodology/values.json": {
-   "bytes": 3566,
-   "sha256": "c3dd2c13eda4051e95caf4a617ca9fa93af2f24359d62b7aec4a28d7c6ba9b61",
-   "kind": "data",
-   "git": "ignored"
-  },
   "out/paper_tables/llama/manuscript/E_guttman_full/values.json": {
    "bytes": 2400,
    "sha256": "a4e01b7119e8b6aa2ca0887ea024c5eb7fa0c1a088972dd6be8b36f63b0b4dd0",
@@ -10506,12 +10469,6 @@
   "out/paper_tables/llama/manuscript/H_external_full/values.json": {
    "bytes": 7333,
    "sha256": "b068fc10836c6662865631b086a51eb607ebde729bf1ebe81777ee11e569503c",
-   "kind": "data",
-   "git": "ignored"
-  },
-  "out/paper_tables/manuscript/05_methodology/values.json": {
-   "bytes": 9365,
-   "sha256": "70f2a59bba522a57c8db8091e8ac3ce2ae30fcd069dccc657a799da92440bb25",
    "kind": "data",
    "git": "ignored"
   },

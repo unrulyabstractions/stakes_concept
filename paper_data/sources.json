@@ -154,7 +154,6 @@
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt",
     "out/paper_tables/core/Qwen3.8-27B/bcpc/model.npz",
-    "out/paper_tables/core/Qwen3.8-27B/deflation/model.npz",
     "out/paper_tables/core/Qwen3.8-27B/ordinal/model.npz",
     "out/paper_tables/core/Qwen3.8-27B/pca/model.npz"
    ],
@@ -3667,27 +3666,6 @@
    "run": null,
    "side_writes": [],
    "notes": "ORPHAN: hand-typed counts and example tasks. Counts can be checked against the training task set under data/task_sets/."
-  },
-  {
-   "label": "tab:deflation_summary",
-   "paper_file": "tables/deflation/deflation_summary.tex",
-   "included_from": "app/deflation.tex",
-   "part": "app1",
-   "script": "for_paper/rebuild/fill_tables/tables.py",
-   "function": null,
-   "status": "manual",
-   "inputs": [
-    "artifacts/manuscript/05_methodology/values.json",
-    "out/paper_tables/llama/manuscript/05_methodology/values.json",
-    "out/paper_tables/manuscript/05_methodology/values.json"
-   ],
-   "code": [
-    "for_paper/rebuild/fill_tables/merge.py",
-    "for_paper/rebuild/fill_tables/tables.py"
-   ],
-   "run": null,
-   "side_writes": [],
-   "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Cells filled from values.json; table skeleton hand-made."
   },
   {
    "label": "tab:external_full",

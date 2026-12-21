@@ -22,6 +22,8 @@ appears in the manuscript. Folder names follow the manuscript's numbering: `05_m
 is Section 5, and `E_guttman_full` is Appendix E. Section 2 (Related Work) and Appendix A
 (Stakes Rubric) report no computed values, so they have no folder.
 
+The values under `artifacts/manuscript/` come from the earlier pipeline with template deflation.
+
 | Folder | Manuscript | Figures |
 |---|---|---|
 | `00_abstract` | Abstract | |
@@ -35,7 +37,6 @@ is Section 5, and `E_guttman_full` is Appendix E. Section 2 (Related Work) and A
 | `09_discussion` | 9 Discussion | |
 | `10_conclusion` | 10 Conclusion and Future Work | |
 | `B_templates` | B Prompt Registers and Templates | |
-| `C_deflation` | C Template Deflation | |
 | `D_uncertainty` | D Uncertainty Estimation Details | |
 | `E_guttman_full` | E Complete Results of the Guttman Analysis | |
 | `F_readout_comparison` | F Linear Readouts and the Arc Length | `arc_length_readout_histograms.pdf` (Fig. 12) |
@@ -84,7 +85,7 @@ Settings are in `config.yaml`. `reproduce.py` runs four stages:
 
 1. **Cache:** runs all four models on every prompt corpus and stores the activations at
    one decoder layer per model.
-2. **Fit:** fits PCA, template deflation, the between-class geometry and the ordinal
+2. **Fit:** fits PCA, the between-class geometry and the ordinal
    stakes readout, with task-level bootstrap refits.
 3. **Evaluate:** writes every `values.json`.
 4. **Figures:** draws every figure.
@@ -144,7 +145,7 @@ stakes_score/
                           Llama 3.3 70B, test models
     activations.py, cache.py   capture and cache activations
     sites.py, positions.py, loop.py   layer and token-position names, and a looped model's layers
-    fitting/, fit.py      the paper's readout: PCA, deflation, BCPC, ordinal probe, bootstrap
+    fitting/, fit.py      the paper's readout: PCA, BCPC, ordinal probe, bootstrap
     methods/              every readout by name: the paper's and its ablations, plus the
                           generalization runners
     runs.py, results.py   a run configuration and its row of the results table
