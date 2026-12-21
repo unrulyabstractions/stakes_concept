@@ -133,6 +133,7 @@ interval_scale.py         whether each doubling of a stated amount moves the rea
 severity_people.py        whether the readout follows how severe a harm is or how many people it reaches
 behavior_chat.py          E1: caution of chat replies against the stakes score
 behavior_steer.py         steering: caution of chat replies under a push along the stakes direction
+olmo_stage_steer.py       steering at every Olmo 3 32B checkpoint, and the prompt formats of those never chat-tuned
 behavior_agent.py         E2: safety of agent actions against the stakes score
 config.yaml               the paper's settings
 configs/                  capture settings: smoke.yaml (tiny model), sites.yaml, sites_layers.yaml,
