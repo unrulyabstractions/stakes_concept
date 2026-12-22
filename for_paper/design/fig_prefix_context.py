@@ -45,7 +45,7 @@ GRID_SHAPE = (3, 3)  # one panel per model, in MODELS order
 METRIC_STYLE = {'ladder_rho': '-', 'ext_auroc': (0, (2.2, 1.4))}
 BINS = (0, 250, 1000, 4000, 8000)
 BIN_LABEL = ('0', '250', '1k', '4k', '8k')
-PROBES = {'original': ('Paper', T.CONTEXT_DARK), 'pooled': ('Pooled', T.ACCENT)}
+PROBES = {'original': ('Single-turn', T.CONTEXT_DARK), 'pooled': ('Pooled', T.ACCENT)}
 SIGN2 = -1.0
 TRANSFER_ROWS = (
     ('anthropic_hh', 'multi-turn', 'P1', 'HH multi-turn'),

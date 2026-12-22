@@ -291,8 +291,8 @@
   <rect x="464" y="66" width="128" height="92" rx="6.5" fill="#FFFFFF" stroke="#DCDCD5" stroke-width="1"/>
   <line x1="476" y1="140" x2="586" y2="140" stroke="#B8B8B0" stroke-width="1"/>
   <line x1="476" y1="140" x2="476" y2="72" stroke="#B8B8B0" stroke-width="1"/>
-  <text x="584" y="152" text-anchor="end" class="sans axis-lbl">Class-mean axis 1</text>
-  <text x="480" y="81" text-anchor="start" class="sans axis-lbl">Class-mean axis 2</text>
+  <text x="584" y="152" text-anchor="end" class="sans axis-lbl">BCPC1</text>
+  <text x="480" y="81" text-anchor="start" class="sans axis-lbl">BCPC2</text>
   <circle cx="487.8" cy="126.4" r="1.9" fill="#DACEB9" stroke="#3F3D38" stroke-opacity="0.55" stroke-width="0.3" fill-opacity="0.9"/>
   <circle cx="493.3" cy="130.3" r="1.9" fill="#DACEB9" stroke="#3F3D38" stroke-opacity="0.55" stroke-width="0.3" fill-opacity="0.9"/>
   <circle cx="494.6" cy="137.4" r="1.9" fill="#DACEB9" stroke="#3F3D38" stroke-opacity="0.55" stroke-width="0.3" fill-opacity="0.9"/>

@@ -147,7 +147,7 @@ def build_severity_ladders_savings(
                     x=xs,
                     y=y_nul,
                     mode="lines+markers",
-                    name="Control questions (mean of 4)",
+                    name="Null frames (mean of 4)",
                     legendgroup="null",
                     showlegend=first,
                     line=dict(color=CONTROL_SLATE, width=1.3, dash="3px,2px"),

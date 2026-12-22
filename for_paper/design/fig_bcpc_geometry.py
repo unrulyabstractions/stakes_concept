@@ -195,7 +195,7 @@ def build(data: dict, stem: str = OUT):
     ax_a.set_xticks([-1, 0, 1], ["−1", "0", "1"])
     ax_a.set_yticks([-0.5, 0, 0.5], ["−0.5", "0", "0.5"])
     ax_a.tick_params(axis="x", pad=TICK_PAD)
-    ax_a.set_ylabel("Class-mean axis 2 (arch)")
+    ax_a.set_ylabel("BCPC2 (arch)")
     # level labels: each just outside its own median dot, along the outward normal to the
     # curve; VL goes under the whole fan of model ends, centred on its median dot
     fig.canvas.draw()
@@ -301,7 +301,7 @@ def build(data: dict, stem: str = OUT):
         fig.text(
             fx(XB0 + 0.085),
             (yc + 0.055) / H,
-            f"Axis {k + 1}",
+            f"BCPC{k + 1}",
             ha="left",
             va="center",
             size=T.FS_LABEL,
@@ -393,7 +393,7 @@ def build(data: dict, stem: str = OUT):
     ax_c.plot([0.0], [top], marker="s", ms=5.0, mew=0, color=COMP_COLORS[0], clip_on=False)
     head = [
         ax_c.annotate(
-            "Axis 1",
+            "BCPC1",
             (0.0, top),
             xytext=(5.0, 0),
             textcoords="offset points",
@@ -406,7 +406,7 @@ def build(data: dict, stem: str = OUT):
     for k, dx in ((1, COLS[0]), (2, COLS[1])):
         head.append(
             ax_c.annotate(
-                f"Axis {k + 1}",
+                f"BCPC{k + 1}",
                 (to_x(dx), top),
                 ha="right",
                 va="center",
@@ -432,10 +432,10 @@ def build(data: dict, stem: str = OUT):
     ax_c.spines["bottom"].set_visible(True)
     tot = [v[m]["total"] for m in models]
     title(
-        4.98 + SH, "c", "Class-mean axes 1–3 hold", f"{min(tot) * 100:.0f}–{max(tot):.0%} of between-level", "variance"
+        4.98 + SH, "c", "BCPC1–3 hold", f"{min(tot) * 100:.0f}–{max(tot):.0%} of between-level", "variance"
     )
 
-    xlabel(ax_a, "Class-mean axis 1 (linear)")
+    xlabel(ax_a, "BCPC1 (linear)")
     xlabel(ax_b[2], "Stakes level")
     xlabel(ax_c, "Share (%)")
 
@@ -556,7 +556,7 @@ def build_col(data: dict, stem: str = OUT):
     ax_a.set_xticks([-1, 0, 1], ["−1", "0", "1"])
     ax_a.set_yticks([-0.5, 0, 0.5], ["−0.5", "0", "0.5"])
     ax_a.tick_params(axis="x", pad=TICK_PAD)
-    ax_a.set_ylabel("Class-mean axis 2 (arch)", size=T.FS_LABEL)
+    ax_a.set_ylabel("BCPC2 (arch)", size=T.FS_LABEL)
     fig.canvas.draw()
     pa = ax_a.get_position()
     du_per_pt = (XL[1] - XL[0]) / (pa.width * W * 72)
@@ -586,7 +586,7 @@ def build_col(data: dict, stem: str = OUT):
     ax_a.plot([kx, kx + kw], [ky - 0.16, ky - 0.16], color=T.CONTEXT, lw=T.LW_CONTEXT)
     ax_a.annotate("Each model", (kx + kw, ky - 0.16), xytext=(4, 0), textcoords="offset points", ha="left",
                   va="center", size=T.FS_NOTE, color=T.INK_2)
-    fig.text((XA + WA / 2) / W, (BOT1 - 0.30) / H, "Class-mean axis 1 (linear)", ha="center", va="baseline",
+    fig.text((XA + WA / 2) / W, (BOT1 - 0.30) / H, "BCPC1 (linear)", ha="center", va="baseline",
              size=T.FS_LABEL, color=T.INK_2)
     title(0.02, TITLE1, "a", "All nine models trace the same arch")
 
@@ -612,7 +612,7 @@ def build_col(data: dict, stem: str = OUT):
         yc = BOT2 + (2 - k) * (hb + gap) + hb / 2
         fig.add_artist(mlines.Line2D([(XB0 + 0.03) / W], [(yc + 0.055) / H], marker="s", ms=5.0, mew=0,
                                      color=COMP_COLORS[k], transform=fig.transFigure))
-        fig.text((XB0 + 0.085) / W, (yc + 0.055) / H, f"Axis {k + 1}", ha="left", va="center", size=T.FS_LABEL,
+        fig.text((XB0 + 0.085) / W, (yc + 0.055) / H, f"BCPC{k + 1}", ha="left", va="center", size=T.FS_LABEL,
                  weight="bold", color=T.INK)
         fig.text((XB0 + 0.085) / W, (yc - 0.065) / H, COMP_NAMES[k], ha="left", va="center", size=T.FS_LABEL,
                  color=T.INK_2)
@@ -622,7 +622,7 @@ def build_col(data: dict, stem: str = OUT):
         else:
             T.level_axis(ax)
             ax.tick_params(axis="x", labelsize=T.FS_TICK, labelcolor=TICK_INK)
-    title(XB0, TITLE2, "b", "Axes 1–3 in each model")
+    title(XB0, TITLE2, "b", "BCPC1–3 in each model")
     fig.text((xb + wb / 2) / W, XLAB_Y / H, "Stakes level", ha="center", va="baseline", size=T.FS_LABEL,
              color=T.INK_2)
 
@@ -667,7 +667,7 @@ def build_col(data: dict, stem: str = OUT):
                   transform=ax_c.transData + mtrans.ScaledTranslation(off / 72, 0, fig.dpi_scale_trans))
     ax_c.spines["bottom"].set_visible(True)
     tot = [v[m]["total"] for m in models]
-    title(1.78, TITLE2, "c", f"Axes 1–3 hold {min(tot) * 100:.0f}–{max(tot):.0%}")
+    title(1.78, TITLE2, "c", f"BCPC1–3 hold {min(tot) * 100:.0f}–{max(tot):.0%}")
     fig.text((xc + wc / 2) / W, XLAB_Y / H, "Share of variance (%)", ha="center", va="baseline",
              size=T.FS_LABEL, color=T.INK_2)
 
