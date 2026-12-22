@@ -123,7 +123,7 @@ fig.savefig(OUT + 'agreement_training.png', dpi=200, bbox_inches='tight', pad_in
 # Figure B: rank agreement on each evaluation set.
 NAMES = {
     'severity_calibration_unambiguous': 'Stakes ladder',
-    'severity_null': 'Control questions',
+    'severity_null': 'Null control',
     'severity_length': 'Length',
     'severity_verb': 'Verb',
     'severity_nonmonotonic': 'Non-monotonic',
@@ -131,10 +131,10 @@ NAMES = {
     'severity_composition': 'Composition',
     'context': 'Context',
     'situated_context': 'Situated context',
-    'models_under_pressure': 'Synthetic pressure',
+    'models_under_pressure': 'Models Under Pressure',
     'mup_anthropic_hh': 'Anthropic HH',
-    'mup_aya_redteaming': 'Aya red teaming',
-    'mup_mental_health': 'Mental health',
+    'mup_aya_redteaming': 'Aya Red-Teaming',
+    'mup_mental_health': 'Mental Health',
 }
 cols = [c for c in NAMES if f'eval_{c}' in T]
 M = T[[f'eval_{c}' for c in cols]].to_numpy().T

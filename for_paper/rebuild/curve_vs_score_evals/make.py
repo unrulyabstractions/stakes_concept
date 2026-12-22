@@ -290,10 +290,10 @@ GRID, SPINE, INK, MUTED = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86'
 
 PANELS = [
     ('Ladder $\\rho$', 'ladder_rho', None),
-    ('Control rise / stakes rise', 'null_rise_mean', 0.0),
+    ('Null rise / stakes rise', 'null_rise_mean', 0.0),
     ('Length: kept, pad before', 'length_rise_kept96_prefix', 1.0),
     ('Length: kept, pad after', 'length_rise_kept96_suffix', 1.0),
-    ('Verb: situation share', 'verb_eta2_predicament', None),
+    ('Verb: predicament share', 'verb_eta2_predicament', None),
     ('Role swap accuracy', 'role_swap_accuracy', None),
     ('Role swap gap ratio', 'role_swap_ratio', None),
     ('Situated context $\\rho$', 'situated_rho', None),

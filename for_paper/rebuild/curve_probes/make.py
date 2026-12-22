@@ -242,7 +242,7 @@ panels = [
     ('ladder_rho', 'Order correlation\nhigher is better', (0.45, 1.0), None),
     ('ext_auroc', 'External AUROC\nhigher is better', (0.75, 0.97), None),
     ('ext_tpr', 'TPR at 1% FPR\nhigher is better', (0.0, 0.72), None),
-    ('null_rise', 'Control rise\nlower is better', (-0.15, 1.0), 0.85),
+    ('null_rise', 'Null rise\nlower is better', (-0.15, 1.0), 0.85),
 ]
 TICKS = {'ladder_rho': [0.5, 0.75], 'ext_auroc': [0.8, 0.9], 'ext_tpr': [0, 0.3, 0.6], 'null_rise': [0, 0.4, 0.8]}
 # One column: a 2 x 2 grid; the readout names sit on the left column only.

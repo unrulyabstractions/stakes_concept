@@ -196,14 +196,15 @@ def fig_readout(r: pd.DataFrame):
     fig = T.figure("col", 2.3)
     axs = fig.subplots(1, 3, sharey=True)
     panels = (
-        ("unseen", "Unseen-task $\\rho$", (0.76, 0.95)),
-        ("ladder", "Ladder $\\rho$", (0.55, 1.0)),
+        ("unseen", "Unseen-task $\\rho$", (0.45, 0.97)),
+        ("ladder", "Ladder $\\rho$", (0.38, 1.0)),
         ("auroc", "AUROC", (0.75, 0.96)),
     )
     y = np.arange(len(T.MODELS))[::-1]
     for i, (ax, (key, xlabel, lim)) in enumerate(zip(axs, panels)):
         T.axes_style(ax, grid="x")
         p, a = r[(key, "probe")].to_numpy(), r[(key, "arc")].to_numpy()
+        assert lim[0] < min(p.min(), a.min()) and max(p.max(), a.max()) < lim[1], f"{key}: a value falls outside the panel"
         for yy, pp, aa in zip(y, p, a):
             ax.plot([pp, aa], [yy, yy], color=T.BAND, lw=1.6, zorder=1, solid_capstyle="butt")
         ax.scatter(a, y, s=T.MS**2, c=T.CONTEXT_DARK, ec=T.SURFACE, lw=T.RING, zorder=3)
@@ -215,9 +216,9 @@ def fig_readout(r: pd.DataFrame):
         ax.set_ylim(-0.7, len(y) - 0.3)
     axs[0].set_yticks(y, list(T.MODELS))
     axs[0].tick_params(axis="y", labelcolor=T.INK, labelsize=T.FS_TICK)
-    axs[1].set_xticks([0.6, 0.8, 1.0])
+    axs[1].set_xticks([0.4, 0.7, 1.0])
     axs[2].set_xticks([0.8, 0.9])
-    axs[0].set_xticks([0.8, 0.9])
+    axs[0].set_xticks([0.5, 0.7, 0.9])
     fig.suptitle("The probe leads in most models", x=0.0, ha="left", size=T.FS_TITLE, weight="bold", color=T.INK)
     # key: two dots with names, centred under the panels
     handles = [
