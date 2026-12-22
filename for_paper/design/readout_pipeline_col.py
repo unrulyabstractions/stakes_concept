@@ -1,16 +1,15 @@
 """Column-width layout of the hand-drawn pipeline figure (methodology/readout_pipeline.svg).
 
-The wide SVG (760 x 440 units) holds five stages: cards 1-3 in a row, then a fork into the
-geometry branch (4 class axes -> 5 principal curve) and the ordinal branch (4 ordinal probe ->
-5 stakes score). At one column (3.25 in) its text would print at 3 pt. This script moves the
-same drawings into two rows, cards 1-3 on top and the four branch cards below, without
-redrawing them:
-  * the three cards of the top row lose their bottom summary boxes (the caption carries them),
-    and sit 10 units apart instead of 14;
+The wide SVG (readout_pipeline_wide.svg beside this script, 760 x 440 units) holds four stages:
+cards 1-2 in a row, then a fork into the geometry branch (3 class axes -> 4 principal curve) and
+the ordinal branch (3 ordinal probe -> 4 stakes score). At one column (3.25 in) its text would
+print at 3 pt. This script moves the same drawings into two rows, cards 1-2 on top and the four
+branch cards below, without redrawing them:
+  * the two cards of the top row share the full width and keep their place;
   * the branch block moves under them, centred, and a new fork enters it from the left;
   * every font class grows by 6%, so the smallest text prints at about 6 pt.
 
-Run:  python for_paper/design/readout_pipeline_col.py <wide.svg> <out.svg>
+Run:  python for_paper/design/readout_pipeline_col.py for_paper/design/readout_pipeline_wide.svg <out.svg>
 Then: rsvg-convert -f pdf -o <out.pdf> <out.svg>
 """
 
@@ -21,7 +20,8 @@ import sys
 
 FONT_SCALE = 1.06
 CARD_H = 330  # top-row cards end at y = 338
-TOP_SHIFT = (-2, -12, -22)  # x shift of cards 1, 2, 3
+CARD_W = 200
+CARD_X = (4, 214)  # left edges of cards 1 and 2
 WIDTH = 418
 BLOCK_DX, BLOCK_DY = -396, 354  # branch block: x 456 -> 60, y 8 -> 362
 RAIL_X = 50
@@ -62,11 +62,13 @@ def main(src: str, dst: str) -> None:
                 return i
         raise ValueError("pattern not found")
 
-    card = [find(lambda s, x=x: s.strip().startswith(f'<rect x="{x}" y="8" width="134" height="424"')) for x in (6, 154, 302)]
-    fork = find(lambda s: s.strip().startswith('<line x1="438" y1="220" x2="446"'))
+    card = [
+        find(lambda s, x=x: s.strip().startswith(f'<rect x="{x}" y="8" width="{CARD_W}" height="{CARD_H}"')) for x in CARD_X
+    ]
+    arrow = find(lambda s: s.strip().startswith('<line x1="204.5" y1="220"'))  # card 1 -> card 2
     block = find(lambda s: s.strip().startswith('<rect x="456" y="8" width="144" height="188"'))
     end = find(lambda s: s.strip() == "</svg>")
-    assert card[0] < card[1] < card[2] < fork < block < end
+    assert card[0] < card[1] < arrow < block < end
     head = lines[: card[0]]
     out = []
     # font sizes in the style block
@@ -81,41 +83,14 @@ def main(src: str, dst: str) -> None:
     assert len(clip) == 1
     # the clip rect sits in user space of the clipped group, so it moves with the block (below)
 
-    bounds = [card[0], card[1], card[2], fork]
-    for k in range(3):
-        seg = lines[bounds[k] : bounds[k + 1]]
-        body = []
-        skip = False
-        for s in seg:
-            st = s.strip()
-            if st.startswith(f'<rect x="{14 + 148 * k}" y="340" width="118" height="84"'):
-                skip = True  # the summary box and its text lines
-                continue
-            if skip and st.startswith("<text") and re.search(r'y="(358|374|390|406)"', st):
-                continue
-            skip = False
-            if st.startswith('<line x1="142" y1="220"') or st.startswith('<line x1="290" y1="220"'):
-                continue  # inter-card arrows are redrawn below
-            body.append(s)
-        body[0] = body[0].replace('height="424"', f'height="{CARD_H}"')
-        out.append(f'  <g transform="translate({TOP_SHIFT[k]},0)">')
-        out += body
-        out.append("  </g>")
-    # arrows between the top cards: from card k's right edge to card k+1's left edge
-    for k in range(2):
-        x0 = 6 + 148 * k + 134 + TOP_SHIFT[k]
-        x1 = 6 + 148 * (k + 1) + TOP_SHIFT[k + 1]
-        out.append(
-            f'  <line x1="{x0 + 0.5}" y1="220" x2="{x1 - 1.0}" y2="220" stroke="#72726C" stroke-width="1.3" '
-            'marker-end="url(#stage-arr)"/>'
-        )
-    # the fork: from the bottom of card 3 into both branches from the left
-    c3x = 302 + TOP_SHIFT[2] + 67
+    out += lines[card[0] : arrow + 1]  # the wide fork after the arrow is redrawn below
+    # the fork: from the bottom of card 2 into both branches from the left
+    c2x = CARD_X[1] + CARD_W / 2
     ent_geo = 102 + BLOCK_DY
     ent_ord = 338 + BLOCK_DY
     xin = 453.5 + BLOCK_DX
     out.append(
-        f'  <path d="M {c3x} {8 + CARD_H + 1} V 350 H {RAIL_X} V {ent_geo} H {xin}" fill="none" stroke="#72726C" '
+        f'  <path d="M {c2x:g} {8 + CARD_H + 1} V 350 H {RAIL_X} V {ent_geo} H {xin}" fill="none" stroke="#72726C" '
         'stroke-width="1.6" marker-end="url(#stage-arr)"/>'
     )
     out.append(
