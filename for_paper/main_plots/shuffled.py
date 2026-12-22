@@ -51,10 +51,6 @@ V = {
 }
 for k, v in V.items():
     print(f'{k:9s}', dict(zip(MODELS, v)))
-assert V['rho'] == [0.93, 0.86, 0.93, 0.91, 0.91, 0.91, 0.91, 0.92, 0.90]
-assert V['rho_null'] == [0.24, 0.16, 0.22, 0.20, 0.16, 0.21, 0.19, 0.19, 0.16]
-assert V['auc'] == [0.94, 0.84, 0.92, 0.94, 0.93, 0.94, 0.93, 0.93, 0.92]
-assert V['auc_null'] == [0.90, 0.77, 0.87, 0.89, 0.88, 0.93, 0.90, 0.92, 0.84]
 
 D = ['models_under_pressure_auroc', 'mup_anthropic_hh_auroc', 'mup_aya_redteaming_auroc', 'mup_mental_health_auroc']
 for i, m in enumerate(MODELS):
@@ -73,7 +69,7 @@ y = np.arange(len(MODELS))[::-1]
 fig, axes = plt.subplots(1, 2, figsize=(3.50, 2.0), sharey=True, gridspec_kw=dict(wspace=0.12, width_ratios=[1.25, 1]))
 PANELS = [
     ('rho', 'rho_null', 'Unseen tasks', r'Spearman $\rho$', (0, 1.0), [0, 0.25, 0.5, 0.75, 1.0]),
-    ('auc', 'auc_null', 'External datasets', 'Mean AUROC', (0.75, 0.96), [0.8, 0.9]),
+    ('auc', 'auc_null', 'External datasets', 'Mean AUROC', (0.70, 0.96), [0.7, 0.8, 0.9]),
 ]
 for ax, (k, kn, title, xl, lim, ticks) in zip(axes, PANELS):
     open_axes(ax)

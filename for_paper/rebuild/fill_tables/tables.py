@@ -1,5 +1,7 @@
 """Per-model tables. `python tables.py old` compares the four old columns typed in main with the sources;
-`write` writes the nine-column tables; `check` re-reads the written tables and compares every cell with the sources."""
+`write` writes the nine-column tables; `check` re-reads the written tables and compares every cell with the sources.
+`refresh` puts the current values into the paper's tables and keeps their captions, labels, layout and shading rules
+(reshade.py); `stale` lists the cells of the paper's tables that differ from the sources."""
 
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
@@ -15,6 +17,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 sys.path.insert(0, str(_rb_pl.Path(__file__).resolve().parent))
 import merge
+import reshade
 
 WT = pathlib.Path(str(RB_PAPER))
 T = WT / 'tables'
@@ -166,26 +169,6 @@ COL = {
     + ext('Anthropic HH')
     + ext('Aya Red-Teaming', (('English', 'French'), ('Hindi', 'Spanish')))
     + ext('Mental Health'),
-    'uncertainty/refit_stability': [
-        (
-            lambda k: lambda m: (
-                num(get(D, f'{t}refit_stability/*/{k}/median', m), 3),
-                f'({num(get(D, f"{t}refit_stability/*/{k}/p5", m), 3)})',
-            )
-        )(k)
-        for k in ('correlation_training', 'correlation_evaluation')
-    ]
-    + [
-        V(D, t + 'refit_stability/*/mean_abs_difference', 3),
-        lambda m: (
-            num(get(D, t + 'refit_stability/*/cosine/median', m), 3),
-            f"({num(get(D, t + 'refit_stability/*/cosine/p5', m), 3)})",
-        ),
-    ],
-    'uncertainty/se_split': [
-        V(D, f'{t}se_split/{n}/*')
-        for n in ('Models Under Pressure', 'Anthropic HH', 'Aya Red-Teaming', 'Mental Health')
-    ],
 }
 L3 = ('pooled', 'within class', 'task means')
 
@@ -207,7 +190,24 @@ def perm(m):
     ]
 
 
+
+
+def refits(m):
+    """The agreement of the refits with the full-sample probe: the medians, then the 5th percentiles."""
+    p = t + 'refit_stability/*/'
+    g = lambda k: num(get(D, p + k, m), 3)
+    three = ('correlation_training', 'correlation_evaluation', 'cosine')
+    med, low = ([g(f'{k}/{q}') for k in three] for q in ('median', 'p5'))
+    return [
+        [m, med[0], med[1], g('mean_abs_difference'), med[2]],
+        ['', low[0], low[1], '', low[2]],
+    ]
+
+
+SPLIT = ('Models Under Pressure', 'Anthropic HH', 'Aya Red-Teaming', 'Mental Health')
 ROW = {
+    'uncertainty/refit_stability': refits,
+    'uncertainty/se_split': lambda m: [[m] + [num(get(D, f'{t}se_split/{n}/*', m)) for n in SPLIT]],
     'guttman/guttman': lambda m: [
         [m if j == 1 else '', f'$z_{j}$']
         + [
@@ -223,6 +223,7 @@ ROW = {
         for f in range(1, 6)
     ],
 }
+MODEL_ROWS = ('controlled/length', 'controlled/composition')  # tables of COL that give each model a row
 SEP = {'guttman/guttman': r'\addlinespace', 'readout/dom_arc_folds': r'\midrule'}
 
 
@@ -363,5 +364,66 @@ def check():
     print('new cells compared', n, 'different', bad)
 
 
+def current(name):
+    """(rows of value cells, interval rows) of a table from the sources, in the order of the paper's table."""
+    if name in COL:
+        cs = [[s(m) for m in NINE] for s in COL[name]]
+        cs = [c for c in cs if any(a for a, _ in c)]  # the 'By language' line has no cells
+        if name == 'controlled/ladder':  # the null rows give the rank correlation on the line below the rise
+            cs = [[(a[: a.index(' (')], a[a.index('(') :]) if ' (' in a else (a, b) for a, b in c] for c in cs]
+        if name in MODEL_ROWS:
+            return [[c[j][0] for c in cs] for j in range(9)], [[c[j][1] or '' for c in cs] for j in range(9)]
+        return [[a for a, _ in c] for c in cs], [[b for _, b in c] for c in cs if c[0][1]]
+    rows = [r for m in NINE for r in ROW[name](m)]
+    if name == 'uncertainty/refit_stability':
+        return [r[1:] for r in rows[::2]], [[f'({x})' if x else '' for x in r[1:]] for r in rows[1::2]]
+    skip = 2 if name in ('guttman/guttman', 'readout/dom_arc_folds') else 1  # the columns that name the row
+    return [r[skip - 1 :] if skip == 2 else r[1:] for r in rows], []
+
+
+def refill(name):
+    """The paper's table with the current values, and the shading rules that it already had."""
+    new, ci = current(name)
+    text = (T / f'{name}.tex').read_text()
+    _, have = reshade.parse(text)
+    if name == 'uncertainty/refit_stability':
+        new = [r + [''] * (len(h[2]) - len(r)) for r, h in zip(new, have)]
+    if name in ('guttman/permutation', 'readout/dom_arc'):  # the bold of the paper's version
+        new = [
+            [rf'\best{{{x}}}' if x == 'Yes' or (name == 'readout/dom_arc' and x == max(r[c // 3 * 3 :][:3])) else x
+             for c, x in enumerate(r)]
+            for r in new
+        ]
+    text, _ = reshade.refill(text, new)
+    lines, it = text.split('\n'), iter(ci)
+    for k, l in enumerate(lines):
+        if l.strip().startswith('&') and r'\scriptsize' in l:
+            r = next(it)
+            n = len(cells(l)) - 1
+            r = r + [''] * (n - len(r))
+            out = ' & '.join(rf'{{\scriptsize {x}}}' if x else '' for x in r)
+            lines[k] = re.sub(r' +', ' ', ' & ' + out) .rstrip() + ' ' + END.search(l)[0]
+    assert next(it, None) is None, name
+    return '\n'.join(lines)
+
+
+def refresh():
+    for name in [a for a in sys.argv[2:] if a != '-v'] or [*COL, *ROW]:
+        was, new = (T / f'{name}.tex').read_text(), refill(name)
+        (T / f'{name}.tex').write_text(new)
+        print(name, sum(a != b for a, b in zip(was.split('\n'), new.split('\n'))), 'lines changed')
+
+
+def stale():
+    strip = lambda x: re.sub(r' +', ' ', x)
+    for name in [a for a in sys.argv[2:] if a != '-v'] or [*COL, *ROW]:
+        was, new = (T / f'{name}.tex').read_text().split('\n'), refill(name).split('\n')
+        bad = [(a, b) for a, b in zip(was, new) if strip(a) != strip(b)]
+        print(name, len(bad), 'lines differ')
+        if '-v' in sys.argv:
+            for a, b in bad:
+                print('  -', a, '\n  +', b)
+
+
 if __name__ == '__main__':
-    {'old': old, 'write': write, 'check': check}[sys.argv[1]]()
+    {'old': old, 'write': write, 'check': check, 'refresh': refresh, 'stale': stale}[sys.argv[1]]()

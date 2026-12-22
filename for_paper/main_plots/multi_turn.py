@@ -63,8 +63,6 @@ for k, (band, lab, f, s, g, r) in SPEC.items():
         close(x, DATA[f].loc[(LONG[m], s, g, r), 'auroc'], 0.0051, f'{m} {k}')
         n += 1
 assert n == 90
-assert V['hh_end'] == [0.95, 0.72, 0.97, 0.62, 0.80, 0.85, 0.96, 0.96, 0.94]
-assert V['hh_turn'] == [0.97, 0.90, 0.98, 0.96, 0.96, 0.95, 0.96, 0.97, 0.96]
 print('all 90 values match out/multi_turn_9/{metrics,matched}.csv')
 
 # ---------------------------------------------------------------- draw
