@@ -223,7 +223,7 @@ ROW = {
         for f in range(1, 6)
     ],
 }
-MODEL_ROWS = ('controlled/length', 'controlled/composition')  # tables of COL that give each model a row
+MODEL_ROWS = ('controlled/length',)  # tables of COL that give each model a row
 SEP = {'guttman/guttman': r'\addlinespace', 'readout/dom_arc_folds': r'\midrule'}
 
 
