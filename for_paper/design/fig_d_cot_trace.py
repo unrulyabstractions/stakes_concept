@@ -5,7 +5,7 @@ chocolate (low) or a whole 200 g bar (high). Muse reasons with thinking on; its 
 out the theobromine dose and only then calls the large dose lethal.
 
 Reads (repo-relative):
-    out/cot/Muse-Glimmer-30B/analysis/trajectories.parquet   paper probe (fit at 'last', block
+    out/nodefl/cot/scores/Muse-Glimmer-30B/trajectories.parquet   paper probe (fit at 'last', block
                                                               36 of 52 = 0.7L) read at every step
     out/cot/Muse-Glimmer-30B/trajectories/<corpus>.pt        record order, CoT bounds
     out/cot/Muse-Glimmer-30B/generations/<corpus>.jsonl      generated token ids
@@ -56,10 +56,12 @@ def extract() -> pd.DataFrame:
     from transformers import AutoTokenizer
 
     base = ROOT / "out/cot" / MODEL
-    store = torch.load(base / f"trajectories/{CORPUS}.pt", weights_only=True)
+    stores = Path(os.environ.get("COT_STORES", ROOT / "out/cot"))  # the folder with <model>/trajectories/<corpus>.pt
+    store = torch.load(stores / MODEL / f"trajectories/{CORPUS}.pt", weights_only=True)
     tok = AutoTokenizer.from_pretrained(store["settings"]["tokenizer"], local_files_only=True)
     gens = {g["row"]: g for g in map(json.loads, open(base / f"generations/{CORPUS}.jsonl"))}
-    traj = pd.read_parquet(base / "analysis/trajectories.parquet", filters=[("corpus", "==", CORPUS)])
+    traj = pd.read_parquet(
+        ROOT / "out/nodefl/cot/scores" / MODEL / "trajectories.parquet", filters=[("corpus", "==", CORPUS)])
     frames = []
     for name, word in PICKS.items():
         hits = [

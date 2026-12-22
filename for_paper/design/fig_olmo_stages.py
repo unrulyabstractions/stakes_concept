@@ -73,9 +73,10 @@ assert abs(df.loc[REF, "cosine_to_instruct"] - 1.0) < 1e-6
 assert abs(df.loc[REF, "instruct_probe_ladder_rho"] - df.loc[REF, "ladder_rho"]) < 1e-9  # its own probe
 ROBUST = {c: [k for k in df.columns if k.startswith(c + "@")] for c in ("ladder_rho", "mup_auroc")}
 assert all(len(v) == 5 for v in ROBUST.values()), ROBUST
-# the only checkpoint whose curve is out of order is init; 320k is in order but read reversed
+# the only checkpoint whose curve is out of order is init; REVERSED are in order but read from catastrophic down
 assert [n for n, _ in trunk + instruct + think if not shp.loc[n, "in_order_either_direction"]] == [trunk[0][0]]
-assert [n for n, _ in trunk + instruct + think if shp.loc[n, "arc_reversed"]] == [STEP320]
+REVERSED = [n for n, _ in trunk + instruct[1:] + think[1:] if shp.loc[n, "arc_reversed"]]
+assert REVERSED == [PRE + s for s in ("64000", "320000", "656000")], REVERSED
 
 C_TRUNK, C_INSTRUCT, C_THINK = T.INK_2, T.ACCENT, T.SERIES[2]  # blue against ochre: validated, CVD dE 25.9
 C_OWN = T.CONTEXT  # a checkpoint's own probe, drawn behind the Instruct probe in olmo_transfer
@@ -394,7 +395,7 @@ def fig_shape():
         VALUES.append(("in_order", "strip", n, float(ok)))
         if not ok:
             o.plot([x], [y], ls="none", marker="x", ms=3.6, mew=0.9, mec=C_TRUNK, color=C_TRUNK, zorder=4)
-        elif n == STEP320:
+        elif n in REVERSED:
             o.plot([x], [y], ls="none", marker="o", ms=MS + 0.4, mew=0.8, mec=C_TRUNK, color="white", zorder=4)
         else:
             col = C_INSTRUCT if y > 0 else C_THINK if y < 0 else C_TRUNK
@@ -444,7 +445,7 @@ def fig_shape():
     lines(c, "len_over_chord", lambda n: shp.loc[n, "len_over_chord"])
     T.panel_title(c, "c", "Post-training shortens the curve", pad_pt=4.5)
 
-    frame(d, "End gaps over\nmiddle gaps", (0.8, 2.1), [1, 1.5, 2], fmt="{:g}")
+    frame(d, "End gaps over\nmiddle gaps", (0.8, 2.2), [1, 1.5, 2], fmt="{:g}")
     nine_band(d, "end_crowding")
     lines(d, "end_crowding", lambda n: shp.loc[n, "end_crowding"], from_init=False)
     T.panel_title(d, "d", "The end levels spread out after 1k steps", pad_pt=4.5)

@@ -117,8 +117,10 @@ def load(ck):
     lv = tr["stakes"].map({k: i for i, k in enumerate(T.LEVEL_KEYS)}).to_numpy()
     assert not np.isnan(lv.astype(float)).any() and set(lv) == set(range(7)), ck
     xy = tr[["BCPC1", "BCPC2"]].to_numpy()
-    for k in range(7):  # the training rows lie in the fitted plane: their level means are the centroids
-        assert np.hypot(*(xy[lv == k].mean(0) - m["centroids"][k, :2])) < 0.05 * np.abs(m["centroids"][:, :2]).max()
+    w = 1 / tr["register"].map(tr["register"].value_counts()).to_numpy()  # every register weighs the same, as in the fit
+    for k in range(7):  # the training rows lie in the fitted plane: their weighted level means are the centroids
+        mean = np.average(xy[lv == k], axis=0, weights=w[lv == k])
+        assert np.hypot(*(mean - m["centroids"][k, :2])) < 1e-3 * np.abs(m["centroids"][:, :2]).max()
     key = (tr["register"] + "|" + tr["source_row"].astype(str) + "|" + tr["stakes"]).to_numpy()
     return m, key, xy, lv
 

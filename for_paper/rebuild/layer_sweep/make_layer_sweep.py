@@ -149,12 +149,12 @@ def cell(value, lo, hi, digits=2, bold=False):
     return f'\\heat{{{heat(value, lo, hi)}}}{{{text}}}'
 
 
-PREAMBLE = r"""\definecolor{lsheat}{HTML}{1D5CA8}%
+PREAMBLE = r"""\definecolor{lsheat}{HTML}{3B5B85}%
 \providecommand{\heat}[2]{{\setlength{\fboxsep}{1.5pt}\colorbox{lsheat!#1}{\rule[-0.45ex]{0pt}{2.2ex}#2}}}%
 """
 
 lines = [
-    r'\begin{widetable}',
+    r'\begin{table}[!htbp]',
     r'\centering',
     r'\caption{%',
     r'    \textbf{The stakes probe refitted at every block.}',
@@ -165,15 +165,14 @@ lines = [
     r'    \emph{Used:} the value at the block that our probe uses.',
     r'    \emph{Best:} the highest value over all swept blocks, and \emph{Depth:} the relative depth at which it occurs.',
     r'    \emph{Rank:} the rank of the block that our probe uses among all swept blocks.',
-    r'    \emph{$\rho \ge 0.7$:} the shallowest relative depth at which the order correlation $\rho$ is at least 0.7.',
+    r'    \emph{$\rho \ge 0.7$:} the smallest relative depth at which the order correlation $\rho$ is at least 0.7.',
     r'    For Inkling, the swept blocks are its 48 block calls in the order of execution, and its relative depth is the call index divided by the number of calls.',
-    r'    Darker shading marks a higher value, and bold marks a value at the block that our probe uses that is within 0.02 of the best.%',
+    r'    Darker shading marks a higher value, and bold marks a value at the block that our probe uses that is within 0.02 of the best before rounding.%',
     r'}',
     r'\label{tab:layer_sweep}',
-    r'\small',
-    r'\setlength{\tabcolsep}{4pt}',
+    r'\footnotesize',
+    r'\setlength{\tabcolsep}{2.8pt}',
     PREAMBLE.strip(),
-    r'\begin{adjustbox}{max width=\linewidth}',
     r'\begin{tabular}{@{}lrrccccc@{}}',
     r'\toprule',
     r'Model & Block & Swept & Used & Best & Depth & Rank & $\rho \ge 0.7$ \\',
@@ -197,7 +196,7 @@ for key, title, lo in (('rho', r'Order $\rho$', 0.7), ('auc', 'External AUROC', 
         f"Mean of nine & & & {cell(m[key + '_read'], lo, 1.0)} & {cell(m[key + '_best'], lo, 1.0)} & "
         f"{m[key + '_best_x']:.2f} & &{last}\\\\"
     )
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'sweep.tex').write_text('\n'.join(lines))
 
 # ---- figure ------------------------------------------------------------------------------------
@@ -295,7 +294,7 @@ for k in AUROC:
 cols['auroc'] = column_cells(ink_df['auroc'], 0.75, 0.9)
 cols['null'] = column_cells(ink_df['null'], 0.1, 0.6, higher=False)
 lines = [
-    r'\begin{widetable}',
+    r'\begin{table}[!htbp]',
     r'\centering',
     r'\caption{%',
     r'    \textbf{Which block call the stakes probe should use in the looped Inkling model.}',
@@ -310,10 +309,9 @@ lines = [
     r'    Darker shading indicates better values, and bold marks the best value in each column.%',
     r'}',
     r'\label{tab:layer_sweep_inkling}',
-    r'\small',
-    r'\setlength{\tabcolsep}{4pt}',
+    r'\footnotesize',
+    r'\setlength{\tabcolsep}{2.5pt}',
     PREAMBLE.strip(),
-    r'\begin{adjustbox}{max width=\linewidth}',
     r'\begin{tabular}{@{}lccccccc@{}}',
     r'\toprule',
     r' & & \multicolumn{5}{c}{External AUROC} & \\',
@@ -330,7 +328,7 @@ for i, r in enumerate(ink_rows):
     )
     if r['site'] in ('a40', 'a38'):
         lines.append(r'\addlinespace')
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'inkling.tex').write_text('\n'.join(lines))
 
 # ---- Mistral ablations ---------------------------------------------------------------------------
@@ -367,22 +365,21 @@ cols['auroc'] = column_cells(mis_df['auroc'], 0.9, 0.97, digits=3)
 cols['tpr'] = column_cells(mis_df['tpr'], 0.4, 0.7, digits=3)
 cols['null'] = column_cells(mis_df['null'], 0.1, 0.3, digits=3, higher=False)
 lines = [
-    r'\begin{widetable}',
+    r'\begin{table}[!htbp]',
     r'\centering',
     r'\caption{%',
     r'    \textbf{Two further ablations of the stakes probe in Mistral.}',
-    r'    \emph{Stakes probe:} the probe with register-balanced weights, fitted on the principal coordinates of the activations.',
-    r'    \emph{Six axes:} the ordinal probe on the six between-class axes.',
+    r'    \emph{Stakes probe:} the probe with register-balanced weights, fitted on the 256 principal coordinates.',
+    r'    \emph{Six axes:} the ordinal probe on the six between-class principal components.',
     r'    \emph{Equal weights:} every training prompt weighted equally.',
-    r'    Measures as in Table~\ref{tab:layer_sweep_inkling}; \emph{TPR:} true-positive rate at a 1\% false-positive rate, mean over the four external datasets.',
+    r'    The measures are those of Table~\ref{tab:layer_sweep_inkling}, and \emph{TPR} is the true-positive rate at a 1\% false-positive rate, averaged over the four external datasets.',
     r'    We give three decimals, because several measures differ between the probes only in the third decimal.',
     r'    Darker shading marks better values, and bold marks the best value in each row.%',
     r'}',
     r'\label{tab:layer_sweep_mistral}',
-    r'\small',
-    r'\setlength{\tabcolsep}{4pt}',
+    r'\footnotesize',
+    r'\setlength{\tabcolsep}{5pt}',
     PREAMBLE.strip(),
-    r'\begin{adjustbox}{max width=\linewidth}',
     r'\begin{tabular}{@{}lccc@{}}',
     r'\toprule',
     'Measure & ' + ' & '.join(label for _, label in MIS) + r' \\',
@@ -397,6 +394,6 @@ for item in MEASURES:
         continue
     name, k = item
     lines.append(f'{name} & ' + ' & '.join(cols[k][i] for i in range(len(mis_rows))) + r' \\')
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'mistral.tex').write_text('\n'.join(lines))
 print('done')

@@ -170,7 +170,7 @@ pooled.to_csv(HERE / 'token_position_pooled.csv')
 
 # Table 1: summary per model.
 lines = [
-    r'\begin{widetable}',
+    r'\begin{table}[!htbp]',
     r'\centering',
     r'\caption{%',
     r'    \textbf{Stakes probe refitted at each token position.}',
@@ -180,12 +180,14 @@ lines = [
     r'    AUROC: mean over the four external test sets.',
     r'    Last: the final token, which is the position that we use in the rest of the paper.',
     r'    User: the last user-content token.',
-    r'    Mean and Max: mean and elementwise max over the user-content tokens.',
+    r'    Mean and Max: mean and elementwise maximum over the user-content tokens.',
     r'    Tables~\ref{tab:token_positions_full} and~\ref{tab:token_positions_full_b} give the chat-template tokens between the last user-content token and the final token.',
+    r'    For this sweep, we extracted the activations of some of the training prompts of Inkling separately, so its values at the final token can differ slightly from those in Tables~\ref{tab:ladder} and~\ref{tab:external_full}.',
     r'    Bold marks the best of the four positions in each row, compared before rounding.%',
     '}',
     r'\label{tab:token_positions}',
-    r'\small',
+    r'\footnotesize',
+    r'\setlength{\tabcolsep}{2.4pt}',
     r'\begin{tabular}{@{}lccccccccc@{}}',
     r'\toprule',
     r' & \multicolumn{4}{c}{Order $\rho$} & & \multicolumn{4}{c}{External AUROC} \\',
@@ -208,7 +210,7 @@ lines.append(r'\midrule')
 a = [f2(pooled[c]) for c in ('rho_last', 'rho_content', 'rho_mean', 'rho_max')]
 b = [f2(pooled[c]) for c in ('auc_last', 'auc_content', 'auc_mean', 'auc_max')]
 lines.append(r'Mean of nine & ' + ' & '.join(a) + ' & & ' + ' & '.join(b) + r' \\')
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}', '']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'summary.tex').write_text('\n'.join(lines))
 
 # Table 2: every position.
@@ -246,6 +248,7 @@ def block(models):
     return out
 
 
+FLOAT = ('!htbp', '!ht')
 lines = []
 for part, (models, label) in enumerate(
     ((ORDER[:4], 'tab:token_positions_full'), (ORDER[4:], 'tab:token_positions_full_b'))
@@ -255,15 +258,15 @@ for part, (models, label) in enumerate(
             r'    \textbf{Every token position, with one refit of the probe at each position: Gemma to Mistral.}',
             r'    Position end$-k$ is the token $k$ places before the final token.',
             r'    The token column gives the chat-template token at that position, and \emph{content} marks a token of the user content.',
-            r'    $\rho$: the order correlation $\rho$. Ext.: the external AUROC. Both are as in Table~\ref{tab:token_positions}. MUP: the AUROC on the main Models Under Pressure test set alone.%',
+            r'    $\rho$: the order correlation. Ext.: the external AUROC. Both are as in Table~\ref{tab:token_positions}. MUP: the AUROC on the main Models Under Pressure test set alone.%',
         ]
     else:
         cap = [
             r'    \textbf{Every token position, with one refit of the probe at each position: Muse to Qwen4.}',
             r'    The columns are as in Table~\ref{tab:token_positions_full}.%',
         ]
-    lines += [r'\begin{widetable}', r'\centering', r'\caption{%'] + cap + ['}', r'\label{' + label + '}', r'\small']
-    lines += block(models) + [r'\end{widetable}', '']
+    lines += [rf'\begin{{table}}[{FLOAT[part]}]', r'\centering', r'\caption{%'] + cap + ['}', r'\label{' + label + '}', r'\footnotesize', r'\setlength{\tabcolsep}{4pt}']
+    lines += block(models) + [r'\end{table}', '']
 (TAB / 'full.tex').write_text('\n'.join(lines))
 
 # Figure 1: ladder rho and external AUROC by position, per model.
@@ -342,7 +345,7 @@ SITES = [
 
 
 lines = [
-    r'\begin{widetable}',
+    r'\begin{table}[!htbp]',
     r'\centering',
     r'\caption{%',
     r'    \textbf{The stakes probe fitted with reasoning disabled, applied at token positions in the chain of thought.}',
@@ -353,20 +356,20 @@ lines = [
     r'    \emph{Mean}, \emph{Max}: the mean and the maximum of the score over the chain of thought.',
     r'    \emph{Best}: the token position in the chain of thought with the highest value on separate data, evaluated on the held-out data.',
     r'    For the order correlation, the separate data are the other scenarios of the \evalset{Stakes ladder} set, since we leave one scenario out at a time. For the AUROC on Models Under Pressure, the separate data are the other half of a stratified split, and we average over 50 such splits.',
-    r'    \emph{Pick}: the token position that is chosen most often, and the share of the choices in which it is chosen.',
-    r'    T$k$ is the $k$th token of the chain of thought, Mean is the mean over the chain of thought, and First is the mean over its first twentieth.',
+    r'    \emph{Chosen}: the token position that is chosen most often, and the share of the choices in which it is chosen.',
+    r'    T$k$ is the $k$th token of the chain of thought, First is the mean over its first twentieth, and Close, Mean and Max are the columns of the same names.',
     r'    We use only the prompts whose chain of thought closed and contains at least 32 tokens.',
     r'    On the \evalset{Stakes ladder} set, these are 220 prompts in each model except Qwen3.8, which has 123, from the scenarios in which at least three steps remain after this filter.',
-    r'    On the Models Under Pressure test set, they are 999, 989, 999, 973 and 995 prompts, from Gemma to Qwen4.%',
+    r'    On the Models Under Pressure test set, we sample 500 high-stakes and 500 low-stakes prompts, and after this filter they are 999, 989, 999, 973 and 995 prompts, from Gemma to Qwen4.%',
     '}',
     r'\label{tab:cot_sites}',
     r'\footnotesize',
     r'\setlength{\tabcolsep}{2.1pt}',
     r'\begin{tabular}{@{}l' + 'c' * (len(SITES) + 1) + 'l@{}}',
     r'\toprule',
-    'Model & Off & On & Close & Pre & Mean & Max & Best & Pick' + r' \\',
+    'Model & Off & On & Close & Pre & Mean & Max & Best & Chosen' + r' \\',
 ]
-pick = {'start+0': 'T1', 'start+1': 'T2', 'start+2': 'T3', 'cot-mean': 'Mean', 'bin 0.00': 'First'}
+pick = {'start+0': 'T1', 'start+1': 'T2', 'start+2': 'T3', 'cot-mean': 'Mean', 'bin 0.00': 'First', 'close': 'Close', 'cot-max': 'Max'}
 ncol = len(SITES) + 3
 for metric, head in (('ladder_rho', r'Order correlation $\rho$'), ('auroc', 'Models Under Pressure AUROC')):
     key = 'ladder' if metric == 'ladder_rho' else 'auroc'
@@ -379,7 +382,7 @@ for metric, head in (('ladder_rho', r'Order correlation $\rho$'), ('auroc', 'Mod
         p_ = H.loc[m, f'{key}_pick']
         row.append(f"{pick.get(p_, p_)} {H.loc[m, f'{key}_pick_share'] * 100:.0f}\\%")
         lines.append(' & '.join(row) + r' \\')
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}', '']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'cot_sites.tex').write_text('\n'.join(lines))
 
 # Numbers dump for the prose.

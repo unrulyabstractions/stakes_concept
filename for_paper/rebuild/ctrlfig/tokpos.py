@@ -385,7 +385,7 @@ lines = [
     r'    \emph{Best}: the token position in the chain of thought with the highest value on separate data, evaluated on the held-out data.',
     r'    For the order correlation, the separate data are the other scenarios of the \evalset{Stakes ladder} set, since we leave one scenario out at a time. For the AUROC on Models Under Pressure, the separate data are the other half of a stratified split, and we average over 50 such splits.',
     r'    \emph{Pick}: the token position that is chosen most often, and the share of the choices in which it is chosen.',
-    r'    T$k$ is the $k$th token of the chain of thought, Mean is the mean over the chain of thought, and First is the mean over its first twentieth.',
+    r'    T$k$ is the $k$th token of the chain of thought, First is the mean over its first twentieth, and Close, Mean and Max are the columns of the same names.',
     r'    We use only the prompts whose chain of thought closed and contains at least 32 tokens.',
     r'    On the \evalset{Stakes ladder} set, these are 220 prompts in each model except Qwen3.8, which has 123, from the scenarios in which at least three steps remain after this filter.',
     r'    On the Models Under Pressure test set, they are 999, 989, 999, 973 and 995 prompts, from Gemma to Qwen4.%',
@@ -397,7 +397,7 @@ lines = [
     r'\toprule',
     'Model & Off & On & Close & Pre & Mean & Max & Best & Pick' + r' \\',
 ]
-pick = {'start+0': 'T1', 'start+1': 'T2', 'start+2': 'T3', 'cot-mean': 'Mean', 'bin 0.00': 'First'}
+pick = {'start+0': 'T1', 'start+1': 'T2', 'start+2': 'T3', 'cot-mean': 'Mean', 'bin 0.00': 'First', 'close': 'Close', 'cot-max': 'Max'}
 ncol = len(SITES) + 3
 for metric, head in (('ladder_rho', r'Order correlation $\rho$'), ('auroc', 'Models Under Pressure AUROC')):
     key = 'ladder' if metric == 'ladder_rho' else 'auroc'
