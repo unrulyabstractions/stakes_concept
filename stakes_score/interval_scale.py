@@ -599,8 +599,9 @@ def _digits(where, rows, values, draws, tables):
 
 def _ladders(where, rows, values, edges, past_end, jumps, draws, simulations, seed, span, tables, drifted):
     """Every test on one set of ladders: all prompts, those whose closest point lies between the end centroids, and
-    the families without a prompt at risk of a jump (`jumps`), if any has one. Fills `tables`; returns the analysis
-    of all prompts and the family lines."""
+    the families without a prompt at risk of a jump (`jumps`), if any has one. Of the last two, one left with fewer
+    than two families gets the verdict 'not testable' and nothing else. Fills `tables`; returns the analysis of all
+    prompts and the family lines."""
     result = None
     every = np.ones(len(rows), bool)
     samples = {'all': every, 'between end centroids': ~past_end}
@@ -610,6 +611,14 @@ def _ladders(where, rows, values, edges, past_end, jumps, draws, simulations, se
         left = rows[keep].groupby('family')['amount'].transform('nunique') >= amounts.MIN_AMOUNTS
         index = np.flatnonzero(keep)[left.to_numpy()]
         own, y = rows.iloc[index].reset_index(drop=True), values[index]
+        if own['family'].nunique() < 2 and sample != 'all':
+            # the tests resample families, so a sample of none or one is only counted
+            tables['summary'].append(
+                where
+                | dict(sample=sample, families=own['family'].nunique(), prompts=len(own), quantity='verdict')
+                | dict(verdict='not testable', verdict_this_fit='not testable')
+            )
+            continue
         family = pd.factorize(own['family'])[0]
         F, x = family.max() + 1, own['severity'].to_numpy(float)
         if F != draws.shape[1]:
