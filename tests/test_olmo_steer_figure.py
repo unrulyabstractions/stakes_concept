@@ -45,7 +45,7 @@ def table():
 
 def test_checkpoints_are_in_training_order_with_the_right_rows(osf, table):
     rows = osf.checkpoints(table)
-    assert list(rows['tick']) == ['0', '1k', 'mid', 'base', 'SFT', 'final 3', 'final 3.1']
+    assert list(rows['tick']) == ['0', '1k', 'mid', 'base', 'SFT', 'RL', 'longer RL']
     assert list(rows['group']) == ['pretraining'] * 3 + ['base', 'instruct', 'think', 'think']
     assert rows['x'].is_monotonic_increasing
     assert list(rows['slope']) == [0.05] * 4 + [0.2] * 3

@@ -48,8 +48,8 @@ def tick(row):
         return f'{step // 1000}k' if step else '0'
     if row['stage'] == 'stage2':
         return 'mid'
-    if row['stage'] == 'final' and row['chain'] == 'think':  # the chain ends in two releases, 3 and 3.1
-        return 'final 3.1' if '3.1' in row['checkpoint'] else 'final 3'
+    if row['stage'] == 'final':  # named as in the other figures of the training study; Olmo 3.1 Think is the longer run
+        return 'longer RL' if row['chain'] == 'think' and '3.1' in row['checkpoint'] else 'RL'
     return row['stage']
 
 
