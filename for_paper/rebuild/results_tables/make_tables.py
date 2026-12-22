@@ -228,13 +228,19 @@ d = gen - labelers.reindex(gen.index.droplevel('generator')).to_numpy()
 assert d.notna().all().all() and d.groupby(level=['generator', 'model']).size().eq(8).all()
 gen = d.groupby(level='generator').mean()
 meth = summary(wide('for_paper/method_ablation.csv', ['method']), 'paper')
-q = R('out/figures_check/sweeps/depth_four_9_models.csv')
-q = q.pivot(index=['depth', 'model'], columns='metric', values='value').rename(columns={'mean_external_auroc': 'ext'})[
-    ['ext', 'ladder_rho']
-]
+import json
+
+fits = {
+    (k, m): json.loads((M / f'out/results/{m}__opus-5.5__opus-5.5__{k}__last__paper/row.json').read_text())
+    for k in (0.4, 0.6, 0.7, 0.8)
+    for m in SHORT
+}
+q = pd.DataFrame(
+    {i: dict(ext=sum(r[e] for e in EXT) / len(EXT), ladder_rho=r['ladder_rho']) for i, r in fits.items()}
+).T
+q.index.names = ['depth', 'model']
 depth = q.sub(q.loc[0.7], level='model').groupby(level=0).mean().drop(index=0.7)
 assert len(q) == 36
-import json
 
 sizes = {n: json.loads((M / f'data/task_sets/{n}/manifest.json').read_text()) for n in gen.index}
 full = [n for n in gen.index if sizes[n]['tasks'] >= 370 and sizes[n]['tasks_per_level'].get('catastrophic', 0) >= 20]

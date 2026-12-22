@@ -195,8 +195,8 @@ def main():
             'tab:mup_auroc_norm',
             [
                 r'\textbf{AUROC of the probes of \citet{mckenzie2025} and of the stakes probe, on normalized tokens.}',
-                r'Their probes use the activation of each token after the input normalization of the next block, as in their code.',
-                r'When that normalization is missing or does not act on the residual stream, their probes use the activation of each token divided by its root mean square.',
+                r'The mean and last-token probes use the activation of each token after the input normalization of the next block, as in their code, or divided by its root mean square when that normalization does not act on the residual stream alone.',
+                r'Their other four probes use the activation of each token divided by its root mean square in every model.',
                 r'The stakes probe always uses the raw residual stream.',
                 CAP_PROBES,
                 CAP_TRAIN,
