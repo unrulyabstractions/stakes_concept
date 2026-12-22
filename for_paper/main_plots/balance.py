@@ -45,8 +45,8 @@ for band, col, _, _ in BANDS:
             close(x, C.loc[(LONG[m], kind), col], 0.0051, f'{m} {kind} {col}')
             n += 1
 assert n == 90
-assert V[('mean_auroc', 'erased')] == [0.88, 0.77, 0.87, 0.89, 0.88, 0.89, 0.91, 0.92, 0.86]
-assert V[('ladder_all', 'erased')] == [0.72, 0.48, 0.58, 0.47, 0.58, 0.57, 0.55, 0.60, 0.38]
+assert V[('mean_auroc', 'erased')] == [0.85, 0.77, 0.86, 0.88, 0.86, 0.88, 0.90, 0.90, 0.85]
+assert V[('ladder_all', 'erased')] == [0.80, 0.48, 0.73, 0.61, 0.57, 0.54, 0.48, 0.74, 0.36]
 print('all 90 values match out/ablations/confound_balance/table.csv')
 
 # ---------------------------------------------------------------- draw

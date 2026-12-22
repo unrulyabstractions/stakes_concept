@@ -89,7 +89,7 @@ for model in sorted(SHORT, key=lambda m: SHORT[m]):
     for metric, _, kind, _ in COLS:
         r = wide[(model, metric)]
         u = cell(r['untrained'], kind)
-        if kind == 'auroc' and r['untrained'] >= FLAG:  # untrained but well above chance
+        if kind == 'auroc' and round(r['untrained'], 2) >= FLAG:  # untrained but well above chance
             u = rf'\rishade{{{shade(r["untrained"], kind)}}}{{\textcolor{{rinitred}}{{\textbf{{{r["untrained"]:.2f}}}}}}}'
         cells += [cell(r['trained'], kind), u]
     lines.append(SHORT[model] + ' & ' + ' & '.join(cells) + r' \\')

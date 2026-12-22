@@ -35,11 +35,11 @@ for full, short in ROWS:
 
 # values the table prints, asserted so a silent edit to the table fails this script
 EXPECT = {
-    'Labeler': (16, -0.013, -0.023, -0.002, -0.065),
-    'Writer, complete sets': (7, -0.014, -0.042, 0.023, -0.013),
-    'Writer, short sets': (7, -0.023, -0.041, -0.027, -0.113),
-    'Original tasks, cut\nto short-set size': (7, -0.002, -0.004, -0.013, -0.025),
-    'Stakes levels, 2 to 5': (4, -0.001, -0.016, -0.025, -0.069),
+    'Labeler': (16, -0.016, -0.030, -0.012, -0.104),
+    'Writer, complete sets': (7, -0.017, -0.048, 0.039, 0.011),
+    'Writer, short sets': (7, -0.020, -0.034, -0.005, -0.110),
+    'Original tasks, cut\nto short-set size': (7, -0.002, -0.006, -0.021, -0.031),
+    'Stakes levels, 2 to 5': (4, -0.004, -0.021, -0.016, -0.073),
 }
 for k, v in EXPECT.items():
     assert tuple(T[k].values()) == v, (k, T[k], v)
@@ -95,7 +95,7 @@ for ax, (km, kw, title) in zip(axes, PANELS):
         ax.plot([med, worst], [yi, yi], color=SPINE, lw=1.0, zorder=2, solid_capstyle='butt')
         ax.plot([worst], [yi], marker='|', ms=6, mew=1.2, color=CRIMSON if worst < 0 else COBALT, zorder=3)
         ax.scatter([med], [yi], s=16, color=CRIMSON if med < 0 else COBALT, zorder=4, linewidths=0)
-    ax.set_xlim(-0.125, 0.035)
+    ax.set_xlim(-0.125, 0.05)
     ax.set_xticks([-0.1, -0.05, 0])
     ax.set_xticklabels(['−0.10', '−0.05', '0'])
     ax.set_title(title, loc='left', fontweight='bold', color=INK, pad=3)

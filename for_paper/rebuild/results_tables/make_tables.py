@@ -188,8 +188,7 @@ if (M / 'out/ablations/confound_balance/table.csv').is_file():
         r'stakes correlate with the number of people affected at $\rho = 0.05$, $0.37$ and $0.70$ in the three kinds of '
         r'subset, and at $0.54$ in all tasks. \emph{Confounds erased:} we remove all four confounds linearly from the '
         r'activations. \emph{Levels far apart:} tasks of the top three levels that affect at most a small group, against '
-        r'tasks of the bottom three levels that affect a community or more. We refit the probes for this table, so the '
-        r'order correlations on the \evalset{Stakes ladder} set can differ from Table~\ref{tab:ladder} by 0.01.',
+        r'tasks of the bottom three levels that affect a community or more.',
         [''] + NAMES,
         body,
     )
