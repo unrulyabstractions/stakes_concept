@@ -492,7 +492,15 @@ y = np.array(rv('rho | arc length'))
 ax.axhline(0, color=SPINE, lw=0.6)
 ax.axvline(0, color=SPINE, lw=0.6)
 ax.scatter(x, y, s=16, color=INK, zorder=3, linewidths=0)
-off = {'Inkling': (-3, 3), 'Muse': (-3, -8), 'Nemotron': (3, -7), 'Qwen3.8': (3, 2), 'Llama': (3, 2), 'Olmo': (3, -8)}
+off = {
+    'Inkling': (-3, 3),
+    'Llama': (4, -2),
+    'Mistral': (4, -4),
+    'Muse': (-3, 3),
+    'Nemotron': (-4, -2),
+    'Olmo': (3, -8),
+    'Qwen4': (-4, 1),
+}
 for m, xi, yi in zip(MODELS, x, y):
     dx, dy = off.get(m, (3, 2))
     ax.annotate(
