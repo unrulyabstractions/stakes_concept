@@ -22,7 +22,7 @@ appears in the manuscript. Folder names follow the manuscript's numbering: `05_m
 is Section 5, and `E_guttman_full` is Appendix E. Section 2 (Related Work) and Appendix A
 (Stakes Rubric) report no computed values, so they have no folder.
 
-The values under `artifacts/manuscript/` come from the earlier pipeline with template deflation.
+The values under `artifacts/manuscript/` come from the fits of the four models on the principal coordinates.
 
 | Folder | Manuscript | Figures |
 |---|---|---|

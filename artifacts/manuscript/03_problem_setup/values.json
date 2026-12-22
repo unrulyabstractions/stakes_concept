@@ -17,23 +17,23 @@
     "layers": {
       "Gemma 4 31B": {
         "layer": 42,
-        "num_layers": null,
-        "layer_share": null
+        "num_layers": 60,
+        "layer_share": 0.7
       },
       "Mistral Small 3.2 24B": {
         "layer": 28,
-        "num_layers": null,
-        "layer_share": null
+        "num_layers": 40,
+        "layer_share": 0.7
       },
       "Muse Glimmer 30B": {
         "layer": 36,
-        "num_layers": null,
-        "layer_share": null
+        "num_layers": 52,
+        "layer_share": 0.6923076923076923
       },
       "Qwen3.8 27B": {
         "layer": 44,
-        "num_layers": null,
-        "layer_share": null
+        "num_layers": 64,
+        "layer_share": 0.6875
       }
     },
     "external_datasets": 4
