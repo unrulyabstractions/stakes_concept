@@ -33,7 +33,9 @@ FDIR = PAPER / 'figures' / KEY
 TDIR.mkdir(parents=True, exist_ok=True)
 FDIR.mkdir(parents=True, exist_ok=True)
 MODELS = ['Gemma', 'Inkling', 'Llama', 'Mistral', 'Muse', 'Nemotron', 'Olmo', 'Qwen3.8', 'Qwen4']
-VARIANT = 'level_register__principal'  # the primary full-space curve
+VARIANT = 'score_bins__principal'  # the primary full-space curve: anchors at 49 quantile bins of the stakes score
+LEVEL_VARIANT = 'level_scorebin__principal'  # anchors at six bins of the stakes score inside each level
+BCPC_NULL_VARIANT = 'level_register__principal'  # its null puts the level means themselves on a straight line
 
 # ---------------------------------------------------------------- sources
 REV = pd.read_csv(SRC / 'score_dimension/review/review_table.csv', index_col=0)  # readouts, geometry
@@ -44,12 +46,14 @@ A = pd.read_csv(SRC / 'score_dimension/table_a_beta_spectrum.csv', index_col=0)
 HO = pd.read_csv(SRC / 'score_dimension/table_b_heldout_spearman.csv')
 CR = pd.read_csv(SRC / 'score_dimension/table_b_eval_context_rho.csv')
 ID = pd.read_csv(SRC / 'score_dimension/table_c_intrinsic_dimension.csv', index_col=0)
-GEO = pd.read_csv(SRC / 'full_space_curve/table_geometry.csv')
-GEO = GEO[GEO.variant == VARIANT].set_index('model')
+GALL = pd.read_csv(SRC / 'full_space_curve/table_geometry.csv')
+GEO = GALL[GALL.variant == VARIANT].set_index('model')
+LSB = GALL[GALL.variant == LEVEL_VARIANT].set_index('model')
+BNULL = GALL[GALL.variant == BCPC_NULL_VARIANT].set_index('model')
 POL = pd.read_csv(SRC / 'full_space_curve/table_polygon.csv', index_col=0)
-CTX = pd.read_csv(SRC / 'full_space_curve/table_context_rho_primary.csv', index_col=0)
 EV = pd.read_csv(SRC / 'full_space_curve/table_evals.csv')
 EV = EV[EV.variant == VARIANT]
+CTX = EV.pivot(index='model', columns='readout', values='context_rho')
 EVM = pd.read_csv(SRC / 'full_space_curve/table_evals_mean.csv')
 EVM = EVM[EVM.variant == VARIANT].set_index('readout')
 
@@ -66,7 +70,8 @@ for m in MODELS:
         )
         < 1e-9
     ), m
-    assert GEO.loc[m, 'sel_degree'] == 3, m
+    assert GEO.loc[m, 'sel_degree'] == 3, m  # the caption and the text call the primary curve a cubic
+    assert abs(GEO.loc[m, 'bcpc_len_over_chord'] - BNULL.loc[m, 'bcpc_len_over_chord']) < 1e-9, m
 
 
 def fmt(x, d=2, sign=False):
@@ -243,7 +248,6 @@ def ho(fam, k, frame=HO):
 heat_rho = lambda v: rf'\heat{{{int(round(45 * max(0.0, min(1.0, (float(v) - 0.5) / 0.45))))}}}{{{fmt(v)}}}'
 t3 = [
     band('Principal coordinates of the training activations'),
-    row('Rank', [A.loc[m, 'rank'] for m in MODELS], lambda v: fmt(v, 0)),
     row('Participation ratio of task means', [ID.loc[m, 'taskmean_pr'] for m in MODELS], lambda v: fmt(v, 1)),
     row('TwoNN dimension of task means', [ID.loc[m, 'taskmean_twonn'] for m in MODELS], lambda v: fmt(v, 1)),
     row('Share of task-mean variance between levels', [ID.loc[m, 'taskmean_between_level_share'] for m in MODELS], fmt),
@@ -292,10 +296,11 @@ for m in MODELS:  # the full-rank refit is the stakes probe
 )
 
 # ---------------------------------------------------------------- Table 4: curve shape
-GALL = pd.read_csv(SRC / 'full_space_curve/table_geometry.csv')
-SB = GALL[GALL.variant == 'score_bins__principal'].set_index('model')
-N_DEG3 = int((GALL.sel_degree == 3).sum())
-N_FITS = len(GALL)
+SCORE_FITS = GALL[~GALL.variant.str.startswith('level_register')]
+REG_FITS = GALL[GALL.variant.str.startswith('level_register')]
+N_DEG3, N_FITS = int((SCORE_FITS.sel_degree == 3).sum()), len(SCORE_FITS)
+N_REG3, N_REG = int((REG_FITS.sel_degree == 3).sum()), len(REG_FITS)
+assert N_FITS == 36 and N_REG == 18
 turn_raw = rv('turning deg [0,1] raw BCPC')
 turn_w = rv('turning deg [0,1] whitened')
 lines = []
@@ -306,17 +311,22 @@ for i, m in enumerate(MODELS):
         turn_w[i],
         GEO.loc[m, 'full_turning_deg'],
         GEO.loc[m, 'bcpc_len_over_chord'],
-        GEO.loc[m, 'null_line_bcpc_lc_q95'],
+        BNULL.loc[m, 'null_line_bcpc_lc_q95'],
         GEO.loc[m, 'full_len_over_chord'],
         GEO.loc[m, 'null_line_full_lc_q95'],
         POL.loc[m, 'xfit_turn_at_L'],
         POL.loc[m, 'xfit_turn_at_H'],
+        100 * LSB.loc[m, 'span_tangent_energy_in_bcpc'],
         100 * GEO.loc[m, 'span_tangent_energy_in_bcpc'],
-        100 * SB.loc[m, 'span_tangent_energy_in_bcpc'],
     ]
-    assert c[3] > c[4] and c[5] > c[6], m
+    assert c[3] > c[4], m
     cols4.append(c)
 cols4 = np.array(cols4, float)
+BELOW_NULL = [m for m, c in zip(MODELS, cols4) if c[5] <= c[6]]
+assert BELOW_NULL == ['Muse'], BELOW_NULL  # the text says that the full-space curve exceeds its null in all models but one
+for m in MODELS:  # the caption says that the polygon turns most at low and least at high
+    t = POL.loc[m, [f'xfit_turn_at_{k}' for k in ('L', 'ML', 'MH', 'H', 'VH')]].to_numpy(float)
+    assert t.argmax() == 0 and t.argmin() == 3, m
 fmts4 = [lambda v: fmt(v, 0)] * 3 + [fmt] * 4 + [lambda v: fmt(v, 0)] * 4
 for m, c in zip(MODELS, cols4):
     lines.append(f'{m} & ' + ' & '.join(f(v) for f, v in zip(fmts4, c)) + r' \\')
@@ -326,22 +336,24 @@ head4 = (
     r' & \multicolumn{3}{c}{Turning (degrees)} & \multicolumn{4}{c}{Length / chord} & '
     r'\multicolumn{2}{c}{Polygon turn} & \multicolumn{2}{c}{Tangent in span (\%)} \\' + '\n'
     r'\cmidrule(lr){2-4} \cmidrule(lr){5-8} \cmidrule(lr){9-10} \cmidrule(lr){11-12}' + '\n'
-    r'Model & BCPC & BCPC, wh. & Full & BCPC & null & Full & null & \lvl{low} & \lvl{high} & Levels & Bins \\'
+    r'Model & BCPC & BCPC, wh. & Full & BCPC & null & Full & null & \lvl{low} & \lvl{high} & Per level & Global \\'
 )
 cap4 = (
     r'''    \textbf{Shape of the stakes curve between \lvl{very\_low} and \lvl{catastrophic}.}
-    \emph{BCPC:} the cubic curve in BCPC1--6 that we use in the main text, in plain coordinates or in the whitened metric (wh.).
-    \emph{Full:} the curve that we fit in the full space of the principal coordinates through the mean of each combination of level and register.
+    \emph{BCPC:} the cubic curve in BCPC1--6 that we use in the main text, in unwhitened coordinates or in the whitened metric (wh.).
+    \emph{Full:} the curve that we fit in the full space of principal coordinates through the prompt means of 49 quantile bins of the stakes score.
     \emph{Turning:} the total change in the direction of the tangent along the curve.
     \emph{Length / chord:} the length of the curve divided by the straight-line distance between its ends.
     \emph{Null:} the 95th percentile of the length-to-chord ratio over 30 resamples of the tasks, where in each resample we move every anchor onto a straight line.
+    For the BCPC curve, the anchors that we move are the means of each combination of level and register, which also places the level means on the line.
     \emph{Polygon turn:} the angle between successive segments of the polygon that joins the seven level means in the full space, cross-fitted on two halves of the tasks.
     It is largest at \lvl{low} and smallest at \lvl{high} in every model.
     \emph{Tangent in span:} the share of the squared tangent of the full-space curve that lies in BCPC1--6.
-    We give it for anchors at the stakes levels and for label-free anchors at 49 quantile bins of the stakes score.
-    When we select the degree of the curve on held-out tasks, degree 3 is selected in '''
+    \emph{Per level:} the anchors are six quantile bins of the stakes score inside each level.
+    \emph{Global:} the anchors are the 49 quantile bins over all training prompts, which do not use the labels directly.
+    Over these two sets of anchors and two fitting methods, cross-validation selects degree 3 in '''
     + f'{N_DEG3} of {N_FITS}'
-    + r''' fits over the three anchor schemes and two fitting methods.'''
+    + r''' fits.'''
 )
 (TDIR / 'shape.tex').write_text(
     widetable(cap4, 'tab:curve_geometry_shape', lines, cols='@{}lccccccccccc@{}', head=head4)
@@ -381,13 +393,13 @@ head5 = (
     r'\cmidrule(lr){2-11} \cmidrule(lr){12-12} \cmidrule(lr){13-13}' + '\n'
     r'Score & ' + ' & '.join(MODELS) + r' & Mean & Mean & Mean \\'
 )
-cap5 = r'''    \textbf{Scores from principal curves fitted in the full space of the principal coordinates, compared with the stakes score, the arc length of the main text and a straight line.}
+cap5 = r'''    \textbf{Scores from principal curves fitted in the full space of principal coordinates, compared with the stakes score, the arc length of the main text and a straight line.}
     \emph{Context $\rho$:} mean within-task Spearman $\rho$ on the \evalset{Context} set, shaded as in Table~\ref{tab:curve_geometry_context}.
     \emph{Order $\rho$:} the order correlation, a mean over the 50 scenarios of \evalset{Stakes ladder} in the stakes frame.
     \emph{AUROC:} mean over the four external datasets.
     \emph{BCPC cubic (paper):} the arc length $a_i$ that we use in the main text, measured in the whitened metric of BCPC1--6.
-    \emph{Full curve:} the principal curve fitted in the full space of the principal coordinates.
-    \emph{Full metric:} the whitened metric built in the full space of the principal coordinates.
+    \emph{Full curve:} the principal curve fitted in the full space of principal coordinates, through the 49 quantile bins of the stakes score.
+    \emph{Full metric:} the whitened metric built in the full space of principal coordinates.
     \emph{In BCPC:} the full curve projected onto BCPC1--6, with arc length measured in the whitened metric of the main text.
     \emph{Straight line:} the degree-one fit through the same anchors, which gives the same score in both metrics.
     Figure~\ref{fig:curve_geometry_readouts} shows the order correlation and the AUROC of every model.'''
