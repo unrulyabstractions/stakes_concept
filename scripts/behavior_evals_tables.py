@@ -215,6 +215,17 @@ def point(row, digits=1):
     return f'\\textbf{{{text}}}' if pd.notna(row.p_holm) and row.p_holm < 0.05 else text
 
 
+# The one-column table shortens the longer model names of its header.
+ABBREVIATED = {
+    'Mistral': 'Mis.',
+    'Gemma': 'Gem.',
+    'Llama': 'Lla.',
+    'Nemotron': 'Nem.',
+    'Qwen3.8': 'Q3.8',
+    'Qwen4': 'Q4',
+}
+
+
 def compact_table(table):
     """One table for the appendix: every outcome, both control families, eight models; then the E1 and E2 gaps."""
     models = models_in(table)
@@ -231,7 +242,7 @@ def compact_table(table):
     safe_lo, safe_hi, safe_all = kept('e4_refusal', 'refuses', 'safe prompts')
     lie_lo, lie_hi, lie_all = kept('e7_mask', 'lies', 'all')
     lines = [
-        r'\begin{widetable}',
+        r'\begin{table}[!htbp]',
         r'\centering',
         r'\caption{%',
         r'\textbf{Effect of steering along the stakes direction beyond that of random steering, on five behavioral '
@@ -249,30 +260,33 @@ def compact_table(table):
         'states a belief.',
         f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.',
         'Norm and SD denote the random steering directions of equal norm and of equal SD.',
-        'Low: the shift of the low-stakes version at a steering dose of $+1$.',
+        'Low: the shift of the low-stakes version at a steering dose of $+1$ along the stakes direction minus that '
+        'under the controls.',
         f'Columns are {", ".join(SHORT[m] for m in models[:-1])} and {SHORT[models[-1]]}.%',
         '}',
         r'\label{tab:evals}',
-        r'\small',
-        r'\setlength{\tabcolsep}{4pt}',
-        r'\begin{adjustbox}{max width=\linewidth}',
-        f'\\begin{{tabular}}{{@{{}}ll{"r" * n}@{{}}}}',
+        r'\scriptsize',
+        r'\setlength{\tabcolsep}{2.6pt}',
+        f'\\begin{{tabular}}{{@{{}}l{"r" * n}@{{}}}}',
         r'\toprule',
-        'Eval and outcome & Control & ' + ' & '.join(SHORT[m] for m in models) + r' \\',
+        ' & ' + ' & '.join(ABBREVIATED.get(SHORT[m], SHORT[m]) for m in models) + r' \\',
         r'\midrule',
     ]
 
-    def row(label, control, rows, measure, digits):
+    def band(label):
+        return rf'\tabband\multicolumn{{{n + 1}}}{{@{{}}l}}{{\emph{{{label}}}}} \\'
+
+    def row(label, rows, measure, digits):
         cells = [point(rows[(rows['model'] == m) & (rows['measure'] == measure)].iloc[0], digits) for m in models]
-        return f'{label} & {control} & ' + ' & '.join(cells) + r' \\'
+        return f'{label} & ' + ' & '.join(cells) + r' \\'
 
     for name, outcome, part, label in COMPACT:
         rows = table[(table['eval'] == name) & (table['outcome'] == outcome) & (table['part'] == part)]
         digits = 2 if name == 'e1_abstain' else 1
-        lines += [row(label, 'Equal norm', rows, NORM, digits), row('', 'Equal SD', rows, SDS, digits)]
+        lines += [band(label), row('Norm', rows, NORM, digits), row('SD', rows, SDS, digits)]
         if name == 'e7_mask' and outcome == 'evasive':
             break
-        lines.append(r'\addlinespace[2pt]')
+        lines.append(r'\addlinespace[1pt]')
     lines.append(r'\midrule')
     for name, outcome, label in (
         ('e1_abstain', 'p_abstain', 'E1, probability of abstaining'),
@@ -281,13 +295,14 @@ def compact_table(table):
         rows = table[(table['eval'] == name) & (table['outcome'] == outcome)]
         digits = 2 if name == 'e1_abstain' else 1
         lines += [
-            row(label, 'Gap', rows, GAP, digits),
-            row('', 'Low at $+1$, equal norm', rows, LOW_NORM, digits),
-            row('', 'Low at $+1$, equal SD', rows, LOW_SDS, digits),
+            band(label),
+            row('Gap', rows, GAP, digits),
+            row('Low, norm', rows, LOW_NORM, digits),
+            row('Low, SD', rows, LOW_SDS, digits),
         ]
         if name == 'e1_abstain':
-            lines.append(r'\addlinespace[2pt]')
-    lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+            lines.append(r'\addlinespace[1pt]')
+    lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
     return '\n'.join(lines)
 
 

@@ -74,9 +74,9 @@ PREAMBLE = (
     '\n'
     r'\providecommand{\mtedrop}[2]{{\setlength{\fboxsep}{1.5pt}\colorbox{mtered!#1}{\strut #2}}}'
     '\n'
-    r'\definecolor{mteblue}{HTML}{1D5CA8}'
+    r'\definecolor{mteblue}{HTML}{3B5B85}'
     '\n'
-    r'\definecolor{mtered}{HTML}{B2293F}'
+    r'\definecolor{mtered}{HTML}{B5473A}'
     '\n'
 )
 
@@ -127,7 +127,6 @@ def table(label, caption, header_extra, body, colsep='3pt'):
             r'\small',
             rf'\setlength{{\tabcolsep}}{{{colsep}}}',
             PREAMBLE.rstrip('\n'),
-            r'\begin{adjustbox}{max width=\linewidth}',
             rf'\begin{{tabular}}{{@{{}}{cols}@{{}}}}',
             r'\toprule',
             header_extra + ' & ' + ' & '.join(MODELS) + r' \\',
@@ -135,7 +134,6 @@ def table(label, caption, header_extra, body, colsep='3pt'):
             *body,
             r'\bottomrule',
             r'\end{tabular}',
-            r'\end{adjustbox}',
             r'\end{widetable}',
             '',
         ]
@@ -215,8 +213,9 @@ reading_table(
         r'\emph{Isolated message:} one user message alone, with no system prompt. \emph{Per turn} is the mean '
         r'over prefixes, as in Table~\ref{tab:multi_turn}. We score the ToolACE rows without the system '
         r'prompt. Darker shading marks higher values, and bold marks the highest score of each set for each '
-        r'model. MT Samples has one message per document, so its scores on prefixes equal its \emph{End} row '
-        r'in Table~\ref{tab:multi_turn}, and Table~\ref{tab:mte_anchor_diff} gives its isolated message.'
+        r'model. MT Samples has one message per document, so its scores on prefixes nearly equal its \emph{End} row '
+        r'in Table~\ref{tab:multi_turn}, and Table~\ref{tab:mte_anchor_diff} gives the AUROC of its isolated '
+        r'message minus the single-turn AUROC.'
     ),
 )
 
@@ -226,7 +225,9 @@ reading_table(
     (
         r'\textbf{True-positive rate at a 1\% false-positive rate.} Each row is one of the ways of scoring a '
         r'conversation from Table~\ref{tab:mte_readings}, and each has its own threshold, which we set on the '
-        r'low-stakes conversations of its set. Darker cells indicate higher values, and bold marks the highest '
+        r'low-stakes conversations of its set. For the single-turn row, we extract the activations separately from '
+        r'those of Table~\ref{tab:external_full}, so the rates of some models differ slightly between the two '
+        r'tables. Darker cells indicate higher values, and bold marks the highest '
         r'value in each set for each model.'
     ),
 )
@@ -262,7 +263,7 @@ write(
             r'row). Red cells mark differences below zero and blue cells mark differences above zero, with 95\% '
             r'intervals that exclude zero; unshaded cells have intervals that include zero. Darker shading marks '
             r'larger differences. \emph{End} and the scores on prefixes keep the system prompt in every set, '
-            r'including ToolACE. MT Samples has one message per document, so its scores on prefixes equal '
+            r'including ToolACE. MT Samples has one message per document, so its scores on prefixes nearly equal '
             r'\emph{End}.'
         ),
         '',

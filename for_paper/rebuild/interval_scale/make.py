@@ -109,27 +109,28 @@ def heat(text, pct):
 
 
 PREAMBLE = [
-    r'\definecolor{iscobalt}{HTML}{1D5CA8}\definecolor{iscrimson}{HTML}{B2293F}',
-    r'\def\ish#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!#1}{\strut #2}}}',
-    r'\def\ishw#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!#1}{\strut\textcolor{white}{#2}}}}',
-    r'\def\isr#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscrimson!#1}{\strut #2}}}',
+    r'\definecolor{iscobalt}{HTML}{3B5B85}\definecolor{iscrimson}{HTML}{B5473A}',
+    r"% Shading scaled to the paper's maximum of 45 (char codes: 45/70), with black text throughout.",
+    r'\def\ish#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!\the\numexpr#1*`\-/`\F\relax}{\strut #2}}}',
+    r'\def\ishw#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscobalt!\the\numexpr#1*`\-/`\F\relax}{\strut{#2}}}}',
+    r'\def\isr#1#2{{\setlength{\fboxsep}{1.5pt}\colorbox{iscrimson!\the\numexpr#1*`\-/`\F\relax}{\strut #2}}}',
 ]
 
 
-def write(name, caption, label, pre_header, header, rows, colspec):
-    lines = [r'\begin{widetable}', r'\centering'] + PREAMBLE[:4] + [r'\caption{%']
+def write(name, caption, label, pre_header, header, rows, colspec, sep=None):
+    lines = [r'\begin{widetable}', r'\centering'] + PREAMBLE[:5] + [r'\caption{%']
     lines += ['    ' + c for c in caption] + [
         '}',
         rf'\label{{{label}}}',
         r'\small',
-        r'\begin{adjustbox}{max width=\linewidth}',
+        *([rf'\setlength{{\tabcolsep}}{{{sep}}}'] if sep else []),
         rf'\begin{{tabular}}{{{colspec}}}',
         r'\toprule',
     ]
     lines += pre_header + [header + r' \\', r'\midrule']
     for r in rows:
         lines.append(r if isinstance(r, str) else ' & '.join(r) + r' \\')
-    lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
+    lines += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}', '']
     (TAB / f'{name}.tex').write_text('\n'.join(lines))
 
 
@@ -194,6 +195,7 @@ write(
     'Model & Rise & Linearity & Rise & Linearity & Rise & Linearity',
     rows,
     '@{}lcccccc@{}',
+    sep='4pt',
 )
 
 # ============================================================================ 2. how much is the number
@@ -263,8 +265,8 @@ write(
         r'\emph{Ratio:} the control slope divided by the stakes slope.',
         r'\emph{Rise, net:} the number of scenarios whose net slope is positive.',
         r'\emph{Label:} we hold all 24 predicaments at their middle step and add the number of each scenario as a reference number, so that only the number changes.',
-        r'\emph{Mean:} the plain mean over the models in the column.',
-        r'Slate shading marks slopes that carry the stakes, and red shading marks slopes and ratios that carry the number alone.%',
+        r'\emph{Mean:} the unweighted mean over the models in the column, except for \emph{Rise, net}, where it is the total over the models.',
+        r'Slate shading marks slopes that reflect the stakes, and red shading marks slopes and ratios that reflect the number alone.%',
     ],
     'tab:is_number',
     [
@@ -331,14 +333,14 @@ write(
         r'\textbf{Whether each doubling changes the stakes score by the same amount within a stakes level.}',
         r'\emph{U/L:} the distance per doubling in the upper half of a level divided by the distance per doubling in its lower half.',
         r'\emph{E/M:} the distance per doubling in the outer quarters of a level divided by the distance per doubling in its middle half.',
-        r'A score that stays flat within each class and jumps between classes would raise E/M.',
+        r'A score that changes little within each level and changes abruptly between levels would raise E/M.',
         r'We report the estimates with 95\% intervals that combine the bootstrap over scenarios and the refits of the probe.',
         r'We determine the position of a prompt within its level from the other prompts of its scenario.',
         r'Bold marks an interval that lies inside the margin $[0.8, 1.25]$ that we fixed in advance, which indicates equal steps.',
         r'No interval excludes 1, which would indicate unequal steps.',
         r'Darker shading indicates a narrower interval.',
         r'\emph{Pooled:} the inverse-variance mean of the nine models.',
-        r"\emph{One step:} within each level, we test the null hypothesis that all scenarios with a prompt in the level share one slope per doubling, and we adjust the $p$ values over the levels by Holm's method.",
+        r"\emph{One slope:} within each level, we test the null hypothesis that all scenarios with a prompt in the level share one slope per doubling, and we adjust the $p$ values over the levels by Holm's method.",
         r'For each set, we take the smallest adjusted $p$ over the levels, and we report the largest of these values over the three sets.',
         r'We shade this value where it is below 0.05, which means that, in every set, the test rejects one shared slope in at least one level.%',
     ],
@@ -347,9 +349,10 @@ write(
         r' & \multicolumn{2}{c}{\evalset{Stakes ladder}} & \multicolumn{2}{c}{Emergency doubling} & \multicolumn{2}{c}{Everyday doubling} & \\',
         r'\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}',
     ],
-    r'Model & U/L & E/M & U/L & E/M & U/L & E/M & One step $p$',
+    r'Model & U/L & E/M & U/L & E/M & U/L & E/M & One slope $p$',
     rows,
     '@{}lccccccc@{}',
+    sep='2.3pt',
 )
 
 # ============================================================================ 4. what the test can see
@@ -381,10 +384,10 @@ write(
     'power',
     [
         r'\textbf{Power of the equal-step test on simulated stakes scores.}',
-        r'We simulate stakes scores that keep the scenarios, levels, fitted lines and residual noise of each model, and we plant one shape at a time (300 simulations per shape).',
-        r'Interval: every doubling changes the score by the same amount (share judged equal, by U/L).',
-        r'Saturating: per doubling, the score changes a third as much in the upper half of each level as in its lower half (share judged unequal, by U/L).',
-        r'Staircase: the score changes nine times as much in the outer quarters of each level as in its middle half (share judged unequal, by E/M).',
+        r'We simulate stakes scores that keep the scenarios, levels, fitted lines and residual noise of each model, and we build one known shape at a time into the simulated scores (300 simulations per shape).',
+        r'\emph{Interval:} every doubling changes the score by the same amount, and we give the share of simulated scores that U/L judges equal.',
+        r'\emph{Saturating:} per doubling, the score changes a third as much in the upper half of each level as in its lower half, and we give the share that U/L judges unequal.',
+        r'\emph{Staircase:} the score changes nine times as much in the outer quarters of each level as in its middle half, and we give the share that E/M judges unequal.',
         r'Darker shading marks a larger share.%',
     ],
     'tab:is_power',
@@ -440,12 +443,12 @@ for m in MODELS:
 write(
     'drift',
     [
-        r'\textbf{How far the activations that we extracted with the doubling families drift from the activations on which we fitted the probe.}',
-        r'We extracted the activations of the 118 prompts of the \evalset{Non-monotonic} set together with the training prompts, and again together with the doubling families. All values are percentages of the distance from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.',
-        r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the mean and the standard deviation of the change in position, taking the largest value over the extraction and its two passes in random batch order.',
+        r'\textbf{How far the positions of the prompts drift between the extraction with the doubling families and the extraction on which we fitted the probe.}',
+        r'We extracted the activations of 118 prompts of the \evalset{Non-monotonic} set together with the training prompts, and again together with the doubling families. We exclude the two prompts of this set whose reading is zero, since zero has no logarithm. All values are percentages of the distance from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.',
+        r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the mean and the standard deviation of the change in position, taking the largest value over the separate extraction and its two passes in random batch order.',
         r'\emph{Largest:} the largest change of a single prompt.',
         r'\emph{Batches:} the standard deviation of the change in position between each of the two passes of the doubling families in random batch order and the mean of the two passes, taking the largest value over both passes and both sets of doubling families.',
-        r'Shaded cells exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). Llama\textquotesingle s two extractions give identical positions of the \evalset{Non-monotonic} prompts.%',
+        r"Shaded cells in the SD and Batches columns exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). We do not shade the Shift column. In Inkling, the shift of the arc length also exceeds one step, and the SD column already flags the arc length of this model. Llama's two extractions give identical positions of the \evalset{Non-monotonic} prompts.%",
     ],
     'tab:is_drift',
     [
@@ -455,6 +458,7 @@ write(
     r'Model & Step & Shift & SD & Largest & Batches & Step & Shift & SD & Largest & Batches',
     rows,
     '@{}lcccccccccc@{}',
+    sep='4pt',
 )
 
 # ============================================================================ figure

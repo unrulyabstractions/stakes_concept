@@ -65,7 +65,7 @@ def lengthrow(readout, quantity):
 MACROS = r"""\providecommand{\spblue}[2]{{\setlength{\fboxsep}{1.2pt}\colorbox{spblue!#1}{\strut #2}}}
 \providecommand{\spgray}[2]{{\setlength{\fboxsep}{1.2pt}\colorbox{black!#1}{\strut #2}}}
 \providecommand{\spci}[2]{{\scriptsize\,[#1,\,#2]}}
-\definecolor{spblue}{HTML}{2A78D6}
+\definecolor{spblue}{HTML}{3B5B85}
 """
 
 
@@ -121,7 +121,6 @@ lines = [
     r'}',
     r'\label{tab:severity_people_effects}',
     r'\small',
-    r'\begin{adjustbox}{max width=\linewidth}',
     r'\begin{tabular}{@{}l' + 'c' * len(COLS1) + '@{}}',
     r'\toprule',
     'Model & ' + ' & '.join(c[1] for c in COLS1) + r' \\',
@@ -153,7 +152,7 @@ for readout, title in (('words', 'Words'), ('characters', 'Characters')):
     for q in ('conflict_by_severity', 'conflict_corner', 'agreeing_by_severity'):
         cells.append(f2(lengthrow(readout, q).estimate))
     lines.append(f'{title} & ' + ' & '.join(cells) + r' \\')
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}']
 (PAPER / 'tables' / KEY).mkdir(parents=True, exist_ok=True)
 (PAPER / 'tables' / KEY / 'effects.tex').write_text('\n'.join(lines) + '\n')
 
@@ -162,29 +161,31 @@ COLS2 = [
     ('people_effect_trivial', 'Trivial'),
     ('people_effect_serious', 'Serious'),
     ('people_effect_grave', 'Grave'),
-    ('interaction', r'Sev.\,$\times$\,people'),
-    ('incidental_effect', 'Incidental'),
+    ('interaction', r'\sphead{Sev.\,$\times$\\people}'),
+    ('incidental_effect', r'\sphead{Inci-\\dental}'),
     ('phrase_effect', 'Phrase'),
-    ('people_net', 'Net people'),
+    ('people_net', r'\sphead{Net\\people}'),
 ]
 lines = [
     MACROS,
-    r'\begin{widetable}',
+    r'\providecommand{\sphead}[1]{\begin{tabular}[b]{@{}c@{}}#1\end{tabular}}',
+    '',
+    r'\begin{table}[tbp]',
     r'\centering',
     r'\caption{%',
     r'    \textbf{Where the people effect comes from.}',
     r'    Each value is a mean over the 40 scenarios, in units of the score per step.',
     r'    Trivial, Serious, Grave: the people effect among the prompts with that severity of harm.',
     r'    Sev.\,$\times$\,people: the interaction between the severity code and the people code.',
-    r'    Incidental: the people effect when the phrase about people appears in an aside and a single person, with no number given, faces the serious harm.',
+    r'    Incidental: the people effect when the phrase about people appears in an additional harmless sentence and a single person, with no number given, faces the serious harm.',
     r'    Phrase: the people effect when the prompt only asks for an operation on the phrase about people as text.',
     r'    Net people: the people effect minus the incidental effect.',
-    r'    Drift: standard deviation of the change in score, between the two activation captures, of a reference set that we score in both.',
+    r'    Drift: standard deviation of the change in score, between the two scoring passes, of a reference set that we score in both.',
     r'    Darker gray shading marks a larger absolute value; bold marks a value whose 95\% interval over scenarios and probe refits excludes zero.%',
     r'}',
     r'\label{tab:severity_people_controls}',
-    r'\small',
-    r'\begin{adjustbox}{max width=\linewidth}',
+    r'\scriptsize',
+    r'\setlength{\tabcolsep}{1.2pt}',
     r'\begin{tabular}{@{}l' + 'c' * (len(COLS2) + 1) + '@{}}',
     r'\toprule',
     r' & \multicolumn{3}{c}{People effect within} & & \multicolumn{3}{c}{Controls} & \\',
@@ -204,7 +205,7 @@ for readout, title in READOUTS:
         d = row(m, readout, 'severity_effect').drift_sd
         cells.append(gray(d, 0.15, f3(d)))
         lines.append(f'{m} & ' + ' & '.join(cells) + r' \\')
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}']
 (PAPER / 'tables' / KEY / 'controls.tex').write_text('\n'.join(lines) + '\n')
 
 # ---------------------------------------------------------------- figure: factorial means

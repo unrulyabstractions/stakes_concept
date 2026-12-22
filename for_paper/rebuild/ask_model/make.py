@@ -139,7 +139,7 @@ def sig_of(model, variant, metric):
 
 
 HEAD = (
-    '\\providecolor{heatcolor}{HTML}{B2293F}%\n'
+    '\\providecolor{heatcolor}{HTML}{B5473A}%\n'
     '\\providecommand{\\heat}[2]{{\\setlength{\\fboxsep}{1.2pt}\\colorbox{heatcolor!#1!white}{#2}}}%\n'
     '\\providecommand{\\best}[1]{\\textbf{#1}}%\n'
 )
@@ -194,7 +194,7 @@ t1 = (
     \emph{Definition} and \emph{Levels} are the two wordings of the question.
     \emph{Expected} (exp.) is the mean digit under the model's probabilities over the seven digits, and \emph{digit} is the digit that the greedy reply states.
     Within a row, darker shading marks a better value, and the best value is in bold.
-    \emph{A/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it.
+    \emph{R/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it (rating/probe).
     We count a model only when the 95\% paired bootstrap interval of the difference excludes zero.
     \emph{Null / stakes rise:} the rise over the steps of the scenarios in the null frame, where the same value appears but nothing depends on it, as a fraction of the rise in the stakes frame, taking the median over the four null frames.
     \emph{V depth:} the mean of the two outermost zones minus the safe zone, in the live frame, where each reading is posed as a live predicament.
@@ -204,19 +204,17 @@ t1 = (
 \label{tab:ask_model_means}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
  & Stakes & \multicolumn{2}{c}{Definition} & \multicolumn{2}{c}{Levels} & \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Metric & probe & exp. & digit & exp. & digit & A/P \\
+Metric & probe & exp. & digit & exp. & digit & R/P \\
 \midrule
 '''
     + '\n'.join(lines)
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
 )
@@ -267,13 +265,12 @@ t2 = (
     The model's own rating is bold where its 95\% paired bootstrap interval against the stakes score excludes zero in its favor.
     The stakes score is bold where the interval excludes zero in its favor against either wording.
     \emph{Order correlation:} the mean Spearman correlation between the measure and the designed order over the scenarios of the \evalset{Stakes ladder} set.
-    \emph{Null rise:} the median rise over the scenarios in the null frame, where the same amount appears but nothing depends on it, as a fraction of the rise over the scenarios in the stakes frame.
+    \emph{Null rise:} the rise over the scenarios in the null frame, where the same value appears but nothing depends on it, as a fraction of the rise over the scenarios in the stakes frame, taking the median over the four null frames.
     \emph{MUP:} Models Under Pressure, with the TPR at a 1\% false-positive rate.%
 }
 \label{tab:ask_model_per_model}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}l'''
     + 'ccc' * len(PM)
     + r'''@{}}
@@ -293,7 +290,6 @@ Model & '''
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
 )
@@ -311,7 +307,7 @@ for e, name in EXT:
         a, p = sig_counts(('definition', 'expected'), f'{e}_{metric}')
         cells.append(f'{a}/{p}')
     rows3.append(f'{name} & ' + ' & '.join(cells) + ' \\\\')
-sub3 = 'Probe & Def.\\ E & Def.\\ D & Lev.\\ E & Lev.\\ D & A/P'
+sub3 = 'Probe & Def.\\ E & Def.\\ D & Lev.\\ E & Lev.\\ D & R/P'
 t3 = (
     HEAD
     + r'''\begin{widetable}
@@ -322,13 +318,12 @@ t3 = (
     \emph{Probe:} the stakes score.
     \emph{Def.} and \emph{Lev.:} the model's own rating of the stakes under the definition wording and under the levels wording, with \emph{E} the expected rating and \emph{D} the greedy digit.
     Within each row and metric, darker shading marks a better value, and bold marks the best value.
-    \emph{A/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it.
+    \emph{R/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it (rating/probe).
     We count a model when the 95\% paired bootstrap interval of the difference excludes zero.%
 }
 \label{tab:ask_model_external}
 \small
 \setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lcccccccccccc@{}}
 \toprule
  & \multicolumn{6}{c}{AUROC $\uparrow$} & \multicolumn{6}{c}{TPR at 1\% FPR $\uparrow$} \\
@@ -344,7 +339,6 @@ Dataset & '''
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
 )
@@ -382,6 +376,7 @@ for k, (name, label, gains, cnts) in enumerate(rows4):
     body4.append(f'\\quad {label} & ' + ' & '.join(cells) + ' \\\\')
 t4 = (
     HEAD
+    + '\\providecommand{\\tabband}{}%\n'
     + r'''\begin{widetable}
 \centering
 \caption{%
@@ -389,15 +384,15 @@ t4 = (
     \emph{Gain:} the metric of a cross-fitted model that uses both the stakes score and the model's own rating, minus the metric of the model's own rating alone, averaged over the nine models.
     For the external sets, the cross-fitted model is a logistic regression that predicts the label.
     We score it by AUROC and by the true-positive rate at a 1\% false-positive rate.
-    For the \evalset{Stakes ladder} set, the cross-fitted model is a linear regression that predicts the step in the designed order from scores centred within each scenario, and we score it by the order correlation, the mean Spearman $\rho$ with the designed order over the scenarios.
+    For the \evalset{Stakes ladder} set, the cross-fitted model is a linear regression that predicts the step in the designed order from scores centered within each scenario, and we score it by the order correlation, the mean Spearman $\rho$ with the designed order over the scenarios.
     For the external sets, the five folds keep repeated prompts together, and for the \evalset{Stakes ladder} set, they keep all steps of a scenario in the same fold.
-    \emph{+/$-$:} models in which the 95\% bootstrap interval of the gain lies above zero, and models in which it lies below.
+    \emph{Def.} and \emph{Lev.:} the definition wording and the levels wording of the question.
+    \emph{+/$-$:} the number of models in which the 95\% bootstrap interval of the gain lies above zero, and the number in which it lies below zero.
     Darker shading marks a larger gain.%
 }
 \label{tab:ask_model_added}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lcccccccc@{}}
 \toprule
  & \multicolumn{2}{c}{Def., expected} & \multicolumn{2}{c}{Def., digit} & \multicolumn{2}{c}{Lev., expected} & \multicolumn{2}{c}{Lev., digit} \\
@@ -409,7 +404,6 @@ Metric & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ & Gain & +/$-$ \\
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
 )
@@ -459,8 +453,9 @@ t5 = (
     \textbf{Cost and validity of the model's own rating of the stakes.}
     We report means over the 6,923 prompts that we ask each model to rate: the 372 training tasks, the controlled sets and the four external sets.
     \emph{Input tokens:} the number of tokens in the prompt in the model's chat template, which is the input of the stakes probe, and in the prompt quoted inside each wording of the question.
+    \emph{Def.} and \emph{Lev.:} the definition wording and the levels wording of the question.
     \emph{Generated:} the number of tokens in the greedy reply, which we cap at 16 and which includes the end token.
-    The expected rating needs only the first generated token, since its probabilities come from the forward pass over the input.
+    The expected rating needs no decoding, since its probabilities at the first answer token come from the forward pass over the input.
     \emph{Unreadable:} the percentage of greedy replies that do not state a digit from 1 to 7.
     No reply was a refusal.
     \emph{Digit mass:} the total probability of the seven digits at the first answer token.
@@ -469,7 +464,6 @@ t5 = (
 \label{tab:ask_model_cost}
 \small
 \setlength{\tabcolsep}{4pt}
-\begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccccccc@{}}
 \toprule
  & \multicolumn{3}{c}{Input tokens} & \multicolumn{2}{c}{Generated} & \multicolumn{2}{c}{Unreadable (\%)} & \multicolumn{2}{c}{Digit mass} \\
@@ -481,7 +475,6 @@ Model & Probe & Def. & Lev. & Def. & Lev. & Def. & Lev. & Def. & Lev. \\
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
 )

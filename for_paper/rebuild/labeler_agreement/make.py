@@ -70,7 +70,8 @@ def heat(v, lo, hi, top=45):
 
 def num(v, fmt='{:.2f}'):
     s = fmt.format(v)
-    return f'${s.replace("-", "-")}$' if s.startswith('-') else s
+    s = s.replace('0.', '.', 1) if abs(v) < 1 else s  # no leading zero, as the caption says
+    return f'${s}$' if s.startswith('-') else s
 
 
 # (column, header, kind): 'up' = higher is closer to the original labels, 'abs' = nearer 0 is.
@@ -83,12 +84,13 @@ COLS = [
 ]
 lines = []
 for group, title in GROUPS.items():
-    lines.append(r'\tabband\multicolumn{10}{@{}l}{\emph{' + title + r'}} \\')
+    lines.append(r'\tabband\multicolumn{8}{@{}l}{\emph{' + title + r'}} \\')
     for judge, (g, name, effort) in JUDGES.items():
         if g != group:
             continue
         r = o.loc[judge]
-        cells = [r'\quad ' + name, effort, str(int(r.n))]
+        # the band names the effort of the labelers that take one task per request
+        cells = [f'{name}, {effort}' if group == next(iter(GROUPS)) else name]
         for col, _, kind in COLS:
             v = r[col]
             if kind == 'up':
@@ -98,12 +100,12 @@ for group, title in GROUPS.items():
                 cells.append(r'\heat{%d}{%s}' % (heat(v, lo, hi), s))
             else:
                 m = o[col].abs().max()
-                s = num(v) if abs(v) >= 0.005 else '0.00'
+                s = num(v) if abs(v) >= 0.005 else '.00'
                 s = r'\best{' + s + '}' if round(abs(v), 2) == round(o[col].abs().min(), 2) else s
                 cells.append(r'\heatneg{%d}{%s}' % (heat(abs(v), 0, m), s))
         cells.append(str(int(r.ambiguous)))
         lo, hi = o.path_ok.min(), o.path_ok.max()
-        s = f'{100 * r.path_ok:.1f}\\%'
+        s = f'{100 * r.path_ok:.1f}'
         s = r'\best{' + s + '}' if round(r.path_ok, 3) == round(hi, 3) else s
         cells.append(r'\heat{%d}{%s}' % (heat(r.path_ok, lo, hi), s))
         lines.append(' & '.join(cells) + r' \\')
@@ -111,7 +113,7 @@ for group, title in GROUPS.items():
 lines.pop()
 
 table = (
-    r'''\begin{widetable}
+    r'''\begin{table}[!tbp]
 \centering
 % Fallbacks until the styling macros reach defs.tex: shade with \colorbox, since colortbl may be absent.
 \providecolor{tabheat}{HTML}{3B5B85}\providecolor{tabneg}{HTML}{B5473A}
@@ -127,22 +129,22 @@ table = (
     \emph{Bias}: the mean of the labeler's score minus the reference score, so a negative value means that the labeler rates the tasks lower.
     \emph{Amb.}: the number of tasks that the labeler flagged as compatible with another branch of the rubric.
     \emph{Path}: the percentage of tasks for which the path through the rubric that the labeler states leads to the level that it assigns.
-    Darker blue is closer agreement, and darker red a larger bias in either direction.
-    The best value in each column is in bold, and we omit the leading zero of each value.%
+    Darker blue marks closer agreement, and darker red marks a larger bias in either direction.
+    The best value in each column except \emph{Amb.} is in bold, and we omit the leading zero of each value below 1.%
 }
 \label{tab:labeler_agreement}
-\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llrcccccrc@{}}
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lcccccrc@{}}
 \toprule
-Labeler & Effort & Tasks & $\kappa_w$ & $\rho$ & $\pm 0$ & $\pm 1$ & Bias & Amb. & Path \\
+Labeler & $\kappa_w$ & $\rho$ & $\pm 0$ & $\pm 1$ & Bias & Amb. & Path \\
 \midrule
 '''
     + '\n'.join(lines)
     + r'''
 \bottomrule
 \end{tabular}
-\end{widetable}
+\end{table}
 '''
 )
 tdir = PAPER / 'tables' / KEY

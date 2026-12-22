@@ -85,7 +85,7 @@ GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the
         ],
     ),
     (
-        'Level-wise scores',  # the per-model tables call them probes
+        'Level-wise probes',
         [
             ('piecewise', 'Two half-range probes', 'Two half-range probes'),
             ('lda-posterior', 'Expected level, shared covariance', 'Expected level, shared spread'),
@@ -127,20 +127,19 @@ lines = [
     r'\begin{widetable}',
     r'\centering',
     r'\caption{%',
-    r'    \textbf{Scores that use the principal curve, compared with the stakes probe.}',
+    r'    \textbf{Probes that use the principal curve, compared with the stakes probe.}',
     r'    We report means over the nine models.',
     r'    \emph{Order $\rho$:} the order correlation, which is the mean Spearman $\rho$ between the score and the designed order over the 50 scenarios in the stakes frame of the \evalset{Stakes ladder} set.',
     r'    \emph{AUROC} and \emph{TPR} (at a 1\% false-positive rate): the means over the four external datasets.',
     r'    \emph{Null rise:} the rise of the score over the steps of a scenario in a null frame, relative to its rise in the stakes frame, as the median over the four null frames (lower is better).',
-    r'    \emph{Wins:} the number of models in which the score exceeds the stakes probe on the metric to its left.%',
+    r'    \emph{Better:} the number of models in which the probe outperforms the stakes probe on the metric to its left. We compare unrounded values and do not test the differences.%',
     r'}',
     r'\label{tab:curve_probes_summary}',
     r'\small',
     r'\setlength{\tabcolsep}{4pt}',
-    r'\begin{adjustbox}{max width=\linewidth}',
     r'\begin{tabular}{@{}lcccccc@{}}',
     r'\toprule',
-    r'Score & Order $\rho$ & Wins & AUROC & Wins & TPR & Null rise \\',
+    r'Probe & Order $\rho$ & Better & AUROC & Better & TPR & Null rise \\',
     r'\midrule',
 ]
 for g, (title, items) in enumerate(GROUPS):
@@ -155,7 +154,7 @@ for g, (title, items) in enumerate(GROUPS):
             rf'\quad {tex} & {f3(r.ladder_rho)} & {w1} & {f3(r.ext_auroc)} & {w2} & '
             rf'{f3(r.ext_tpr)} & {f3(r.null_rise)} \\'
         )
-lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+lines += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}']
 (TABLES / 'summary.tex').write_text('\n'.join(lines) + '\n')
 
 
@@ -170,7 +169,6 @@ def per_model(metric, label, caption, unit='probe'):
         rf'\label{{{label}}}',
         r'\small',
         r'\setlength{\tabcolsep}{3pt}',
-        r'\begin{adjustbox}{max width=\linewidth}',
         r'\begin{tabular}{@{}l' + 'c' * 9 + '@{}}',
         r'\toprule',
         unit.capitalize() + ' & ' + ' & '.join(s for _, s, _, _ in MODELS) + r' \\',
@@ -180,7 +178,6 @@ def per_model(metric, label, caption, unit='probe'):
     for g, (title, items) in enumerate(GROUPS):
         if g:
             out.append(r'\addlinespace')
-        title = title.replace('Level-wise scores', f'Level-wise {unit}s')
         out.append(rf'\tabband\multicolumn{{10}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
         for m, tex, _ in items:
             cells = []
@@ -191,7 +188,7 @@ def per_model(metric, label, caption, unit='probe'):
                     s = r'\textbf{' + s + '}'
                 cells.append(s)
             out.append(rf'\quad {tex} & ' + ' & '.join(cells) + r' \\')
-    out += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+    out += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}']
     (TABLES / f'{label.split(":")[1].replace("curve_probes_", "")}.tex').write_text('\n'.join(out) + '\n')
 
 
@@ -203,10 +200,7 @@ per_model(
     r'    The order correlation is the mean Spearman $\rho$ between the score and the designed order over the 50 '
     r'scenarios of the \evalset{Stakes ladder} set in the stakes frame.'
     '\n'
-    r'    Bold values exceed the value of the stakes probe in the same model, when both are rounded to two decimals.'
-    '\n'
-    r'    We refit the stakes probe for this comparison, so its values differ from those of Table~\ref{tab:ladder} '
-    r'by at most 0.02.',
+    r'    Bold values exceed the value of the stakes probe in the same model, when both are rounded to two decimals.',
 )
 per_model(
     'ext_auroc',

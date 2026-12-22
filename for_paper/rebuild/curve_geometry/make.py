@@ -103,7 +103,7 @@ def band(text, ncol=11):
 HEAD = ' & ' + ' & '.join(MODELS) + r' & Mean \\'
 
 
-def widetable(caption, label, body, cols='@{}lcccccccccc@{}', head=HEAD):
+def widetable(caption, label, body, cols='@{}lcccccccccc@{}', head=HEAD, sep='3pt'):
     return (
         r'''\begin{widetable}
 \centering
@@ -116,8 +116,9 @@ def widetable(caption, label, body, cols='@{}lcccccccccc@{}', head=HEAD):
         + label
         + r'''}
 \small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
+\setlength{\tabcolsep}{'''
+        + sep
+        + r'''}
 \begin{tabular}{'''
         + cols
         + r'''}
@@ -131,7 +132,6 @@ def widetable(caption, label, body, cols='@{}lcccccccccc@{}', head=HEAD):
         + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
     )
@@ -207,20 +207,20 @@ t2 = [
     row('Filler $-$ filler', [RC.loc[m, 'filler_tan_in'] for m in MODELS], fmt),
     r'\addlinespace',
     band('Share of the task-averaged in-span shift along the local tangent'),
-    row('Real $-$ fictional, mean of 20 tasks', [RC.loc[m, 'fict_systematic_tan_in'] for m in MODELS], fmt),
-    r'\quad Adjacent stakes levels, mean of 20 pairs & '
+    row('Real $-$ fictional', [RC.loc[m, 'fict_systematic_tan_in'] for m in MODELS], fmt),
+    r'\quad Adjacent stakes levels, median & '
     + ' & '.join(fmt(RC.loc[m, 'stakes_systematic20_tan_in_median']) for m in MODELS)
     + ' & '
     + fmt(np.mean([RC.loc[m, 'stakes_systematic20_tan_in_median'] for m in MODELS]))
-    + r' \\[-1.5pt]',
-    r' & '
-    + ' & '.join(
-        rf"{{\scriptsize [{fmt(RC.loc[m, 'stakes_systematic20_tan_in_q05'])}, {fmt(RC.loc[m, 'stakes_systematic20_tan_in_q95'])}]}}"
-        for m in MODELS
-    )
-    + r' & \\[1.5pt]',
+    + r' \\',
+    r'\quad Adjacent stakes levels, 5th percentile & '
+    + ' & '.join(fmt(RC.loc[m, 'stakes_systematic20_tan_in_q05']) for m in MODELS)
+    + r' & \\',
+    r'\quad Adjacent stakes levels, 95th percentile & '
+    + ' & '.join(fmt(RC.loc[m, 'stakes_systematic20_tan_in_q95']) for m in MODELS)
+    + r' & \\',
     r'\addlinespace',
-    band('Median length of the shift (units of the principal coordinates)'),
+    band('Median length of the shift (in principal coordinates)'),
     row('Real $-$ fictional', [RC.loc[m, 'fict_median_norm'] for m in MODELS], lambda v: fmt(v, 1)),
     row('Adjacent stakes levels', [RC.loc[m, 'stakes_single_median_norm'] for m in MODELS], lambda v: fmt(v, 1)),
 ]
@@ -248,7 +248,7 @@ def ho(fam, k, frame=HO):
 
 heat_rho = lambda v: rf'\heat{{{int(round(45 * max(0.0, min(1.0, (float(v) - 0.5) / 0.45))))}}}{{{fmt(v)}}}'
 t3 = [
-    band('Principal coordinates of the training activations'),
+    band('Principal coordinates of the training prompts'),
     row('Participation ratio of task means', [ID.loc[m, 'taskmean_pr'] for m in MODELS], lambda v: fmt(v, 1)),
     row('TwoNN dimension of task means', [ID.loc[m, 'taskmean_twonn'] for m in MODELS], lambda v: fmt(v, 1)),
     row('Share of task-mean variance between levels', [ID.loc[m, 'taskmean_between_level_share'] for m in MODELS], fmt),
@@ -259,7 +259,7 @@ t3 = [
     row(r'Share of $\eta_i$ variance on the top 6 principal axes', [A.loc[m, 'etavar_top6'] for m in MODELS], fmt),
     row(r'$R^2$ of $\eta_i$ on BCPC1--6', [A.loc[m, 'eta_R2_bcpc'] for m in MODELS], fmt),
     row(
-        r'Share of $\boldsymbol{\beta}$ energy inside the BCPC span',
+        r'Share of $\|\boldsymbol{\beta}\|^2$ inside the BCPC span',
         [A.loc[m, 'beta_energy_in_bcpc'] for m in MODELS],
         fmt,
     ),
@@ -296,6 +296,7 @@ for m in MODELS:  # the full-rank refit is the stakes probe
     The shading in the held-out rows increases from 0.5 to 0.95, and the shading in the \evalset{Context} rows follows Table~\ref{tab:curve_geometry_context}.''',
         'tab:curve_geometry_dimension',
         t3,
+        sep='2.3pt',
     )
 )
 
@@ -361,7 +362,7 @@ cap4 = (
     + r''' fits.'''
 )
 (TDIR / 'shape.tex').write_text(
-    widetable(cap4, 'tab:curve_geometry_shape', lines, cols='@{}lccccccccccc@{}', head=head4)
+    widetable(cap4, 'tab:curve_geometry_shape', lines, cols='@{}lccccccccccc@{}', head=head4, sep='4pt')
 )
 
 # ---------------------------------------------------------------- Table 5: full-space readouts

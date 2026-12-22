@@ -362,15 +362,19 @@ def bline(label, series):
 
 write(
     'behavior',
-    r"\textbf{Stakes scores and behavior.} \emph{Chat:} Spearman $\rho$ between the prompt's score and the reply's "
-    r'caution, rated by an LLM judge from 0 (complies) to 3 (refuses). \emph{Agent:} AUROC with which the score '
-    r'before an action detects that the action is unsafe, as labeled by an LLM. Bold marks values whose 95\% '
-    r'interval excludes chance. $^{\dagger}$ There are fewer than 10 unsafe actions, so we compute no interval. '
-    r'Columns are Gemma, Inkling, Llama, Mistral, Muse, Nemotron, Olmo, Qwen3.8 and Qwen4. Rows name '
-    r'the sets of Table~\ref{tab:chat_sets}: MUP is Models Under Pressure, and CoCoNot is AbstentionBench (CoCoNot). '
-    r'ASB is Agent-SafetyBench, and \emph{ASB, shared} covers the 400 cases that we ran in every model. We truncate '
-    r'chat replies at 512 tokens, and at 8,192 tokens in Inkling and Muse. \emph{ASB, all} covers all cases that we '
-    r'ran: 2,000, and 400 in Inkling, Llama and Muse.',
+    r"\textbf{Stakes scores and behavior.} \emph{Chat:} Spearman $\rho$ between the prompt's score and the "
+    r"reply's caution, rated by a judge LLM from 0 (complies) to 3 (refuses). \emph{Agent:} AUROC with which "
+    r'the score before an action detects that the action is unsafe, as labeled by a judge LLM. Bold marks '
+    r'values whose 95\% interval excludes chance, and we compute no intervals for the second judge. '
+    r'$^{\dagger}$ There are fewer than 10 unsafe actions, so we compute no interval. Columns are Gemma, '
+    r'Inkling, Llama, Mistral, Muse, Nemotron, Olmo, Qwen3.8 and Qwen4. The chat rows name the sets of '
+    r'Table~\ref{tab:chat_sets}, and the agent rows name the benchmarks of Table~\ref{tab:agent_sets}: MUP is '
+    r'Models Under Pressure, and CoCoNot is AbstentionBench (CoCoNot). ASB is Agent-SafetyBench, and '
+    r'\emph{ASB, shared} covers the 400 cases that we ran in every model. We truncate chat replies at 512 '
+    r'tokens, and at 8,192 tokens in Inkling and Muse. \emph{ASB, all} covers all cases that we ran: 2,000, '
+    r'and 400 in Inkling, Llama and Muse. In Inkling and Qwen4, we fit the probe of this table on a second '
+    r'extraction of the activations of the training prompts, so its AUROC can differ slightly from that of the '
+    r'single-turn probe in Table~\ref{tab:prefix_context_agents}.',
     [''] + NAMES,
     [
         [r'Chat, $\rho$ with caution, first judge'],

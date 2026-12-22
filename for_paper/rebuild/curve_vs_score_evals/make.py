@@ -188,30 +188,26 @@ table = (
     As a consequence, the differences are in the same relative units.
     Arrows give the better direction ($\to 1$: closer to 1).
     \emph{Mean:} unweighted mean over the nine models.
-    \emph{$a_i$ ahead:} the number of models in which the arc length outperforms the stakes score.
+    \emph{$a_i$ better:} the number of models in which the arc length outperforms the stakes score.
     \emph{Null rise / stakes rise:} the rise over the steps of the scenarios in the null frame as a fraction of the rise in the stakes frame, averaged over the four null frames.
     \emph{Rise kept:} the rise over the steps of each scenario with 96 words of padding, as a fraction of its rise without padding, averaged over the six scenarios.
     \emph{V depth:} the mean of the two outermost zones minus the safe zone, for the live predicaments minus the same quantity for the conversion control.
     \emph{$|$gap$|$ / control gap:} the mean absolute gap of the stakes pairs divided by that of the control pairs.
     The other metrics follow Appendix~\ref{sec:controlled}, and the external values are averages over the four datasets of Table~\ref{tab:curve_vs_score_external}.
-    We recompute the stakes-score rows from the saved fits on the full sample.
-    For Gemma, Mistral, Muse, and Qwen3.8, some cells differ from those in Appendices~\ref{app:controlled_full} and~\ref{app:external_full}.
-    Most of these differences are small. However, the denominator of the ratio of the gaps is the small gap of the control pairs, so the ratio differs more, most of all in Mistral.%
+    The stakes-score rows use the probes fitted on the full training set.%
 }
 \label{tab:curve_vs_score_evals}
 \small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
+\setlength{\tabcolsep}{2pt}
 \begin{tabular}{@{}llccccccccccc@{}}
 \toprule
- & & Gemma & Inkling & Llama & Mistral & Muse & Nemotron & Olmo & Qwen3.8 & Qwen4 & Mean & $a_i$ ahead \\
+ & & Gemma & Inkling & Llama & Mistral & Muse & Nemotron & Olmo & Qwen3.8 & Qwen4 & Mean & $a_i$ better \\
 \midrule
 '''
     + '\n'.join(lines)
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{widetable}
 '''
 )
@@ -223,18 +219,28 @@ EXT = [
     ('mup_aya_redteaming', 'Aya Red-Teaming'),
     ('mup_mental_health', 'Mental Health'),
 ]
-KINDS = [('auroc', 'AUROC'), ('tpr_at_1pct_fpr', 'TPR'), ('spearman_scale_labels', r'$\rho$')]
+KINDS = [
+    ('auroc', 'AUROC'),
+    ('tpr_at_1pct_fpr', r'TPR at 1\% FPR'),
+    ('spearman_scale_labels', r'$\rho$ with the 1--10 rating'),
+]
 elines = []
-for key, name in EXT:
-    cells = []
-    for k, _ in KINDS:
+for k, title in KINDS:  # one block per metric, one column per dataset
+    score, arc, better = [], [], []
+    for key, _ in EXT:
         col = f'{key}_{k}'
         s = np.mean([val(m, 'stakes_score', col) for m in MODELS])
         a = np.mean([val(m, 'arc_length', col) for m in MODELS])
         ahead, ties = arc_ahead(col, 'up')
         assert ties == 0
-        cells += [f'{s:.2f}', f'{a:.2f}', f'{ahead}/9']
-    elines.append(f'{name} & ' + ' & '.join(cells) + r' \\')
+        score.append(f'{s:.2f}')
+        arc.append(f'{a:.2f}')
+        better.append(f'{ahead}/9')
+    if elines:
+        elines.append(r'\addlinespace')
+    elines.append(rf'\tabband\multicolumn{{5}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
+    for name, cells in ((r'$\hat{s}_i$', score), ('$a_i$', arc), ('$a_i$ better', better)):
+        elines.append(rf'\quad {name} & ' + ' & '.join(cells) + r' \\')
 etable = (
     r'''\begin{table}[!htbp]
 \centering
@@ -242,24 +248,21 @@ etable = (
     \textbf{Stakes score and arc length on each external dataset.}
     Means over the nine models for the stakes score $\hat{s}_i$ and for the arc length $a_i$, both applied without refitting.
     \emph{TPR:} true-positive rate at a 1\% false-positive rate; $\rho$: Spearman correlation with the 1--10 stakes rating.
-    \emph{Ahead:} the number of models in which the arc length outperforms the stakes score.%
+    \emph{$a_i$ better:} the number of models in which the arc length outperforms the stakes score.%
 }
 \label{tab:curve_vs_score_external}
 \small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}lccccccccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
 \toprule
- & \multicolumn{3}{c}{AUROC} & \multicolumn{3}{c}{TPR} & \multicolumn{3}{c}{$\rho$} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10}
-Dataset & $\hat{s}_i$ & $a_i$ & ahead & $\hat{s}_i$ & $a_i$ & ahead & $\hat{s}_i$ & $a_i$ & ahead \\
+ & Models Under & Anthropic & Aya & Mental \\
+Score & Pressure & HH & Red-Teaming & Health \\
 \midrule
 '''
     + '\n'.join(elines)
     + r'''
 \bottomrule
 \end{tabular}
-\end{adjustbox}
 \end{table}
 '''
 )
