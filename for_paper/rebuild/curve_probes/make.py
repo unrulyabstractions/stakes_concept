@@ -308,7 +308,7 @@ fig.legend(
     columnspacing=0.8,
     bbox_to_anchor=(0.5, -0.005),
 )
-fig.subplots_adjust(left=0.41, right=0.985, top=0.935, bottom=0.115)
+fig.subplots_adjust(left=0.455, right=0.985, top=0.935, bottom=0.115)
 fig.savefig(FIGURES / 'ranked.pdf')
 fig.savefig(HERE / 'ranked.png', dpi=200)
 print('wrote', sorted(p.name for p in TABLES.iterdir()), sorted(p.name for p in FIGURES.iterdir()))
