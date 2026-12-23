@@ -3,6 +3,7 @@
     python capture.py --config configs/smoke.yaml               # tiny model, a few prompts
     python capture.py --config configs/sites.yaml --models gemma-4-31B-it
     python capture.py --config configs/sites.yaml --models gemma-4-31B-it --task-sets all
+    python capture.py --config configs/sites_mup_baseline_depths.yaml --models gemma-4-31B-it --layers 0.3 0.5
     python capture.py --config configs/sites_random_init.yaml --models gemma-4-31B-it --random-init
 
 The config's `capture` section lists the layers and positions; every corpus is cached under
@@ -24,6 +25,7 @@ def main(argv=None):
         help="models to run, by name, slug, label or group (paper, extended) "
         "(default: the config's models entry, else the paper's four)",
     )
+    parser.add_argument('--layers', nargs='+', help="layer names to capture, in place of the config's capture.layers")
     parser.add_argument(
         '--task-sets',
         nargs='+',
@@ -63,6 +65,8 @@ def main(argv=None):
         config = replace(config, init_seed=0 if args.init_seed is None else args.init_seed)
     if config.capture is None:
         parser.error(f'{args.config} has no capture section.')
+    if args.layers:
+        config = replace(config, capture=replace(config.capture, layers=tuple(args.layers)))
     specs = models.select(args.models or config.models)
     # Kernels go in before anything imports transformers, which caches their availability.
     if not args.skip_kernels:

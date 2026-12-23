@@ -270,6 +270,29 @@ def test_the_mup_baseline_stage_fetches_the_prompts_then_captures_them(box, monk
     assert (registry.ROOT / wave.MUP_BASELINE_CONFIG).is_file() and next(iter(wave.stages('m'))) == 'mup_baseline'
 
 
+def test_baseline_depths_reach_both_probe_stages_and_the_batch_limits(box, monkeypatch):
+    fake, configs = box([0, 0], loaded=True), []
+
+    def record(entry, script, timeout=0, **values):
+        if script == wave.FETCH_MUP_SETS:
+            return SimpleNamespace(stdout=b'FETCHED mup_training 8000', stderr=b'', returncode=0)
+        if script == wave.SET_BATCH:
+            configs.append(values['config'])
+            return SimpleNamespace(stdout=b'2', stderr=b'', returncode=0)
+        return Box.run(fake, entry, script, timeout, **values)
+
+    monkeypatch.setattr(wave.remote, 'run', record)
+    monkeypatch.setattr(registry, 'live', lambda provider, box_id: {**ENTRY, 'capture_batch': [8192, 32]})
+    assert wave.main(['runpod', 'pod1', 'mup_baseline', 'token_probes', '--baseline-depths', '0.3', '0.5']) == 0
+    config = 'configs/sites_mup_baseline_depths.yaml'
+    assert configs == [config] and (registry.ROOT / config).is_file()
+    capture, probes = (started[7:] for started in fake.started)
+    assert capture == ['python', 'capture.py', '--config', config, '--models', 'org/model', '--layers', '0.3', '0.5']
+    words = ['python', 'token_probes.py', '--models', 'org/model', '--store-dir', wave.TOKEN_STORE]
+    assert probes == [*words, '--depths', '0.3', '0.5', '--resamples', '0']
+    assert wave.stages('org/model')['token_probes'] == words  # without the option, the readout's depth
+
+
 def test_the_mup_baseline_stage_starts_nothing_without_its_prompts(box):
     fake = box([0], loaded=True)  # the fake box answers the fetch without naming mup_training
     assert wave.main(['runpod', 'pod1', 'mup_baseline']) == 1
@@ -921,7 +944,16 @@ def test_a_stage_past_its_limit_is_stopped_on_the_box(monkeypatch):
 
 def test_the_hard_stop_caps_a_stage_whatever_its_plan(monkeypatch):
     monkeypatch.setattr(wave, 'HARD_STOP_S', -1.0)
-    monkeypatch.setattr(wave.remote, 'probe', lambda entry, mode='probe': {'BOXID': entry['id'], 'JOB': 'stage', 'ALIVE': '0' if mode == 'stop' else '1', 'AGE': '3'})
+    monkeypatch.setattr(
+        wave.remote,
+        'probe',
+        lambda entry, mode='probe': {
+            'BOXID': entry['id'],
+            'JOB': 'stage',
+            'ALIVE': '0' if mode == 'stop' else '1',
+            'AGE': '3',
+        },
+    )
     monkeypatch.setattr(wave.time, 'sleep', lambda s: None)
     with pytest.raises(RuntimeError, match='the driver stopped it on the box'):
         wave.wait(dict(ENTRY), 'stage', timeout_s=10**9)
@@ -938,7 +970,9 @@ def test_the_olmo_stages_run_their_checkpoints_in_one_online_stage(box, monkeypa
     monkeypatch.setattr(steer_stages, 'plan', lambda study, slugs, **f: {'box_h': SimpleNamespace(sum=lambda: 7.0)})
     fake = box([0, 0, 0])
     watched = wave.wait
-    monkeypatch.setattr(wave, 'wait', lambda entry, name, timeout_s=None: waits.append(timeout_s) or watched(entry, name))
+    monkeypatch.setattr(
+        wave, 'wait', lambda entry, name, timeout_s=None: waits.append(timeout_s) or watched(entry, name)
+    )
     slugs = ['Olmo-3-1125-32B', 'Olmo-3-32B-Think']
     words = ['runpod', 'pod1', 'setup_light', 'olmo_format', 'olmo_steer', '--olmo-models', *slugs]
     assert wave.main(words) == 1 and not fake.started  # refused without --teardown

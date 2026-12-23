@@ -4,14 +4,15 @@ max of rolling means.
     python token_probes.py --models gemma-4-31B-it --plan     # prompts, tokens and store size only
     python token_probes.py --models gemma-4-31B-it            # capture, train, score
     python token_probes.py --models gemma-4-31B-it --store-dir /workspace/hf/token_store
+    python token_probes.py --models gemma-4-31B-it --depths 0.3 0.5   # other blocks
 
 We train the probes of McKenzie et al. (arXiv 2506.10805) on their own training prompts and score the
-paper's four external test sets. The job captures the activation of every prompt token at depth 0.7,
-the block of our readout (stakes_score/token_store.py), trains the probes (stakes_score/pooling_probes.py)
-and then deletes the token store. mup_baseline.py has their last-token and mean probes.
+paper's four external test sets. The job captures the activation of every prompt token at each of
+--depths (default 0.7, the block of our readout; stakes_score/token_store.py), trains the probes (stakes_score/pooling_probes.py)
+and then deletes the token stores. mup_baseline.py has their last-token and mean probes.
 
 We follow their Appendix A.1 and released code, and differ in these points:
-    layer        depth 0.7, our paper's, where theirs is 31 of 80
+    layer        depth 0.7, our paper's (or --depths), where theirs is 31 of 80
     prompt       formatted as for our readout, so with the generation prompt, and never truncated
     validation   a tenth of their training pairs, the split of mup_baseline.py. Theirs is the synthetic
                  test split, which is one of our four test sets
@@ -29,12 +30,14 @@ We follow their Appendix A.1 and released code, and differ in these points:
     test sets    our paper's versions: the user message alone, without the system prompt, and
                  single-turn chats of Anthropic HH only
 
-Writes under <out-dir>/<model>/:
+Writes under <out-dir>/<model>/, and under <out-dir>/<model>/depth_<d>/ for a depth other than 0.7:
     runs/<input>-<probe>.pt    the probe of every seed at its best epoch, and its validation AUROCs
     runs/<input>-<probe>.csv   the logit of every test prompt, one column per seed
     results.csv                one row per input, probe, seed and test set: AUROC and TPR at 1% FPR with
                                percentile bootstrap intervals over prompts resampled within each label
-A rerun keeps finished corpora and finished runs. The store is deleted once results.csv is written.
+                               (--resamples 0: point estimates only)
+A rerun keeps finished corpora and finished runs. A depth's store is deleted once its results.csv is written.
+The stores of all --depths are on disk together, so the model is loaded once.
 The exit status is nonzero if any model failed.
 """
 
@@ -86,7 +89,7 @@ def split(records):
 
 
 def intervals(high, scores, resamples, level=0.95):
-    """{metric: value, metric_lower, metric_upper} of one score per prompt."""
+    """{metric: value, metric_lower, metric_upper} of one score per prompt; no bounds without resamples."""
     from stakes_score.metrics import auroc, tpr_at_fpr
 
     metrics = {'auroc': auroc, 'tpr_1pct_fpr': tpr_at_fpr}
@@ -94,14 +97,17 @@ def intervals(high, scores, resamples, level=0.95):
     samples = [np.concatenate([rng.choice(g, len(g)) for g in groups]) for _ in range(resamples)]
     out = {}
     for name, metric in metrics.items():
+        if not resamples:
+            out[name] = metric(high, scores)
+            continue
         draws = [metric(high[rows], scores[rows]) for rows in samples]
         lower, upper = np.quantile(draws, [(1 - level) / 2, (1 + level) / 2])
         out |= {name: metric(high, scores), f'{name}_lower': lower, f'{name}_upper': upper}
     return out
 
 
-def results(slug, runs, args):
-    """The results table of the finished runs {(input, probe): path}."""
+def results(slug, runs, args, depth, block):
+    """The results table of the finished runs {(input, probe): path} at one depth."""
     import torch
 
     rows = []
@@ -113,6 +119,8 @@ def results(slug, runs, args):
                 rows.append(
                     dict(
                         model=slug,
+                        depth=float(depth),
+                        block=block,
                         input=kind,
                         probe=probe,
                         seed=seed,
@@ -140,60 +148,94 @@ def finished(path, digest):
     return True
 
 
+def depth_folder(root, depth):
+    """Where one depth's files go under a model's folder: the folder itself at the readout's depth."""
+    from stakes_score import token_store
+
+    return root if depth == token_store.LAYER else root / f'depth_{depth}'
+
+
+class Job:
+    """The runs of one model at one depth: their paths and fingerprints, and what is left to do."""
+
+    def __init__(self, spec, records, args, model_config, tokenizer, depth):
+        from stakes_score import activations, pooling_probes, token_store
+
+        self.depth = depth
+        self.folder = depth_folder(args.out_dir / spec.slug, depth)
+        self.store = depth_folder((args.store_dir or args.out_dir) / spec.slug, depth) / 'store'
+        self.block, self.call = token_store.site(model_config, depth)
+        self.extraction = token_store.settings(spec, model_config, tokenizer, depth)
+        self.digests = {name: activations.fingerprint(r, self.extraction) for name, r in records.items()}
+        self.runs = {
+            (kind, probe): self.folder / 'runs' / f'{kind}-{probe}.pt' for kind in args.inputs for probe in args.probes
+        }
+        self.recipes = {
+            probe: pooling_probes.RECIPES[probe] | (dict(epochs=args.epochs) if args.epochs else {})
+            for probe in args.probes
+        }
+        self.run_digests = {
+            (kind, probe): activations.fingerprint(
+                list(self.digests.values()), dict(input=kind, seeds=args.seeds, **self.recipes[probe])
+            )
+            for kind, probe in self.runs
+        }
+        self.pending = [key for key, path in self.runs.items() if not finished(path, self.run_digests[key])]
+        self.missing = [
+            name for name in records if self.pending and not token_store.finished(self.store, name, self.digests[name])
+        ]
+
+
 def run_model(spec, records, rows, args):
-    """Capture, train, score and tabulate one model, then delete its token store."""
-    import torch
+    """Capture every depth of one model, then train, score and tabulate a depth at a time, deleting
+    its token store."""
+    from stakes_score import models, token_store
 
-    from mup_baseline import high_stakes
-    from stakes_score import activations, models, pooling_probes, token_store
-
-    folder, store = args.out_dir / spec.slug, (args.store_dir or args.out_dir) / spec.slug / 'store'
     model_config = models.load_config(spec, args.hf_cache_dir)
     tokenizer = models.load_tokenizer(spec, model_config, args.hf_cache_dir)
-    extraction = token_store.settings(spec, model_config, tokenizer)
-    digests = {name: activations.fingerprint(r, extraction) for name, r in records.items()}
-    runs = {(kind, probe): folder / 'runs' / f'{kind}-{probe}.pt' for kind in args.inputs for probe in args.probes}
-    recipes = {
-        probe: pooling_probes.RECIPES[probe] | (dict(epochs=args.epochs) if args.epochs else {})
-        for probe in args.probes
-    }
-    run_digests = {
-        (kind, probe): activations.fingerprint(
-            list(digests.values()), dict(input=kind, seeds=args.seeds, **recipes[probe])
-        )
-        for kind, probe in runs
-    }
-    pending = [key for key, path in runs.items() if not finished(path, run_digests[key])]
-    missing = [name for name in records if not token_store.finished(store, name, digests[name])]
-    if pending and missing:
-        block, call = token_store.site(model_config)
+    jobs = [Job(spec, records, args, model_config, tokenizer, depth) for depth in args.depths]
+    if len({(job.block, job.call) for job in jobs}) != len(jobs):
+        raise ValueError(f'{spec.slug}: two of the depths {args.depths} are the same block.')
+    if any(job.missing for job in jobs):
         model = models.load_model(spec, model_config, args.hf_cache_dir)
         models.report_placement(model)
         try:
-            for name in missing:
-                token_store.capture(
-                    store,
-                    name,
-                    records[name],
-                    digests[name],
-                    model,
-                    tokenizer,
-                    block,
-                    call,
-                    args.max_batch_tokens,
-                    args.max_batch_size,
-                )
+            for job in jobs:
+                for name in job.missing:
+                    token_store.capture(
+                        job.store,
+                        name,
+                        records[name],
+                        job.digests[name],
+                        model,
+                        tokenizer,
+                        job.block,
+                        job.call,
+                        args.max_batch_tokens,
+                        args.max_batch_size,
+                    )
         finally:
             del model
             models.free_memory()
+    for job in jobs:
+        run_depth(spec, records, rows, args, job)
 
-    if pending:
+
+def run_depth(spec, records, rows, args, job):
+    """Train, score and tabulate the runs of one depth from its token store, then delete the store."""
+    import torch
+
+    from mup_baseline import high_stakes
+    from stakes_score import models, pooling_probes, token_store
+
+    corpora = None
+    if job.pending:
         device = 'cuda' if torch.cuda.is_available() else 'cpu'
-        corpora = {name: token_store.Tokens(store, name, device) for name in records}
+        corpora = {name: token_store.Tokens(job.store, name, device) for name in records}
         y = high_stakes(records[TRAINING])
-    for kind, probe in pending:
-        residual, path = kind == 'residual', runs[kind, probe]
-        fit = pooling_probes.train(probe, corpora[TRAINING], y, *rows, args.seeds, residual, recipes[probe])
+    for kind, probe in job.pending:
+        residual, path = kind == 'residual', job.runs[kind, probe]
+        fit = pooling_probes.train(probe, corpora[TRAINING], y, *rows, args.seeds, residual, job.recipes[probe])
         path.parent.mkdir(parents=True, exist_ok=True)
         frames = []
         for name in list(records)[1:]:
@@ -210,12 +252,12 @@ def run_model(spec, records, rows, args):
             )
         pd.concat(frames).to_csv(path.with_suffix('.csv'), index=False)
         saved = dict(
-            fingerprint=run_digests[kind, probe],
+            fingerprint=job.run_digests[kind, probe],
             probe=probe,
             input=kind,
             seeds=args.seeds,
-            recipe=recipes[probe],
-            settings=extraction,
+            recipe=job.recipes[probe],
+            settings=job.extraction,
             maps=fit['maps'].cpu(),
             best_epoch=fit['best_epoch'].tolist(),
             validation_auroc=fit['validation_auroc'].tolist(),
@@ -225,20 +267,23 @@ def run_model(spec, records, rows, args):
         torch.save(saved, path.with_suffix('.pt.tmp'))
         path.with_suffix('.pt.tmp').replace(path)
         print(
-            f'{spec.slug} {probe} ({kind}): best epochs {saved["best_epoch"]} of {len(fit["validation_auroc"])}',
+            f'{spec.slug} depth {job.depth} {probe} ({kind}): best epochs {saved["best_epoch"]} of '
+            f'{len(fit["validation_auroc"])}',
             flush=True,
         )
+    del corpora
+    models.free_memory()  # the next depth's store needs the room on the card
 
-    table = results(spec.slug, runs, args)
-    temporary = folder / 'results.csv.tmp'
+    table = results(spec.slug, job.runs, args, job.depth, job.block)
+    temporary = job.folder / 'results.csv.tmp'
     table.to_csv(temporary, index=False)
-    expected = len(runs) * len(args.seeds) * (len(records) - 1)
+    expected = len(job.runs) * len(args.seeds) * (len(records) - 1)
     if len(pd.read_csv(temporary)) != expected or table['auroc'].isna().any():
         raise RuntimeError(f'{temporary} does not hold {expected} scored rows; the store is kept.')
-    temporary.replace(folder / 'results.csv')
-    print(f'Results: {folder / "results.csv"} ({expected} rows)', flush=True)
+    temporary.replace(job.folder / 'results.csv')
+    print(f'Results: {job.folder / "results.csv"} ({expected} rows)', flush=True)
     if not args.keep_store:
-        token_store.free(store, records)
+        token_store.free(job.store, records)
 
 
 def plan(spec, records, rows, args):
@@ -248,8 +293,8 @@ def plan(spec, records, rows, args):
     model_config = models.load_config(spec, args.hf_cache_dir)
     tokenizer = models.load_tokenizer(spec, model_config, args.hf_cache_dir)
     hidden, total = models.block_output_size(model_config), 0
-    block, call = token_store.site(model_config)
-    print(f'\n{spec.slug}: block {block}, call {call}, hidden {hidden}')
+    sites = [token_store.site(model_config, depth) for depth in args.depths]
+    print(f'\n{spec.slug}: (block, call) {sites} at depths {args.depths}, hidden {hidden}')
     for name, corpus in records.items():
         lengths = np.array(tokenizer.lengths([r['text'] for r in corpus]))
         total += token_store.size(lengths, hidden)
@@ -261,11 +306,11 @@ def plan(spec, records, rows, args):
                 f'{np.median(n):.0f}  max {n.max():,}  '
                 f'{token_store.size(n, hidden) / 2**30:6.2f} GiB'
             )
-    print(f'  token store: {total / 2**30:.2f} GiB')
+    print(f'  token store: {total / 2**30:.2f} GiB per depth, {len(sites) * total / 2**30:.2f} GiB in all')
 
 
 def main(argv=None):
-    from stakes_score import models, pooling_probes
+    from stakes_score import models, pooling_probes, token_store
 
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--models', nargs='+', help='names, slugs, labels or groups (models.select)')
@@ -279,7 +324,13 @@ def main(argv=None):
             name, nargs='+', choices=choices, default=list(choices), help='which ones to fit (default: all)'
         )
     parser.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2], help='training seeds of the token probes')
-    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
+    parser.add_argument(
+        '--depths',
+        nargs='+',
+        default=[token_store.LAYER],
+        help="depth fractions of the blocks read (default: 0.7, ours)",
+    )
+    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples (0: no intervals)')
     parser.add_argument('--max-batch-tokens', type=int, default=32768, help='token budget of one forward batch')
     parser.add_argument('--max-batch-size', type=int, default=128, help='most prompts in one batch')
     parser.add_argument('--limit', type=int, help='smoke runs: prompts kept per corpus')

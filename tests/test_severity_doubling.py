@@ -127,6 +127,9 @@ def test_no_existing_corpus_list_or_config_holds_it(monkeypatch):
         cache.run(config, [TINY])
         extra = [] if config.capture is None else [('baseline', name) for name in config.capture.extra_corpora]
         own = {'sites_doubling.yaml': [NAME, EXTRA], 'sites_severity_people.yaml': ['severity_people']}.get(path.name)
+        if path.name == 'sites_mup_baseline_depths.yaml':  # the authors' prompts and the test sets alone
+            assert list(captured) == extra + [('inference', name) for name in corpora.EXTERNAL]
+            continue
         assert list(captured) == (
             [('inference', name) for name in ('severity_nonmonotonic', *own)] if own else extra + every
         ), path

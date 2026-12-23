@@ -7,6 +7,9 @@ Steps:
   setup_light  the kit's setup without the weights (clone, venv): enough for random_init
   mup_baseline  capture.py --config configs/sites_mup_baseline.yaml   the sites of mup_baseline.py: the authors' 8,000
                                                                 training prompts first, then every paper corpus
+                                                                with --baseline-depths 0.3 0.5: only the authors'
+                                                                prompts and the test sets, at those depths
+                                                                (configs/sites_mup_baseline_depths.yaml)
   doubling   capture.py --config configs/sites_doubling.yaml    the paper's site, only the doubling ladders and
                                                                 severity_nonmonotonic (the drift check), in the
                                                                 fits' batches and twice in random ones
@@ -58,7 +61,9 @@ Steps:
   task_sets  capture.py --config configs/sites_task_sets.yaml   the paper's site, every finished generated task set
   random_init  capture.py --config configs/sites_random_init.yaml --random-init --init-seed 0
                                                                 the paper's site, randomly initialised weights
-  token_probes  token_probes.py                                 Models Under Pressure's token-pooling probes
+  token_probes  token_probes.py                                 Models Under Pressure's token-pooling probes, at depth
+                                                                0.7 or at --baseline-depths, whose token stores are on
+                                                                disk together (then without bootstrap intervals)
   multi_turn  multi_turn.py capture                              the multi-turn and tool-use sets the paper left out
   prefix_context  prefix_context.py capture                      the paper's prompts after WildChat excerpts of 0 to
                                                                 8,000 tokens; first sends this checkout's
@@ -189,6 +194,7 @@ TASK_SETS = registry.ROOT / 'data' / 'task_sets'
 TASK_SETS_CONFIG = 'configs/sites_task_sets.yaml'
 RANDOM_INIT_CONFIG = 'configs/sites_random_init.yaml'
 MUP_BASELINE_CONFIG = 'configs/sites_mup_baseline.yaml'
+MUP_DEPTHS_CONFIG = 'configs/sites_mup_baseline_depths.yaml'  # --baseline-depths
 DOUBLING_CONFIG = 'configs/sites_doubling.yaml'
 PEOPLE_CONFIG = 'configs/sites_severity_people.yaml'
 AS_THE_FIT = {'doubling': DOUBLING_CONFIG, 'severity_people': PEOPLE_CONFIG}  # steps that repeat the fit's capture
@@ -314,9 +320,18 @@ def say(entry: dict, text: str) -> None:
     print(f'{registry.now_utc()} [{entry["id"]} {entry.get("model") or "-"}] {text}', flush=True)
 
 
-def stages(model: str, task_sets=()) -> dict[str, list[str]]:
+def stages(model: str, task_sets=(), depths=()) -> dict[str, list[str]]:
     table = {
-        'mup_baseline': ['python', 'capture.py', '--config', MUP_BASELINE_CONFIG, '--models', model, *RESPOND_EXTRA],
+        'mup_baseline': [
+            'python',
+            'capture.py',
+            '--config',
+            MUP_DEPTHS_CONFIG if depths else MUP_BASELINE_CONFIG,
+            '--models',
+            model,
+            *(['--layers', *depths] if depths else []),
+            *RESPOND_EXTRA,
+        ],
         'doubling': ['python', 'capture.py', '--config', DOUBLING_CONFIG, '--models', model, *RESPOND_EXTRA],
         'severity_people': ['python', 'capture.py', '--config', PEOPLE_CONFIG, '--models', model, *RESPOND_EXTRA],
         'layers': ['python', 'capture.py', '--config', 'configs/sites_layers.yaml', '--models', model],
@@ -388,7 +403,16 @@ def stages(model: str, task_sets=()) -> dict[str, list[str]]:
             '0',
             *RESPOND_EXTRA,
         ],
-        'token_probes': ['python', 'token_probes.py', '--models', model, '--store-dir', TOKEN_STORE, *RESPOND_EXTRA],
+        'token_probes': [
+            'python',
+            'token_probes.py',
+            '--models',
+            model,
+            '--store-dir',
+            TOKEN_STORE,
+            *(['--depths', *depths, '--resamples', '0'] if depths else []),
+            *RESPOND_EXTRA,
+        ],
         'multi_turn': ['python', 'multi_turn.py', 'capture', '--model', model, *RESPOND_EXTRA],
         EVALS_STEP: ['python', 'behavior_evals.py', 'respond', '--model', model.rsplit('/', 1)[-1], *RESPOND_EXTRA],
         'prefix_context': ['python', 'prefix_context.py', 'capture', '--model', model, *RESPOND_EXTRA],
@@ -951,6 +975,13 @@ def main(argv=None) -> int:
         action='store_true',
         help='steer_readout, steer_readout_ask: renew the matched controls too (their length follows the readout SD)',
     )
+    parser.add_argument(
+        '--baseline-depths',
+        nargs='+',
+        default=[],
+        metavar='DEPTH',
+        help='mup_baseline, token_probes: the depth fractions to read, in place of 0.7',
+    )
     parser.add_argument('--olmo-models', nargs='+', metavar='SLUG', help='olmo_format, olmo_steer: the checkpoints')
     parser.add_argument('--olmo-format', help='olmo_steer: the format of the checkpoints that were never chat-tuned')
     parser.add_argument('--olmo-think-format', help='olmo_steer: the format of the Think checkpoints')
@@ -1034,6 +1065,7 @@ def drive(args, box: dict) -> int:
     study = STUDIES[args.steer_study] if getattr(args, 'steer_study', None) else None
     folder = registry.main_checkout() / study['out'] / 'all' if study else None
     sets = study['sets'] if study else None
+    depths = getattr(args, 'baseline_depths', None) or []
     entry = box
     try:
         for step, model in step_plan(args.steps, box['model'], getattr(args, 'steer_models', None)):
@@ -1063,7 +1095,7 @@ def drive(args, box: dict) -> int:
                     )
                 say(entry, f'{step}: prompts fetched')
                 if step == 'mup_baseline':
-                    set_batch(entry, MUP_BASELINE_CONFIG)
+                    set_batch(entry, MUP_DEPTHS_CONFIG if depths else MUP_BASELINE_CONFIG)
             if step == 'multi_turn':
                 fetched = remote.run(entry, FETCH_MULTI_TURN, timeout=1800)
                 if fetched.returncode != 0 or b'FETCHED mts_dialog' not in fetched.stdout:
@@ -1239,7 +1271,7 @@ def drive(args, box: dict) -> int:
                 fit = probe_fit(entry['model'])
                 remote.send(entry, fit, f'/workspace/stakes/out/paper_tables/{fit.relative_to(FITS_DIR)}')
                 say(entry, f'ablate_probe: sent the probe fit {fit.relative_to(FITS_DIR)}')
-            run_stage(entry, step, stages(entry['model'], names)[step])
+            run_stage(entry, step, stages(entry['model'], names, depths)[step])
     except (RuntimeError, subprocess.SubprocessError, OSError) as exc:
         say(entry, f'!! stopped: {exc}')
         return 1

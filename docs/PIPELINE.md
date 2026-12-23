@@ -217,6 +217,7 @@ with `--dry-run` or `--estimate`. The CPU stages read existing caches.
 | Interval-scale test | `interval_scale.py --models <model> --fits-dir <fits> --sites-dir <the fits' capture> out/sites_doubling --corpora severity_calibration_unambiguous severity_length severity_nonmonotonic severity_doubling+severity_doubling_extra`; run it on one model and read `drift.csv` and `levels.csv` before capturing the rest | no | no |
 | Severity by people grids | `severity_people.py validate` (tokenizers only), then `capture.py --config configs/sites_severity_people.yaml --models <model>`; on a box, the stage `severity_people` of `scripts.box.wave`; then `severity_people.py analyze --models <model> --fits-dir <fits> --sites-dir out/sites_severity_people <the fits' capture>` | capture only | no |
 | External probe baseline | `capture.py --config configs/sites_mup_baseline.yaml --models <model>`, then `mup_baseline.py --models <model>`; on a box, the stage `mup_baseline` of `scripts.box.wave` | capture only | no |
+| External probes at depths 0.3 and 0.5 | `scripts.box.wave <provider> <id> setup mup_baseline token_probes --baseline-depths 0.3 0.5` on a box, then `mup_baseline.py --models <model> --depths 0.3 0.5 --no-readout --resamples 0 --models-dir out/sites_mup_baseline_depths --out-dir out/mup_baseline_depths` | the two stages only | no |
 | Asking baseline | `ask_model.py ask --model <model>`, for Inkling and Muse also `--mode natural`, then `ask_model.py analyze --models <models> --readout-dir <fits>`; `plan` counts the tokens without a GPU; on a box, the stages `ask` and `ask_natural` of `scripts.box.wave` | ask only | no |
 | External token-pooling probes | `token_probes.py --models <model>`; `--plan` prints the sizes without a GPU | yes | no |
 | Sweep figures | `python -m stakes_score.sweeps figures` | no | no |
@@ -239,7 +240,8 @@ Each stage has the following estimated size per model.
 | `configs/sites_layers.yaml` cache, every block at `last` | 12 to 21 GB |
 | `configs/sites_positions.yaml` cache, 4 depths at every turn-change position plus mean and max | 5 to 16 GB |
 | `configs/sites_mup_baseline.yaml` cache, depth 0.7 at 3 positions, raw and normed, with 8,000 more prompts | 1 to 4 GB |
-| `token_probes.py` token store, deleted when the job ends | 5 to 19 GiB |
+| `configs/sites_mup_baseline_depths.yaml` cache, depths 0.3 and 0.5, the authors' prompts and the test sets | 0.5 to 2.5 GB |
+| `token_probes.py` token store, per depth, deleted when the job ends | 5 to 23 GiB |
 | Capture of one model | about 0.5 to 1 GPU-hour |
 | CoT generation of one thinking model | about 2 GPU-hours |
 | E1 and E2 replies of one model | about 1 to 3 GPU-hours each |
