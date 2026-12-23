@@ -426,14 +426,16 @@ def stage(plan: dict[str, Path], folder: Path) -> int:
     return total
 
 
-def upload(repo: str, new: dict[str, Path], folder: Path) -> bool:
-    """Commit the staged files in batches, small files first. A rerun sends only what the Hub still lacks."""
+def upload(repo: str, new: dict[str, Path], folder: Path | None, message: str = 'Upload results') -> bool:
+    """Commit the staged files in batches, small files first. A rerun sends only what the Hub still lacks.
+    Without a staging folder the files are read where they are."""
     api = HfApi()
-    keys = sorted(new, key=lambda k: (folder / k).stat().st_size)
+    source = {k: folder / k if folder else f for k, f in new.items()}
+    keys = sorted(new, key=lambda k: source[k].stat().st_size)
     batches: list[list[str]] = [[]]
     size = 0
     for key in keys:
-        n = (folder / key).stat().st_size
+        n = source[key].stat().st_size
         if batches[-1] and (len(batches[-1]) >= BATCH_FILES or size + n > BATCH_BYTES):
             batches.append([])
             size = 0
@@ -443,10 +445,10 @@ def upload(repo: str, new: dict[str, Path], folder: Path) -> bool:
     done = 0
     for i, batch in enumerate(batches, 1):
         for attempt in range(1, 6):
-            operations = [CommitOperationAdd(path_in_repo=k, path_or_fileobj=str(folder / k)) for k in batch]
+            operations = [CommitOperationAdd(path_in_repo=k, path_or_fileobj=str(source[k])) for k in batch]
             try:
                 api.create_commit(
-                    repo, operations, repo_type='dataset', commit_message=f'Upload results, part {i} of {len(batches)}'
+                    repo, operations, repo_type='dataset', commit_message=f'{message}, part {i} of {len(batches)}'
                 )
                 break
             except (HfHubHTTPError, OSError) as e:
@@ -455,7 +457,7 @@ def upload(repo: str, new: dict[str, Path], folder: Path) -> bool:
                     print(f'STOPPED {repo} at batch {i} of {len(batches)}')
                     return False
                 time.sleep(60 * attempt)
-        done += sum((folder / k).stat().st_size for k in batch)
+        done += sum(source[k].stat().st_size for k in batch)
         print(
             f'{repo}: batch {i}/{len(batches)}, {len(batch)} files, {done / 1e9:.2f} GB in {time.time() - start:.0f} s',
             flush=True,

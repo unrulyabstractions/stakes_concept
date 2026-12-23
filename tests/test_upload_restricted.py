@@ -1,0 +1,76 @@
+"""The restricted upload holds back credentials and banned files, and never gives one path to two contents."""
+
+import gzip
+import sys
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip('huggingface_hub')
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts'))
+import upload_restricted as up
+
+FAKE = 'hf_' + 'a1B2' * 9
+
+
+def test_scan_finds_a_credential_in_every_container(tmp_path):
+    pd = pytest.importorskip('pandas')
+    torch = pytest.importorskip('torch')
+    (tmp_path / 'a.jsonl').write_text('{"x": "%s"}' % FAKE)
+    with gzip.open(tmp_path / 'b.jsonl.gz', 'wt') as f:
+        f.write(FAKE)
+    frame = pd.DataFrame({'c': [[{'content': 'plain'}], [{'content': 'my key ' + FAKE}]]})
+    frame.to_parquet(tmp_path / 'c.parquet')
+    frame.to_pickle(tmp_path / 'd.pkl')
+    torch.save({'records': [{'text': FAKE}], 'x': torch.zeros(3)}, tmp_path / 'e.pt')
+    for p in sorted(tmp_path.iterdir()):
+        *_, verdict, detail = up.scan_file(str(p))
+        assert verdict == 'credential', p.name
+        assert FAKE not in detail
+    (tmp_path / 'clean.jsonl').write_text('{"x": "nothing"}')
+    assert up.scan_file(str(tmp_path / 'clean.jsonl'))[3] == 'clear'
+    (tmp_path / 'broken.parquet').write_text('no')
+    assert up.scan_file(str(tmp_path / 'broken.parquet'))[3] == 'unreadable'
+
+
+@pytest.mark.parametrize(
+    'path',
+    ['out/human_ratings/a.csv', 'out/llm_cache/x.json', 'a/.env', 'a/.env.example', 'a/run.log', 'a/id_rsa', 'a/x.tmp'],
+)
+def test_banned(path):
+    assert up.banned([path], set())
+    assert up.banned(['out/fine.csv', path], set())
+
+
+def test_allowed_names():
+    assert not up.banned(['out/ablations/permutation/M/prep.pkl'], set())
+    assert up.banned(['a.py'], {'a.py'})
+
+
+def test_places(monkeypatch, tmp_path):
+    monkeypatch.setattr(up.hub, 'MAIN', tmp_path)
+    box = 'out/boxes/{}/files/workspace/stakes/out/x.jsonl'
+    rows = [{'_paths': [box.format(b)], 'sha256': s} for b, s in (('b1', 'A'), ('b2', 'B'), ('b3', 'A'))]
+    rows.append({'_paths': ['out/y.pt', box.format('b4').replace('x.jsonl', 'y.pt')], 'sha256': 'C'})
+    up.assign(rows)
+    assert [r['hub_path'] for r in rows] == [
+        'restricted/out/x.jsonl',
+        'restricted/' + box.format('b2'),
+        'restricted/out/x.jsonl',
+        'restricted/out/y.pt',
+    ]
+    assert rows[3]['repo'] == up.hub.ACT_REPO and rows[0]['repo'] == up.hub.SMALL_REPO
+
+
+def test_fast_patterns_find_what_the_reference_pattern_finds():
+    value = 'aB3' * 12
+    hits = [
+        'hf_' + value, 'sk-ant-' + value, 'sk-' + value, 'AKIA' + 'A1' * 8, 'ghp_' + value, 'ghs_' + value,
+        'github_pat_' + value, 'rpa_' + 'A1' * 16, 'AIza' + value, 'xoxb-' + value, '-----BEGIN RSA PRIVATE KEY',
+        'API_KEY = "' + value, "Token': '" + value, 'apikey:' + value, 'PASSWORD=' + value, 'client_secret": "' + value,
+    ]  # fmt: skip
+    misses = ['token: ' + 'a' * 40, 'token = short1', 'sk-short', 'hf_model_name', 'secret ' + value, 'key: ' + value]
+    for text in hits + misses:
+        data, found = f'some words {text} and more'.encode(), up.Counter()
+        up.search(data, found)
+        assert bool(found) == bool(up.CREDENTIAL.search(data)) == (text in hits), text
