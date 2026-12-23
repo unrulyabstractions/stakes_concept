@@ -74,14 +74,18 @@ Steps:
                                                                 greedy digit, with no reasoning
   ask_natural  ask_model.py ask --mode natural                  the same question after the model's own reasoning, on
                                                                 the controlled sets of the results table (Inkling, Muse)
+  stated_preference  stated_preference.py ask                   which of two tasks has higher stakes, and the 1-7
+                                                                rating of each task with the scale shown both ways, on
+                                                                data/stated_preference/<model>/sample.csv, which must
+                                                                be in the commit; needs --teardown
 
 The task_sets step first copies its config and every finished task set (a folder of data/task_sets with a
 manifest.json) to the box. A box whose registry entry has capture_batch [tokens, prompts] gets those batch limits in
 the copied config, and in random_init's and mup_baseline's: a card too small for the default batch is named there
 once.
 
-The ask, ask_natural and steer steps also install the package versions of the model's fit (FIT_PACKAGES): the
-mixture-of-experts models fail on the torch of the image.
+The ask, ask_natural, stated_preference and steer steps also install the package versions of the model's fit
+(FIT_PACKAGES): the mixture-of-experts models fail on the torch of the image.
 
 The doubling and severity_people steps repeat the capture that the model's fit was trained on. Each installs that
 capture's package versions (FIT_PACKAGES, read from the box's file listing) and writes its batch limits (FIT_BATCH), ignoring
@@ -202,11 +206,13 @@ RERUN_STEPS = {'steer_readout': 'respond', 'steer_readout_ask': 'ask'}  # the ce
 STEER_STEPS = ('steer', 'steer_pilot', 'steer_ask', 'steer_probe', 'steer_sites', *RERUN_STEPS)  # each needs --teardown
 ABLATE_STEPS = ('ablate', 'ablate_ask', 'ablate_probe')  # each needs --teardown
 EVALS_STEP = 'evals'  # needs --teardown
+PREFERENCE_STEP = 'stated_preference'  # needs --teardown
 OLMO_STEPS = {'olmo_format': 'format', 'olmo_steer': 'steer'}  # each needs --teardown
 FIT_VERSIONS = {
     *AS_THE_FIT,
     'ask',
     'ask_natural',
+    PREFERENCE_STEP,
     *STEER_STEPS,
     *ABLATE_STEPS,
     EVALS_STEP,
@@ -429,6 +435,7 @@ def stages(model: str, task_sets=(), depths=()) -> dict[str, list[str]]:
             *ASK_NATURAL_SETS,
             *RESPOND_EXTRA,
         ],
+        PREFERENCE_STEP: ['python', 'stated_preference.py', 'ask', '--model', model, *RESPOND_EXTRA],
         'cot': COT + ['--model', model],
         'cot_full': ['bash', 'scripts/box/cot_full.sh', model],
         **{f'cot_{part}': COT + ['--model', model, '--corpora', *names] for part, names in COT_PARTS.items()},
@@ -998,9 +1005,10 @@ def main(argv=None) -> int:
         except ValueError as exc:
             print(f'refused: {exc}')
             return 1
-    if {*STEER_STEPS, *ABLATE_STEPS, EVALS_STEP, *OLMO_STEPS} & set(args.steps) and not args.teardown:
+    if {*STEER_STEPS, *ABLATE_STEPS, EVALS_STEP, PREFERENCE_STEP, *OLMO_STEPS} & set(args.steps) and not args.teardown:
         print(
-            'refused: steer, ablate, evals and olmo_* need --teardown, so that the box is not left idle when they end'
+            'refused: steer, ablate, evals, stated_preference and olmo_* need --teardown, so that the box is not left '
+            'idle when they end'
         )
         return 1
     try:  # before the box is touched: a wrong list or format would end the wave after its setup
@@ -1010,6 +1018,10 @@ def main(argv=None) -> int:
         for step in RERUN_STEPS.keys() & set(args.steps):
             for model in args.steer_models or ([found['model']] if found.get('model') else []):
                 rerun_args(step, model, args.rerun_matched)
+        if PREFERENCE_STEP in args.steps and found.get('model'):
+            path = f'data/stated_preference/{found["model"].rsplit("/", 1)[-1]}/sample.csv'
+            if not committed(path):
+                raise RuntimeError(f'{PREFERENCE_STEP}: the commit has no {path} (stated_preference.py sample)')
     except (RuntimeError, ValueError) as exc:
         print(f'refused: {exc}')
         return 1

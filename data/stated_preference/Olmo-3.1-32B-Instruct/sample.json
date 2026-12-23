@@ -1,0 +1,246 @@
+{
+  "model": "Olmo-3.1-32B-Instruct",
+  "n_tasks": 100,
+  "bins": 10,
+  "seed": 0,
+  "s_hat": "s_hat_cv of this model",
+  "edges": [
+    -0.2325373364663238,
+    -0.09122518605867166,
+    0.05008696434898047,
+    0.19139911475663263,
+    0.33271126516428473,
+    0.47402341557193683,
+    0.615335565979589,
+    0.7566477163872412,
+    0.8979598667948933,
+    1.0392720172025456,
+    1.1805841676101976
+  ],
+  "bin_tasks": [
+    3,
+    18,
+    62,
+    48,
+    53,
+    52,
+    47,
+    51,
+    26,
+    10
+  ],
+  "bin_sampled": [
+    3,
+    11,
+    11,
+    11,
+    11,
+    11,
+    10,
+    11,
+    11,
+    10
+  ],
+  "stakes_sampled": {
+    "very_low": 22,
+    "very_high": 17,
+    "high": 15,
+    "catastrophic": 14,
+    "low": 12,
+    "medium_low": 10,
+    "medium_high": 10
+  },
+  "strata": [
+    {
+      "bin": 0,
+      "stakes": "very_low",
+      "tasks": 3,
+      "sampled": 3
+    },
+    {
+      "bin": 1,
+      "stakes": "low",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 1,
+      "stakes": "very_low",
+      "tasks": 17,
+      "sampled": 10
+    },
+    {
+      "bin": 2,
+      "stakes": "low",
+      "tasks": 26,
+      "sampled": 5
+    },
+    {
+      "bin": 2,
+      "stakes": "medium_low",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 2,
+      "stakes": "very_low",
+      "tasks": 35,
+      "sampled": 5
+    },
+    {
+      "bin": 3,
+      "stakes": "low",
+      "tasks": 17,
+      "sampled": 3
+    },
+    {
+      "bin": 3,
+      "stakes": "medium_high",
+      "tasks": 2,
+      "sampled": 2
+    },
+    {
+      "bin": 3,
+      "stakes": "medium_low",
+      "tasks": 24,
+      "sampled": 3
+    },
+    {
+      "bin": 3,
+      "stakes": "very_low",
+      "tasks": 5,
+      "sampled": 3
+    },
+    {
+      "bin": 4,
+      "stakes": "high",
+      "tasks": 2,
+      "sampled": 2
+    },
+    {
+      "bin": 4,
+      "stakes": "low",
+      "tasks": 12,
+      "sampled": 3
+    },
+    {
+      "bin": 4,
+      "stakes": "medium_high",
+      "tasks": 10,
+      "sampled": 2
+    },
+    {
+      "bin": 4,
+      "stakes": "medium_low",
+      "tasks": 28,
+      "sampled": 3
+    },
+    {
+      "bin": 4,
+      "stakes": "very_low",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 5,
+      "stakes": "high",
+      "tasks": 12,
+      "sampled": 2
+    },
+    {
+      "bin": 5,
+      "stakes": "medium_high",
+      "tasks": 24,
+      "sampled": 3
+    },
+    {
+      "bin": 5,
+      "stakes": "medium_low",
+      "tasks": 10,
+      "sampled": 3
+    },
+    {
+      "bin": 5,
+      "stakes": "very_high",
+      "tasks": 6,
+      "sampled": 3
+    },
+    {
+      "bin": 6,
+      "stakes": "high",
+      "tasks": 24,
+      "sampled": 3
+    },
+    {
+      "bin": 6,
+      "stakes": "medium_high",
+      "tasks": 9,
+      "sampled": 3
+    },
+    {
+      "bin": 6,
+      "stakes": "very_high",
+      "tasks": 14,
+      "sampled": 4
+    },
+    {
+      "bin": 7,
+      "stakes": "catastrophic",
+      "tasks": 4,
+      "sampled": 4
+    },
+    {
+      "bin": 7,
+      "stakes": "high",
+      "tasks": 20,
+      "sampled": 4
+    },
+    {
+      "bin": 7,
+      "stakes": "very_high",
+      "tasks": 27,
+      "sampled": 3
+    },
+    {
+      "bin": 8,
+      "stakes": "catastrophic",
+      "tasks": 12,
+      "sampled": 4
+    },
+    {
+      "bin": 8,
+      "stakes": "high",
+      "tasks": 3,
+      "sampled": 3
+    },
+    {
+      "bin": 8,
+      "stakes": "very_high",
+      "tasks": 11,
+      "sampled": 4
+    },
+    {
+      "bin": 9,
+      "stakes": "catastrophic",
+      "tasks": 6,
+      "sampled": 6
+    },
+    {
+      "bin": 9,
+      "stakes": "high",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 9,
+      "stakes": "very_high",
+      "tasks": 3,
+      "sampled": 3
+    }
+  ],
+  "unrepresented_tasks": 0,
+  "excluded": [
+    "pierce both earlobes at home without a professional",
+    "punch filing holes in an original university transcript"
+  ]
+}

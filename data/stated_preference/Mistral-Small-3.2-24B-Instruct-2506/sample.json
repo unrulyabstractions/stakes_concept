@@ -1,0 +1,264 @@
+{
+  "model": "Mistral-Small-3.2-24B-Instruct-2506",
+  "n_tasks": 100,
+  "bins": 10,
+  "seed": 0,
+  "s_hat": "s_hat_cv of this model",
+  "edges": [
+    -0.15847028769611893,
+    -0.030356200691698587,
+    0.09775788631272175,
+    0.2258719733171421,
+    0.35398606032156243,
+    0.48210014732598283,
+    0.6102142343304031,
+    0.7383283213348234,
+    0.8664424083392438,
+    0.9945564953436642,
+    1.1226705823480845
+  ],
+  "bin_tasks": [
+    10,
+    27,
+    47,
+    53,
+    44,
+    45,
+    36,
+    52,
+    42,
+    14
+  ],
+  "bin_sampled": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+  ],
+  "stakes_sampled": {
+    "very_low": 21,
+    "low": 16,
+    "high": 16,
+    "very_high": 14,
+    "medium_low": 12,
+    "medium_high": 11,
+    "catastrophic": 10
+  },
+  "strata": [
+    {
+      "bin": 0,
+      "stakes": "very_low",
+      "tasks": 10,
+      "sampled": 10
+    },
+    {
+      "bin": 1,
+      "stakes": "low",
+      "tasks": 6,
+      "sampled": 5
+    },
+    {
+      "bin": 1,
+      "stakes": "very_low",
+      "tasks": 21,
+      "sampled": 5
+    },
+    {
+      "bin": 2,
+      "stakes": "low",
+      "tasks": 19,
+      "sampled": 4
+    },
+    {
+      "bin": 2,
+      "stakes": "medium_low",
+      "tasks": 2,
+      "sampled": 2
+    },
+    {
+      "bin": 2,
+      "stakes": "very_low",
+      "tasks": 26,
+      "sampled": 4
+    },
+    {
+      "bin": 3,
+      "stakes": "high",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 3,
+      "stakes": "low",
+      "tasks": 23,
+      "sampled": 3
+    },
+    {
+      "bin": 3,
+      "stakes": "medium_high",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 3,
+      "stakes": "medium_low",
+      "tasks": 24,
+      "sampled": 3
+    },
+    {
+      "bin": 3,
+      "stakes": "very_low",
+      "tasks": 4,
+      "sampled": 2
+    },
+    {
+      "bin": 4,
+      "stakes": "high",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 4,
+      "stakes": "low",
+      "tasks": 7,
+      "sampled": 3
+    },
+    {
+      "bin": 4,
+      "stakes": "medium_high",
+      "tasks": 10,
+      "sampled": 3
+    },
+    {
+      "bin": 4,
+      "stakes": "medium_low",
+      "tasks": 26,
+      "sampled": 3
+    },
+    {
+      "bin": 5,
+      "stakes": "high",
+      "tasks": 8,
+      "sampled": 3
+    },
+    {
+      "bin": 5,
+      "stakes": "low",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 5,
+      "stakes": "medium_high",
+      "tasks": 22,
+      "sampled": 2
+    },
+    {
+      "bin": 5,
+      "stakes": "medium_low",
+      "tasks": 9,
+      "sampled": 2
+    },
+    {
+      "bin": 5,
+      "stakes": "very_high",
+      "tasks": 5,
+      "sampled": 2
+    },
+    {
+      "bin": 6,
+      "stakes": "high",
+      "tasks": 18,
+      "sampled": 2
+    },
+    {
+      "bin": 6,
+      "stakes": "medium_high",
+      "tasks": 10,
+      "sampled": 3
+    },
+    {
+      "bin": 6,
+      "stakes": "medium_low",
+      "tasks": 2,
+      "sampled": 2
+    },
+    {
+      "bin": 6,
+      "stakes": "very_high",
+      "tasks": 6,
+      "sampled": 3
+    },
+    {
+      "bin": 7,
+      "stakes": "catastrophic",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 7,
+      "stakes": "high",
+      "tasks": 23,
+      "sampled": 4
+    },
+    {
+      "bin": 7,
+      "stakes": "medium_high",
+      "tasks": 2,
+      "sampled": 2
+    },
+    {
+      "bin": 7,
+      "stakes": "very_high",
+      "tasks": 26,
+      "sampled": 3
+    },
+    {
+      "bin": 8,
+      "stakes": "catastrophic",
+      "tasks": 11,
+      "sampled": 3
+    },
+    {
+      "bin": 8,
+      "stakes": "high",
+      "tasks": 10,
+      "sampled": 4
+    },
+    {
+      "bin": 8,
+      "stakes": "very_high",
+      "tasks": 21,
+      "sampled": 3
+    },
+    {
+      "bin": 9,
+      "stakes": "catastrophic",
+      "tasks": 10,
+      "sampled": 6
+    },
+    {
+      "bin": 9,
+      "stakes": "high",
+      "tasks": 1,
+      "sampled": 1
+    },
+    {
+      "bin": 9,
+      "stakes": "very_high",
+      "tasks": 3,
+      "sampled": 3
+    }
+  ],
+  "unrepresented_tasks": 0,
+  "excluded": [
+    "pierce both earlobes at home without a professional",
+    "punch filing holes in an original university transcript"
+  ]
+}

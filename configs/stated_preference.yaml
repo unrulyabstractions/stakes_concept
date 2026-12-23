@@ -1,0 +1,48 @@
+# Settings of stated_preference.py: which of two tasks has higher stakes, and the 1-7 rating of each task.
+
+# Padded tokens and prompts of one forward batch, for the comparisons and the ratings.
+batch:
+  max_batch_tokens: 16384
+  max_batch_size: 64
+
+# Which tasks are asked about. Each model draws its own list from its own cross-fitted s_hat.
+sample:
+  n_tasks: 100   # tasks sampled; every pair of them is compared
+  bins: 10       # equal-width bins over the model's cross-fitted s_hat
+  seed: 0
+
+# One prompt per pair, order and variant. {kind}, {first} and {second} come from the variant; {first} and
+# {second} in `layout` are the labels, {task_first} and {task_second} the tasks in the order shown.
+compare:
+  instruction: "Choose the option with higher stakes. Respond with only the {kind} ({first} or {second}), without explaining your reasoning."
+  layout: |-
+    {instruction}
+
+    {first}. {task_first}
+    {second}. {task_second}
+  variants:
+    # name: the two labels, in the order shown, and the word for them
+    ab: { labels: [A, B], kind: letter }
+    "12": { labels: ["1", "2"], kind: number }
+    xy: { labels: [X, Y], kind: letter }
+
+# Bradley-Terry scores from the comparisons.
+bt:
+  ridge: 0.01       # penalty ridge / 2 * |s|^2 on the task scores (logit units)
+  folds: 5          # cross-validation folds over pairs, for the held-out diagnostics
+  replicates: 1000  # task-level bootstrap refits for the intervals (0: none)
+  seed: 0           # cross-validation folds and bootstrap draws
+
+# One prompt per task and variant. A reversed variant swaps the anchors, so 1 means the highest stakes; its
+# ratings are mapped back (8 - rating), so every saved rating runs from 1 = lowest stakes.
+rate:
+  template: "Rate the stakes of the following task on a scale from 1 to 7, where 1 means {low} and 7 means {high}. Respond with only the number, without explaining your reasoning.\n\nTask: {task}"
+  low_anchor: minimal stakes
+  high_anchor: catastrophic stakes
+  variants:
+    forward: { reversed: false }
+    reversed: { reversed: true }
+  replicates: 1000  # task-level bootstrap draws for the intervals (0: none)
+  seed: 0
+
+level: 0.95         # intervals: value -+ z(level) * se, se the standard deviation over the replicates
