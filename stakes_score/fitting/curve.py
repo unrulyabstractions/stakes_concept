@@ -227,7 +227,8 @@ def end_extensions(coefficients, scores):
 
 class Curve:
     """A `Polynomial` on its domain, continued past each end by a ray along its end tangent.
-    Arc length starts at the end nearest `zero_point`."""
+    Arc length starts at the end nearer `zero_point` along the curve: the end closer, in arc
+    length, to `zero_point`'s closest point on it."""
 
     def __init__(self, polynomial, zero_point):
         self.polynomial = polynomial
@@ -239,8 +240,11 @@ class Curve:
         if np.any(self.end_speeds == 0):
             raise ValueError('The curve has zero speed at an end; its tangent ray is undefined.')
         self.total_length = quad(self._speed, *self.edges, epsabs=1e-8, epsrel=1e-8)[0]
-        distances = np.linalg.norm(self.end_points - zero_point, axis=1)
-        self.reverse = bool(distances[1] < distances[0])
+        # A curve that bends back on itself can bring its far end the closer of the two in a
+        # straight line, so the ends are compared by distance along the curve.
+        self.reverse = False
+        along = self.arc_length(self.parameters(np.atleast_2d(zero_point)))[0]
+        self.reverse = bool(along > self.total_length / 2)
 
     def _speed(self, u):
         return float(np.linalg.norm(self.derivative(u)))
