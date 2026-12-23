@@ -4,6 +4,7 @@ A table is skipped when this machine lacks the paper repository or the result fi
 """
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ from for_paper.rebuild import latex_table as tex  # noqa: E402
 
 PAPER = Path(os.environ.get('STAKES_PAPER', ROOT.parent / 'papers' / 'stakes'))
 STEERING = 'out/behavior/steering/all'
-SCRIPTS = {  # script -> (its result files, {file it writes: the paper file})
+SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or (paper file, label) of an inline table})
     'for_paper/rebuild/steering_sites/make.py': (
         ['out/behavior/steering_sites_all/summary.csv'],
         {'tables/steering/sites.tex': 'tables/steering/sites.tex'},
@@ -26,6 +27,15 @@ SCRIPTS = {  # script -> (its result files, {file it writes: the paper file})
         [f'{STEERING}/{f}' for f in ('tests.csv', 'claims.csv', 'ask/tests.csv', 'probe_replies/tests.csv')]
         + [f'{STEERING}/pilot', f'{STEERING}/pushes'],
         {f'tables/steering/{name}.tex': f'tables/steering/{name}.tex' for name in ('protocol', 'tests', 'secondary')},
+    ),
+    'for_paper/rebuild/steering_ablation_scale/make.py': (
+        [
+            'out/behavior/ablation/report.csv',
+            'out/steer_scale/summary.csv',
+            'out/steer_scale/by_dose.csv',
+            'out/behavior/steering_scale/all/test',
+        ],
+        {f'tables/steering/{name}.tex': ('app/steering.tex', f'tab:steering_{name}') for name in ('ablation', 'scale')},
     ),
     'for_paper/rebuild/score_curve_agreement/make_table.py': (
         ['out/score_curve_agreement/agreement.csv'],
@@ -53,14 +63,22 @@ SCRIPTS = {  # script -> (its result files, {file it writes: the paper file})
 }
 
 
-def paper_table(source):
-    return (PAPER / source).read_text(encoding='utf-8')
+def paper_table(path, source):
+    """The paper's copy of a table: its own file if the paper has one, else the float that carries the label."""
+    if not isinstance(source, str) and (PAPER / path).exists():
+        source = path
+    if isinstance(source, str):
+        return (PAPER / source).read_text(encoding='utf-8')
+    file, label = source
+    floats = re.findall(r'\\begin\{table\}.*?\\end\{table\}', (PAPER / file).read_text(encoding='utf-8'), re.S)
+    (table,) = (t for t in floats if f'\\label{{{label}}}' in t)
+    return table + '\n'
 
 
 @pytest.mark.parametrize('script', SCRIPTS)
 def test_script_rebuilds_the_paper_table(script, tmp_path):
     inputs, tables = SCRIPTS[script]
-    files = list(tables.values())
+    files = [source if isinstance(source, str) else source[0] for source in tables.values()]
     absent = [p for p in (*(ROOT / i for i in inputs), *(PAPER / f for f in files)) if not p.exists()]
     if absent:
         pytest.skip(f'not on this machine: {absent[0]}')
@@ -69,7 +87,7 @@ def test_script_rebuilds_the_paper_table(script, tmp_path):
     written = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob('*') if p.is_file()}
     assert written == set(tables)
     for path, source in tables.items():
-        assert (tmp_path / path).read_text(encoding='utf-8') == paper_table(source), path
+        assert (tmp_path / path).read_text(encoding='utf-8') == paper_table(path, source), path
 
 
 def test_number_has_a_math_minus_and_no_negative_zero():
