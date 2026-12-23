@@ -1,8 +1,8 @@
 """Table tab:models: the nine models, their size, experts, blocks and the block of the stakes probe.
 
 Reads model_facts.json beside this script (facts.py writes it from Hugging Face). The name, the repository and the
-block of the probe come from stakes_score/models.py. Params is the number of tensor elements in the checkpoint, as in
-scripts/model_facts.py; in the quantized checkpoint of Inkling this is not the number of weights (see facts.py).
+block of the probe come from stakes_score/models.py. Params is the parameter count that the Hub reports. The tensor
+elements of a checkpoint are not that count for Inkling and Nemotron (see facts.py).
 Writes <out>/tables/models/models.tex, where <out> is the first argument.
 """
 
@@ -32,7 +32,7 @@ ONE_LINE = 55  # a short name and a repository longer than this together take tw
 TABLE = r'''
 \begin{table}
 \centering
-\caption{\textbf{The nine open-weight models.} Below each model, we give its short name and its Hugging Face repository. \emph{Params} is the number of parameters of the released checkpoint. \emph{Experts} gives, for a mixture-of-experts model, the number of experts that are active for each token out of the total number of experts. $L$ is the number of blocks, and the stakes probe uses block $\lfloor 0.7L \rfloor$ (\emph{Block}), counted from 0. Inkling runs its middle blocks three times, and the stakes probe uses the last pass. The figure titles shorten three names to Mistral Small 24B, Nemotron 3.5 30B, and Olmo 3.1 32B.}
+\caption{\textbf{The nine open-weight models.} Below each model, we give its short name and its Hugging Face repository. \emph{Params} is the number of parameters that the Hugging Face Hub reports for the model. \emph{Experts} gives, for a mixture-of-experts model, the number of experts that are active for each token out of the total number of experts. $L$ is the number of blocks, and the stakes probe uses block $\lfloor 0.7L \rfloor$ (\emph{Block}), counted from 0. Inkling runs its middle blocks @passes@ times, and the stakes probe uses the last pass. The figure titles shorten three names to Mistral Small 24B, Nemotron 3.5 30B, and Olmo 3.1 32B.}
 \label{tab:models}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -49,7 +49,7 @@ Model & Params & Experts & $L$ & Block \\
 
 def rows(slug, fact):
     spec, short = models.REGISTRY[slug], SHORT[slug]
-    params = f"{sum(fact['checkpoint_elements'].values()) / 1e9:.0f}B"
+    params = f"{fact['hub_parameters'] / 1e9:.0f}B"
     experts = f"{fact['experts_per_token']} of {fact['experts']}" if fact['experts'] else 'dense'
     cells = (spec.label, params, experts, fact['blocks'], spec.layer_index(fact['blocks']))
     span = r'\multicolumn{5}{@{}l@{}}{\scriptsize%s} \\'
@@ -62,7 +62,9 @@ def main():
     out = Path(sys.argv[1])
     facts = json.loads(FACTS.read_text(encoding='utf-8'))
     blocks = [rows(slug, facts[slug]) for slug in SHORT]
-    table = tex.fill(TABLE, dict(rows='\n\\addlinespace[2pt]\n'.join(blocks)))
+    table = tex.fill(
+        TABLE, dict(rows='\n\\addlinespace[2pt]\n'.join(blocks), passes=tex.word(facts['Inkling-2-Mini']['passes']))
+    )
     tex.write(out, 'tables/models/models.tex', table)
 
 

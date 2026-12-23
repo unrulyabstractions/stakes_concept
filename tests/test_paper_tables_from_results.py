@@ -104,3 +104,11 @@ def test_fill_refuses_a_missing_or_an_unknown_field():
     for values in (dict(a=1), dict(a=1, b=2, c=3)):
         with pytest.raises(ValueError):
             tex.fill('@a@ of @b@', values)
+
+
+def test_caption_words_and_shared_values():
+    assert [tex.word(n) for n in (2, 5, 9)] == ['two', 'five', 'nine']
+    assert tex.listed(['Muse']) == 'Muse' and tex.listed(['Inkling', 'Llama', 'Muse']) == 'Inkling, Llama and Muse'
+    assert tex.only([50, 50, 50]) == 50
+    with pytest.raises(ValueError):
+        tex.only([50, 49])
