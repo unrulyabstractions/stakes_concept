@@ -60,7 +60,7 @@ def figure(summary, stem):
         )
         ax.set_xlim(-2, 42)
         ax.set_xticks([0, 10, 20, 30, 40])
-        ax.set_xlabel('Tasks relabelled (%)')
+        ax.set_xlabel('Tasks relabeled (%)')
         theme.panel_title(ax, letter, TITLES[scheme])
     # room under the lowest line for the legend
     first.set_ylim(summary['rho_curve'].min() - 0.2, 1)

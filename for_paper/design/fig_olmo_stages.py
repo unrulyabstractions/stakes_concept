@@ -73,10 +73,9 @@ assert abs(df.loc[REF, "cosine_to_instruct"] - 1.0) < 1e-6
 assert abs(df.loc[REF, "instruct_probe_ladder_rho"] - df.loc[REF, "ladder_rho"]) < 1e-9  # its own probe
 ROBUST = {c: [k for k in df.columns if k.startswith(c + "@")] for c in ("ladder_rho", "mup_auroc")}
 assert all(len(v) == 5 for v in ROBUST.values()), ROBUST
-# the only checkpoint whose curve is out of order is init; REVERSED are in order but read from catastrophic down
+# the only checkpoint whose curve is out of order is init; every other one reads from very_low up to catastrophic
 assert [n for n, _ in trunk + instruct + think if not shp.loc[n, "in_order_either_direction"]] == [trunk[0][0]]
-REVERSED = [n for n, _ in trunk + instruct[1:] + think[1:] if shp.loc[n, "arc_reversed"]]
-assert REVERSED == [PRE + s for s in ("64000", "320000", "656000")], REVERSED
+assert not [n for n, _ in trunk + instruct[1:] + think[1:] if shp.loc[n, "arc_reversed"]]
 
 C_TRUNK, C_INSTRUCT, C_THINK = T.INK_2, T.ACCENT, T.SERIES[2]  # blue against ochre: validated, CVD dE 25.9
 C_OWN = T.CONTEXT  # a checkpoint's own probe, drawn behind the Instruct probe in olmo_transfer
@@ -380,7 +379,7 @@ def fig_transfer():
 def fig_shape():
     fig, (o, b, c, d), ph = stack(4.3, (0.42, 1.0, 1.0, 1.0), 0.04, l_in=L_IN + 0.27)  # three-line y label
 
-    # (a) order strip: filled = the curve places the seven levels in order (either direction), cross = not
+    # (a) order strip: dot = the curve places the seven levels in order, cross = not
     o.set_ylim(-1.1, 0.8)
     o.set_yticks([])
     o.grid(False)
@@ -395,16 +394,13 @@ def fig_shape():
         VALUES.append(("in_order", "strip", n, float(ok)))
         if not ok:
             o.plot([x], [y], ls="none", marker="x", ms=3.6, mew=0.9, mec=C_TRUNK, color=C_TRUNK, zorder=4)
-        elif n in REVERSED:
-            o.plot([x], [y], ls="none", marker="o", ms=MS + 0.4, mew=0.8, mec=C_TRUNK, color="white", zorder=4)
         else:
             col = C_INSTRUCT if y > 0 else C_THINK if y < 0 else C_TRUNK
             o.plot([x], [y], ls="none", marker="o", ms=MS, mew=T.RING, mec="white", color=col, zorder=4)
-    # key, drawn under the pretraining marks: the cross, the filled dots, the open circle
+    # key, drawn beside the pretraining marks: the cross and the dots
     for x, text, dy in (
         (INIT_X, "not ordered", -4.0),
         (pre_x(10000), "ordered", 3.0),
-        (pre_x(320000), "reversed", -4.0),
     ):
         o.annotate(
             text,

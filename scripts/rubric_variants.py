@@ -6,6 +6,7 @@
     python scripts/rubric_variants.py check              the original-label refit reproduces the paper
     python scripts/rubric_variants.py agreement          label agreement with the original labels
     python scripts/rubric_variants.py refit [--model M]  the probe on every label set, per model
+    python scripts/rubric_variants.py geometry --model M  only the curves, from the saved principal coordinates
     python scripts/rubric_variants.py stats              paired differences from the original probe
 
 Every paid call goes through OpenRouter (OPENROUTER_API_KEY) under one LedgerBudget: CAP_USD for
@@ -67,6 +68,7 @@ MODEL_DIRS = {
     'Llama-3.3-70B-Instruct': ('vast-66186227', 'sites_task_sets'),
 }
 PAPER_ROWS = MAIN / 'out' / 'results'
+PAPER_FITS = MAIN / 'out' / 'paper_tables'
 
 
 def models_dir(model):
@@ -235,6 +237,39 @@ def cmd_refit(args):
         rr.write_json(path, dict(cells=cells, units=units))
 
 
+def cmd_geometry(args):
+    """Refit only the curves of the finished models named by --model, from the principal coordinates in PAPER_FITS,
+    and update the geometry columns of their cells. The probe columns do not depend on the curve. Stops without
+    writing when the coordinates come from another capture than the cells, so that a saved arch_fit differs."""
+    from stakes_score.config import load_config
+
+    fit_config = load_config(ROOT / 'config.yaml').fit
+    sets = label_sets(args.out)
+    for model in args.model or []:
+        path = args.out / 'refit' / f'{model}.json'
+        saved = json.loads(path.read_text())
+        found = sorted(PAPER_FITS.glob(f'{model}/pca/training.parquet')) + sorted(
+            PAPER_FITS.glob(f'*/{model}/pca/training.parquet')
+        )
+        if len(found) != 1:
+            raise SystemExit(f'{model}: expected one saved projection, found {found}')
+        fitted = rr.ModelFit.from_projection(fit_config, pd.read_parquet(found[0]), sets['original'])
+        changed = []
+        for cell in saved['cells']:
+            y, K, unlabeled = fitted.labels(sets[cell['cell']])
+            new = fitted.geometry(y, K, rr.labeled_weights(unlabeled)(fitted.rows))
+            if np.isfinite(cell['arch_fit']) and not abs(new['arch_fit'] - cell['arch_fit']) < 1e-9:
+                raise SystemExit(
+                    f'{model} {cell["cell"]}: arch_fit {new["arch_fit"]:.6f} does not reproduce the saved '
+                    f'{cell["arch_fit"]:.6f}; refit from the activations instead'
+                )
+            if (new['curve_orders'], new['sign_changes']) != (cell['curve_orders'], cell['sign_changes']):
+                changed.append(cell['cell'])
+                cell.update(new)
+        rr.write_json(path, saved)
+        print(f'{model}: changed {changed or "no cell"}')
+
+
 def read_external(e):
     return {s: (np.asarray(v[0], bool), np.asarray(v[1], float)) for s, v in e.items()}
 
@@ -262,10 +297,10 @@ def cmd_stats(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument(
-        'command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'stats'], help='step to run'
+        'command', choices=['pilot', 'label', 'check', 'agreement', 'refit', 'geometry', 'stats'], help='step to run'
     )
     parser.add_argument('--out', type=Path, default=OUT, help='output folder')
-    parser.add_argument('--model', action='append', help='refit: only these models')
+    parser.add_argument('--model', action='append', help='refit, geometry: only these models')
     parser.add_argument('--force', action='store_true', help='refit: redo finished models')
     parser.add_argument('--resamples', type=int, default=rr.B, help='bootstrap resamples for the intervals')
     args = parser.parse_args(argv)
