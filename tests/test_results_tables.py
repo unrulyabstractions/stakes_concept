@@ -4,7 +4,6 @@ Skipped without the paper folder (STAKES_PAPER) or the result files the script r
 """
 
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -32,15 +31,6 @@ INPUTS = [
     'out/results',
     'out/shuffled_explained/random_directions.csv',
 ]
-# The paper prints four small changes of this table without a shade, although cells with the same values are shaded
-# elsewhere in it. The script shades every cell by one rule, so these rows may differ in shading and in nothing else.
-UNSHADED = {
-    'robustness': (
-        'Stakes levels, 2--5',
-        'Layer depth, 0.4--0.8',
-        'Held-out register, domain, or nested folds',
-    )
-}
 
 
 @pytest.fixture(scope='module')
@@ -55,16 +45,10 @@ def built(tmp_path_factory):
     return out
 
 
-def plain(line):
-    return re.sub(r'\\heat(?:neg)?\{\d+\}\{([^{}]*)\}', r'\1', line)
-
-
 @pytest.mark.parametrize('name', NAMES)
 def test_table_equals_the_paper(built, name):
     ours = (built / f'{name}.tex').read_bytes().decode().split('\n')
     paper = (PAPER / f'{name}.tex').read_bytes().decode().split('\n')
     assert len(ours) == len(paper)
     for a, b in zip(ours, paper):
-        if a.split(' & ')[0] in UNSHADED.get(name, ()):
-            a, b = plain(a), plain(b)
         assert a == b
