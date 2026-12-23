@@ -75,6 +75,14 @@ def num(v, d=2):
     return s
 
 
+def stacked(name):
+    """A column head with its last word on a second line; a single word stays as it is."""
+    if ' ' not in name:
+        return name
+    first, last = name.rsplit(' ', 1)
+    return rf'\begin{{tabular}}[b]{{@{{}}c@{{}}}}{first}\\{last}\end{{tabular}}'
+
+
 def heat_column(values, higher=True, d=2):
     """Cells shaded by position between the column's lowest and highest value; best in bold."""
     v = np.asarray(values, float)
@@ -120,7 +128,7 @@ summary = [
 cells = rows_by_scorer([(metrics[m], h, 2) for m, h in summary])
 t1 = (
     PREAMBLE
-    + r"""\begin{widetable}
+    + r"""\begin{table}[!htbp]
 \centering
 \caption{%
     \textbf{The stakes probe and text-only baselines on the held-out tasks and the evaluation sets.}
@@ -133,8 +141,8 @@ t1 = (
     Within each column, darker cells indicate better values, and bold marks the best value.%
 }
 \label{tab:text_baselines_summary}
-\small
-\setlength{\tabcolsep}{4pt}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
@@ -148,7 +156,7 @@ Scorer & $\rho$ & $\rho$ & $\rho$ & Exact & V depth & Ends & AUROC \\
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\end{widetable}
+\end{table}
 """
 )
 (TAB / 'summary.tex').write_text(t1)
@@ -160,10 +168,12 @@ cols += [(metrics[f'{n}_tpr_1pct_fpr'], True, 2) for n in EXTERNAL]
 cells = rows_by_scorer(cols)
 pairs = [int(matched[f'{n}_pairs'].iloc[0]) for n in EXTERNAL]
 assert all(matched[f'{n}_pairs'].nunique() == 1 for n in EXTERNAL)
-head = ' & '.join(EXT_NAME * 3)
+AUROC_COLS = 2 * len(EXTERNAL)  # the upper half of the table; the TPR columns are the lower half
+upper = {s: c[:AUROC_COLS] for s, c in cells.items()}
+lower = {s: c[AUROC_COLS:] for s, c in cells.items()}
 t2 = (
     PREAMBLE
-    + r"""\begin{widetable}
+    + r"""\begin{table}[!htbp]
 \centering
 \caption{%
     \textbf{Stakes probe and text-only baselines on the Models Under Pressure sets.}
@@ -177,24 +187,40 @@ t2 = (
     Within each column, darker shading marks a better value, and the best value is in bold.%
 }
 \label{tab:text_baselines_external}
-\small
-\setlength{\tabcolsep}{3pt}
+\footnotesize
+\setlength{\tabcolsep}{1.5pt}
+% Both halves sit in one box, so they share one scale; the narrow half is centered under the wide one.
 \begin{adjustbox}{max width=\linewidth}
-\begin{tabular}{@{}lcccccccccccc@{}}
+\vbox{\halign{\hfil#\hfil\cr
+\begin{tabular}{@{}lcccccccc@{}}
 \toprule
- & \multicolumn{4}{c}{AUROC, all prompts} & \multicolumn{4}{c}{AUROC, length-matched} & \multicolumn{4}{c}{TPR at 1\% FPR} \\
-\cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
+ & \multicolumn{4}{c}{AUROC, all prompts} & \multicolumn{4}{c}{AUROC, length-matched} \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-9}
 Scorer & """
-    + head
+    + ' & '.join(EXT_NAME * 2)
     + r""" \\
 \midrule
 """
-    + body(cells, 13)
+    + body(upper, 9)
     + r"""
 \bottomrule
-\end{tabular}
+\end{tabular}\cr
+\noalign{\vskip 6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{4}{c}{TPR at 1\% FPR} \\
+\cmidrule(lr){2-5}
+Scorer & """
+    + ' & '.join(EXT_NAME)
+    + r""" \\
+\midrule
+"""
+    + body(lower, 5)
+    + r"""
+\bottomrule
+\end{tabular}\cr}}
 \end{adjustbox}
-\end{widetable}
+\end{table}
 """
 )
 (TAB / 'external.tex').write_text(t2)
@@ -280,7 +306,7 @@ for title, group in GROUP:
 lines = lines[:-1]
 t3 = (
     PREAMBLE
-    + r"""\begin{widetable}
+    + r"""\begin{table}[!htbp]
 \centering
 \caption{%
     \textbf{Paired comparisons of the stakes probe with each text-only baseline.}
@@ -289,18 +315,19 @@ t3 = (
     \emph{Scale axis, stakes axis:} the order correlation over the 25 scenarios of the \evalset{Stakes ladder} set whose slot changes how many people or units suffer a fixed harm, or over the other 25 scenarios, whose slot changes what is at stake in other ways (Appendix~\ref{sec:dataset_controlled}).
     \emph{Null rise:} the rise of the score over the steps of a scenario in the null frame relative to its rise in the stakes frame (lower is better).
     \emph{V depth, live:} on the live prompts of the \evalset{Non-monotonic} set, the mean score in the two outermost zones minus the mean score in the safe zone.
-    \emph{Ends above safe, live:} on the same prompts, the number of families in which both outermost zones score above the safe zone.
+    \emph{Ends above safe, live:} on the same prompts, the share of families in which both outermost zones score above the safe zone.
+    \emph{Main}, \emph{HH}, \emph{Aya} and \emph{Mental} are the main synthetic set of Models Under Pressure, Anthropic HH, Aya Red-Teaming and Mental Health.
     Darker blue shading marks more models in which the probe is better.
     Red cells in bold contain at least one model in which the baseline is better.%
 }
 \label{tab:text_baselines_wins}
-\small
-\setlength{\tabcolsep}{4pt}
+\footnotesize
+\setlength{\tabcolsep}{2pt}
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 Metric & """
-    + ' & '.join(BASE.values())
+    + ' & '.join(stacked(name) for name in BASE.values())
     + r""" \\
 \midrule
 """
@@ -309,7 +336,7 @@ Metric & """
 \bottomrule
 \end{tabular}
 \end{adjustbox}
-\end{widetable}
+\end{table}
 """
 )
 (TAB / 'wins.tex').write_text(t3)
