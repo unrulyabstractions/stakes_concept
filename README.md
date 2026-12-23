@@ -24,7 +24,7 @@ The inputs of every figure and table sit in a Hugging Face dataset.
 The dataset is private for now, so a pull needs `hf auth login` with an account that can read it.
 
 ```
-.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 301 MB
+.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 332 MB
 .venv/bin/python scripts/pull_figure_data.py --figure fig:robustness  # one figure
 ```
 

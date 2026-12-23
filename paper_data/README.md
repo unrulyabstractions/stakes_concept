@@ -108,22 +108,23 @@ A figure that reads one carries `needs_restricted_data`, which names the files i
 
 ## How far a rebuild matches the paper
 
-On 2026-12-22 we unpacked this repository into an empty folder, pulled every entry, rebuilt every runnable entry with
-the original checkout out of reach, and compared each output with the paper's copy using `scripts/compare_rebuild.py`.
+On 2026-12-23 we cloned this repository into an empty folder, copied in every other file that the manifest lists,
+and checked that every file has the hash of the manifest.
+We then rebuilt every runnable entry with the original checkout and the paper out of reach,
+and compared each output with the paper's copy using `scripts/compare_rebuild.py`.
 A figure counts as visually the same when every page renders to identical 80 dpi rasters.
 
 | Outcome | Entries | Which |
 |---|---|---|
-| SAME (byte-identical) | 48 | Tables |
-| VISUALLY SAME | 78 | Every figure of the paper that runs |
-| NUMBERS SAME | 11 | Tables restyled by hand in the paper |
-| DIFFERENT, same cells | 11 | The caption or the shading differs: `tab:agent_sets`, `tab:behavior`, `tab:robustness`, the four rubric variant tables, `tab:text_baselines_summary`, `tab:text_baselines_wins`, `tab:mup_refit`, `tab:steering_olmo_stages` |
-| DIFFERENT cells | 3 | `tab:chat_sets`, `tab:shuffled` and `tab:text_baselines_external`: the paper's copy has other rows or columns |
+| SAME (byte-identical) | 78 | Tables |
+| VISUALLY SAME | 78 | Every figure of the paper that runs, except `fig:headline` |
+| NUMBERS SAME | 9 | Tables whose styling or wording differs in the paper: `tab:curve_geometry_dimension`, `tab:curve_vs_score_evals`, `tab:mte_anchor_diff`, `tab:mte_readings`, `tab:mup_auroc_norm`, `tab:mup_auroc_raw`, `tab:mup_tpr_norm`, `tab:random_init`, `tab:token_positions` |
 | DIFFERENT, not in the paper | 2 | The entries with `in_paper: false`, which newer figures replaced |
 | FAILED | 1 | `fig:headline`: its steering file holds the direction of an earlier probe |
-| Not run | 27 | Fourteen `manual` and eleven `orphan` entries, and the two restricted figures |
+| Not run | 18 | Fourteen `manual` and two `orphan` entries, and the two restricted figures |
 
+The two `orphan` entries are `app:rubric` and `tab:null_frames`, which hold text and no results.
 `tables.py stale` reports no stale cell in the fourteen `manual` tables.
-On the author's machine, which holds the restricted inputs, the two restricted figures also rebuild visually the same.
+On 2026-12-22 the two restricted figures also rebuilt visually the same on the author's machine, which holds their inputs.
 A difference that appears later comes from a hand edit in the paper or a script that changed since.
 The entry's notes say what is known about each one.
