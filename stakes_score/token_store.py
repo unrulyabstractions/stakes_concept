@@ -24,18 +24,18 @@ SUFFIXES = ('.npy', '.npz', '.json')
 FREE_MARGIN_BYTES = 2 * 2**30
 
 
-def site(model_config):
-    """(block index, which call of it in a forward pass) of LAYER; a looped model's last pass."""
+def site(model_config, layer=LAYER):
+    """(block index, which call of it in a forward pass) of the depth `layer`; a looped model's last pass."""
     looped = loop.from_config(model_config)
     if looped is None:
-        return sites.layer_index(LAYER, models.num_layers(model_config)), 1
-    (application,), _ = loop.resolve(looped, LAYER)
+        return sites.layer_index(layer, models.num_layers(model_config)), 1
+    (application,), _ = loop.resolve(looped, layer)
     return looped.block(application)
 
 
-def settings(spec, model_config, tokenizer):
-    """Extraction settings of a store: those of our readout's capture, at every token."""
-    block, call = site(model_config)
+def settings(spec, model_config, tokenizer, layer=LAYER):
+    """Extraction settings of the store at depth `layer`: those of our readout's capture, at every token."""
+    block, call = site(model_config, layer)
     return activations.settings(spec, block, None, models.activation_dtype(), tokenizer) | dict(
         position='every token', call=call, num_layers=models.num_layers(model_config)
     )

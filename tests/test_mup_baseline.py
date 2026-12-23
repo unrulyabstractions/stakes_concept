@@ -114,16 +114,38 @@ def test_interval_covers_the_value_and_the_difference_is_paired():
 
 
 def test_inputs_are_named_after_the_recorded_norm():
-    """Also for a looped model, whose one cached layer is an application index."""
-    looped = dict(settings=dict(input_norms=[models.UNIT_RMS], num_layers=24), layers=[40])
+    """Also for a looped model, whose cached layers are application indices, and for several depths."""
+    layout = dict(num_layers=24, core_start=6, core_end=18, num_passes=3)
+    looped = dict(settings=dict(input_norms=[models.UNIT_RMS], num_layers=24, loop=layout), layers=[40])
     assert mup_baseline.probe_inputs(looped, 'last') == [
         ('raw_residual', '-', 'last'),
         ('unit_rms_residual', models.UNIT_RMS, 'last-normed'),
     ]
     normed = dict(settings=dict(input_norms=['m.norm'], num_layers=30), layers=[21])
     assert mup_baseline.probe_inputs(normed, 'last')[1] == ('input_normed_residual', 'm.norm', 'last-normed')
-    with pytest.raises(ValueError, match='one layer'):
-        mup_baseline.probe_inputs(dict(settings=dict(input_norms=['a', 'b'])), 'last')
+    two = dict(settings=dict(input_norms=['a', 'b'], num_layers=30), layers=[9, 15])
+    assert [mup_baseline.probe_inputs(two, 'last', depth)[1][1] for depth in ('0.3', '0.5')] == ['a', 'b']
+    assert [mup_baseline.cached_layer(looped | dict(layers=[31, 36]), d) for d in ('0.3', '0.5')] == [31, 36]
+    with pytest.raises(ValueError, match='block 21'):  # a depth that was not captured
+        mup_baseline.probe_inputs(two, 'last')
+    with pytest.raises(ValueError, match='input norms'):
+        mup_baseline.probe_inputs(two | dict(layers=[9]), 'last', '0.3')
+
+
+def test_point_estimates_alone_have_no_intervals_and_no_readout():
+    X, high = _gaussians(400, 1.5, 0)
+    full = mup_baseline.evaluate(high, np.stack([X[:, 3]]), X[:, 2], 20, 0)
+    point = mup_baseline.evaluate(high, np.stack([X[:, 3]]), None, 0, 0)
+    assert set(point) == {'n', 'n_high', 'auroc', 'tpr_1pct_fpr', 'auroc_sd_over_fits'}
+    assert all(full[name] == value for name, value in point.items())
+
+
+def test_the_depths_config_captures_the_same_sites_at_the_other_depths():
+    ours, depths = (load_config(f'configs/sites_mup_baseline{end}.yaml') for end in ('', '_depths'))
+    assert depths.capture.layers == ('0.3', '0.5') and ours.capture.layers == ('0.7',)
+    assert depths.capture.positions == ours.capture.positions
+    assert depths.capture.corpora == corpora.EXTERNAL and depths.capture.extra_corpora == ('mup_training',)
+    assert depths.cache == ours.cache and depths.fit == ours.fit and depths.output_dir != ours.output_dir
 
 
 def test_validation_splits_no_pair():
@@ -404,3 +426,31 @@ def test_capture_then_script_on_a_tiny_model(
         [('mean', 'mean-end-4'), ('last_token', 'end-4'), ('last_token', 'last')],
         'model.layers.22.input_layernorm',
     )
+
+
+def test_capture_then_script_at_two_other_depths(tiny, tmp_path, quick, monkeypatch):  # noqa: F811
+    """The depths config on SmolLM2 with fake prompts: only the authors' prompts and the test sets are
+    captured, every row reads its own block, and no training corpus of ours is needed."""
+    config = load_config('configs/sites_mup_baseline_depths.yaml')
+    config = type(config)(**{**config.__dict__, 'output_dir': tmp_path / 'sites'})
+    for name in corpora.EXTERNAL:
+        monkeypatch.setitem(corpora.BUILDERS, name, lambda name=name: synthetic.mup_records(name, 40))
+    monkeypatch.setitem(corpora.EXTRA, 'mup_training', lambda: _training_records(100))
+    assert cache.run(config, [TINY]) == {TINY.name: 'complete'}
+    folder = config.model_dir(TINY) / 'activations'
+    assert not (folder / 'training').exists()
+    assert {p.stem for p in (folder / 'inference').glob('*.pt')} == set(corpora.EXTERNAL)
+    argv = ['--models', TINY.slug, '--models-dir', str(tmp_path / 'sites'), '--out-dir', str(tmp_path / 'out')]
+    argv += ['--seeds', '1', '--resamples', '0', '--no-readout', '--depths']
+    assert mup_baseline.main([*argv, '0.3', '0.5']) == 0
+    table = pd.read_csv(tmp_path / 'out' / 'table.csv')
+    assert len(table) == 2 * 3 * 2 * 4 and not table.isna().any().any()
+    assert set(zip(table['depth'], table['block'])) == {(0.3, 9), (0.5, 15)}  # of 30 blocks
+    normed = table[table['input'] == 'input_normed_residual']
+    assert set(zip(normed['depth'], normed['input_norm'])) == {
+        (0.3, 'model.layers.10.input_layernorm'),
+        (0.5, 'model.layers.16.input_layernorm'),
+    }
+    assert not [c for c in table if c.startswith('readout') or c.endswith(('_lower', '_upper'))]
+    with pytest.raises(KeyError, match='not cached'):  # a depth that was not captured
+        mup_baseline.main([*argv, '0.7'])

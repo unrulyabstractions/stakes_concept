@@ -113,7 +113,7 @@ RESULTS = {
         ' interval_scale_llama interval_scale_llama_full interval_scale_nine interval_transform'
         ' interval_transform_before_llama interval_transform_rerun_llama labeler_agreement layer_sweep llama_backups'
         ' main_plots_png multi_turn multi_turn_9 multi_turn_extra multi_turn_mistral multi_turn_rerun mup_baseline'
-        ' mup_baseline_llama mup_probes mup_train nodefl olmo_stages paper_inputs paper_tables prefix_context qwen_sizes'
+        ' mup_baseline_llama mup_baseline_depths mup_probes mup_train nodefl olmo_stages paper_inputs paper_tables prefix_context qwen_sizes'
         ' random_init rebuild_scratch representation_drift results_diag_nokernels results_draft results_pilot'
         ' results_summary results_verify rubric_variants score_curve_agreement session_scripts severity_people'
         ' shuffled_explained steer_scale text_baselines token_positions token_probes triage'
@@ -147,7 +147,7 @@ EXTERNAL_TEXT = re.compile(
     re.IGNORECASE,
 )
 # Our own analyses with the name of such a set in their folder: scores and metrics. The content check still reads them.
-OWN_NAMES = re.compile(r'(?<=/)(mup_train|mup_baseline(_llama)?|mup_probes)(?=/)|mup_mapped')
+OWN_NAMES = re.compile(r'(?<=/)(mup_train|mup_baseline(_llama|_depths)?|mup_probes)(?=/)|mup_mapped')
 EXTERNAL_SUFFIXES = ('.jsonl', '.json', '.parquet', '.pkl', '.pt', '.html', '.png', '.svg', '.txt')
 BANNED_PARTS = ('out/logs', '/llm_cache/', 'out/agent_requests', 'out/human_ratings', '/notes/', '/.ssh/')
 # Folders and files the walks below leave out: caches of LLM calls, logs, ratings by people, WildChat's own files.

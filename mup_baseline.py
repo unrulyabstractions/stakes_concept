@@ -3,6 +3,10 @@
     python capture.py --config configs/sites_mup_baseline.yaml --models gemma-4-31B-it
     python mup_baseline.py --models gemma-4-31B-it
 
+    python capture.py --config configs/sites_mup_baseline_depths.yaml --models gemma-4-31B-it   # other depths
+    python mup_baseline.py --models gemma-4-31B-it --depths 0.3 0.5 --no-readout --resamples 0 \
+        --models-dir out/sites_mup_baseline_depths --out-dir out/mup_baseline_depths
+
 We fit the linear probes of Models Under Pressure (McKenzie et al., arXiv 2506.10805) on their own
 training prompts (the corpus mup_training) and score the paper's four external test sets. Our
 readout is fitted on our training prompts and read from the same cached activations.
@@ -22,7 +26,7 @@ accumulated, the gradient norm clipped to 1 after every batch, and early stoppin
 AUROC after 50 epochs without a gain. The best epoch is restored, as the paper describes; their
 released code in fact keeps the last one.
 We differ from them in these points:
-    layer        block 0.7 of the depth, our paper's, where theirs is 31 of 80
+    layer        block 0.7 of the depth, our paper's (or --depths), where theirs is 31 of 80
     validation   a tenth of their training pairs. Theirs is the synthetic test split, which is one of
                  our four test sets, so no test prompt is used for fitting or early stopping
     precision    float32, where theirs is bfloat16
@@ -48,16 +52,19 @@ normalises only what a block adds to the residual, and Inkling normalises a mix 
 outputs, so both get unit_rms_residual. The column input_norm names the module of each row. The table
 always reports both inputs and picks neither. Our readout reads the raw residual in every row.
 
-Writes <out-dir>/<model>.csv and rebuilds <out-dir>/table.csv: one row per model, probe, position,
-input and test set. auroc and tpr_1pct_fpr are means over --seeds fits. Each has a percentile
+Writes <out-dir>/<model>.csv and rebuilds <out-dir>/table.csv: one row per model, depth, probe,
+position, input and test set. auroc and tpr_1pct_fpr are means over --seeds fits. Each has a percentile
 bootstrap interval over test prompts, resampled within each label with the fits held fixed. The
 readout_* columns hold our readout fitted and read at the row's position, under the same resamples,
-and difference is auroc minus readout_auroc. Our paper's readout is the one at position 'last'.
+and difference is auroc minus readout_auroc. Our paper's readout is the one at position 'last' and
+depth 0.7. --no-readout leaves these columns out, and then the capture needs no training corpus of
+ours. --resamples 0 leaves the intervals out.
 """
 
 import argparse
 import re
 import sys
+from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -125,22 +132,27 @@ def fit_probe(X, y, X_val, y_val, seed, recipe=RECIPE):
 
 def evaluate(high, probe_scores, readout_scores, resamples, seed, level=0.95):
     """{column: value} of one test set. `probe_scores` holds one row of scores per fit; its metrics
-    are averaged over the fits."""
+    are averaged over the fits. Without `readout_scores` there are no readout columns, and without
+    `resamples` no intervals."""
     from stakes_score.metrics import auroc, tpr_at_fpr
 
     def metrics(rows):
         probe = np.array([[f(high[rows], s[rows]) for f in (auroc, tpr_at_fpr)] for s in probe_scores])
-        readout = [f(high[rows], readout_scores[rows]) for f in (auroc, tpr_at_fpr)]
         mean = probe.mean(0)
+        if readout_scores is None:
+            return mean, probe[:, 0].std()
+        readout = [f(high[rows], readout_scores[rows]) for f in (auroc, tpr_at_fpr)]
         return np.array([*mean, *readout, mean[0] - readout[0]]), probe[:, 0].std()
 
-    names = [*METRICS, *(f'readout_{m}' for m in METRICS), 'difference']
+    names = [*METRICS, *([] if readout_scores is None else [*(f'readout_{m}' for m in METRICS), 'difference'])]
     values, seed_sd = metrics(np.arange(len(high)))
+    out = dict(n=len(high), n_high=int(high.sum()))
+    if not resamples:
+        return out | dict(zip(names, values)) | dict(auroc_sd_over_fits=seed_sd)
     rng, groups = np.random.default_rng(seed), [np.flatnonzero(high), np.flatnonzero(~high)]
     draws = [metrics(np.concatenate([rng.choice(g, len(g)) for g in groups]))[0] for _ in range(resamples)]
     tail = (1 - level) / 2
     lower, upper = np.quantile(draws, [tail, 1 - tail], axis=0)
-    out = dict(n=len(high), n_high=int(high.sum()))
     for j, name in enumerate(names):
         out |= {name: values[j], f'{name}_lower': lower[j], f'{name}_upper': upper[j]}
     return out | dict(auroc_sd_over_fits=seed_sd)
@@ -160,15 +172,31 @@ def probe_sites(positions):
     ]
 
 
-def probe_inputs(cached, position):
-    """[(input, input norm, cached position)] of the probes at `position`: the raw residual, then
-    the normalised tokens, named after the norm that the capture's settings record."""
+def cached_layer(cached, layer):
+    """The entry of the cached layers that the depth `layer` names: a block, or an application of a
+    looped model."""
+    from stakes_score import loop, sites
+
+    settings = cached['settings']
+    if 'loop' in settings:
+        (index,), _ = loop.resolve(loop.Loop(**settings['loop']), layer)
+    else:
+        index = sites.layer_index(layer, settings['num_layers'])
+    if index not in cached['layers']:
+        raise ValueError(f'Depth {layer} is block {index}, but the cache holds {list(cached["layers"])}.')
+    return index
+
+
+def probe_inputs(cached, position, layer=LAYER):
+    """[(input, input norm, cached position)] of the probes at `position` and depth `layer`: the raw
+    residual, then the normalised tokens, named after the norm that the capture's settings record."""
     from stakes_score import sites
     from stakes_score.models import UNIT_RMS
 
-    if len(cached['settings']['input_norms']) != 1:
-        raise ValueError(f'Expected a capture of one layer, {LAYER}.')
-    (norm,) = cached['settings']['input_norms']
+    norms = cached['settings']['input_norms']
+    if len(norms) != len(cached['layers']):
+        raise ValueError(f'{len(norms)} input norms for {len(cached["layers"])} cached layers.')
+    norm = norms[list(cached['layers']).index(cached_layer(cached, layer))]
     name = 'unit_rms_residual' if norm == UNIT_RMS else 'input_normed_residual'
     return [('raw_residual', '-', position), (name, norm, position + sites.NORMED)]
 
@@ -182,20 +210,24 @@ def run_model(model, fit_config, args):
     records = cached['records']
     y, held_out = high_stakes(records), validation_mask(records)
     rows = []
-    for probe, position in probe_sites(cached['positions']):
-        tests = {name: sites.load(model_dir, 'inference', name, LAYER, position) for name in corpora.EXTERNAL}
+    for layer, (probe, position) in product(args.depths, probe_sites(cached['positions'])):
+        tests = {name: sites.load(model_dir, 'inference', name, layer, position) for name in corpora.EXTERNAL}
         corpora.check_disjoint(records, {name: test for name, (test, _) in tests.items()})
-        scorer, _ = runs.fit_scorer(runs.RunSpec(model, layer=LAYER, position=position), fit_config, model_dir)
-        readout = {test: np.asarray(scorer(X.astype(np.float64))) for test, (_, X) in tests.items()}
-        for name, norm, site in probe_inputs(cached, position):
-            _, X = sites.load(model_dir, corpora.EXTRA_KIND, CORPUS, LAYER, site)
+        readout = {}
+        if not args.no_readout:
+            scorer, _ = runs.fit_scorer(runs.RunSpec(model, layer=layer, position=position), fit_config, model_dir)
+            readout = {test: np.asarray(scorer(X.astype(np.float64))) for test, (_, X) in tests.items()}
+        for name, norm, site in probe_inputs(cached, position, layer):
+            _, X = sites.load(model_dir, corpora.EXTRA_KIND, CORPUS, layer, site)
             fits = [fit_probe(X[~held_out], y[~held_out], X[held_out], y[held_out], seed) for seed in range(args.seeds)]
             for test, (test_records, _) in tests.items():
-                _, X_test = sites.load(model_dir, 'inference', test, LAYER, site)
+                _, X_test = sites.load(model_dir, 'inference', test, layer, site)
                 X_test = X_test.astype(np.float64)
                 rows.append(
                     dict(
                         model=model,
+                        depth=float(layer),
+                        block=cached_layer(cached, layer),
                         probe=probe,
                         position=position,
                         input=name,
@@ -204,7 +236,7 @@ def run_model(model, fit_config, args):
                         **evaluate(
                             high_stakes(test_records),
                             np.array([X_test @ w + b for w, b, *_ in fits]),
-                            readout[test],
+                            readout.get(test),
                             args.resamples,
                             0,
                         ),
@@ -216,8 +248,8 @@ def run_model(model, fit_config, args):
                     )
                 )
                 print(
-                    f'{model} {probe} at {position} ({name}) on {test}: AUROC '
-                    f'{rows[-1]["auroc"]:.3f}, our readout {rows[-1]["readout_auroc"]:.3f}',
+                    f'{model} depth {layer} {probe} at {position} ({name}) on {test}: AUROC {rows[-1]["auroc"]:.3f}'
+                    + ('' if args.no_readout else f', our readout {rows[-1]["readout_auroc"]:.3f}'),
                     flush=True,
                 )
     return pd.DataFrame(rows)
@@ -240,10 +272,12 @@ def main(argv=None):
         help='the fit settings of our readout (default: config.yaml)',
     )
     parser.add_argument('--seeds', type=int, default=3, help='fits per probe (default 3, as theirs)')
-    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
+    parser.add_argument('--depths', nargs='+', default=[LAYER], help='depth fractions to fit at (default: 0.7, ours)')
+    parser.add_argument('--no-readout', action='store_true', help='leave out our readout at each site')
+    parser.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples (0: no intervals)')
     args = parser.parse_args(argv)
-    if args.seeds < 1 or args.resamples < 1:
-        parser.error('--seeds and --resamples must be positive')
+    if args.seeds < 1 or args.resamples < 0:
+        parser.error('--seeds must be positive and --resamples not negative')
 
     from stakes_score.config import load_config
 

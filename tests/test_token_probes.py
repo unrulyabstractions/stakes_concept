@@ -271,5 +271,37 @@ def test_the_whole_job_resumes_and_frees_the_store_last(smol, tmp_path, monkeypa
     trained.clear()
     assert token_probes.main(args) == 0 and loads == [1] and not trained  # nothing left to do
     assert pd.read_csv(folder / 'results.csv').equals(table)
+    assert (table['depth'] == 0.7).all() and (table['block'] == 21).all()
     records['mup_mental_health'][0]['text'] = 'another prompt'
     assert token_probes.main(args) == 1  # runs of other prompts are refused
+
+
+def test_other_depths_load_the_model_once_and_leave_the_readouts_depth_alone(smol, tmp_path, monkeypatch):
+    records, loads, read = _records(), [], []
+    monkeypatch.setattr(token_probes, 'load_corpora', lambda limit: records)
+    monkeypatch.setattr(models, 'load_model', lambda *args: loads.append(1) or smol[2])
+    capture = token_store.capture
+    monkeypatch.setattr(token_store, 'capture', lambda *a: read.append((a[0].parent.name, a[1], a[6])) or capture(*a))
+    args = ['--models', SMOL.slug, '--out-dir', str(tmp_path), '--epochs', '2', '--resamples', '0', '--seeds', '0']
+    args += ['--probes', 'softmax', '--inputs', 'rms', '--depths']
+    assert token_probes.main([*args, '0.3', '0.5']) == 0
+    assert loads == [1] and {(folder, block) for folder, _, block in read} == {('depth_0.3', 9), ('depth_0.5', 15)}
+    folder = tmp_path / SMOL.slug
+    assert sorted(p.name for p in folder.iterdir()) == ['depth_0.3', 'depth_0.5']
+    tables = {d: pd.read_csv(folder / f'depth_{d}' / 'results.csv') for d in ('0.3', '0.5')}
+    for depth, block in (('0.3', 9), ('0.5', 15)):
+        table = tables[depth]
+        assert len(table) == 4 and (table['depth'] == float(depth)).all() and (table['block'] == block).all()
+        assert not [c for c in table if c.endswith(('_lower', '_upper'))]
+        assert not (folder / f'depth_{depth}' / 'store').exists()
+        saved = torch.load(folder / f'depth_{depth}' / 'runs' / 'rms-softmax.pt', weights_only=True)
+        assert saved['settings']['layer'] == block
+    assert token_probes.main([*args, '0.3', '0.5']) == 0 and loads == [1]  # nothing left to do
+    assert token_probes.main([*args, '0.5', '0.51']) == 1  # one block twice
+
+
+def test_a_looped_model_is_read_on_its_last_pass_at_every_depth():
+    from tests import test_loop
+
+    config = test_loop.tiny_config()
+    assert [token_store.site(config, depth) for depth in ('0.3', '0.5', '0.7')] == [(7, 3), (12, 3), (16, 3)]
