@@ -1,6 +1,7 @@
 """Fit and evaluate every Olmo 3 32B checkpoint captured by the olmo_stages wave step.
 
     python scripts/olmo_stages_analysis.py --box ROOT [--box ROOT ...] --out out/olmo_stages [--workers 4]
+    python scripts/olmo_stages_analysis.py --orders-only --out out/olmo_stages
 
 Each ROOT is a captured box's sites_olmo_stages folder (<slug>/activations/...). Every checkpoint is
 compared with the final Instruct model captured on its own box (REFERENCE). Per checkpoint it writes
@@ -153,13 +154,29 @@ def job(box_root, box, slug, out):
     return summary_path
 
 
+def update_orders(out):
+    """Recompute the bcpc block of every summary from its saved fit; the other blocks do not depend on the
+    direction in which the arc length is read, and the activations are not needed."""
+    for path in sorted((out / 'summary').glob('*.json')):
+        summary = json.loads(path.read_text())
+        orders = bcpc_orders(out / 'fits' / summary['box'] / summary['slug'])
+        print(f'{path.name}: {"same" if orders == summary["bcpc"] else "updated"}', flush=True)
+        path.write_text(json.dumps(summary | dict(bcpc=orders), indent=1, default=str))
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
-    parser.add_argument('--box', action='append', required=True, help="a box's sites_olmo_stages folder")
+    parser.add_argument('--box', action='append', default=[], help="a box's sites_olmo_stages folder")
     parser.add_argument('--out', required=True, help='output folder')
     parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
     parser.add_argument('--only', nargs='*', help='only these slugs')
+    parser.add_argument('--orders-only', action='store_true', help='only recompute the bcpc block from the saved fits')
     args = parser.parse_args(argv)
+    if args.orders_only:
+        update_orders(Path(args.out))
+        return
+    if not args.box:
+        parser.error('--box is required')
     jobs = []
     for root in map(Path, args.box):
         box = next(p for p in root.parts if p.startswith(('vast-', 'runpod-')))

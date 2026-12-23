@@ -37,6 +37,7 @@ floor is R0, our rubric relabeled: a difference that R0 shows too is labeler noi
 import json
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -80,6 +81,17 @@ class ModelFit:
         y0 = rows['task'].map(self.original).to_numpy()
         self.fold = ordinal.task_folds(y0, rows['task'])
         del X
+
+    @classmethod
+    def from_projection(cls, fit_config, projected, original):
+        """A model with only what `labels` and `geometry` read, from the rows and principal coordinates that
+        fit.run_model saved (pca/training.parquet). The PCA reads no labels, so no activations are needed."""
+        self = object.__new__(cls)
+        self.fit, self.original = fit_config, dict(original)
+        self.rows = projected.assign(template=projected['register'] + '--' + projected['template_id'])
+        Z = projected[[c for c in projected.columns if c.startswith('PC_')]].to_numpy(np.float64)
+        self.stages = SimpleNamespace(rows=self.rows, Z=Z, weights=register_weights(self.rows))
+        return self
 
     def labels(self, scores):
         """(y 1 .. K per row, K, the tasks left out of the ordinal fit) of {task: score 1 .. 7}.

@@ -286,10 +286,6 @@ def figure(df, ref, pdf, png):
         )
         draw(TRUNK[1:], INK, 3)
         ax.scatter([TRUNK[0][1]], [df.loc[TRUNK[0][0], col]], s=7, color=INK, zorder=3.1, lw=0)
-        # the 320k-step checkpoint, whose readout runs reversed, as an open marker
-        rev = [(n, x) for n, x in TRUNK if bool(df.loc[n, 'arc_reversed'])]
-        for n, x in rev:
-            ax.scatter([x], [df.loc[n, col]], s=16, facecolor='white', edgecolor=INK, lw=0.8, zorder=5)
         xt, yt_ = draw(THINK, SLATE, 3)
         xi, yi = draw(INSTRUCT, INK, 4)
         for s in ('top', 'right'):
@@ -300,16 +296,6 @@ def figure(df, ref, pdf, png):
         ax.set_title(title, loc='left', fontsize=8, pad=3)
         if col == PANELS[0][0]:
             ax.text(XR - 0.1, ylim[1] * 0.97, 'band: nine models', color=GREY, fontsize=6.5, ha='right', va='top')
-        if col == PANELS[1][0]:
-            ax.text(
-                XL + 0.15,
-                ylim[0] + 0.04 * (ylim[1] - ylim[0]),
-                'open: 320k steps, curve read reversed',
-                color=GREY,
-                fontsize=6.5,
-                ha='left',
-                va='bottom',
-            )
         span = ylim[1] - ylim[0]
         l0, h0 = sorted([(yi, 'Instruct', INK, xi), (yt_, 'Think', SLATE, xt)], key=lambda r: r[0])
         ylo, yhi = l0[0], h0[0]
