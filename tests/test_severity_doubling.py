@@ -120,8 +120,8 @@ def test_no_existing_corpus_list_or_config_holds_it(monkeypatch):
     for path in [Path('config.yaml'), *sorted(Path('configs').glob('*.yaml'))]:
         try:
             config = load_config(path)
-        except ValueError:  # a grid, not a pipeline config
-            assert path.name == 'random_init_grid.yaml'
+        except ValueError:  # a grid and an experiment's settings, not pipeline configs
+            assert path.name in ('random_init_grid.yaml', 'stated_preference.yaml')
             continue
         captured.clear()
         cache.run(config, [TINY])
