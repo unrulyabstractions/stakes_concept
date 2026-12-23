@@ -239,7 +239,7 @@ def main(argv=None):
             max_batch_tokens=args.max_batch_tokens,
             max_batch_size=args.max_batch_size,
         )
-        texts = [r['text'] for r in steering.build(['pilot'])['pilot'][:8]]
+        texts = [r['text'] for r in steering.build(['pilot'])['pilot'][: steering.N_PUSHED]]
         (folder / 'pushes').mkdir(parents=True, exist_ok=True)
 
         def pushes(fitted, sizes, kind):

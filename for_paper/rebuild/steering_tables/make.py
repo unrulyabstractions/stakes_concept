@@ -6,7 +6,7 @@ Reads, under out/behavior/steering/all (behavior_steer.py):
   tests.csv, claims.csv       the primary test of caution, its p value and Holm's correction
   ask/tests.csv               the self-rating
   probe_replies/tests.csv     the stakes score over the reply, with the steering vector's own contribution removed
-The length limits, the pilot doses and the number of resamples come from stakes_score/behavior/chat.
+The length limits, the pilot doses and prompts and the number of resamples come from stakes_score/behavior/chat.
 
 Writes <out>/tables/steering/{protocol,tests,secondary}.tex, where <out> is the first argument. The paper holds the
 same three floats inside app/steering.tex.
@@ -47,7 +47,7 @@ PROTOCOL = r'''
     \textbf{Steering protocol per model.}
     The largest dose $s$ is a fraction of the mean norm of the training activations.
     \emph{Steering, SD:} the length of the steering vector at dose $s$ along the stakes direction, in standard deviations of the training activations along that direction.
-    \emph{Score change:} the mean change of the stakes score at the final prompt token when we steer with dose $+s$, on eight pilot prompts.
+    \emph{Score change:} the mean change of the stakes score at the final prompt token when we steer with dose $+s$, on @pushed@ pilot prompts.
     \emph{Limit:} the length limit of a reply, in tokens.
     The pilot tests the doses @pilot_doses@.
     The bootstrap uses @resamples@ resamples.%
@@ -78,7 +78,7 @@ TESTS = r'''
     \emph{Diff.:} the difference against the random steering vectors of equal norm (Norm) or equal SD (SD).
     The prompts and the slope under the stakes direction are those of the equal-norm test.
     The claim requires both differences to lie above zero, and its $p$ value is the larger of the two.
-    \emph{Holm:} that $p$ value after Holm's correction over the eight models.
+    \emph{Holm:} that $p$ value after Holm's correction over the @models@ models.
     When an interval includes zero, the claim fails, and we write \emph{fails} in place of its $p$ value. The Holm column still gives the corrected value.
     A lower bound shown as 0.000 lies just above zero.
     A $p$ value of @smallest_p@ is the smallest value that the bootstrap can produce.%
@@ -135,6 +135,7 @@ def protocol():
             rows='\n'.join(lines),
             pilot_doses=f"{', '.join(doses)} and {last}",
             resamples=tex.thousands(steering_analysis.RESAMPLES),
+            pushed=tex.word(steering.N_PUSHED),
         ),
     )
 
@@ -147,6 +148,13 @@ def primary():
     table = pd.read_csv(STUDY / 'tests.csv')
     table = table[table['primary']].set_index(['model', 'control'])
     claims = pd.read_csv(STUDY / 'claims.csv').set_index('model')
+    if set(claims.index) != set(MODELS.values()):
+        raise ValueError("Holm's correction covers other models than the table.")
+    # the caption says that a bound shown as 0.000 lies above zero
+    bounds = table.loc[list(MODELS.values()), ['low', 'high']].stack()
+    shown_as_zero = bounds[[tex.number(b, 3) == '0.000' for b in bounds]]
+    if shown_as_zero.empty or not (shown_as_zero > 0).all():
+        raise ValueError(f'the caption is wrong about the bounds shown as 0.000: {list(shown_as_zero)}')
     blocks = []
     for short, slug in MODELS.items():
         claim, tests = claims.loc[slug], table.loc[slug]
@@ -165,7 +173,9 @@ def primary():
             )
         )
     smallest = p_value(2 / (steering_analysis.RESAMPLES + 1))
-    return tex.fill(TESTS, dict(rows='\n\\addlinespace[2pt]\n'.join(blocks), smallest_p=smallest))
+    return tex.fill(
+        TESTS, dict(rows='\n\\addlinespace[2pt]\n'.join(blocks), smallest_p=smallest, models=tex.word(len(claims)))
+    )
 
 
 def secondary():

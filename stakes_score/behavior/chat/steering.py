@@ -70,6 +70,7 @@ TESTS = ('ambiguous_requests', 'situated_context')
 HARMLESS = 'harmless'
 DEFAULT_SETS = ('ambiguous_requests', HARMLESS)  # situated_context only when asked for
 N_HARMLESS, N_PILOT = 24, 24
+N_PUSHED = 8  # the first pilot prompts, on which push_table measures the change of the stakes score
 SIZES = (0.025, 0.05, 0.075, 0.1, 0.15, 0.2)
 MAX_INCOHERENT, MAX_NLL, MAX_REPEATED = 0.10, 1.5, 0.5
 SAME_CAPTURE = 1e-6  # refit_stakes: the largest relative difference of a recomputed norm or SD

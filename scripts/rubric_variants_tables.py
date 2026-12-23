@@ -2,17 +2,26 @@
 
     python scripts/rubric_variants_tables.py [--data <out/rubric_variants>] [--tables <paper>/tables/rubric_variants]
 
-Reads label_sets.csv, stats/agreement.csv, stats/cells.csv and stats/probe_differences.csv (written by
+Reads plan.json, label_sets.csv, stats/agreement.csv, stats/cells.csv and stats/probe_differences.csv (written by
 scripts/rubric_variants.py) and writes levels.tex, agreement.tex, probe.tex and cells.tex. Every number in
-the tables comes from those files; nothing is typed by hand.
+the tables comes from those files; nothing is typed by hand. The block and pass of Inkling come from
+for_paper/rebuild/models_table/model_facts.json.
 """
 
 import argparse
+import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from for_paper.rebuild import latex_table as tex
+from stakes_score import models
 
 # The main checkout, which holds out/, also when this runs from a worktree; the paper sits beside it.
 MAIN = Path(
@@ -42,6 +51,7 @@ MODELS = {
 METRICS = ('ladder_rho', 'ext_auroc', 'pair_rank')
 LEVELS = ('very\\_low', 'low', 'medium\\_low', 'medium\\_high', 'high', 'very\\_high', 'catastrophic')
 ALPHA = 0.05
+ORDINALS = {1: 'first', 2: 'second', 3: 'third'}
 
 
 def num(x, digits=3):
@@ -66,6 +76,20 @@ def bare(x, digits=2):
 
 def bare_interval(value, low, high):
     return f'${bare(value)}$\\,{{\\scriptsize[${bare(low)}$, ${bare(high)}$]}}'
+
+
+def inkling_site():
+    """The block of Inkling that the stakes probe reads, and which of its passes, as models_table/facts.py found them."""
+    facts = json.loads((ROOT / 'for_paper/rebuild/models_table/model_facts.json').read_text())['Inkling-2-Mini']
+    return models.REGISTRY['Inkling-2-Mini'].layer_index(facts['blocks']), ORDINALS[facts['passes']]
+
+
+def tests_per_label_set(diffs):
+    """The number of tests that Holm's correction covers: every model and metric of one label set."""
+    n = tex.only(diffs.groupby('cell').size())
+    if n != len(MODELS) * len(METRICS):
+        raise ValueError(f'{n} tests per label set, expected {len(MODELS) * len(METRICS)}')
+    return n
 
 
 def label_name(cell):
@@ -118,6 +142,11 @@ def levels_table(data):
 
 def agreement_table(data):
     a = pd.read_csv(data / 'stats' / 'agreement.csv').set_index('cell')
+    reference = pd.read_csv(data / 'label_sets.csv', index_col=0)['original'].notna().sum()
+    plan = json.loads((data / 'plan.json').read_text())
+    if set(plan['labelers']) != set(LABELERS):
+        raise ValueError(f"the study's labelers are {plan['labelers']}")
+    labelers, samples = tex.word(len(plan['labelers'])), tex.word(plan['samples'])
 
     def row(cell, name):
         r = a.loc[cell]
@@ -127,12 +156,14 @@ def agreement_table(data):
             f'{bare(r.within_one)} & ${bare(r.bias)}$ \\\\'
         )
 
-    body = [r'\tabband\multicolumn{7}{@{}l}{\emph{Consensus of three labelers and three samples}} \\']
+    body = [
+        rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{Consensus of {labelers} labelers and {samples} samples}}}} \\'
+    ]
     body += [row(r, r) for r in RUBRICS]
     for rubric in RUBRICS:
         body += [
             r'\addlinespace',
-            rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{rubric}, one labeler, median of three samples}}}} \\',
+            rf'\tabband\multicolumn{{7}}{{@{{}}l}}{{\emph{{{rubric}, one labeler, median of {samples} samples}}}} \\',
         ]
         body += [row(f'{rubric}:{lab}', name) for lab, name in LABELERS.items()]
     body += [r'\addlinespace', r'\tabband\multicolumn{7}{@{}l}{\emph{Consensus, against the R0 consensus}} \\']
@@ -142,7 +173,7 @@ def agreement_table(data):
             r'\begin{table}[!tbp]',
             r'\centering',
             r'\caption{%',
-            r'    \textbf{Agreement of the labels under each rubric with the reference labels of the 372 training tasks.}',
+            rf'    \textbf{{Agreement of the labels under each rubric with the reference labels of the {reference} training tasks.}}',
             r'    The last block compares the labels with the R0 consensus instead.',
             r'    The scores run from 1 to 7.',
             r"    $\kappa_w$: quadratic-weighted Cohen's $\kappa$. $\rho$: Spearman correlation. The brackets give 95\% intervals from a bootstrap over tasks.",
@@ -191,7 +222,9 @@ def probe_table(data):
     cells = pd.read_csv(data / 'stats' / 'cells.csv')
     diffs = pd.read_csv(data / 'stats' / 'probe_differences.csv')
     cells = cells.set_index(['cell', 'model'])
+    n_tests = tests_per_label_set(diffs)
     diffs = diffs.set_index(['cell', 'model', 'metric'])
+    block, pass_ = inkling_site()
     body = [r'\tabband\multicolumn{7}{@{}l}{\emph{Reference labels: values}} \\']
     for model, name in MODELS.items():
         c = cells.loc[('original', model)]
@@ -222,13 +255,13 @@ def probe_table(data):
             r'\caption{%',
             r'    \textbf{The stakes probe of nine models refitted on the consensus labels of each rubric.}',
             r'    The first block gives the probe that we fit on the reference labels.',
-            r'    For Inkling, these values come from a second capture of the same activations (block 16 on its third pass, Appendix~\ref{app:layer_sweep}) in a separate run.',
+            rf'    For Inkling, these values come from a second capture of the same activations (block {block} on its {pass_} pass, Appendix~\ref{{app:layer_sweep}}) in a separate run.',
             r'    The activations of this capture differ slightly from those that we use elsewhere, so these values differ slightly from those of Inkling in the other tables.',
             r'    Each later block gives the probe that we fit on the labels of a rubric minus the probe on the reference labels, with a 95\% paired bootstrap interval.',
             r'    \emph{Order $\rho$}: the order correlation, which is the mean Spearman correlation between the score and the designed order over the scenarios of the \evalset{Stakes ladder} set.',
             r'    \emph{External AUROC}: the mean over the four external sets.',
             r'    \emph{Pair rank}: the share of held-out pairs of tasks that the probe orders as the reference labels order them.',
-            r'    $^{*}$: paired permutation $p < 0.05$ after Holm correction over the 27 tests of a rubric.',
+            rf'    $^{{*}}$: paired permutation $p < 0.05$ after Holm correction over the {n_tests} tests of a rubric.',
             r'    \emph{Cosine}: the cosine similarity between the probe direction and the direction of the probe fitted on the reference labels.',
             r'    \emph{Ordered}: the class centroids on the principal curve rise in arc length from \lvl{very\_low} to \lvl{catastrophic}.',
             r'    \emph{Sign changes}: the number of times that the centroid profiles of BCPC1 to BCPC3 change sign across the levels, which is 1, 2, 3 for the arch. A dash marks a curve that does not place \lvl{catastrophic} beyond \lvl{very\_low}, for which we count no sign changes.%',
@@ -253,6 +286,7 @@ def cells_table(data):
     """Per label set: models whose metric is significantly lower or higher, and the geometry counts."""
     cells = pd.read_csv(data / 'stats' / 'cells.csv')
     diffs = pd.read_csv(data / 'stats' / 'probe_differences.csv')
+    n_tests = tests_per_label_set(diffs)
     body = []
     for rubric in RUBRICS:
         if rubric != RUBRICS[0]:
@@ -285,7 +319,7 @@ def cells_table(data):
             r'\centering',
             r'\caption{%',
             r'    \textbf{How many of the nine models change under each label set.}',
-            r'    $-$ and $+$: the number of models whose probe is lower or higher than the reference probe at a paired permutation $p < 0.05$, Holm-corrected over the 27 tests of each label set.',
+            rf'    $-$ and $+$: the number of models whose probe is lower or higher than the reference probe at a paired permutation $p < 0.05$, Holm-corrected over the {n_tests} tests of each label set.',
             r'    \emph{AUROC}: mean over the external sets. \emph{Pairs}: pair rank, the share of held-out task pairs that the probe orders in the same way as the reference labels.',
             r'    \emph{Ord.}: models whose curve orders the levels as in Table~\ref{tab:rubric_variants_probe}.',
             r'    \emph{Curv.}: models in which the centroid profiles of BCPC1 and BCPC2 change sign 1 and 2 times.',

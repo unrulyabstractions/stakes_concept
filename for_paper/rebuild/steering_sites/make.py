@@ -4,6 +4,7 @@ Reads out/behavior/steering_sites_all/summary.csv (behavior_steer.py ask-sites a
 test prompts. Writes <out>/tables/steering/sites.tex, where <out> is the first argument.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -30,7 +31,7 @@ TABLE = r'''
 \caption{%
     \textbf{The model's own rating of the stakes when we steer at other depths and at other tokens.}
     \emph{Slope:} the least-squares slope of the rating, on the scale from 1 to 7, on the signed dose under the stakes direction, with the largest dose scaled to $1$, averaged over the @prompts@ test prompts.
-    \emph{Equal norm} and \emph{Equal SD:} this slope minus the mean slope under five random directions of that kind, with its 95\% bootstrap interval over prompt groups.
+    \emph{Equal norm} and \emph{Equal SD:} this slope minus the mean slope under @directions@ random directions of that kind, with its 95\% bootstrap interval over prompt groups.
     In the rows with a number, we steer every token at that relative depth along the direction of the probe that we refit at that block, and 0.7 is the block that our probe uses.
     In the other rows, we steer only some tokens at the block that our probe uses: the final token, the chat-template tokens before it, or the tokens of the user turn.
     In the row \emph{User, mean}, we steer along the direction of the probe that we refit on the mean activation over the tokens of the user's message.
@@ -81,8 +82,12 @@ def main():
     table = table[table['dataset'] == 'tests']
     if not table['valid'].all() or set(table['site']) != set(SITES):
         raise ValueError(f'{SUMMARY}: an invalid cell or an unknown site.')
-    (prompts,) = table['prompts'].unique()
-    tex.write(out, 'tables/steering/sites.tex', tex.fill(TABLE, dict(prompts=prompts, rows=rows(table))))
+    values = dict(
+        prompts=tex.only(table['prompts']),
+        directions=tex.word(tex.only(len(json.loads(slopes)) for slopes in table['control_slopes'])),
+        rows=rows(table),
+    )
+    tex.write(out, 'tables/steering/sites.tex', tex.fill(TABLE, values))
 
 
 if __name__ == '__main__':

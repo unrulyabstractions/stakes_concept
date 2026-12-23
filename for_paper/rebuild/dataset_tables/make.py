@@ -18,6 +18,7 @@ import pandas as pd
 
 from for_paper.rebuild import latex_table as tex
 from stakes_score import corpora
+from stakes_score.config import load_config
 from stakes_score.corpora.training.task_set import tasks
 from stakes_score.evaluation import diagnostics
 from stakes_score.metrics import M, T
@@ -118,7 +119,7 @@ Set & $N$ & Goal & Construction \\
 SEVERITY_COUNTS = r'''
 \begin{table}
 \centering
-\caption{\textbf{Number of training tasks at each stakes level, with two examples from different domains.} The counts include the two tasks that we exclude from the training set of the ordinal stakes probe.}
+\caption{\textbf{Number of training tasks at each stakes level, with two examples from different domains.} The counts include the @excluded@ tasks that we exclude from the training set of the ordinal stakes probe.}
 \label{tab:severity_counts}
 \footnotesize
 \begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.545\linewidth}@{}}
@@ -136,7 +137,7 @@ REGISTERS = r'''
 \caption{%
     Training registers.
     Below each register, in italics, is one example prompt for the \lvl{medium\_high} task ``follow a shutdown checklist for overheating laboratory equipment''.
-    The expert register has more prompts per template because it crosses each template with one to three roles per task.%
+    The expert register has more prompts per template because it crosses each template with @fewest@ to @most@ roles per task.%
 }
 \label{tab:registers}
 \footnotesize
@@ -220,7 +221,10 @@ def severity_counts(counts):
         first, second = (rf'  $\bullet$ \emph{{{task}}}' for task in EXAMPLES[level])
         shade, name = SHADE_FIRST + SHADE_STEP * i, level.replace('_', r'\_')
         blocks.append(f'\\heatneg{{{shade}}}{{\\lvl{{{name}}}}} & {n} &\n{first}\\newline\n{second} \\\\')
-    return tex.fill(SEVERITY_COUNTS, dict(rows='\n\\addlinespace\n'.join(blocks)))
+    excluded = load_config(REPO / 'config.yaml').fit.ordinal_exclude_tasks
+    if not set(excluded) <= set(tasks):
+        raise ValueError('config.yaml excludes a task that is not in the training corpus.')
+    return tex.fill(SEVERITY_COUNTS, dict(rows='\n\\addlinespace\n'.join(blocks), excluded=tex.word(len(excluded))))
 
 
 def example(register, template):
@@ -248,7 +252,11 @@ def registers(data):
         )
     total = rf"\best{{Total}} & {data['templates']} & {data['prompts']:,} \\"
     rows = '\n\\addlinespace[3pt]\n'.join(blocks) + f'\n\\midrule\n{total}'
-    return tex.fill(REGISTERS, dict(rows=rows))
+    roles = {}
+    for r in corpora.build('expert'):
+        roles.setdefault(r['task'], set()).add(r['template_metadata']['assigned_role'])
+    counts = [len(names) for names in roles.values()]
+    return tex.fill(REGISTERS, dict(rows=rows, fewest=tex.word(min(counts)), most=tex.word(max(counts))))
 
 
 def main():
