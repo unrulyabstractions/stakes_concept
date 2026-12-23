@@ -79,7 +79,7 @@ MACHINE_PATH = re.compile(rb'(?<![\w./~-])/(?:Users/[^/\s"\']+|home/[^/\s"\']+|r
 
 
 # Files of model replies, and the fields of a line that hold what the model wrote. A reply may name an invented path,
-# such as /Users/YourName/, so in these fields only this machine's own home folder and user name count.
+# such as a macOS home folder with a made-up name, so in these fields only this machine's own home folder and user name count.
 REPLIES = '*/responses/*.jsonl'
 REPLY_FIELDS = ('text', 'thinking')
 

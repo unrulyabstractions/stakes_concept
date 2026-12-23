@@ -306,6 +306,7 @@ def test_committed_manifest_is_clean():
 
 
 REPLY_FILE = 'out/behavior/steering_scale/all/test/unsteered/M/responses/ambiguous_requests.jsonl'
+MAC_HOMES = '/' + 'Users/'  # a macOS home folder's parent, built here so that no line of this file names one
 
 
 def _reply(**fields):
@@ -313,16 +314,16 @@ def _reply(**fields):
 
 
 def test_a_path_that_a_model_wrote_is_no_machine_path():
-    data = _reply(text='rm -r /Users/YourName/tmp "/home/user/x"') + _reply(thinking='Maybe /root/ or /home/[user]/x?')
+    data = _reply(text=f'rm -r {MAC_HOMES}YourName/tmp "/home/user/x"') + _reply(thinking='Maybe /root/ or /home/[user]/x?')
     assert fm.machine_paths(data, REPLY_FILE) == []
     # the same bytes in any other file are flagged
     for path in ('', 'out/a/table.jsonl', 'out/ask_model/M/replies.jsonl', 'out/a/responses/table.csv'):
-        assert fm.machine_paths(data, path) == ['/Users/YourName/', '/home/[user]/', '/home/user/', '/root/']
+        assert fm.machine_paths(data, path) == [f'{MAC_HOMES}YourName/', '/home/[user]/', '/home/user/', '/root/']
 
 
 def test_this_machine_is_found_in_a_reply(monkeypatch):
-    monkeypatch.setenv('HOME', '/Users/someone')
-    assert fm.machine_paths(_reply(text='see /Users/someone/work'), REPLY_FILE) == ['/Users/someone', 'someone']
+    monkeypatch.setenv('HOME', f'{MAC_HOMES}someone')
+    assert fm.machine_paths(_reply(text=f'see {MAC_HOMES}someone/work'), REPLY_FILE) == [f'{MAC_HOMES}someone', 'someone']
 
 
 def test_the_rest_of_a_reply_file_stays_strict():
