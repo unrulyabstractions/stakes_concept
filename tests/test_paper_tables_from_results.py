@@ -4,7 +4,6 @@ A table is skipped when this machine lacks the paper repository or the result fi
 """
 
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -18,7 +17,7 @@ from for_paper.rebuild import latex_table as tex  # noqa: E402
 
 PAPER = Path(os.environ.get('STAKES_PAPER', ROOT.parent / 'papers' / 'stakes'))
 STEERING = 'out/behavior/steering/all'
-SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or (paper file, label) of an inline table})
+SCRIPTS = {  # script -> (its result files, {file it writes: the paper file})
     'for_paper/rebuild/steering_sites/make.py': (
         ['out/behavior/steering_sites_all/summary.csv'],
         {'tables/steering/sites.tex': 'tables/steering/sites.tex'},
@@ -26,10 +25,7 @@ SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or 
     'for_paper/rebuild/steering_tables/make.py': (
         [f'{STEERING}/{f}' for f in ('tests.csv', 'claims.csv', 'ask/tests.csv', 'probe_replies/tests.csv')]
         + [f'{STEERING}/pilot', f'{STEERING}/pushes'],
-        {
-            f'tables/steering/{name}.tex': ('app/steering.tex', f'tab:steering_{name}')
-            for name in ('protocol', 'tests', 'secondary')
-        },
+        {f'tables/steering/{name}.tex': f'tables/steering/{name}.tex' for name in ('protocol', 'tests', 'secondary')},
     ),
     'for_paper/rebuild/score_curve_agreement/make_table.py': (
         ['out/score_curve_agreement/agreement.csv'],
@@ -50,30 +46,21 @@ SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or 
     'scripts/prefix_context_tables.py': (
         ['out/prefix_context/analysis', 'out/prefix_context/geometry_common_items.csv'],
         {
-            f'tables/prefix_context/{name}.tex': ('app/new/prefix_context.tex', label)
-            for name, label in (
-                ('quality', 'tab:prefix_context'),
-                ('multi_turn', 'tab:prefix_context_transfer'),
-                ('agents', 'tab:prefix_context_agents'),
-            )
+            f'tables/prefix_context/{name}.tex': f'tables/prefix_context/{name}.tex'
+            for name in ('quality', 'multi_turn', 'agents')
         },
     ),
 }
 
 
 def paper_table(source):
-    if isinstance(source, str):
-        return (PAPER / source).read_text(encoding='utf-8')
-    file, label = source
-    floats = re.findall(r'\\begin\{table\}.*?\\end\{table\}', (PAPER / file).read_text(encoding='utf-8'), re.S)
-    (table,) = (t for t in floats if f'\\label{{{label}}}' in t)
-    return table + '\n'
+    return (PAPER / source).read_text(encoding='utf-8')
 
 
 @pytest.mark.parametrize('script', SCRIPTS)
 def test_script_rebuilds_the_paper_table(script, tmp_path):
     inputs, tables = SCRIPTS[script]
-    files = [source if isinstance(source, str) else source[0] for source in tables.values()]
+    files = list(tables.values())
     absent = [p for p in (*(ROOT / i for i in inputs), *(PAPER / f for f in files)) if not p.exists()]
     if absent:
         pytest.skip(f'not on this machine: {absent[0]}')
