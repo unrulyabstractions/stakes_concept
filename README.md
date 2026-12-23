@@ -111,6 +111,11 @@ Tests whether the readout follows how severe a harm is or how many people it rea
 
 Asks each model to rate the stakes of a prompt (GPU) and compares its answers with the readout.
 
+### stated_preference.py
+
+Asks each model which of two tasks has higher stakes, and to rate each task from 1 to 7 with the scale shown both ways
+(GPU). It fits Bradley-Terry scores to the choices and compares them, and the ratings, with the readout.
+
 ### behavior_chat.py
 
 Checks whether a model replies more cautiously in chat when its stakes score is high. Replies need a GPU; the

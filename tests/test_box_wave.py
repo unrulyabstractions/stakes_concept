@@ -969,3 +969,19 @@ def test_the_olmo_stages_are_refused_before_the_box_is_touched(box, monkeypatch,
 
 def test_committed_reads_the_commit():
     assert wave.committed('scripts/box/wave.py') and not wave.committed('data/no-such-file')
+
+
+def test_the_stated_preference_stage_needs_the_teardown_and_the_sample_in_the_commit(box, monkeypatch, capsys):
+    fake = box([0], loaded=True)
+    destroyed = []
+    monkeypatch.setattr(wave, 'tear_down', lambda entry: destroyed.append(entry['id']) or True)
+    assert wave.main(['runpod', 'pod1', 'stated_preference']) == 1
+    assert 'need --teardown' in capsys.readouterr().out
+    monkeypatch.setattr(wave, 'committed', lambda path: False)
+    assert wave.main(['runpod', 'pod1', 'stated_preference', '--teardown']) == 1
+    assert 'data/stated_preference/model/sample.csv' in capsys.readouterr().out
+    assert fake.started == [] and destroyed == []
+    monkeypatch.setattr(wave, 'committed', lambda path: True)
+    assert wave.main(['runpod', 'pod1', 'stated_preference', '--teardown']) == 0
+    assert fake.started[0][-5:] == ['python', 'stated_preference.py', 'ask', '--model', 'org/model']
+    assert destroyed == ['pod1'] and 'stated_preference' in wave.FIT_VERSIONS
