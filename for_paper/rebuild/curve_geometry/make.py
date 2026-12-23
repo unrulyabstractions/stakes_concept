@@ -292,7 +292,7 @@ for m in MODELS:  # the full-rank refit is the stakes probe
     \emph{Probe refit:} the ordinal probe that we refit on the first $k$ axes, with the regularization strength $\lambda$ fixed at its full-sample value.
     The held-out values use five folds grouped by task, and we fit the axes on the training folds.
     Each held-out value is one Spearman $\rho$ over the pooled out-of-fold scores, so the row of the full probe differs slightly from the average over folds in Table~\ref{tab:shuffled}.
-    We compute this table from the fits on the full sample.
+    We compute the other rows from the fits on the full sample.
     The shading in the held-out rows increases from 0.5 to 0.95, and the shading in the \evalset{Context} rows follows Table~\ref{tab:curve_geometry_context}.''',
         'tab:curve_geometry_dimension',
         t3,
