@@ -35,7 +35,7 @@ The figure scripts mostly need numpy, pandas, scipy and matplotlib.
 `.venv` has no matplotlib, so we add it per run with `uv run --with matplotlib`, as the commands below show.
 We have not tested a lighter install for figures alone.
 
-Both datasets are public, so a pull needs no login.
+The dataset is private for now, so a pull needs `hf auth login` with an account that can read it.
 
 Run the tests with `.venv/bin/python -m pytest -q`.
 They need no GPU and make no paid calls.
@@ -62,12 +62,12 @@ The parts of it that the paper's figures read are on the Hugging Face results da
 
 ## Datasets
 
-Both datasets are public under CC BY 4.0. Only the first author can upload to them.
+The dataset is private for now. Only the first author can upload to it.
 
 | Dataset | What it holds | Built by |
 |---|---|---|
 | `unrulyabstractions/stakes-score` | The prompt data: the labeled task set, every training prompt, and the controlled evaluation sets | `scripts/build_hf_dataset.py` |
-| `unrulyabstractions/stakes-score`, folder `results/` | The inputs and scripts of every paper figure and table, each at its path in this repository, plus `MANIFEST.json` | `scripts/figure_manifest.py build --stage DIR`, then `hf upload` |
+| `unrulyabstractions/stakes-score`, folder `results/` | A copy of the paper inputs, as of the last staged upload. The other folders hold the full results; `MANIFEST.json` names where each current input is | `scripts/figure_manifest.py build --stage DIR`, then `hf upload` |
 
 Neither dataset copies another group's dataset text.
 The Models Under Pressure prompts and the tool-call text of the agent benchmarks are left out.

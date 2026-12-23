@@ -37,13 +37,13 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from figure_manifest import (
+from figure_manifest import (  # noqa: E402
     MANIFEST,
     PAPER_PREFIX,
     REPO,
     check_local,
     files_for,
-    load_manifest,  # noqa: E402
+    load_manifest,
     select_entries,
 )
 

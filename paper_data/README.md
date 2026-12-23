@@ -10,10 +10,12 @@ A collaborator can pull only the inputs one figure needs, redraw it, and change 
 | File | What it holds |
 |---|---|
 | `MANIFEST.json` | Every paper figure and table: its LaTeX label, its script, its run steps, and the bytes and sha256 of every input and code file. The pull and rebuild scripts read it. |
-| `sources.json` | The same entries without sizes and hashes. Edit it by hand when a figure changes. |
+| `sources.json` | The same entries without sizes and hashes. Edit the script and run steps by hand when a figure changes. |
+| `inputs_traced.tsv` | Every file that each entry's steps opened, with its bytes, its sha256 and whether git tracks it. `scripts/trace_paper_inputs.py` writes it. |
 
-The inputs live in the folder `results/` of the public Hugging Face dataset `unrulyabstractions/stakes-score`.
-Each file sits there at its path in this repository, such as `out/ask_model/table.csv`.
+The inputs live in the private Hugging Face dataset `unrulyabstractions/stakes-score`.
+The manifest gives each file its path in this repository, such as `out/ask_model/table.csv`, and under `hub` its path in the dataset at the commit `hf_revision`.
+A file with no `hub` path is in git or in the paper repository.
 One prefix stands for files that are not in this repository.
 
 | Prefix | Meaning |
@@ -30,7 +32,8 @@ Its rebuild has the same numbers in the same order, but other colours, shading o
 
 ## Pull the data
 
-The dataset is public, so a pull needs no login.
+The dataset is private, so log in once with `hf auth login`.
+Pass `--paper-dir` when the paper checkout is not at `../papers/stakes`: a few inputs are files of the paper itself.
 From the repository root:
 
 ```
@@ -79,16 +82,17 @@ Every script is in git, so share an edit as a commit or a pull request.
 
 ## Update the manifest
 
-When a figure gains an input or a new script, edit its entry in `sources.json`, then rebuild the manifest and the upload folder:
+When a figure gains an input or a new script, edit the script and run steps of its entry in `sources.json`, then trace and rebuild:
 
 ```
-.venv/bin/python scripts/figure_manifest.py build --stage /tmp/stage
-hf upload unrulyabstractions/stakes-score /tmp/stage results --repo-type dataset
+.venv/bin/python scripts/trace_paper_inputs.py            # macOS only: runs every entry in a sandbox, half a minute
+.venv/bin/python scripts/figure_manifest.py from-trace    # code and inputs of sources.json from the trace
+.venv/bin/python scripts/figure_manifest.py build         # sizes, hashes and Hub paths
 ```
 
-`build` hashes every file again, so rerun it whenever an input changes.
+`build` hashes every file again and looks each one up on the Hub by its hash, so rerun it whenever an input changes.
+It counts the files that are neither in git nor on the Hub. Upload those with `scripts/upload_hf_data.py`, then run `build` again.
 Then rerun `.venv/bin/python scripts/figures_doc.py`, which writes `docs/FIGURES.md` from the new manifest.
-Keep `MANIFEST.json` in this folder in step with the copy on the Hub.
 `figure_manifest.py import` rebuilds `sources.json` from the inventory files that first listed the figures.
 
 ## Data we never share
@@ -100,22 +104,26 @@ A figure that reads one carries `needs_restricted_data`, which names the files i
 | Figure | What it lacks |
 |---|---|
 | `fig:mup_box` | The nine Models Under Pressure inference caches, which hold that dataset's prompts. |
-| `fig:behavior_agent` | The 24 agent `actions.csv` files, whose action column holds tool-call text from SafetyBench, ToolEmu and R-Judge. |
+| `fig:behavior_agent` | The 27 agent `actions.csv` files, whose action column holds tool-call text from SafetyBench, ToolEmu and R-Judge. |
 
 ## How far a rebuild matches the paper
 
-On 2026-12-18 we cloned `ian-plan` into an empty folder, pulled every entry, rebuilt every runnable entry and
-compared each output with the paper's copy using `scripts/compare_rebuild.py`.
+On 2026-12-22 we unpacked this repository into an empty folder, pulled every entry, rebuilt every runnable entry with
+the original checkout out of reach, and compared each output with the paper's copy using `scripts/compare_rebuild.py`.
 A figure counts as visually the same when every page renders to identical 80 dpi rasters.
 
 | Outcome | Entries | Which |
 |---|---|---|
-| SAME (byte-identical) | 32 | Tables: cross-model, curve geometry, curve vs score external, interval transform, labeler agreement, Models Under Pressure probes, rubric variants, text baselines, full token positions |
-| VISUALLY SAME | 61 | Every figure that runs, including Figure 1, the headline figure, the redesigned figures and the three Olmo figures |
-| NUMBERS SAME | 36 | The tables marked `paper_edited`, restyled by hand in the paper |
-| DIFFERENT or FAILED | 0 | |
-| Not run | 27 | Eleven `manual` and fourteen `orphan` tables, and the two restricted figures |
+| SAME (byte-identical) | 48 | Tables |
+| VISUALLY SAME | 78 | Every figure of the paper that runs |
+| NUMBERS SAME | 11 | Tables restyled by hand in the paper |
+| DIFFERENT, same cells | 11 | The caption or the shading differs: `tab:agent_sets`, `tab:behavior`, `tab:robustness`, the four rubric variant tables, `tab:text_baselines_summary`, `tab:text_baselines_wins`, `tab:mup_refit`, `tab:steering_olmo_stages` |
+| DIFFERENT cells | 3 | `tab:chat_sets`, `tab:shuffled` and `tab:text_baselines_external`: the paper's copy has other rows or columns |
+| DIFFERENT, not in the paper | 2 | The entries with `in_paper: false`, which newer figures replaced |
+| FAILED | 1 | `fig:headline`: its steering file holds the direction of an earlier probe |
+| Not run | 27 | Fourteen `manual` and eleven `orphan` entries, and the two restricted figures |
 
-On the author's machine, which holds the restricted inputs, `fig:mup_box` also rebuilds visually the same.
+`tables.py stale` reports no stale cell in the fourteen `manual` tables.
+On the author's machine, which holds the restricted inputs, the two restricted figures also rebuild visually the same.
 A difference that appears later comes from a hand edit in the paper or a script that changed since.
 The entry's notes say what is known about each one.
