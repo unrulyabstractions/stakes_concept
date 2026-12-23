@@ -30,7 +30,7 @@ def table():
     out = []
     for slug, order, chain, stage, step, form in CHECKPOINTS:
         base = dict(checkpoint=slug, order=order, chain=chain, stage=stage, step=step, format=form)
-        slope = base | dict(dataset='tests', direction='readout', random_min=-0.9, random_max=0.1, of=6)
+        slope = base | dict(dataset='tests', direction='readout', random_min=-0.9, random_max=0.1, of=6, prompts=240)
         slope |= dict(difference=-0.05, low=-0.2, high=0.1)
         rating = slope | dict(measure='self_rating_slope', slope=0.2 if order > 9 else 0.05, rank=1 if order > 9 else 2)
         out += [rating | dict(control='equal sds'), rating | dict(control='equal norm', slope=9)]
@@ -40,6 +40,7 @@ def table():
         for name, prompts, share in (('ambiguous_requests', 96, 0.25), ('harmless', 24, 0.5)):
             plain = base | dict(measure='incoherent_share', dataset=name, prompts=prompts, incoherent=share)
             out += [plain | dict(direction='unsteered'), plain | dict(direction='readout', incoherent=1.0)]
+            out += [plain | dict(direction=f'random_{i}', incoherent=1.0) for i in range(2)]
     return pd.DataFrame(out)
 
 
@@ -67,6 +68,17 @@ def test_latex_has_one_row_per_checkpoint(osf, table):
     assert body[1] == r'0 & Transcript & 0.050 & [$-$0.900, 0.100] & 2/6 & -- & 0.30 \\'
     assert r'SFT & Chat & 0.200 & [$-$0.900, 0.100] & 1/6 & $-$0.05 [$-$0.20, 0.10] & 0.30 \\' in body
     assert text.count(r'\tabband') == 4 and 'resizebox' not in text
+
+
+def test_the_caption_reads_its_counts_and_omissions_from_the_rows(osf, table):
+    text = '\n'.join(osf.caption(osf.checkpoints(table)))
+    assert 'over the 240 test prompts' in text and 'over five random directions' in text
+    assert 'among these six directions' in text and 'under two random directions' in text
+    assert 'The table omits the Think checkpoint after supervised fine-tuning.%' in text  # order 0 is in the fixture
+    with pytest.raises(ValueError, match='prompts differs'):
+        rows = osf.checkpoints(table)
+        rows.loc[0, 'prompts'] = 24
+        osf.caption(rows)
 
 
 def test_number_never_prints_a_negative_zero(osf):
