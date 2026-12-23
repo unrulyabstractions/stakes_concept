@@ -1,0 +1,46 @@
+"""Cell formatting and writing shared by the table scripts of this folder whose whole .tex is written from results."""
+
+import re
+
+
+def number(x, digits=2):
+    """`x` to `digits` decimals, with a math minus and no negative zero."""
+    text = f'{x:.{digits}f}'
+    if float(text) == 0:
+        text = text.lstrip('-')
+    return text.replace('-', '$-$')
+
+
+def interval(low, high, digits=2):
+    return f'[{number(low, digits)}, {number(high, digits)}]'
+
+
+def thousands(n):
+    """8192 as 8{,}192, which TeX sets without a space after the comma."""
+    return f'{n:,}'.replace(',', '{,}')
+
+
+def shades(cells, top=45):
+    """The shade of each printed two-decimal cell of a column: 0 at its lowest value and `top` at its highest.
+
+    The values are counted in whole hundredths, so equal cells get equal shades and no float error enters v - low.
+    """
+    values = [round(100 * float(cell)) for cell in cells]
+    low, high = min(values), max(values)
+    return [round((v - low) / (high - low) * top) for v in values]
+
+
+def fill(template, values):
+    """`template` with every @name@ replaced by values[name]; both must name the same fields."""
+    names = set(re.findall(r'@(\w+)@', template))
+    if names != set(values):
+        raise ValueError(f'fields without a value or a place: {sorted(names ^ set(values))}')
+    return re.sub(r'@(\w+)@', lambda m: str(values[m[1]]), template)
+
+
+def write(out, path, text):
+    """Write `text` to <out>/<path>, with one newline at the end."""
+    target = out / path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text.strip('\n') + '\n', encoding='utf-8')
+    print(f'wrote {target}')
