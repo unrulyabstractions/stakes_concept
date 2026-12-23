@@ -80,22 +80,41 @@ def probe(entry: dict, mode: str = 'probe') -> dict:
     return found
 
 
+SEND_CHUNK = 1 << 20  # bytes per ssh call when one stream is cut: some hosts reset an upload of tens of MB
+
+
 def send(entry: dict, local: Path, remote: str) -> None:
-    """Copy one local file to the box through ssh's stdin; CalledProcessError when it fails."""
+    """Copy one local file to the box through ssh's stdin; CalledProcessError when it fails. The file takes its
+    name only when the box holds every byte: a cut stream ends `cat` with exit 0, and would leave a short file.
+    When the one stream fails, the file goes in parts of SEND_CHUNK bytes, each written at its own offset."""
+    size = os.path.getsize(local)
+    folder, name, part = (shlex.quote(str(x)) for x in (Path(remote).parent, remote, f'{remote}.new'))
+    finish = f'test "$(stat -c %s {part})" = {size} && mv {part} {name}'
+    command = ['ssh', *ssh_options(entry), f'root@{entry["host"]}']
+    try:
+        with open(local, 'rb') as fh:
+            subprocess.run(
+                [*command, f'mkdir -p {folder} && cat > {part} && {finish}'],
+                stdin=fh,
+                check=True,
+                capture_output=True,
+                timeout=1800,
+            )
+        return
+    except subprocess.CalledProcessError:
+        pass
+    subprocess.run([*command, f'mkdir -p {folder} && : > {part}'], check=True, capture_output=True, timeout=120)
     with open(local, 'rb') as fh:
-        subprocess.run(
-            [
-                'ssh',
-                *ssh_options(entry),
-                f'root@{entry["host"]}',
-                f'mkdir -p {shlex.quote(str(Path(remote).parent))} && cat > {shlex.quote(remote)}.new && '
-                f'mv {shlex.quote(remote)}.new {shlex.quote(remote)}',
-            ],
-            stdin=fh,
-            check=True,
-            capture_output=True,
-            timeout=1800,
-        )
+        for index in range(-(-size // SEND_CHUNK)):
+            chunk = fh.read(SEND_CHUNK)
+            write = f'dd of={part} bs={SEND_CHUNK} seek={index} conv=notrunc iflag=fullblock status=none'
+            for attempt in range(4):
+                done = subprocess.run([*command, write], input=chunk, capture_output=True, timeout=300)
+                if done.returncode == 0:
+                    break
+            else:
+                raise subprocess.CalledProcessError(done.returncode, done.args, done.stdout, done.stderr)
+    subprocess.run([*command, finish], check=True, capture_output=True, timeout=120)
 
 
 SWEEP = r'''
