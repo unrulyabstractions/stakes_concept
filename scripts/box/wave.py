@@ -250,6 +250,7 @@ FIT_TORCH = {
     'nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16',
 }
 FIT_KERNELS = {'Qwen/Qwen4-35B-A3B', 'Qwen/Qwen3.8-27B'}  # flash-linear-attention 0.6.1
+MOE_NEEDS_FIT = {'prefix_context', 'mup_baseline', 'token_probes'}  # stages outside FIT_VERSIONS that load the model
 # The kernels compile against the image's CUDA, so they are built before the fit's torch replaces the image's.
 BUILD_KERNELS = r'''
 cd /workspace/stakes && /workspace/venv/bin/python -c "
@@ -1125,8 +1126,9 @@ def drive(args, box: dict) -> int:
                 batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
                 set_batch({**entry, 'capture_batch': batch}, AS_THE_FIT[step])
             # the mixture-of-experts models fail on the image's torch (transformers' MoE dispatch reads
-            # memory_clock_rate, which that torch lacks): their prefix captures run on the fit's versions
-            if step in FIT_VERSIONS or (step == 'prefix_context' and entry['model'] in FIT_TORCH):
+            # memory_clock_rate, which that torch lacks): their prefix captures and their Models Under Pressure
+            # baselines run on the fit's versions, also when no earlier stage of the box installed them
+            if step in FIT_VERSIONS or (step in MOE_NEEDS_FIT and entry['model'] in FIT_TORCH):
                 if entry['model'] in FIT_TORCH & FIT_KERNELS and not any(w == '--skip-kernels' for w in RESPOND_EXTRA):
                     built = remote.run(entry, BUILD_KERNELS, timeout=3600, model=entry['model'])
                     if b'KERNELS ok' not in built.stdout:
