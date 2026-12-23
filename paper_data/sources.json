@@ -668,7 +668,9 @@
       "argv": [
        "{py}",
        "-P",
-       "{repo}/for_paper/design/fig_bcpc_geometry.py"
+       "{repo}/for_paper/design/fig_bcpc_geometry.py",
+       "{out}/design/bcpc_geometry",
+       "--col"
       ],
       "env": {
        "DESIGN_FIGS": "{out}/design",
@@ -740,7 +742,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_mup_auroc.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/mup_auroc.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters. The paper .tex no longer includes this PDF: the label fig:mup_auroc now sits on figures/main_plots/mup_probes.pdf."
+   "notes": "Redesigned figure (paper commit cfc1f50). for_paper/design/fig_mup_auroc.py is in git and follows for_paper/design/DESIGN.md; it reads the same inputs as the builder before it and writes $DESIGN_FIGS/mup_auroc.pdf, which the second step copies to the paper path. Checked 2026-12-18: identical 80 dpi rasters. The paper .tex no longer includes this PDF: the label fig:mup_auroc now sits on figures/main_plots/mup_probes.pdf.",
+   "in_paper": false
   },
   {
    "label": "fig:olmo_shape",
@@ -2178,8 +2181,8 @@
    "paper_file": "figures/methodology/bcpc_refined_stakes_box.pdf",
    "included_from": "app/extended_methods/methodology.tex",
    "part": "app1",
-   "script": "for_paper/rebuild/nine_models/paper_figs/intro_and_geometry.py",
-   "function": "build_bcpc_refined_stakes_box",
+   "script": "for_paper/design/fig_bcpc_box.py",
+   "function": null,
    "status": "script",
    "inputs": [
     "for_paper/cache/Inkling-2-Mini/bcpc/model.npz",
@@ -2231,13 +2234,12 @@
       "argv": [
        "{py}",
        "-P",
-       "-c",
-       "import pathlib; from nine_models.paper_figs import build_bcpc_refined_stakes_box; print(build_bcpc_refined_stakes_box(out_dir=pathlib.Path(\"{paper}/figures\")))"
+       "-m",
+       "for_paper.design.fig_bcpc_box",
+       "{paper}/figures/methodology/bcpc_refined_stakes_box"
       ],
       "env": {
-       "PYTHONPATH": "{repo}/for_paper/rebuild:{repo}",
-       "STAKES_PAPER": "{paper}",
-       "STAKES_SCRATCH": "{out}/scratch"
+       "PYTHONPATH": "{repo}"
       }
      }
     ]
@@ -4776,8 +4778,8 @@
    "paper_file": "figures/readout/arc_length_readout_histograms.pdf",
    "included_from": "app/readout_comparison.tex",
    "part": "app2",
-   "script": "for_paper/rebuild/nine_models/paper_figs/intro_and_geometry.py",
-   "function": "build_arc_length_readout_histograms",
+   "script": "for_paper/rebuild/nine_models/paper_figs/arc_hist_column.py",
+   "function": null,
    "status": "script",
    "inputs": [
     "for_paper/cache/Inkling-2-Mini/bcpc/model.npz",
@@ -4829,13 +4831,12 @@
       "argv": [
        "{py}",
        "-P",
-       "-c",
-       "import pathlib; from nine_models.paper_figs import build_arc_length_readout_histograms; print(build_arc_length_readout_histograms(out_dir=pathlib.Path(\"{paper}/figures\")))"
+       "-m",
+       "for_paper.rebuild.nine_models.paper_figs.arc_hist_column",
+       "{paper}/figures"
       ],
       "env": {
-       "PYTHONPATH": "{repo}/for_paper/rebuild:{repo}",
-       "STAKES_PAPER": "{paper}",
-       "STAKES_SCRATCH": "{out}/scratch"
+       "PYTHONPATH": "{repo}"
       }
      }
     ]
@@ -4881,7 +4882,8 @@
     ]
    },
    "side_writes": [],
-   "notes": "Writes .pdf and .png at the given stem. Steering is being rerun by another agent (out/behavior/steering), so these inputs may change."
+   "notes": "Writes .pdf and .png at the given stem. Steering is being rerun by another agent (out/behavior/steering), so these inputs may change.",
+   "in_paper": false
   },
   {
    "label": "fig:severity_people_arc",
@@ -6575,6 +6577,705 @@
    },
    "side_writes": [],
    "notes": "One run draws the figure and writes the table. out/qwen_sizes/*.csv are written by scripts/qwen_sizes_analysis.py."
+  },
+  {
+   "label": "fig:stability",
+   "paper_file": "figures/main_plots/stability.pdf",
+   "included_from": "sections/results.tex",
+   "part": "main",
+   "script": "for_paper/design/fig_stability.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_stability.py",
+       "{paper}/figures/main_plots",
+       "--steer",
+       "{repo}/out/behavior/steering_sites_all/summary.csv"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:well_behaved",
+   "paper_file": "figures/main_plots/well_behaved.pdf",
+   "included_from": "sections/results.tex",
+   "part": "main",
+   "script": "for_paper/design/fig_well_behaved.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_well_behaved.py",
+       "{paper}/figures/main_plots"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:a_arch_spread",
+   "paper_file": "figures/new/a_arch_spread.pdf",
+   "included_from": "app/new/a.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_arch_spread.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "-m",
+       "for_paper.design.fig_arch_spread"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}",
+       "DESIGN_OUT": "{paper}/figures/new"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:a_arch_spread_nine",
+   "paper_file": "figures/new/a_arch_spread_nine.pdf",
+   "included_from": "app/new/a.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_arch_spread.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "-m",
+       "for_paper.design.fig_arch_spread"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}",
+       "DESIGN_OUT": "{paper}/figures/new"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:a_arc_readout",
+   "paper_file": "figures/new/a_arc_readout.pdf",
+   "included_from": "app/new/a.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_arch_spread.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "-m",
+       "for_paper.design.fig_arch_spread"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}",
+       "DESIGN_OUT": "{paper}/figures/new"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:efficiency",
+   "paper_file": "figures/new/b_efficiency.pdf",
+   "included_from": "app/new/b_main_fig.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_efficiency.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [
+     "for_paper/cache/efficiency",
+     "for_paper/design"
+    ],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{mirror}/for_paper/design/fig_efficiency.py",
+       "{paper}/figures/new/b_efficiency"
+      ],
+      "env": {
+       "PYTHONPATH": "{mirror}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:behavior_evals",
+   "paper_file": "figures/new/behavior_evals.pdf",
+   "included_from": "app/new/behavior_evals.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_behavior_evals.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_behavior_evals.py",
+       "{paper}/figures/new/behavior_evals"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:c_drift",
+   "paper_file": "figures/new/c_drift.pdf",
+   "included_from": "app/new/c.tex",
+   "part": "app2",
+   "script": "for_paper/design/c_drift_figure.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [
+     "for_paper/design",
+     "out/representation_drift"
+    ],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, sys; os.makedirs(sys.argv[1], exist_ok=True)",
+       "{paper}/app/new"
+      ]
+     },
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{mirror}/for_paper/design/c_drift_figure.py"
+      ],
+      "env": {
+       "PYTHONPATH": "{mirror}",
+       "STAKES_PAPER": "{paper}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "tab:c_drift",
+   "paper_file": "app/new/c_drift_table.tex",
+   "included_from": "app/new/c.tex",
+   "part": "app2",
+   "script": "for_paper/design/c_drift_figure.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [
+     "for_paper/design",
+     "out/representation_drift"
+    ],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, sys; os.makedirs(sys.argv[1], exist_ok=True)",
+       "{paper}/app/new"
+      ]
+     },
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{mirror}/for_paper/design/c_drift_figure.py"
+      ],
+      "env": {
+       "PYTHONPATH": "{mirror}",
+       "STAKES_PAPER": "{paper}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:direction_depth",
+   "paper_file": "figures/new/direction_depth.pdf",
+   "included_from": "app/new/c.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_stability.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_stability.py",
+       "{out}/design",
+       "--direction"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, shutil, sys; os.makedirs(os.path.dirname(sys.argv[2]), exist_ok=True); shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{out}/design/direction.pdf",
+       "{paper}/figures/new/direction_depth.pdf"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:d_cot_trace",
+   "paper_file": "figures/new/d_cot_trace.pdf",
+   "included_from": "app/new/d.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_d_cot_trace.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_d_cot_trace.py",
+       "{paper}/figures/new/d_cot_trace"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:prefix_context_metrics",
+   "paper_file": "figures/new/prefix_context_metrics.pdf",
+   "included_from": "app/new/prefix_context.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_prefix_context.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, sys; os.makedirs(sys.argv[2], exist_ok=True); os.symlink(sys.argv[1], sys.argv[2] + \"/analysis\")",
+       "{repo}/out/prefix_context/analysis",
+       "{out}/prefix_context"
+      ]
+     },
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "-m",
+       "for_paper.design.fig_prefix_context"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}",
+       "PREFIX_CONTEXT_DIR": "{out}/prefix_context",
+       "PREFIX_CONTEXT_FIGS": "{paper}/figures/new"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:prefix_context_arch",
+   "paper_file": "figures/new/prefix_context_arch.pdf",
+   "included_from": "app/new/prefix_context.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_prefix_context.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, sys; os.makedirs(sys.argv[2], exist_ok=True); os.symlink(sys.argv[1], sys.argv[2] + \"/analysis\")",
+       "{repo}/out/prefix_context/analysis",
+       "{out}/prefix_context"
+      ]
+     },
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "-m",
+       "for_paper.design.fig_prefix_context"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}",
+       "PREFIX_CONTEXT_DIR": "{out}/prefix_context",
+       "PREFIX_CONTEXT_FIGS": "{paper}/figures/new"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:prefix_context_transfer",
+   "paper_file": "figures/new/prefix_context_transfer.pdf",
+   "included_from": "app/new/prefix_context.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_prefix_context.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, sys; os.makedirs(sys.argv[2], exist_ok=True); os.symlink(sys.argv[1], sys.argv[2] + \"/analysis\")",
+       "{repo}/out/prefix_context/analysis",
+       "{out}/prefix_context"
+      ]
+     },
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "-m",
+       "for_paper.design.fig_prefix_context"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}",
+       "PREFIX_CONTEXT_DIR": "{out}/prefix_context",
+       "PREFIX_CONTEXT_FIGS": "{paper}/figures/new"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:olmo_geometry",
+   "paper_file": "figures/olmo_stages/olmo_geometry.pdf",
+   "included_from": "app/olmo_extra.tex",
+   "part": "app2",
+   "script": "for_paper/olmo_geometry/make_olmo_geometry.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [
+     "for_paper/olmo_geometry"
+    ],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{mirror}/for_paper/olmo_geometry/make_olmo_geometry.py"
+      ],
+      "env": {
+       "PYTHONPATH": "{mirror}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, shutil, sys; os.makedirs(os.path.dirname(sys.argv[2]), exist_ok=True); shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{mirror}/for_paper/olmo_geometry/olmo_geometry_instruct.pdf",
+       "{paper}/figures/olmo_stages/olmo_geometry.pdf"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:olmo_steer",
+   "paper_file": "figures/olmo_stages/olmo_steer.pdf",
+   "included_from": "app/olmo_extra.tex",
+   "part": "app2",
+   "script": "scripts/olmo_steer_figure.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/olmo_steer_figure.py",
+       "--out-dir",
+       "{paper}/figures/olmo_stages"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, shutil, sys; os.makedirs(os.path.dirname(sys.argv[2]), exist_ok=True); shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{paper}/figures/olmo_stages/olmo_steer_table.tex",
+       "{paper}/tables/steering/olmo_stages.tex"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "tab:steering_olmo_stages",
+   "paper_file": "tables/steering/olmo_stages.tex",
+   "included_from": "app/olmo_extra.tex",
+   "part": "app2",
+   "script": "scripts/olmo_steer_figure.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/olmo_steer_figure.py",
+       "--out-dir",
+       "{paper}/figures/olmo_stages"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     },
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, shutil, sys; os.makedirs(os.path.dirname(sys.argv[2]), exist_ok=True); shutil.copyfile(sys.argv[1], sys.argv[2])",
+       "{paper}/figures/olmo_stages/olmo_steer_table.tex",
+       "{paper}/tables/steering/olmo_stages.tex"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:steering_dose",
+   "paper_file": "figures/results/steering_models.pdf",
+   "included_from": "app/steering.tex",
+   "part": "app2",
+   "script": "for_paper/design/fig_steering_models.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/design/fig_steering_models.py",
+       "{paper}/figures/results/steering_models"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "tab:evals",
+   "paper_file": "tables/behavior_evals/compact.tex",
+   "included_from": "app/new/behavior_evals.tex",
+   "part": "app2",
+   "script": "scripts/behavior_evals_tables.py",
+   "function": null,
+   "status": "script",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/behavior_evals_tables.py",
+       "--summary",
+       "{repo}/out/behavior/evals/summary.csv",
+       "--out-dir",
+       "{paper}/tables/behavior_evals"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
+   "label": "fig:dataset_eval",
+   "paper_file": "figures/dataset/dataset_eval.pdf",
+   "included_from": "app/extended_methods/dataset.tex",
+   "part": "app1",
+   "script": null,
+   "function": null,
+   "status": "drawn",
+   "inputs": [],
+   "code": [],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "rsvg-convert",
+       "-f",
+       "pdf",
+       "{repo}/out/paper_inputs/figures/dataset/dataset_eval.svg",
+       "-o",
+       "{paper}/figures/dataset/dataset_eval.pdf"
+      ]
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Drawn by hand: the source is the SVG beside the PDF in the paper repo, exported with rsvg-convert."
+  },
+  {
+   "label": "tab:steering_sites",
+   "paper_file": "tables/steering/sites.tex",
+   "included_from": "app/steering.tex",
+   "part": "app2",
+   "script": null,
+   "function": null,
+   "status": "orphan",
+   "inputs": [],
+   "code": [],
+   "run": null,
+   "side_writes": [],
+   "notes": "No script in this repository writes this table (searched 2026-12-22)."
   }
  ]
 }
