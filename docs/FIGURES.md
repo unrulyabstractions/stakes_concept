@@ -12,43 +12,45 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 160 entries and 585 files (142.5 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 181 entries and 1370 files (301.1 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
 | Label | Paper file | Status | Script | Inputs | Restricted |
 |---|---|---|---|---|---|
-| `fig:cross_model_headline` | `figures/cross_model/headline.pdf` | script | `for_paper/design/fig_cross_model.py` | 17 (0.2 MB) |  |
-| `fig:headline` | `figures/introduction/headline_steering.pdf` | script | `for_paper/headline/make_headline_geo.py` | 67 (14.3 MB) |  |
-| `fig:pipeline` | `figures/introduction/pipeline_overview.pdf` | script | `for_paper/figure1_v2/make_figure1.py` | 5 (52 kB) |  |
-| `fig:context_thirst` | `figures/introduction/situated_context_thirst.pdf` | script | `for_paper/design/fig_context_thirst.py` | 29 (13.6 MB) |  |
-| `fig:balance` | `figures/main_plots/balance.pdf` | script | `for_paper/main_plots/balance.py` | 12 (0.3 MB) |  |
-| `fig:behavior` | `figures/main_plots/behavior.pdf` | script | `for_paper/main_plots/behavior.py` | 11 (0.1 MB) |  |
-| `fig:multi_turn` | `figures/main_plots/multi_turn.pdf` | script | `for_paper/main_plots/multi_turn.py` | 10 (0.7 MB) |  |
-| `fig:mup_auroc` | `figures/main_plots/mup_probes.pdf` | script | `for_paper/main_plots/mup_probes.py` | 9 (0.1 MB) |  |
-| `fig:robustness` | `figures/main_plots/robustness.pdf` | script | `for_paper/main_plots/robustness.py` | 28 (1.5 MB) |  |
-| `fig:shuffled` | `figures/main_plots/shuffled.pdf` | script | `for_paper/main_plots/shuffled.py` | 27 (2.6 MB) |  |
-| `fig:bcpc_geometry` | `figures/methodology/bcpc_geometry.pdf` | script | `for_paper/design/fig_bcpc_geometry.py` | 38 (28.9 MB) |  |
-| `fig:mup_auroc` | `figures/mup_probes/auroc_by_set.pdf` | script | `for_paper/design/fig_mup_auroc.py` | 13 (0.3 MB) |  |
-| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (63 kB) |  |
-| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (63 kB) |  |
-| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (63 kB) |  |
+| `fig:cross_model_headline` | `figures/cross_model/headline.pdf` | script | `for_paper/design/fig_cross_model.py` | 53 (0.6 MB) |  |
+| `fig:headline` | `figures/introduction/headline_steering.pdf` | script | `for_paper/headline/make_headline_geo.py` | 120 (18.1 MB) |  |
+| `fig:pipeline` | `figures/introduction/pipeline_overview.pdf` | script | `for_paper/figure1_v2/make_figure1.py` | 4 (48 kB) |  |
+| `fig:context_thirst` | `figures/introduction/situated_context_thirst.pdf` | script | `for_paper/design/fig_context_thirst.py` | 63 (0.7 MB) |  |
+| `fig:balance` | `figures/main_plots/balance.pdf` | script | `for_paper/main_plots/balance.py` | 4 (23 kB) |  |
+| `fig:behavior` | `figures/main_plots/behavior.pdf` | script | `for_paper/main_plots/behavior.py` | 5 (0.1 MB) |  |
+| `fig:multi_turn` | `figures/main_plots/multi_turn.pdf` | script | `for_paper/main_plots/multi_turn.py` | 5 (0.7 MB) |  |
+| `fig:mup_auroc` | `figures/main_plots/mup_probes.pdf` | script | `for_paper/main_plots/mup_probes.py` | 4 (78 kB) |  |
+| `fig:robustness` | `figures/main_plots/robustness.pdf` | script | `for_paper/main_plots/robustness.py` | 5 (94 kB) |  |
+| `fig:shuffled` | `figures/main_plots/shuffled.pdf` | script | `for_paper/main_plots/shuffled.py` | 21 (2.5 MB) |  |
+| `fig:bcpc_geometry` | `figures/methodology/bcpc_geometry.pdf` | script | `for_paper/design/fig_bcpc_geometry.py` | 81 (29.3 MB) |  |
+| `fig:mup_auroc` | `figures/mup_probes/auroc_by_set.pdf` | script | `for_paper/design/fig_mup_auroc.py` | 14 (0.3 MB) |  |
+| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (61 kB) |  |
+| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (61 kB) |  |
+| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (61 kB) |  |
+| `fig:stability` | `figures/main_plots/stability.pdf` | script | `for_paper/design/fig_stability.py` | 26 (0.8 MB) |  |
+| `fig:well_behaved` | `figures/main_plots/well_behaved.pdf` | script | `for_paper/design/fig_well_behaved.py` | 60 (1.3 MB) |  |
 
 ## Appendix, first half
 
 | Label | Paper file | Status | Script | Inputs | Restricted |
 |---|---|---|---|---|---|
-| `fig:ask_model_paired` | `figures/ask_model/paired_metrics.pdf` | script | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
-| `fig:context` | `figures/controlled/context_results.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 30 (0.6 MB) |  |
-| `fig:length` | `figures/controlled/length.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 21 (0.6 MB) |  |
-| `fig:nonmonotonic` | `figures/controlled/nonmonotonic.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 22 (0.3 MB) |  |
-| `fig:role_swap` | `figures/controlled/role_swap.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 21 (0.3 MB) |  |
-| `fig:ladders_savings` | `figures/controlled/severity_ladders_savings.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 30 (0.6 MB) |  |
-| `fig:verb` | `figures/controlled/verb.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 21 (0.3 MB) |  |
+| `fig:ask_model_paired` | `figures/ask_model/paired_metrics.pdf` | script | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
+| `fig:context` | `figures/controlled/context_results.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 70 (1.0 MB) |  |
+| `fig:length` | `figures/controlled/length.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 61 (0.9 MB) |  |
+| `fig:nonmonotonic` | `figures/controlled/nonmonotonic.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 62 (0.7 MB) |  |
+| `fig:role_swap` | `figures/controlled/role_swap.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 61 (0.6 MB) |  |
+| `fig:ladders_savings` | `figures/controlled/severity_ladders_savings.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 70 (0.9 MB) |  |
+| `fig:verb` | `figures/controlled/verb.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/controlled.py` | 61 (0.6 MB) |  |
 | `fig:cross_model_nulls` | `figures/cross_model/nulls.pdf` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
-| `fig:curve_geometry_context` | `figures/curve_geometry/context_readouts.pdf` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
-| `fig:curve_geometry_arrows` | `figures/curve_geometry/curve_arrows.pdf` | script | `for_paper/rebuild/curve_geometry/make.py` | 10 (0.4 MB) |  |
-| `fig:curve_geometry_readouts` | `figures/curve_geometry/readouts.pdf` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
+| `fig:curve_geometry_context` | `figures/curve_geometry/context_readouts.pdf` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
+| `fig:curve_geometry_arrows` | `figures/curve_geometry/curve_arrows.pdf` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
+| `fig:curve_geometry_readouts` | `figures/curve_geometry/readouts.pdf` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
 | `fig:curve_probes_ranked` | `figures/curve_probes/ranked.pdf` | script | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
 | `fig:curve_vs_score_evals` | `figures/curve_vs_score_evals/paired_metrics.pdf` | script | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `fig:dataset_structure` | `figures/dataset/dataset_structure.pdf` | drawn |  | 1 (10 kB) |  |
@@ -65,29 +67,29 @@ The manifest lists 160 entries and 585 files (142.5 MB) in the folder `results/`
 | `fig:sketch_stakes_ladder` | `figures/eval_sketches/stakes_ladder.pdf` | drawn |  | 1 (11 kB) |  |
 | `fig:sketch_steering` | `figures/eval_sketches/steering.pdf` | drawn |  | 1 (15 kB) |  |
 | `fig:sketch_verb` | `figures/eval_sketches/verb.pdf` | drawn |  | 1 (14 kB) |  |
-| `fig:mup_box` | `figures/external/mup_stakes_rating_box.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/external.py` | 13 (0.2 MB) | yes |
-| `fig:is_amounts` | `figures/interval_scale/amounts.pdf` | script | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
-| `fig:it_transforms` | `figures/interval_transform/transforms.pdf` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `fig:labeler_bias` | `figures/labeler_agreement/bias.pdf` | script | `for_paper/rebuild/ctrlfig/labeler.py` | 7 (0.4 MB) |  |
-| `fig:layer_sweep` | `figures/layer_sweep/by_depth.pdf` | script | `for_paper/rebuild/ctrlfig/layer.py` | 14 (0.4 MB) |  |
-| `fig:bcpc_box` | `figures/methodology/bcpc_refined_stakes_box.pdf` | script | `for_paper/rebuild/nine_models/paper_figs/intro_and_geometry.py` | 39 (28.9 MB) |  |
-| `fig:curve_vs_readout` | `figures/methodology/curve_vs_readout.pdf` | script | `for_paper/rebuild/curve_vs_readout/plot.py` | 39 (29.7 MB) |  |
-| `fig:readout_pipeline` | `figures/methodology/readout_pipeline.pdf` | drawn |  | 1 (73 kB) |  |
-| `fig:behavior_agent` | `figures/results/behavior_agent.pdf` | script | `for_paper/rebuild/behavior/behavior_agent.py` | 4 (32 kB) | yes |
-| `fig:behavior_chat` | `figures/results/behavior_chat.pdf` | script | `for_paper/rebuild/behavior/behavior_chat.py` | 28 (4.1 MB) |  |
-| `tab:ask_model_added` | `tables/ask_model/added.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
-| `tab:ask_model_cost` | `tables/ask_model/cost.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
-| `tab:ask_model_external` | `tables/ask_model/external.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
-| `tab:ask_model_means` | `tables/ask_model/means.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
-| `tab:ask_model_per_model` | `tables/ask_model/per_model.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 25 (34.1 MB) |  |
-| `tab:composition` | `tables/controlled/composition.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
-| `tab:context` | `tables/controlled/context.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
+| `fig:mup_box` | `figures/external/mup_stakes_rating_box.pdf` | script | `for_paper/rebuild/controlled_figs/paper_figs/external.py` | 53 (0.5 MB) | yes |
+| `fig:is_amounts` | `figures/interval_scale/amounts.pdf` | script | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `fig:it_transforms` | `figures/interval_transform/transforms.pdf` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `fig:labeler_bias` | `figures/labeler_agreement/bias.pdf` | script | `for_paper/rebuild/ctrlfig/labeler.py` | 3 (0.4 MB) |  |
+| `fig:layer_sweep` | `figures/layer_sweep/by_depth.pdf` | script | `for_paper/rebuild/ctrlfig/layer.py` | 17 (0.5 MB) |  |
+| `fig:bcpc_box` | `figures/methodology/bcpc_refined_stakes_box.pdf` | script | `for_paper/design/fig_bcpc_box.py` | 82 (29.3 MB) |  |
+| `fig:curve_vs_readout` | `figures/methodology/curve_vs_readout.pdf` | script | `for_paper/rebuild/curve_vs_readout/plot.py` | 95 (30.3 MB) |  |
+| `fig:readout_pipeline` | `figures/methodology/readout_pipeline.pdf` | drawn |  | 1 (61 kB) |  |
+| `fig:behavior_agent` | `figures/results/behavior_agent.pdf` | script | `for_paper/rebuild/behavior/behavior_agent.py` | 2 (24 kB) | yes |
+| `fig:behavior_chat` | `figures/results/behavior_chat.pdf` | script | `for_paper/rebuild/behavior/behavior_chat.py` | 29 (4.6 MB) |  |
+| `tab:ask_model_added` | `tables/ask_model/added.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
+| `tab:ask_model_cost` | `tables/ask_model/cost.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
+| `tab:ask_model_external` | `tables/ask_model/external.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
+| `tab:ask_model_means` | `tables/ask_model/means.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
+| `tab:ask_model_per_model` | `tables/ask_model/per_model.tex` | script, paper edited | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
+| `tab:composition` | `tables/controlled/composition.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:context` | `tables/controlled/context.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:eval_sets` | `tables/controlled/eval_sets.tex` | orphan |  |  |  |
-| `tab:ladder` | `tables/controlled/ladder.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
-| `tab:length` | `tables/controlled/length.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
-| `tab:nonmonotonic` | `tables/controlled/nonmonotonic.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
-| `tab:role_swap` | `tables/controlled/role_swap.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
-| `tab:verb` | `tables/controlled/verb.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (0.1 MB) |  |
+| `tab:ladder` | `tables/controlled/ladder.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:length` | `tables/controlled/length.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:nonmonotonic` | `tables/controlled/nonmonotonic.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:role_swap` | `tables/controlled/role_swap.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:verb` | `tables/controlled/verb.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:cross_model_blind` | `tables/cross_model/blind.tex` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
 | `tab:cross_model_fitfree` | `tables/cross_model/fitfree.tex` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
 | `tab:cross_model_maps` | `tables/cross_model/maps.tex` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
@@ -95,39 +97,40 @@ The manifest lists 160 entries and 585 files (142.5 MB) in the folder `results/`
 | `tab:cross_model_ridge` | `tables/cross_model/ridge.tex` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
 | `tab:cross_model_shared` | `tables/cross_model/shared_space.tex` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
 | `tab:cross_model_within` | `tables/cross_model/within_task.tex` | script | `for_paper/rebuild/cross_model/make.py` | 12 (0.5 MB) |  |
-| `tab:curve_geometry_context` | `tables/curve_geometry/context.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
-| `tab:curve_geometry_dimension` | `tables/curve_geometry/dimension.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
-| `tab:curve_geometry_readouts` | `tables/curve_geometry/readouts.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
-| `tab:curve_geometry_shape` | `tables/curve_geometry/shape.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
-| `tab:curve_geometry_shift` | `tables/curve_geometry/shift.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 14 (0.2 MB) |  |
+| `tab:curve_geometry_context` | `tables/curve_geometry/context.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
+| `tab:curve_geometry_dimension` | `tables/curve_geometry/dimension.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
+| `tab:curve_geometry_readouts` | `tables/curve_geometry/readouts.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
+| `tab:curve_geometry_shape` | `tables/curve_geometry/shape.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
+| `tab:curve_geometry_shift` | `tables/curve_geometry/shift.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
 | `tab:curve_probes_auroc` | `tables/curve_probes/auroc.tex` | script, paper edited | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
 | `tab:curve_probes_ladder` | `tables/curve_probes/ladder.tex` | script, paper edited | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
 | `tab:curve_probes_summary` | `tables/curve_probes/summary.tex` | script, paper edited | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
 | `tab:curve_vs_score_external` | `tables/curve_vs_score_evals/external.tex` | script | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `tab:curve_vs_score_evals` | `tables/curve_vs_score_evals/metrics.tex` | script, paper edited | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `tab:severity_counts` | `tables/dataset/severity_counts.tex` | orphan |  |  |  |
-| `tab:external_full` | `tables/external/external_full.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (76 kB) |  |
-| `tab:guttman` | `tables/guttman/guttman.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (31 kB) |  |
-| `tab:permutation` | `tables/guttman/permutation.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 5 (31 kB) |  |
-| `tab:is_drift` | `tables/interval_scale/drift.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
-| `tab:is_number` | `tables/interval_scale/number.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
-| `tab:is_power` | `tables/interval_scale/power.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
-| `tab:is_rise` | `tables/interval_scale/rise.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
-| `tab:is_spacing` | `tables/interval_scale/spacing.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 11 (13.3 MB) |  |
-| `tab:it_amounts` | `tables/interval_transform/amounts.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `tab:it_curve` | `tables/interval_transform/curve.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `tab:it_doubling` | `tables/interval_transform/doubling.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `tab:it_gaps` | `tables/interval_transform/gaps.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `tab:it_heldout` | `tables/interval_transform/heldout.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `tab:it_ladders` | `tables/interval_transform/ladders.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
-| `tab:it_link` | `tables/interval_transform/link.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 20 (12.1 MB) |  |
+| `tab:external_full` | `tables/external/external_full.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:guttman` | `tables/guttman/guttman.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:permutation` | `tables/guttman/permutation.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:is_drift` | `tables/interval_scale/drift.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `tab:is_number` | `tables/interval_scale/number.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `tab:is_power` | `tables/interval_scale/power.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `tab:is_rise` | `tables/interval_scale/rise.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `tab:is_spacing` | `tables/interval_scale/spacing.tex` | script, paper edited | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `tab:it_amounts` | `tables/interval_transform/amounts.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `tab:it_curve` | `tables/interval_transform/curve.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `tab:it_doubling` | `tables/interval_transform/doubling.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `tab:it_gaps` | `tables/interval_transform/gaps.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `tab:it_heldout` | `tables/interval_transform/heldout.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `tab:it_ladders` | `tables/interval_transform/ladders.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
+| `tab:it_link` | `tables/interval_transform/link.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
 | `tab:labeler_agreement` | `tables/labeler_agreement/agreement.tex` | script | `for_paper/rebuild/labeler_agreement/make.py` | 3 (0.4 MB) |  |
-| `tab:layer_sweep_inkling` | `tables/layer_sweep/inkling.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 2 (21 kB) |  |
-| `tab:layer_sweep_mistral` | `tables/layer_sweep/mistral.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 2 (49 kB) |  |
-| `tab:layer_sweep` | `tables/layer_sweep/sweep.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 10 (0.3 MB) |  |
+| `tab:layer_sweep_inkling` | `tables/layer_sweep/inkling.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
+| `tab:layer_sweep_mistral` | `tables/layer_sweep/mistral.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
+| `tab:layer_sweep` | `tables/layer_sweep/sweep.tex` | script, paper edited | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
 | `tab:models` | `tables/models/models.tex` | orphan |  |  |  |
-| `fig:qwen_sizes` | `figures/qwen_sizes/qwen_sizes.pdf` | script | `for_paper/design/fig_qwen_sizes.py` | 10 (0.1 MB) |  |
-| `tab:qwen_sizes` | `tables/qwen_sizes/sizes.tex` | script | `for_paper/design/fig_qwen_sizes.py` | 10 (0.1 MB) |  |
+| `fig:qwen_sizes` | `figures/qwen_sizes/qwen_sizes.pdf` | script | `for_paper/design/fig_qwen_sizes.py` | 13 (0.1 MB) |  |
+| `tab:qwen_sizes` | `tables/qwen_sizes/sizes.tex` | script | `for_paper/design/fig_qwen_sizes.py` | 13 (0.1 MB) |  |
+| `fig:dataset_eval` | `figures/dataset/dataset_eval.pdf` | drawn |  | 1 (7 kB) |  |
 
 ## Appendix, second half
 
@@ -139,15 +142,15 @@ The manifest lists 160 entries and 585 files (142.5 MB) in the folder `results/`
 | `tab:steering_tests` | `app/steering.tex (inline table)` | orphan |  | 4 (0.1 MB) |  |
 | `fig:mte_length` | `figures/multi_turn_extra/length_quartiles.pdf` | script | `for_paper/rebuild/ctrlfig/mte.py` | 9 (1.1 MB) |  |
 | `fig:mte_trajectory` | `figures/multi_turn_extra/trajectory.pdf` | script | `for_paper/rebuild/ctrlfig/mte.py` | 9 (1.1 MB) |  |
-| `fig:agreement_eval` | `figures/readout/agreement_eval.pdf` | script | `for_paper/rebuild/score_curve_agreement/agreement.py` | 41 (29.8 MB) |  |
-| `fig:agreement_training` | `figures/readout/agreement_training.pdf` | script | `for_paper/rebuild/score_curve_agreement/agreement.py` | 41 (29.8 MB) |  |
-| `fig:arc_hist` | `figures/readout/arc_length_readout_histograms.pdf` | script | `for_paper/rebuild/nine_models/paper_figs/intro_and_geometry.py` | 39 (28.9 MB) |  |
-| `fig:steering_dose` | `figures/results/steering_dose.pdf` | script | `for_paper/rebuild/behavior/steering_dose.py` | 9 (0.2 MB) |  |
+| `fig:agreement_eval` | `figures/readout/agreement_eval.pdf` | script | `for_paper/rebuild/score_curve_agreement/agreement.py` | 78 (30.1 MB) |  |
+| `fig:agreement_training` | `figures/readout/agreement_training.pdf` | script | `for_paper/rebuild/score_curve_agreement/agreement.py` | 78 (30.1 MB) |  |
+| `fig:arc_hist` | `figures/readout/arc_length_readout_histograms.pdf` | script | `for_paper/rebuild/nine_models/paper_figs/arc_hist_column.py` | 81 (29.3 MB) |  |
+| `fig:steering_dose` | `figures/results/steering_dose.pdf` | script | `for_paper/rebuild/behavior/steering_dose.py` | 7 (0.2 MB) |  |
 | `fig:severity_people_arc` | `figures/severity_people/means_arc.pdf` | script | `for_paper/rebuild/ctrlfig/severity.py` | 3 (1.9 MB) |  |
 | `fig:severity_people_score` | `figures/severity_people/means_score.pdf` | script | `for_paper/rebuild/ctrlfig/severity.py` | 3 (1.9 MB) |  |
-| `fig:text_baselines_differences` | `figures/text_baselines/differences.pdf` | script | `for_paper/rebuild/text_baselines/make.py` | 4 (0.2 MB) |  |
-| `fig:cot_along` | `figures/token_positions/along_cot.pdf` | script | `for_paper/rebuild/ctrlfig/tokpos.py` | 3 (0.3 MB) |  |
-| `fig:token_positions` | `figures/token_positions/by_position.pdf` | script | `for_paper/rebuild/ctrlfig/tokpos.py` | 10 (0.2 MB) |  |
+| `fig:text_baselines_differences` | `figures/text_baselines/differences.pdf` | script | `for_paper/rebuild/text_baselines/make.py` | 6 (0.2 MB) |  |
+| `fig:cot_along` | `figures/token_positions/along_cot.pdf` | script | `for_paper/rebuild/ctrlfig/tokpos.py` | 12 (0.5 MB) |  |
+| `fig:token_positions` | `figures/token_positions/by_position.pdf` | script | `for_paper/rebuild/ctrlfig/tokpos.py` | 12 (0.5 MB) |  |
 | `tab:mte_anchor_diff` | `tables/multi_turn_extra/anchor_diff.tex` | script, paper edited | `for_paper/rebuild/multi_turn_extra/make.py` | 9 (1.1 MB) |  |
 | `tab:mte_context` | `tables/multi_turn_extra/context.tex` | script, paper edited | `for_paper/rebuild/multi_turn_extra/make.py` | 9 (1.1 MB) |  |
 | `tab:mte_length_slope` | `tables/multi_turn_extra/length_slope.tex` | script, paper edited | `for_paper/rebuild/multi_turn_extra/make.py` | 9 (1.1 MB) |  |
@@ -158,17 +161,17 @@ The manifest lists 160 entries and 585 files (142.5 MB) in the folder `results/`
 | `tab:mup_auroc_norm` | `tables/mup_probes/auroc_norm.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
 | `tab:mup_auroc_raw` | `tables/mup_probes/auroc_raw.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
 | `tab:mup_tpr_norm` | `tables/mup_probes/tpr_norm.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
-| `tab:random_init` | `tables/random_init/random_init.tex` | script, paper edited | `for_paper/rebuild/random_init/make_table.py` | 5 (0.7 MB) |  |
-| `tab:dom_arc` | `tables/readout/dom_arc.tex` | orphan |  | 3 (10 kB) |  |
-| `tab:dom_arc_folds` | `tables/readout/dom_arc_folds.tex` | orphan |  | 3 (31 kB) |  |
+| `tab:random_init` | `tables/random_init/random_init.tex` | script, paper edited | `for_paper/rebuild/random_init/make_table.py` | 3 (17 kB) |  |
+| `tab:dom_arc` | `tables/readout/dom_arc.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:dom_arc_folds` | `tables/readout/dom_arc_folds.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:score_arc_agreement` | `tables/readout/score_arc_agreement.tex` | orphan |  | 1 (5 kB) |  |
-| `tab:agent_sets` | `tables/results/agent_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 3 (36 kB) |  |
-| `tab:balance` | `tables/results/balance.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 6 (0.3 MB) |  |
-| `tab:behavior` | `tables/results/behavior.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 5 (0.1 MB) |  |
-| `tab:chat_sets` | `tables/results/chat_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 4 (0.1 MB) |  |
-| `tab:multi_turn` | `tables/results/multi_turn.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 4 (0.7 MB) |  |
-| `tab:robustness` | `tables/results/robustness.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 21 (1.5 MB) |  |
-| `tab:shuffled` | `tables/results/shuffled.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 12 (2.5 MB) |  |
+| `tab:agent_sets` | `tables/results/agent_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
+| `tab:balance` | `tables/results/balance.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
+| `tab:behavior` | `tables/results/behavior.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
+| `tab:chat_sets` | `tables/results/chat_sets.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
+| `tab:multi_turn` | `tables/results/multi_turn.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
+| `tab:robustness` | `tables/results/robustness.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
+| `tab:shuffled` | `tables/results/shuffled.tex` | script, paper edited | `for_paper/rebuild/results_tables/make_tables.py` | 73 (5.0 MB) |  |
 | `tab:rubric_variants_agreement` | `tables/rubric_variants/agreement.tex` | script | `scripts/rubric_variants_tables.py` | 5 (0.2 MB) |  |
 | `tab:rubric_variants_cells` | `tables/rubric_variants/cells.tex` | script | `scripts/rubric_variants_tables.py` | 5 (0.2 MB) |  |
 | `tab:rubric_variants_levels` | `tables/rubric_variants/levels.tex` | script | `scripts/rubric_variants_tables.py` | 5 (0.2 MB) |  |
@@ -177,14 +180,32 @@ The manifest lists 160 entries and 585 files (142.5 MB) in the folder `results/`
 | `tab:severity_people_effects` | `tables/severity_people/effects.tex` | script, paper edited | `for_paper/rebuild/severity_people/make.py` | 3 (1.9 MB) |  |
 | `tab:null_frames` | `tables/templates/null_frames.tex` | orphan |  |  |  |
 | `tab:registers` | `tables/templates/registers.tex` | orphan |  | 2 (2 kB) |  |
-| `tab:text_baselines_external` | `tables/text_baselines/external.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 4 (0.2 MB) |  |
-| `tab:text_baselines_summary` | `tables/text_baselines/summary.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 4 (0.2 MB) |  |
-| `tab:text_baselines_wins` | `tables/text_baselines/wins.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 4 (0.2 MB) |  |
-| `tab:cot_sites` | `tables/token_positions/cot_sites.tex` | script, paper edited | `for_paper/rebuild/token_positions/make_token_positions.py` | 3 (0.3 MB) |  |
-| `tab:token_positions_full (+ tab:token_positions_full_b)` | `tables/token_positions/full.tex` | script | `for_paper/rebuild/token_positions/make_token_positions.py` | 10 (0.2 MB) |  |
-| `tab:token_positions` | `tables/token_positions/summary.tex` | script, paper edited | `for_paper/rebuild/token_positions/make_token_positions.py` | 10 (0.2 MB) |  |
-| `tab:refit_stability` | `tables/uncertainty/refit_stability.tex` | orphan |  | 3 (8 kB) |  |
-| `tab:se_split` | `tables/uncertainty/se_split.tex` | orphan |  | 3 (7 kB) |  |
-| `fig:mup_triage` | `figures/mup_probes/triage.pdf` | script | `for_paper/design/fig_triage.py` | 3 (2.2 MB) |  |
-| `fig:agent_turns` | `figures/results/agent_turns.pdf` | script | `for_paper/design/fig_agent_turns.py` | 3 (44 kB) |  |
-| `tab:mup_refit` | `tables/mup_probes/refit.tex` | script | `for_paper/mup_refit_table.py` | 3 (53 kB) |  |
+| `tab:text_baselines_external` | `tables/text_baselines/external.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 6 (0.2 MB) |  |
+| `tab:text_baselines_summary` | `tables/text_baselines/summary.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 6 (0.2 MB) |  |
+| `tab:text_baselines_wins` | `tables/text_baselines/wins.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 6 (0.2 MB) |  |
+| `tab:cot_sites` | `tables/token_positions/cot_sites.tex` | script, paper edited | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
+| `tab:token_positions_full (+ tab:token_positions_full_b)` | `tables/token_positions/full.tex` | script | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
+| `tab:token_positions` | `tables/token_positions/summary.tex` | script, paper edited | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
+| `tab:refit_stability` | `tables/uncertainty/refit_stability.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `tab:se_split` | `tables/uncertainty/se_split.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
+| `fig:mup_triage` | `figures/mup_probes/triage.pdf` | script | `for_paper/design/fig_triage.py` | 4 (2.2 MB) |  |
+| `fig:agent_turns` | `figures/results/agent_turns.pdf` | script | `for_paper/design/fig_agent_turns.py` | 4 (47 kB) |  |
+| `tab:mup_refit` | `tables/mup_probes/refit.tex` | script | `for_paper/mup_refit_table.py` | 3 (54 kB) |  |
+| `fig:a_arch_spread` | `figures/new/a_arch_spread.pdf` | script | `for_paper/design/fig_arch_spread.py` | 61 (16.0 MB) |  |
+| `fig:a_arch_spread_nine` | `figures/new/a_arch_spread_nine.pdf` | script | `for_paper/design/fig_arch_spread.py` | 61 (16.0 MB) |  |
+| `fig:a_arc_readout` | `figures/new/a_arc_readout.pdf` | script | `for_paper/design/fig_arch_spread.py` | 61 (16.0 MB) |  |
+| `fig:efficiency` | `figures/new/b_efficiency.pdf` | script | `for_paper/design/fig_efficiency.py` | 19 (0.3 MB) |  |
+| `fig:behavior_evals` | `figures/new/behavior_evals.pdf` | script | `for_paper/design/fig_behavior_evals.py` | 4 (87 kB) |  |
+| `fig:c_drift` | `figures/new/c_drift.pdf` | script | `for_paper/design/c_drift_figure.py` | 600 (116.4 MB) |  |
+| `tab:c_drift` | `app/new/c_drift_table.tex` | script | `for_paper/design/c_drift_figure.py` | 600 (116.4 MB) |  |
+| `fig:direction_depth` | `figures/new/direction_depth.pdf` | script | `for_paper/design/fig_stability.py` | 27 (0.8 MB) |  |
+| `fig:d_cot_trace` | `figures/new/d_cot_trace.pdf` | script | `for_paper/design/fig_d_cot_trace.py` | 4 (0.3 MB) |  |
+| `fig:prefix_context_metrics` | `figures/new/prefix_context_metrics.pdf` | script | `for_paper/design/fig_prefix_context.py` | 30 (0.2 MB) |  |
+| `fig:prefix_context_arch` | `figures/new/prefix_context_arch.pdf` | script | `for_paper/design/fig_prefix_context.py` | 30 (0.2 MB) |  |
+| `fig:prefix_context_transfer` | `figures/new/prefix_context_transfer.pdf` | script | `for_paper/design/fig_prefix_context.py` | 30 (0.2 MB) |  |
+| `fig:olmo_geometry` | `figures/olmo_stages/olmo_geometry.pdf` | script | `for_paper/olmo_geometry/make_olmo_geometry.py` | 42 (29.5 MB) |  |
+| `fig:olmo_steer` | `figures/olmo_stages/olmo_steer.pdf` | script | `scripts/olmo_steer_figure.py` | 4 (0.1 MB) |  |
+| `tab:steering_olmo_stages` | `tables/steering/olmo_stages.tex` | script | `scripts/olmo_steer_figure.py` | 4 (0.1 MB) |  |
+| `fig:steering_dose` | `figures/results/steering_models.pdf` | script | `for_paper/design/fig_steering_models.py` | 5 (0.1 MB) |  |
+| `tab:evals` | `tables/behavior_evals/compact.tex` | script | `scripts/behavior_evals_tables.py` | 2 (80 kB) |  |
+| `tab:steering_sites` | `tables/steering/sites.tex` | orphan |  |  |  |

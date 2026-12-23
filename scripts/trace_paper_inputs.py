@@ -179,7 +179,7 @@ def trace(entries: list[dict], out: Path, paper: Path, py: str, rewrite: list) -
     for st in rb.plan(e, out, py)[1]:
         for a in st['argv']:  # the script itself, and the SVG that a bare rsvg-convert step reads
             p = logical(a, work, paper) if a.startswith('/') and Path(a).is_file() else None
-            if p and p.startswith('{paper}/') and p[8:] in seeded:
+            if p and p.startswith('{paper}/') and p[8:] in seeded and access.get(p) != 'written':
                 p = fm.PAPER_PREFIX + p[8:]
             if p and not p.startswith('{'):
                 access.setdefault(p, 'read')

@@ -163,6 +163,58 @@ def test_download_checks_sha_and_keeps_local_edits(tiny, tmp_path, monkeypatch):
     assert r['bad_sha'] == ['out/a/make.py'] and (dest / 'out/a/make.py').read_bytes() == b'my edit\n'
 
 
+def test_download_uses_the_hub_path_of_each_file_and_the_paper_checkout(tiny, tmp_path, monkeypatch):
+    import huggingface_hub
+
+    root, _, m = tiny
+    data, tex = (root / 'out/a/table.csv').read_bytes(), b'1 & 2'
+    m['files']['out/a/table.csv']['hub'] = 'ablations/a/table.csv'
+    m['files']['out/a/make.py'].update(hub=None, git='tracked')
+    p = fm.PAPER_PREFIX + 'tables/t.tex'
+    m['files'][p] = {'bytes': len(tex), 'sha256': _sha(tex), 'hub': None, 'git': 'outside_repo'}
+    (tmp_path / 'paper/tables').mkdir(parents=True)
+    (tmp_path / 'paper/tables/t.tex').write_bytes(tex)
+    calls, dest = [], tmp_path / 'clone'
+    monkeypatch.setattr(huggingface_hub, 'hf_hub_download', _fake_hub({'ablations/a/table.csv': data}, calls))
+    r = pull.download('x/y', ['out/a/make.py', 'out/a/table.csv', p], dest, m, False, paper_dir=tmp_path / 'paper')
+    assert calls == ['ablations/a/table.csv'] and r['pulled'] == ['out/a/table.csv', p]
+    assert (dest / 'out/a/table.csv').read_bytes() == data and (dest / p).read_bytes() == tex
+    assert r['not_on_hub'] == ['out/a/make.py: get it from git']
+
+
+def test_hub_path_matches_content_and_prefers_the_like_named_copy():
+    data = b'a,b\n'
+    blob = hashlib.sha1(b'blob 4\0' + data).hexdigest()
+    by_hash = {blob: ['x/copy.csv', 'ablations/a/table.csv'], _sha(b'big'): ['ablations/big.npz']}
+    assert fm.hub_path('out/a/table.csv', data, by_hash) == 'ablations/a/table.csv'
+    assert fm.hub_path('out/big.npz', b'big', by_hash) == 'ablations/big.npz'
+    assert fm.hub_path('out/a/table.csv', b'other', by_hash) is None
+
+
+def test_from_trace_replaces_inputs_and_code_with_what_the_steps_read():
+    run = {'steps': []}
+    src = {
+        'entries': [
+            {'label': 'a', 'paper_file': 'a.pdf', 'status': 'script', 'run': dict(run), 'inputs': ['old'], 'code': []},
+            {'label': 'b', 'paper_file': 'b.tex', 'status': 'orphan', 'run': None, 'inputs': ['kept'], 'code': []},
+        ]
+    }
+    tex = fm.PAPER_PREFIX + 'tables/t.tex'
+    rows = [
+        {'entry': 'a', 'paper_file': 'a.pdf', 'path': p, 'kind': k, 'access': x}
+        for p, k, x in (
+            ('out/x.csv', 'data', 'read'),
+            ('make.py', 'code', 'read'),
+            (tex, 'data', 'read'),
+            ('{paper}/a.pdf', 'data', 'written'),
+        )
+    ]
+    assert fm.from_trace(src, rows) == ['b']
+    a, b = src['entries']
+    assert a['inputs'] == [tex, 'out/x.csv'] and a['code'] == ['make.py'] and a['run']['seed_paper']
+    assert b['inputs'] == ['kept']
+
+
 def test_rebuild_plan_and_rewrite(tmp_path):
     entry = {
         'label': 'fig:x/y',

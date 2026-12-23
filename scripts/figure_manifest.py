@@ -2,10 +2,12 @@
 
 Two files under paper_data/ in this repository:
 
-  sources.json   What makes each figure and table: script, run steps, code files and input paths. Edit it by hand
-                 when a figure changes, or rebuild it from the inventory JSONs with `import`.
-  MANIFEST.json  sources.json plus the bytes and sha256 of every input and code file, the files that must never be
-                 shared, and the figures that need them. `build` writes it from sources.json and the files on disk.
+  sources.json   What makes each figure and table: script, run steps, code files and input paths. Edit the script and
+                 the steps by hand when a figure changes; `from-trace` fills code and inputs with the files that
+                 scripts/trace_paper_inputs.py saw the steps read.
+  MANIFEST.json  sources.json plus the bytes and sha256 of every input and code file, where the Hub holds those
+                 bytes, the files that must never be shared, and the figures that need them. `build` writes it from
+                 sources.json, the files on disk and a listing of the dataset (which needs a Hugging Face login).
 
 Collaborators read MANIFEST.json through scripts/pull_figure_data.py and scripts/rebuild_figures.py.
 
@@ -17,6 +19,7 @@ Paths inside both files are relative to the repository root. Two prefixes stand 
 `build --stage DIR` also copies every shareable file into DIR at its manifest path, ready for `hf upload`.
 
 Run:
+  .venv/bin/python scripts/figure_manifest.py from-trace
   .venv/bin/python scripts/figure_manifest.py build [--paper-dir ../papers/stakes] [--session-dir DIR] [--stage DIR]
   .venv/bin/python scripts/figure_manifest.py import inventory_main.json inventory_app1.json inventory_app2.json
 """
@@ -24,6 +27,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import csv
 import fnmatch
 import hashlib
 import json
@@ -41,8 +45,10 @@ MANIFEST = DATA_DIR / 'MANIFEST.json'
 # The Hugging Face account that holds the datasets. Set STAKES_HF_OWNER to use a mirror, such as an anonymous one.
 HF_OWNER = os.environ.get('STAKES_HF_OWNER', 'unrulyabstractions')
 HF_REPO = f'{HF_OWNER}/stakes-score'
-# The folder of that dataset that holds the figure inputs: file <p> of the manifest is <HF_SUBDIR>/<p> on the Hub.
+# The folder of that dataset that `build --stage` is uploaded to. scripts/upload_hf_data.py puts the same files under
+# other folders, so the manifest names each file's own path on the Hub, found by its hash.
 HF_SUBDIR = 'results'
+TRACED = DATA_DIR / 'inputs_traced.tsv'
 PAPER_PREFIX = 'out/paper_inputs/'
 SESSION_PREFIX = 'out/session_scripts/'
 
@@ -172,14 +178,68 @@ def check_local(manifest: dict, paths: list[str], root: Path = REPO) -> dict[str
 # ---------------------------------------------------------------- build
 
 
+def hub_listing(repo_id: str = HF_REPO) -> tuple[str, dict[str, list[str]]]:
+    """The dataset's current commit, and its paths by content hash (sha256 of a large file, git blob id of a small one)."""
+    from huggingface_hub import HfApi
+    from huggingface_hub.hf_api import RepoFile
+
+    api = HfApi()
+    revision = api.dataset_info(repo_id).sha
+    by_hash: dict[str, list[str]] = {}
+    for f in api.list_repo_tree(repo_id, repo_type='dataset', revision=revision, recursive=True):
+        if isinstance(f, RepoFile):
+            by_hash.setdefault(f.lfs.sha256 if f.lfs else f.blob_id, []).append(f.path)
+    return revision, by_hash
+
+
+def hub_path(path: str, data: bytes, by_hash: dict[str, list[str]]) -> str | None:
+    """Where the Hub holds exactly these bytes, or None. Prefers the copy whose path ends most like the local one."""
+    blob = hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+    found = by_hash.get(hashlib.sha256(data).hexdigest(), []) + by_hash.get(blob, [])
+    here = Path(path).parts[::-1]
+
+    def shared(q: str) -> int:
+        there = Path(q).parts[::-1]
+        return next((i for i, (a, b) in enumerate(zip(here, there)) if a != b), min(len(here), len(there)))
+
+    return min(found, key=lambda q: (-shared(q), len(q), q)) if found else None
+
+
+def from_trace(src: dict, rows: list[dict]) -> list[str]:
+    """Set code and inputs of every traced entry to the files its steps read; return the entries without a trace."""
+    read: dict[tuple, list[dict]] = {}
+    for r in rows:
+        read.setdefault((r['entry'], r['paper_file']), []).append(r)
+    untraced = []
+    for e in src['entries']:
+        got = read.get((e['label'], e['paper_file']))
+        if got is None:
+            untraced.append(e['label'])
+            continue
+        got = [r for r in got if r['access'] in ('read', 'missing')]
+        e['code'] = sorted(r['path'] for r in got if r['kind'] == 'code')
+        e['inputs'] = sorted(r['path'] for r in got if r['kind'] != 'code')
+        if e['run'] and e['status'] != 'drawn' and any(p.startswith(PAPER_PREFIX) for p in e['inputs']):
+            e['run']['seed_paper'] = True
+    return untraced
+
+
+def main_checkout() -> Path:
+    """The checkout that holds out/: this one, or the repository a worktree belongs to."""
+    r = subprocess.run(
+        ['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], cwd=REPO, capture_output=True, text=True
+    )
+    return Path(r.stdout.strip()).parent if r.returncode == 0 else REPO
+
+
 def _source_of(path: str, paper_dir: Path, session_dir: Path | None) -> Path | None:
     """Where to read a manifest path from on this machine: the paper or session original if present, else the repo."""
     if path.startswith(PAPER_PREFIX) and paper_dir and (paper_dir / path[len(PAPER_PREFIX) :]).is_file():
         return paper_dir / path[len(PAPER_PREFIX) :]
     if path.startswith(SESSION_PREFIX) and session_dir and (session_dir / path[len(SESSION_PREFIX) :]).is_file():
         return session_dir / path[len(SESSION_PREFIX) :]
-    local = REPO / path
-    return local if local.is_file() else None
+    # A worktree has no out/ and no untracked caches: those are in the main checkout.
+    return next((root / path for root in (REPO, main_checkout()) if (root / path).is_file()), None)
 
 
 def git_state(paths: list[str]) -> dict[str, str]:
@@ -207,10 +267,11 @@ def committed_version(path: str) -> bytes | None:
     return r.stdout if r.returncode == 0 else None
 
 
-def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict:
+def build(paper_dir: Path, session_dir: Path | None, stage: Path | None, hub: tuple[str, dict]) -> dict:
     src = json.loads(SOURCES.read_text())
     every = sorted({p for e in src['entries'] for p in e.get('inputs', []) + e.get('code', [])})
     files, restricted, missing, uncommitted, leaks = {}, {}, [], [], {}
+    revision, by_hash = hub
     code = {p for e in src['entries'] for p in e.get('code', [])}
     state = git_state(every)
     for p in every:
@@ -228,12 +289,14 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
         if body is not None:
             # A clone holds the committed file, so the manifest describes that one, not an edit in progress here.
             uncommitted.append(p)
-        found = machine_paths(body if body is not None else where.read_bytes())
+        data = body if body is not None else where.read_bytes()
+        found = machine_paths(data)
         if found:
             leaks[p] = found
         files[p] = {
-            'bytes': len(body) if body is not None else where.stat().st_size,
-            'sha256': hashlib.sha256(body).hexdigest() if body is not None else sha256_file(where),
+            'bytes': len(data),
+            'sha256': hashlib.sha256(data).hexdigest(),
+            'hub': hub_path(p, data, by_hash),
             'kind': 'code' if p in code else 'paper_input' if p.startswith(PAPER_PREFIX) else 'data',
             'git': 'outside_repo' if p.startswith((PAPER_PREFIX, SESSION_PREFIX)) else state[p],
         }
@@ -257,6 +320,7 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
         'version': 1,
         'hf_dataset': HF_REPO,
         'hf_subdir': HF_SUBDIR,
+        'hf_revision': revision,
         'about': 'Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the '
         'stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; '
         'out/session_scripts/<p> is a script kept only on the Hub so far.',
@@ -265,6 +329,7 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None) -> dict
             'files': len(files),
             'bytes': sum(f['bytes'] for f in files.values()),
             'restricted': len(restricted),
+            'data_not_on_hub': sum(f['hub'] is None and f['git'] != 'tracked' for f in files.values()),
             'missing': len(missing),
             'entries_needing_restricted_data': sum(bool(e['needs_restricted_data']) for e in entries),
         },
@@ -628,7 +693,7 @@ def main(argv=None) -> int:
     b.add_argument(
         '--paper-dir',
         type=Path,
-        default=REPO.parent / 'papers' / 'stakes',
+        default=main_checkout().parent / 'papers' / 'stakes',
         help='the paper checkout (default: ../papers/stakes beside this repo)',
     )
     b.add_argument(
@@ -638,6 +703,8 @@ def main(argv=None) -> int:
         help='folder of the session scripts (default: $FIGURE_SESSION_DIR)',
     )
     b.add_argument('--stage', type=Path, help='also copy every shareable file here, at its manifest path')
+    t = sub.add_parser('from-trace', help='fill code and inputs of sources.json from paper_data/inputs_traced.tsv')
+    t.add_argument('--tsv', type=Path, default=TRACED)
     i = sub.add_parser('import', help='rebuild paper_data/sources.json from inventory JSONs')
     i.add_argument('inventories', nargs='+', type=Path, help='inventory JSON files to merge')
     i.add_argument('--session-dir', required=True, help='the session folder the inventories name')
@@ -650,11 +717,21 @@ def main(argv=None) -> int:
         SOURCES.write_text(json.dumps(src, indent=1) + '\n')
         print(f'wrote {SOURCES.relative_to(REPO)}: {len(src["entries"])} entries')
         return 0
-    m = build(a.paper_dir, a.session_dir and Path(a.session_dir), a.stage)
+    if a.cmd == 'from-trace':
+        src = json.loads(SOURCES.read_text())
+        with open(a.tsv, newline='') as fh:
+            untraced = from_trace(src, list(csv.DictReader(fh, delimiter='\t')))
+        SOURCES.write_text(json.dumps(src, indent=1) + '\n')
+        print(f'wrote {SOURCES.relative_to(REPO)}: {len(src["entries"])} entries, {len(untraced)} without a trace')
+        for label in untraced:
+            print('NOT TRACED', label)
+        return 0
+    m = build(a.paper_dir, a.session_dir and Path(a.session_dir), a.stage, hub_listing())
     t = m['totals']
     print(
         f'wrote {MANIFEST.relative_to(REPO)}: {t["entries"]} entries, {t["files"]} shareable files, '
         f'{t["bytes"]:,} bytes, {t["restricted"]} restricted, {t["missing"]} missing, '
+        f'{t["data_not_on_hub"]} neither in git nor on the Hub, '
         f'{t["entries_needing_restricted_data"]} entries need restricted data'
     )
     for p in m['missing']:
