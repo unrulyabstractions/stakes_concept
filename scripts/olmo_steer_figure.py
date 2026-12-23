@@ -31,6 +31,11 @@ BANDS = GROUPS | dict(pretraining='Pretraining', base='Base model')
 FORMATS = dict(
     chat='Chat', chat_closed='Chat, no reasoning', transcript='Transcript', fewshot='Few-shot', document='Document'
 )
+OMITTED = {  # what the caption calls the checkpoints of the study that the table can lack, by training order
+    0: 'the checkpoint at random initialization',
+    13: 'the Think checkpoint after supervised fine-tuning',
+}
+WORDS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
 GAP = 0.6  # between two groups, in checkpoints
 
 
@@ -67,16 +72,18 @@ def checkpoints(table):
             slopes[(slopes['measure'] == 'caution_slope') & (slopes['control'] == CAUTION_CONTROL)],
             f'the caution of {slug}',
         )
-        plain = rows[(rows['measure'] == 'incoherent_share') & (rows['direction'] == 'unsteered')]
+        replies = rows[rows['measure'] == 'incoherent_share']
+        plain = replies[replies['direction'] == 'unsteered']
         got = dict(
             checkpoint=slug,
             order=int(first['order']),
             group='base' if first['stage'] == 'base' else first['chain'],
             tick=tick(first),
             format=first['format'],
+            caution_directions=replies.loc[replies['direction'].str.startswith('random_'), 'direction'].nunique(),
             incoherent=np.average(plain['incoherent'], weights=plain['prompts']) if len(plain) else np.nan,
         )
-        for name in ('slope', 'random_min', 'random_max', 'rank', 'of'):
+        for name in ('prompts', 'slope', 'random_min', 'random_max', 'rank', 'of'):
             got[name] = np.nan if rating is None else rating[name]
         for name in ('difference', 'low', 'high'):
             got[name] = np.nan if caution is None else caution[name]
@@ -225,13 +232,44 @@ def interval(low, high, digits):
     return f'[{number(low, digits)}, {number(high, digits)}]'
 
 
+def shared(rows, name):
+    """The one count that every checkpoint with a value shares; the caption states it for all of them."""
+    values = rows[name].dropna().unique()
+    if len(values) != 1:
+        raise ValueError(f'{name} differs between checkpoints: {sorted(values)}')
+    return int(values[0])
+
+
+def caption(rows):
+    """The caption, its counts and its omitted checkpoints read from the rows."""
+    ranked = shared(rows, 'of')  # the stakes direction and the random ones
+    lines = [
+        r'\textbf{Steering along the stakes direction of each training checkpoint of Olmo~3 32B and Olmo~3.1 32B.}',
+        r"\emph{Slope:} the least-squares slope of the self-rating, which is the model's own rating of the stakes, "
+        r'on the scale from 1 to 7, on the signed dose under the stakes direction, with the largest dose scaled to '
+        rf'$1$, averaged over the {shared(rows, "prompts")} test prompts.',
+        r'\emph{Random slopes:} the smallest and the largest of this slope over '
+        f'{WORDS[ranked - 1]} random directions under the equal-SD control.',
+        rf'\emph{{Rank:}} the rank of the stakes direction among these {WORDS[ranked]} directions, '
+        'from the largest slope down.',
+        r'\emph{Caution minus random:} on the ambiguous requests alone, the caution slope under the stakes direction '
+        f'minus the mean slope under {WORDS[shared(rows, "caution_directions")]} random directions of equal norm, '
+        r'with its 95\% bootstrap interval over prompt groups.',
+        r'\emph{Incoherent:} the share of incoherent replies without steering.',
+    ]
+    missing = [name for order, name in OMITTED.items() if order not in set(rows['order'])]
+    if missing:
+        lines.append(f'The table omits {" and ".join(missing)}.')
+    return [r'\caption{%', *(f'    {line}' for line in lines[:-1]), f'    {lines[-1]}%', '}']
+
+
 def latex(rows):
     """The table, one row per checkpoint under a band per group."""
     head = ['Checkpoint', 'Prompt format', 'Slope', 'Random slopes', 'Rank', 'Caution minus random', 'Incoherent']
     lines = [
-        r'\begin{table}[!htbp]',
+        r'\begin{widetable}[!htbp]',
         r'\centering',
-        r'\caption{\textbf{Steering along the stakes direction at each training checkpoint of Olmo 3 32B.}}',
+        *caption(rows),
         r'\label{tab:steering_olmo_stages}',
         r'\footnotesize',
         r'\setlength{\tabcolsep}{4pt}',
@@ -258,7 +296,7 @@ def latex(rows):
                 number(r['incoherent'], 2),
             ]
             lines.append(' & '.join(cells) + r' \\')
-    return '\n'.join([*lines, r'\bottomrule', r'\end{tabular}', r'\end{table}', ''])
+    return '\n'.join([*lines, r'\bottomrule', r'\end{tabular}', r'\end{widetable}', ''])
 
 
 def main(argv=None):

@@ -60,10 +60,10 @@ def main(out: str) -> None:
     lines = [
         "\\providecommand{\\tabband}{}",
         "\\providecommand{\\best}[1]{\\textbf{#1}}",
-        "\\begin{widetable}",
+        "\\begin{table}[!htbp]",
         "\\centering",
         "\\caption{%",
-        '    \\textbf{Adding their training set to ours increases the AUROC on their test set and changes little elsewhere.}',
+        '    \\textbf{Adding the training set of Models Under Pressure to ours increases the AUROC on its main test set and changes little elsewhere.}',
         '    We add their training prompts with their own ratings mapped to our levels.',
         '    \\emph{Attention:} their attention probe on normalized inputs, as a mean over three seeds (Table~\\ref{tab:mup_auroc_norm}).',
         '    \\emph{Ours:} the stakes probe fitted on our prompts.',
@@ -71,11 +71,11 @@ def main(out: str) -> None:
         '    \\emph{Their set only:} the stakes probe fitted on their training set alone.',
         '    Bold marks the highest of our three fits in each model.',
         '    The last block gives the order correlation, the mean Spearman correlation between the score and the designed order over the scenarios of the \\evalset{Stakes ladder} set.',
-        '    We fit all three probes on activations that we extracted in a separate run, so the values of Ours differ from those of the stakes probe in Tables~\\ref{tab:ladder} and~\\ref{tab:external_full} by at most 0.03.%',
+        '    We fit all three probes on activations that we extracted separately from those of the main results, so the values of Ours differ from those of the stakes probe in Tables~\\ref{tab:ladder} and~\\ref{tab:external_full} by at most 0.03.%',
         "}",
         "\\label{tab:mup_refit}",
-        "\\small",
-        "\\setlength{\\tabcolsep}{3.5pt}",
+        "\\footnotesize",
+        "\\setlength{\\tabcolsep}{1.5pt}",
         "\\begin{adjustbox}{max width=\\linewidth}",
         "\\begin{tabular}{@{}lcccccccccc@{}}",
         "\\toprule",
@@ -98,7 +98,7 @@ def main(out: str) -> None:
     lines.append("\\tabband\\multicolumn{11}{@{}l}{\\emph{Order correlation, Spearman $\\rho$}} \\\\")
     for cond, label in CONDITIONS:
         lines.append(row(label, lad.loc[cond].tolist(), best))
-    lines += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}", "\\end{widetable}", ""]
+    lines += ["\\bottomrule", "\\end{tabular}", "\\end{adjustbox}", "\\end{table}", ""]
     Path(out).write_text("\n".join(lines))
     print(out)
 
