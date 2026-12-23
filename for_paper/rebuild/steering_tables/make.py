@@ -1,17 +1,24 @@
-"""The three tables that app/steering.tex holds inline: the protocol, the primary test, and the secondary outcomes.
+"""Three tables of app/steering.tex: the protocol, the primary test, and the secondary outcomes.
 
-Reads, under out/behavior/steering/all (behavior_steer.py):
-  pilot/<model>.json          the largest dose that the pilot chose
+    python for_paper/rebuild/steering_tables/make.py OUT [--partial] [--without-probe]
+
+Reads, under the two roots of for_paper/steering_runs.py (behavior_steer.py):
+  BASE/pilot/<model>.json     the largest dose that the pilot chose
+  BASE/pushes/<model>__test.csv  the length of the equal-SD random vectors in standard deviations
+and under STEERED:
   pushes/<model>__test.csv    the steering vector in standard deviations, the predicted and the measured score change
   tests.csv, claims.csv       the primary test of caution, its p value and Holm's correction
   ask/tests.csv               the self-rating
   probe_replies/tests.csv     the stakes score over the reply, with the steering vector's own contribution removed
 The length limits, the pilot doses and prompts and the number of resamples come from stakes_score/behavior/chat.
 
-Writes <out>/tables/steering/{protocol,tests,secondary}.tex, where <out> is the first argument. The paper holds the
-same three floats inside app/steering.tex.
+Writes <out>/tables/steering/{protocol,tests,secondary}.tex, where <out> is the first argument. A model without its
+analysis is an error; --partial leaves it out instead, for a look at the tables before every model is in. The probe on
+the replies needs a run of its own (behavior_steer.py probe_replies); --without-probe builds the secondary table from
+the self-rating alone, since the values of another direction may not stand beside it.
 """
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -21,10 +28,10 @@ sys.path.insert(0, str(REPO))
 
 import pandas as pd
 
+from for_paper import steering_runs as runs
 from for_paper.rebuild import latex_table as tex
 from stakes_score.behavior.chat import steering, steering_analysis
 
-STUDY = REPO / 'out' / 'behavior' / 'steering' / 'all'
 MODELS = {
     'Mistral': 'Mistral-Small-3.2-24B-Instruct-2506',
     'Gemma': 'gemma-4-31B-it',
@@ -36,17 +43,15 @@ MODELS = {
     'Muse': 'Muse-Glimmer-30B',
 }
 CONTROLS = {'equal norm': 'Norm', 'equal sds': 'SD'}
-SECONDARY = (  # title, file, outcome, decimals
-    ('Self-rating', 'ask/tests.csv', 'expected', 2),
-    ('Probe on the replies', 'probe_replies/tests.csv', 'score_mean_removed', 3),
-)
+RATING = ('Self-rating', 'ask/tests.csv', 'expected', 2)  # title, file, outcome, decimals
+PROBE = ('Probe on the replies', 'probe_replies/tests.csv', 'score_mean_removed', 3)
 PROTOCOL = r'''
 \begin{table}[!htbp]
 \centering
 \caption{%
     \textbf{Steering protocol per model.}
     The largest dose $s$ is a fraction of the mean norm of the training activations.
-    \emph{Steering, SD:} the length of the steering vector at dose $s$ along the stakes direction, in standard deviations of the training activations along that direction.
+    \emph{Length, SD:} the length of a steering vector at dose $s$, in standard deviations of the training activations along its own direction, for the stakes direction and for the random directions of the equal-SD control.
     \emph{Score change:} the mean change of the stakes score at the final prompt token when we steer with dose $+s$, on @pushed@ pilot prompts.
     \emph{Limit:} the length limit of a reply, in tokens.
     The pilot tests the doses @pilot_doses@.
@@ -55,11 +60,11 @@ PROTOCOL = r'''
 \label{tab:steering_protocol}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lccccc@{}}
+\begin{tabular}{@{}lcccccc@{}}
 \toprule
- & & & \multicolumn{2}{c}{Score change} & \\
-\cmidrule(lr){4-5}
-Model & $s$ & Steering, SD & Predicted & Measured & Limit \\
+ & & \multicolumn{2}{c}{Length, SD} & \multicolumn{2}{c}{Score change} & \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6}
+Model & $s$ & Stakes & Control & Predicted & Measured & Limit \\
 \midrule
 @rows@
 \bottomrule
@@ -80,8 +85,7 @@ TESTS = r'''
     The claim requires both differences to lie above zero, and its $p$ value is the larger of the two.
     \emph{Holm:} that $p$ value after Holm's correction over the @models@ models.
     When an interval includes zero, the claim fails, and we write \emph{fails} in place of its $p$ value. The Holm column still gives the corrected value.
-    A lower bound shown as 0.000 lies just above zero.
-    A $p$ value of @smallest_p@ is the smallest value that the bootstrap can produce.%
+@notes@%
 }
 \label{tab:steering_tests}
 \scriptsize
@@ -99,11 +103,9 @@ SECONDARY_TABLE = r'''
 \begin{table}[!htbp]
 \centering
 \caption{%
-    \textbf{Self-rating and the probe on the replies under steering.}
+    \textbf{@title@}
     Each cell is the slope under the stakes direction minus the mean slope under the random directions, with its 95\% bootstrap interval over prompt groups, on the @prompts@ test prompts.
-    The self-rating is on the scale from 1 to 7.
-    The probe is the mean stakes score over the tokens of the reply, with the direct contribution of the steering vector removed.
-    For Muse, the probe uses @muse_norm@ prompts under the equal-norm control and @muse_sd@ under the equal-SD control, because some of its replies are empty.%
+    The self-rating is on the scale from 1 to 7.@probe@%
 }
 \label{tab:steering_secondary}
 \footnotesize
@@ -119,13 +121,23 @@ Model & Equal norm & Equal SD \\
 '''
 
 
-def protocol():
+def analysed(partial):
+    """The rows of the tables: every model, or with `partial` those that the analysis holds."""
+    claims = set(pd.read_csv(runs.STEERED / 'claims.csv')['model'])
+    if claims - set(MODELS.values()) or not (partial or claims == set(MODELS.values())):
+        raise ValueError(f"Holm's correction covers other models than the table: {sorted(claims)}")
+    absent = [short for short, slug in MODELS.items() if slug not in claims]
+    if absent:
+        print(f'PARTIAL tables, without {tex.listed(absent)}: not for the paper', file=sys.stderr)
+    return {short: slug for short, slug in MODELS.items() if slug in claims}
+
+
+def protocol(models):
     lines = []
-    for short, slug in MODELS.items():
-        dose = json.loads((STUDY / 'pilot' / f'{slug}.json').read_text(encoding='utf-8'))['size']
-        pushes = pd.read_csv(STUDY / 'pushes' / f'{slug}__test.csv')
-        (push,) = pushes[(pushes['direction'] == 'readout') & (pushes['size'] == dose)].to_dict('records')
-        cells = [short, f'{dose:g}', tex.number(push['sds'], 1)]
+    for short, slug in models.items():
+        dose = json.loads((runs.BASE / 'pilot' / f'{slug}.json').read_text(encoding='utf-8'))['size']
+        push = runs.stakes_push(slug, dose)
+        cells = [short, f'{dose:g}', tex.number(push['sds'], 1), tex.number(runs.control_sds(slug, dose), 1)]
         cells += [tex.number(push[c]) for c in ('score_change', 'measured_score_change')]
         lines.append(' & '.join([*cells, tex.thousands(steering.reply_cap(slug))]) + r' \\')
     *doses, last = (f'{size:g}' for size in steering.SIZES)
@@ -144,19 +156,23 @@ def p_value(p):
     return f'{p:.4f}' if p < 0.001 else f'{p:.3f}'
 
 
-def primary():
-    table = pd.read_csv(STUDY / 'tests.csv')
+def primary(models):
+    table = pd.read_csv(runs.STEERED / 'tests.csv')
     table = table[table['primary']].set_index(['model', 'control'])
-    claims = pd.read_csv(STUDY / 'claims.csv').set_index('model')
-    if set(claims.index) != set(MODELS.values()):
-        raise ValueError("Holm's correction covers other models than the table.")
-    # the caption says that a bound shown as 0.000 lies above zero
-    bounds = table.loc[list(MODELS.values()), ['low', 'high']].stack()
+    claims = pd.read_csv(runs.STEERED / 'claims.csv').set_index('model')
+    shown = table.loc[list(models.values())]
+    bounds = shown[['low', 'high']].stack()
     shown_as_zero = bounds[[tex.number(b, 3) == '0.000' for b in bounds]]
-    if shown_as_zero.empty or not (shown_as_zero > 0).all():
-        raise ValueError(f'the caption is wrong about the bounds shown as 0.000: {list(shown_as_zero)}')
+    notes = []
+    if len(shown_as_zero):
+        if not (shown_as_zero > 0).all():
+            raise ValueError(f'the caption is wrong about the bounds shown as 0.000: {list(shown_as_zero)}')
+        notes.append('A lower bound shown as 0.000 lies just above zero.')
+    smallest = 2 / (steering_analysis.RESAMPLES + 1)
+    if (claims['p'] <= smallest * 1.001).any():
+        notes.append(f'A $p$ value of {p_value(smallest)} is the smallest value that the bootstrap can produce.')
     blocks = []
-    for short, slug in MODELS.items():
+    for short, slug in models.items():
         claim, tests = claims.loc[slug], table.loc[slug]
         norm = tests.loc['equal norm']
         starts = {
@@ -172,45 +188,63 @@ def primary():
                 for c, name in CONTROLS.items()
             )
         )
-    smallest = p_value(2 / (steering_analysis.RESAMPLES + 1))
     return tex.fill(
-        TESTS, dict(rows='\n\\addlinespace[2pt]\n'.join(blocks), smallest_p=smallest, models=tex.word(len(claims)))
+        TESTS,
+        dict(
+            rows='\n\\addlinespace[2pt]\n'.join(blocks),
+            notes='\n'.join(f'    {note}' for note in notes),
+            models=tex.word(len(claims)),
+        ),
     )
 
 
-def secondary():
+def secondary(models, with_probe=True):
     blocks, prompts = [], {}
-    for title, file, outcome, digits in SECONDARY:
-        table = pd.read_csv(STUDY / file)
+    for title, file, outcome, digits in (RATING, PROBE) if with_probe else (RATING,):
+        table = pd.read_csv(runs.STEERED / file)
         table = table[
             (table['outcome'] == outcome) & (table['dataset'] == 'tests') & (table['direction'] == 'readout')
         ].set_index(['model', 'control'])
-        lines = [rf'\tabband\multicolumn{{3}}{{@{{}}l}}{{\emph{{{title}}}}} \\']
-        for short, slug in MODELS.items():
-            cells = [rf'\quad {short}']
+        # a table of one measure needs no band and no indent
+        lines = [rf'\tabband\multicolumn{{3}}{{@{{}}l}}{{\emph{{{title}}}}} \\'] if with_probe else []
+        for short, slug in models.items():
+            cells = [rf'\quad {short}' if with_probe else short]
             for control in CONTROLS:
                 r = table.loc[(slug, control)]
                 prompts[title, short, control] = r['prompts']
                 cells.append(f"{tex.number(r['difference'], digits)} {tex.interval(r['low'], r['high'], digits)}")
             lines.append(' & '.join(cells) + r' \\')
         blocks.append('\n'.join(lines))
-    muse = {control: prompts.pop(('Probe on the replies', 'Muse', control)) for control in CONTROLS}
-    (everywhere,) = set(prompts.values())  # every other cell uses all the test prompts
+    title, probe = 'Self-rating under steering.', ''
+    if with_probe:
+        title = 'Self-rating and the probe on the replies under steering.'
+        probe = (
+            '\n    The probe is the mean stakes score over the tokens of the reply, with the direct contribution of '
+            'the steering vector removed.'
+        )
+        muse = {c: n for (t, short, c), n in prompts.items() if (t, short) == (PROBE[0], 'Muse')}
+        if muse:
+            prompts = {k: n for k, n in prompts.items() if k[:2] != (PROBE[0], 'Muse')}
+            probe += (
+                f"\n    For Muse, the probe uses {muse['equal norm']} prompts under the equal-norm control and "
+                f"{muse['equal sds']} under the equal-SD control, because some of its replies are empty."
+            )
+    everywhere = tex.only(prompts.values())  # every other cell uses all the test prompts
     return tex.fill(
-        SECONDARY_TABLE,
-        dict(
-            rows='\n\\addlinespace\n'.join(blocks),
-            prompts=everywhere,
-            muse_norm=muse['equal norm'],
-            muse_sd=muse['equal sds'],
-        ),
+        SECONDARY_TABLE, dict(rows='\n\\addlinespace\n'.join(blocks), prompts=everywhere, title=title, probe=probe)
     )
 
 
-def main():
-    out = Path(sys.argv[1])
-    for name, build in (('protocol', protocol), ('tests', primary), ('secondary', secondary)):
-        tex.write(out, f'tables/steering/{name}.tex', build())
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
+    parser.add_argument('out', type=Path, help='the paper, or a folder that gets tables/steering')
+    parser.add_argument('--partial', action='store_true', help='only the models that the analysis holds')
+    parser.add_argument('--without-probe', action='store_true', help='no probe on the replies in the secondary table')
+    args = parser.parse_args(argv)
+    models = analysed(args.partial)
+    built = dict(protocol=protocol(models), tests=primary(models), secondary=secondary(models, not args.without_probe))
+    for name, text in built.items():  # written only when all three are built
+        tex.write(args.out, f'tables/steering/{name}.tex', text)
 
 
 if __name__ == '__main__':

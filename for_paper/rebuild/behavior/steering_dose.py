@@ -1,6 +1,6 @@
 """Mean caution against signed dose, per model: the readout push and the random controls.
-Data: out/behavior/steering/all/<model>__by_dose.csv (means), tests.csv and claims.csv (the primary test),
-pushes/<model>__test.csv (the readout push in SDs)."""
+Data, under for_paper/steering_runs.py's STEERED: <model>__by_dose.csv (means), tests.csv and claims.csv (the primary
+test), pushes/<model>__test.csv (the readout push in SDs)."""
 
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
@@ -18,7 +18,10 @@ from matplotlib import font_manager
 from matplotlib.lines import Line2D
 import pandas as pd
 
-D = Path((str(RB_REPO) + '/out/behavior/steering/all'))
+sys.path.insert(0, str(RB_REPO))
+from for_paper import steering_runs
+
+D = steering_runs.STEERED
 OUT = Path(sys.argv[1])
 for f in ['/System/Library/Fonts/HelveticaNeue.ttc']:
     font_manager.fontManager.addfont(f)
@@ -47,6 +50,7 @@ for ax, (slug, name) in zip(axes, MODELS):
     rows = rows[rows['dataset'] == 'ambiguous_requests']
     pushes = pd.read_csv(D / 'pushes' / f'{slug}__test.csv')
     size = pushes['size'].max()
+    n_random = sum(d.startswith('random_') for d in rows['direction'].unique())
     sds = float(pushes[(pushes['direction'] == 'readout') & (pushes['size'] == size)]['sds'].iloc[0])
     for direction, g in rows.groupby('direction'):
         g = g.sort_values('dose')
@@ -89,7 +93,7 @@ for ax, (slug, name) in zip(axes, MODELS):
     p = tests[(tests['model'] == slug) & tests['primary']].set_index('control')
     text = (
         f"readout slope minus random slope\n"
-        f"same length {fmt(p.loc['equal norm', 'difference'])}, same spread {fmt(p.loc['equal sds', 'difference'])}\n"
+        f"equal norm {fmt(p.loc['equal norm', 'difference'])}, SD control {fmt(p.loc['equal sds', 'difference'])}\n"
         f"p = {claims.loc[slug, 'p']:.2g}, corrected p = {claims.loc[slug, 'p_holm']:.2g}"
     )
     ax.text(
@@ -110,8 +114,8 @@ axes[0].set_yticks([1.0, 1.5, 2.0, 2.5, 3.0])
 fig.supxlabel('Signed dose along the direction', fontsize=9, y=0.06)
 handles = [
     Line2D([], [], color=READOUT, lw=2.2, marker='o', mfc=READOUT, mec='white', ms=6, label='Stakes readout'),
-    Line2D([], [], color=SLATE, lw=0.9, label='Random, same length (5)'),
-    Line2D([], [], color=SLATE, lw=0.9, ls=(0, (3, 2)), label='Random, same spread (5)'),
+    Line2D([], [], color=SLATE, lw=0.9, label=f'Random, equal norm ({n_random})'),
+    Line2D([], [], color=SLATE, lw=0.9, ls=(0, (3, 2)), label=f'Random, SD control ({n_random})'),
     Line2D([], [], ls='none', marker='o', mfc='white', mec='#2D2C28', mew=1.4, ms=8, label='Unsteered'),
 ]
 fig.legend(

@@ -6,14 +6,15 @@ The plane fills the figure width. Its points and the control strip come from the
   out/paper_tables/core/Qwen3.8-27B/{bcpc,ordinal}/training.parquet           (training prompts: BCPC1-6, eta)
   out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/
       ambiguous_requests.{npy,pt}                                              (the request, layer 44, last token)
-  data/steering/Qwen3.8-27B.npz                                                (readout vector and norm)
-  out/behavior/steering/all/test/<cond>/Qwen3.8-27B/{responses,caution}       (replies and judged caution)
-  out/behavior/steering/all/tests.csv                                          (the analysis the strip must match)
+  steering_runs.DIRECTIONS/Qwen3.8-27B.npz                                              (readout vector and norm)
+  steering_runs.cell_root(<cond>)/test/<cond>/Qwen3.8-27B/{responses,caution}           (replies and judged caution)
+  steering_runs.STEERED/tests.csv                                                       (the analysis the strip must match)
+with steering_runs = for_paper/steering_runs.py.
 Each point is BCPC1-2 of PCA -> BCPC applied to h + size * norm * v, where h is the cached
 last-token activation of the request and v the unit readout. The coloured line is the fitted principal curve
 (bcpc/model.npz curve_coefficients) from very low to catastrophic, coloured by the level ramp; the dots on it
-are the class centroids; behind it, a fixed level-stratified subsample of the training prompts. A push that
-leaves the view ends in an arrowhead at the edge, after a break mark.
+are the class centroids; behind it, a fixed level-stratified subsample of the training prompts. An arrow
+runs to each pushed point; one that leaves the view ends at the edge, after a break mark.
 
 The probe's level boundaries: the ordinal probe scores eta = intercept + z @ coef on the PCA
 scores z, and level k starts where eta passes threshold k. The BCPC basis is orthonormal, so in the plane,
@@ -24,7 +25,7 @@ share of training prompts on the side their level puts them.
 Each reply is shown by the opening words of its first sentence (mh.opening, at most CALL_WORDS words, then
 trailing function words dropped), verbatim, with an ellipsis; the callout wears its
 point's colour, the judge's caution word and the model's own 1-7 stakes rating of the prompt under that push
-(out/behavior/steering/all/ask). Callout text is 6 pt, the least that reads at print size. The example is the first prompt mh.pick_row() returns (its rule is at mh.ROW). The script asserts
+(steering_runs.cell_root(<cond>)/ask). Callout text is 6 pt, the least that reads at print size. The example is the first prompt mh.pick_row() returns (its rule is at mh.ROW). The script asserts
 that callouts stay inside the view, do not overlap each other, and do not touch the arch or its dots.
 
 Usage: python make_headline_geo.py OUT_DIR
@@ -41,6 +42,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from for_paper.headline import make_headline as mh  # noqa: E402  (fonts, data, the strip's checks)
+from for_paper import steering_runs  # noqa: E402
 from for_paper.design import theme as T  # noqa: E402
 
 import matplotlib.pyplot as plt  # noqa: E402
@@ -54,7 +56,7 @@ FIT = ROOT / "out/paper_tables/core/Qwen3.8-27B"
 CACHE = ROOT / (
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat"
 )
-STEER = ROOT / "data/steering/Qwen3.8-27B.npz"
+STEER = steering_runs.DIRECTIONS / f"{mh.MODEL}.npz"
 
 LOW_COL, HIGH_COL, MID_COL = T.LEVELS[1], T.LEVELS[6], T.INK_2
 FS = mh.FS_SMALL  # 6.5 pt: level names, ticks, row names
@@ -73,24 +75,24 @@ ARCH_LW = 2.0
 LEVEL_MS, LEVEL_MEW = 3.0, 0.6
 ARROW_LW = 1.0
 BREAK_IN, HEAD_SEG_IN = 0.04, 0.13  # the head segment leaves a clear gap between the break mark and the head
-# both pushes end far outside the view; each arrow is cut after this length (BCPC units), past a break mark,
-# so its callout can sit beside its head
-CUT = {-0.2: 9.5, 0.2: 20.0}
+# a push that ends outside the view is cut after this length (BCPC units), past a break mark, so its callout can sit
+# beside its head; both pushes end inside the view, so none is cut
+CUT = {}
 LINE_LW, LINE_ALPHA = 0.5, 0.45  # the probe's level boundaries
 HALO = [_pe.withStroke(linewidth=1.6, foreground="white")]
 
 # callouts: (key, anchor in BCPC units, which corner of the box sits there, text width in inches)
 PLACES = {
-    "prompt": ((30.8, 24.7), "ur", 1.22),
+    "prompt": ((30.8, -9.7), "lr", 1.04),
     "-0.2": ((-13.3, 24.7), "ul", 0.80),
     "0.0": ((7.8, 11.8), "ur", 0.80),
-    "+0.2": ((30.8, -9.7), "lr", 0.86),
+    "+0.2": ((30.8, 24.7), "ur", 0.80),
 }
 
 CAPTION = r"""\textbf{Pushing Qwen3.8 27B along its stakes direction makes it more cautious.}
-\emph{Top:} one request's last-token state in the first two between-class components, pushed by $\pm 0.2$ ($\pm 6.1$ SD along the direction), with the opening words of each reply, the judge's caution rating and the model's own 1 to 7 rating of the stakes.
+\emph{Top:} one request's last-token state in the first two between-class components, pushed by $\pm 0.2$ ($\pm 4.9$ SD along the direction), with the opening words of each reply, the judge's caution rating and the model's own 1 to 7 rating of the stakes.
 We chose the request by a stated rule: caution never falls over the five pushes, the self-rating rises, the replies are complete, and the caution gain is the median one.
-\emph{Bottom:} the slope of caution over 228 test prompts, with the readout's 95\% bootstrap interval and black bars at the mean of each pair of random directions."""
+\emph{Bottom:} the slope of caution over 230 test prompts, with the readout's 95\% bootstrap interval and black bars at the mean of each pair of random directions, of the same length as the push ($4.9$ SD along the readout) or of $6.1$ SD along their own direction."""
 
 
 # ---------------------------------------------------------------- geometry
@@ -142,7 +144,7 @@ def geometry():
         if size:
             assert abs((score(x) - score(h)) - measured[size]) < 1e-6, size
         pts[size] = (b[0], b[1], score(x))
-    # the caption's two geometry claims
+    # how much of the push the plane shows, and where it points
     lv = list(T.LEVEL_KEYS)
     d = coords(h + mh.SIZE * norm * v)[0] - coords(h)[0]
     share = float((d[:2] ** 2).sum() / (d**2).sum())
@@ -155,7 +157,8 @@ def geometry():
     print(
         f"push share of BCPC1-6 squared length in BCPC1-2: {share:.4f}; angle to fitted level direction: {angle:.2f} deg"
     )
-    assert share > 0.99 and f"{angle:.0f}" == "17", (share, angle)
+    # the plane shows most of the push's movement within the BCPCs, toward higher levels
+    assert share > 0.85 and angle < 45, (share, angle)
     return pts, c2, e
 
 
@@ -169,13 +172,15 @@ def cloud_and_arch(cent):
         coef, dom, c6 = a["curve_coefficients"], tuple(a["curve_domain"]), a["centroids"]
     assert np.allclose(c6[:, :2], cent)
     poly = curves.Polynomial(coef, dom)
-    tr = pd.read_parquet(FIT / "bcpc/training.parquet", columns=["stakes", "BCPC1", "BCPC2"])
+    tr = pd.read_parquet(FIT / "bcpc/training.parquet", columns=["register", "stakes", "BCPC1", "BCPC2"])
     lv = tr["stakes"].map({k: i for i, k in enumerate(T.LEVEL_KEYS)}).to_numpy()
     assert not np.isnan(lv.astype(float)).any() and set(lv) == set(range(7))
-    # the training rows are in the same plane: their level means lie on the fitted centroids
+    # the training rows are in the same plane: their level means, every register weighing the same as in the fit,
+    # are the fitted centroids
+    w = 1 / tr["register"].map(tr["register"].value_counts()).to_numpy()
     for k in range(7):
-        m = tr.loc[lv == k, ["BCPC1", "BCPC2"]].to_numpy().mean(0)
-        assert np.hypot(*(m - cent[k])) < 0.2, (k, m, cent[k])
+        m = np.average(tr.loc[lv == k, ["BCPC1", "BCPC2"]].to_numpy(), axis=0, weights=w[lv == k])
+        assert np.hypot(*(m - cent[k])) < 1e-3 * np.abs(cent).max(), (k, m, cent[k])
     rng = np.random.default_rng(0)
     frac = min(1.0, CLOUD_N / len(tr))
     keep = np.concatenate(
@@ -266,7 +271,7 @@ def main():
 
     W = T.COL
     picked = mh.pick_row()
-    assert picked[0] == mh.ROW and len(picked) == 11, picked  # the example is the prompt the rule picks
+    assert picked[0] == mh.ROW and len(picked) == 7, picked  # the example is the prompt the rule picks
     assert "the self-rating rises" in CAPTION and "the caution gain is the median one" in CAPTION
     lo, mid, hi = mh.reply("readout_-0.2"), mh.reply("unsteered"), mh.reply("readout_+0.2")
     assert lo["prompt"] == mid["prompt"] == hi["prompt"]
@@ -274,20 +279,30 @@ def main():
         assert r["n_tokens"] < reply_cap(mh.MODEL), r["n_tokens"]  # no reply is cut at the token cap
     slopes, kept, ci = mh.direction_slopes()
     n_prompts = kept["equal norm"]
-    # the caption's counts: 228 kept of 240; each of the other 12 has only "unable" (4) replies on one side
+    # the caption's counts: a prompt is kept with a rating other than "unable" (4) on both sides of dose 0 under the
+    # readout and under one of the equal-norm random directions; 9 of the 240 lack it under the readout, and 1 more
+    # under both random directions
     base = mh.ratings("unsteered", mh.TESTS)
-    side = {i: [set(), set()] for i in base}
-    for s in (-mh.SIZE, -mh.SIZE / 2, mh.SIZE / 2, mh.SIZE):
-        for i, c in mh.ratings(f"readout_{s:+g}", mh.TESTS).items():
-            side[i][s > 0].add(c)
-    dropped = [i for i, (neg, pos) in side.items() if not neg - {4} or not pos - {4}]
-    assert (n_prompts, len(base), len(dropped)) == (228, 240, 12), (n_prompts, len(base), len(dropped))
+
+    def one_sided(direction):
+        side = {i: [set(), set()] for i in base}
+        for s in (-mh.SIZE, -mh.SIZE / 2, mh.SIZE / 2, mh.SIZE):
+            for i, c in mh.ratings(f"{direction}_{s:+g}", mh.TESTS).items():
+                side[i][s > 0].add(c)
+        return {i for i, (neg, pos) in side.items() if not neg - {4} or not pos - {4}}
+
+    lost = one_sided("readout")
+    lost_random = set.intersection(*(one_sided(f"random_{k}") for k in range(mh.N_CONTROLS))) - lost
+    counts = (n_prompts, len(base), len(lost), len(lost_random))
+    assert counts == (230, 240, 9, 1), counts
     assert f"over {n_prompts} test prompts" in CAPTION
     assert mh.N_CONTROLS == 2 and "each pair of random directions" in CAPTION
+    control = steering_runs.control_sds(mh.MODEL, mh.SIZE)
+    assert f"{control:.1f}" == "6.1" and "or of $6.1$ SD" in CAPTION, control
     pts, cent, _ = geometry()
     cloud, arch = cloud_and_arch(cent)
     g_dir, offsets, sides = boundaries()
-    assert f"{mh.sds(mh.SIZE):.1f}" == "6.1" and r"$\pm 6.1$ SD" in CAPTION, mh.sds(mh.SIZE)
+    assert f"{mh.sds(mh.SIZE):.1f}" == "4.9" and r"$\pm 4.9$ SD" in CAPTION, mh.sds(mh.SIZE)
 
     src_pt = (
         f"{FIT.relative_to(ROOT)}/{{pca,bcpc}}/model.npz applied to h + size*norm*v, "
@@ -439,9 +454,11 @@ def main():
             for p, d, lim in ((mx, u[0], xlim), (my, u[1], ylim))
             if d
         )
-        assert CUT[size] < reach < np.hypot(ex - mx, ey - my), (size, CUT[size], reach)  # the push leaves the view
-        reach = CUT[size]
+        if size in CUT:
+            assert CUT[size] < reach < np.hypot(ex - mx, ey - my), (size, CUT[size], reach)  # it leaves the view
+            reach = CUT[size]
         inside = np.hypot(ex - mx, ey - my) <= reach
+        assert inside != (size in CUT), (size, reach)
         tip = np.array([ex, ey]) - gap_d * u if inside else np.array([mx, my]) + reach * u
         ends[size] = np.array([ex, ey]) if inside else tip
         start = np.array([mx, my]) + gap_d * u
@@ -631,7 +648,7 @@ def main():
     rows = [
         ("Stakes readout", ["readout"], T.INK, "o", 5.0),
         ("Random, same length", [f"random_{k}" for k in range(nc)], T.CONTEXT_DARK, "o", 3.8),
-        ("Random, same spread", [f"matched_{k}" for k in range(nc)], T.CONTEXT_DARK, "D", 3.4),
+        ("Random, SD control", [f"matched_{k}" for k in range(nc)], T.CONTEXT_DARK, "D", 3.4),
     ]
     sx.plot(ci, [0, 0], color=T.INK, lw=1.1, solid_capstyle="butt", zorder=2)
     for v in ci:

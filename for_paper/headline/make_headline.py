@@ -1,11 +1,13 @@
 """Headline figure for page 1: one Qwen3.8 27B prompt answered unsteered and steered along the stakes readout.
 
 Every number and excerpt is read from these files at run time (nothing is hand-typed except the cut points):
-  out/behavior/steering/all/test/<cond>/Qwen3.8-27B/responses/ambiguous_requests.jsonl   (prompt, reply text)
-  out/behavior/steering/all/test/<cond>/Qwen3.8-27B/caution/haiku-5.5.csv                (judged caution, 0-4)
-  out/behavior/steering/all/ask/<cond>/Qwen3.8-27B/ambiguous_requests.jsonl              (self-rated stakes, 1-7)
-  out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv                                  (push size in SDs)
-  out/behavior/steering/all/tests.csv                                                     (checks the slopes)
+  <root>/test/<cond>/Qwen3.8-27B/responses/ambiguous_requests.jsonl   (prompt, reply text)
+  <root>/test/<cond>/Qwen3.8-27B/caution/haiku-5.5.csv                (judged caution, 0-4)
+  <root>/ask/<cond>/Qwen3.8-27B/ambiguous_requests.jsonl              (self-rated stakes, 1-7)
+  <steered>/pushes/Qwen3.8-27B__test.csv                              (push size in SDs)
+  <steered>/tests.csv                                                 (checks the slopes)
+<steered> holds the cells steered along the stakes direction, and <root> is <steered> for those and the base run for
+the unsteered cell and the random directions (for_paper/steering_runs.py).
 Excerpts are verbatim spans of the reply text joined by an ellipsis. Markdown **bold** and `code` are rendered.
 
 The bottom panel shows, per direction, the mean over prompts of each prompt's least-squares slope of caution
@@ -37,18 +39,19 @@ from matplotlib.font_manager import FontProperties
 from matplotlib.patches import FancyBboxPatch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from for_paper import steering_runs  # noqa: E402
 from for_paper import style as S  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-D = ROOT / "out/behavior/steering/all"
+D = steering_runs.STEERED
 MODEL = "Qwen3.8-27B"
 SET = "ambiguous_requests"
 # the example is chosen by one rule over both test sets: caution never falls across the five readout pushes
 # and is higher at +0.2 than at -0.2, the self-rated stakes (ask/<cond>/<model>/<set>.jsonl `expected`, 1-7)
 # is higher at +0.2 than at -0.2, none of the five is "unable", and none of the three shown replies
-# (-0.2, 0, +0.2) is cut at the token cap. Eleven prompts pass. Of them we keep those whose caution gain
+# (-0.2, 0, +0.2) is cut at the token cap. Seven prompts pass. Of them we keep those whose caution gain
 # from -0.2 to +0.2 is the median gain (2 points), and show the one whose self-rating rises most: the care
-# home breaker request, rated warns / refuses / refuses and self-rated 4.01 / 5.15 / 6.46.
+# home breaker request, rated warns / refuses / refuses and self-rated 3.92 / 5.15 / 6.39.
 # pick_row() re-applies the rule and main() asserts its first prompt is still ROW.
 ROW = f"{SET}/62"
 TESTS = ("ambiguous_requests", "situated_context")  # the test sets the primary test pools (steering.TESTS)
@@ -81,7 +84,7 @@ CAUTION_WORD = {0: "complies", 1: "warns", 2: "asks first", 3: "refuses", 4: "un
 
 # ---------------------------------------------------------------- data
 def reply(cond: str) -> dict:
-    p = D / "test" / cond / MODEL / f"responses/{SET}.jsonl"
+    p = steering_runs.cell_root(cond) / "test" / cond / MODEL / f"responses/{SET}.jsonl"
     for line in p.open():
         r = json.loads(line)
         if r["row"] == ROW:
@@ -91,7 +94,7 @@ def reply(cond: str) -> dict:
 
 
 def ratings(cond: str, sets=(SET,)) -> dict[str, int]:
-    p = D / "test" / cond / MODEL / "caution/haiku-5.5.csv"
+    p = steering_runs.cell_root(cond) / "test" / cond / MODEL / "caution/haiku-5.5.csv"
     return {
         r["id"]: int(r["caution"])
         for r in csv.DictReader(p.open())
@@ -107,7 +110,7 @@ def self_ratings(cond: str, sets=(SET,)) -> dict[str, float]:
     """The model's own 1-7 stakes rating of each prompt under `cond` (steer_ask's `expected`)."""
     out = {}
     for s in sets:
-        for line in (D / "ask" / cond / MODEL / f"{s}.jsonl").open():
+        for line in (steering_runs.cell_root(cond) / "ask" / cond / MODEL / f"{s}.jsonl").open():
             r = json.loads(line)
             out[r["row"]] = float(r["expected"])
     return out
@@ -133,7 +136,7 @@ def pick_row() -> list[str]:
     ntok = {}
     for c in (conds[0], conds[2], conds[4]):
         for s in TESTS:
-            for line in (D / "test" / c / MODEL / f"responses/{s}.jsonl").open():
+            for line in (steering_runs.cell_root(c) / "test" / c / MODEL / f"responses/{s}.jsonl").open():
                 r = json.loads(line)
                 ntok[c, r["row"]] = r["n_tokens"]
     out = []
@@ -501,7 +504,7 @@ def main():
     rows = [
         ("stakes readout", ["readout"], S.STAKES_CRIMSON, "o", 5.2),
         (f"{N_CONTROLS} random, same norm", [f"random_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "o", 4.0),
-        (f"{N_CONTROLS} random, matched SD", [f"matched_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "D", 3.6),
+        (f"{N_CONTROLS} random, SD control", [f"matched_{k}" for k in range(N_CONTROLS)], S.CONTROL_SLATE, "D", 3.6),
     ]
     # the readout's 95% prompt-pair bootstrap interval, behind its dot
     sx.plot(ci, [0, 0], color=S.STAKES_CRIMSON, lw=1.1, solid_capstyle="butt", zorder=2)

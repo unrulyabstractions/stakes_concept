@@ -18,13 +18,15 @@ from for_paper.rebuild import latex_table as tex  # noqa: E402
 
 PAPER = Path(os.environ.get('STAKES_PAPER', ROOT.parent / 'papers' / 'stakes'))
 STEERING = 'out/behavior/steering/all'
+STEERED = 'out/behavior/steering_nodefl/all'  # the cells along the stakes direction (for_paper/steering_runs.py)
 SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or (paper file, label) of an inline table})
     'for_paper/rebuild/steering_sites/make.py': (
         ['out/behavior/steering_sites_all/summary.csv'],
         {'tables/steering/sites.tex': 'tables/steering/sites.tex'},
     ),
     'for_paper/rebuild/steering_tables/make.py': (
-        [f'{STEERING}/{f}' for f in ('tests.csv', 'claims.csv', 'ask/tests.csv', 'probe_replies/tests.csv')]
+        [f'{STEERED}/{f}' for f in ('tests.csv', 'claims.csv', 'ask/tests.csv')]
+        + [f'{STEERED}/pushes/{m}__test.csv' for m in ('Llama-3.3-70B-Instruct', 'Muse-Glimmer-30B')]  # the last two
         + [f'{STEERING}/pilot', f'{STEERING}/pushes'],
         {f'tables/steering/{name}.tex': f'tables/steering/{name}.tex' for name in ('protocol', 'tests', 'secondary')},
     ),
@@ -63,6 +65,9 @@ SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or 
 }
 
 
+ARGS = {'for_paper/rebuild/steering_tables/make.py': ['--without-probe']}
+
+
 def paper_table(path, source):
     """The paper's copy of a table: its own file if the paper has one, else the float that carries the label."""
     if not isinstance(source, str) and (PAPER / path).exists():
@@ -83,7 +88,12 @@ def test_script_rebuilds_the_paper_table(script, tmp_path):
     if absent:
         pytest.skip(f'not on this machine: {absent[0]}')
     env = {**os.environ, 'PYTHONPATH': str(ROOT)}
-    subprocess.run([sys.executable, '-P', str(ROOT / script), str(tmp_path)], check=True, env=env, cwd=tmp_path)
+    subprocess.run(
+        [sys.executable, '-P', str(ROOT / script), str(tmp_path), *ARGS.get(script, [])],
+        check=True,
+        env=env,
+        cwd=tmp_path,
+    )
     written = {str(p.relative_to(tmp_path)) for p in tmp_path.rglob('*') if p.is_file()}
     assert written == set(tables)
     for path, source in tables.items():
