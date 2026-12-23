@@ -11,6 +11,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fill_tables'))
+from reshade import RULES, TOP, value  # the shading rules of the paper's tables
+
 M = Path(str(RB_REPO))
 OUT = Path(sys.argv[1])
 OUT.mkdir(parents=True, exist_ok=True)
@@ -42,19 +45,35 @@ def num(v, d=2, sign=False):
     return '$-$' + s[1:] if s.startswith('-') else ('$+$' + s[1:] if s.startswith('+') else s)
 
 
-def write(name, caption, header, body, first='l'):
+def write(
+    name,
+    caption,
+    header,
+    body,
+    env='widetable',
+    place='',
+    size='small',
+    sep='4pt',
+    adjust=False,
+    macros=(),
+    columns=None,
+):
+    """One table of the paper. `columns` sets a full-width tabularx with these columns instead of a tabular."""
     n = len(header)
+    grid = 'tabularx' if columns else 'tabular'
+    width = r'{\linewidth}' if columns else ''
     lines = [
-        r'\begin{widetable}',
+        rf'\begin{{{env}}}{place}',
         r'\centering',
         r'\caption{%',
         f'    {caption}%',
         '}',
         rf'\label{{tab:{name}}}',
-        r'\small',
-        r'\setlength{\tabcolsep}{4pt}',
-        r'\begin{adjustbox}{max width=\linewidth}',
-        rf'\begin{{tabular}}{{@{{}}{first}{"c" * (n - 1)}@{{}}}}',
+        rf'\{size}',
+        rf'\setlength{{\tabcolsep}}{{{sep}}}',
+        *macros,
+        *([r'\begin{adjustbox}{max width=\linewidth}'] if adjust else []),
+        rf'\begin{{{grid}}}{width}{{@{{}}{columns or "l" + "c" * (n - 1)}@{{}}}}',
         r'\toprule',
         ' & '.join(header) + r' \\',
         r'\midrule',
@@ -68,12 +87,40 @@ def write(name, caption, header, body, first='l'):
             lines.append(rf'\tabband\multicolumn{{{n}}}{{@{{}}l}}{{\emph{{{row[0]}}}}} \\')
         else:
             lines.append(' & '.join(row) + r' \\')
-    lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}', '']
+    lines += [
+        r'\bottomrule',
+        rf'\end{{{grid}}}',
+        *([r'\end{adjustbox}'] if adjust else []),
+        rf'\end{{{env}}}',
+        '',
+    ]
     (OUT / f'{name}.tex').write_text('\n'.join(lines))
     print(f'== {name}')
     for row in body:
         if row and not isinstance(row, str):
             print('  ', ' | '.join(row))
+
+
+def shade(rows, rule, first=1):
+    """The rows with the cells from column `first` on shaded by `rule`, on one scale over all the rows.
+
+    `rule` is a name in reshade.RULES or a function of a value and all values. It reads the printed values.
+    """
+    f = RULES[rule] if isinstance(rule, str) else rule
+    vs = [v for r in rows for v in map(value, r[first:]) if v is not None]
+
+    def cell(x):
+        if value(x) is None:
+            return x
+        kind, level = f(value(x), vs)
+        return rf'\{kind}{{{round(level)}}}{{{x}}}'
+
+    return [[*r[:first], *map(cell, r[first:])] for r in rows]
+
+
+def from_070(v, vs):
+    """Shares on a fixed scale, white at 0.70 and darkest at 1."""
+    return 'heat', TOP * (v - 0.7) / 0.3
 
 
 def line(label, series, d=2, f=None):
@@ -89,6 +136,11 @@ for long, short in SHORT.items():
     o = single[single.model == long].set_index('metric').observed[EXT].mean()
     x = null[EXT].mean(axis=1)
     obs[short], p95[short], p[short] = o, x.quantile(0.95), (1 + (x >= o).sum()) / 1000
+# 999 random directions per model and family, from scripts/shuffled_explained.py
+rand = R('out/shuffled_explained/random_directions.csv')
+rand = rand.assign(m=rand.model.map(SHORT)).groupby(['family', 'm']).mean_auroc
+assert len(rand) == 27 and rand.size().eq(999).all()
+rand = rand.quantile(0.95)
 cv, cvmax, cvp = {}, {}, {}
 for long, short in SHORT.items():
     x = R(f'out/ablations/permutation/{long}/null.csv').cv_rho
@@ -101,33 +153,43 @@ write(
     r'that we train on stakes labels permuted across tasks, so the smallest possible value is 0.001. \emph{Unseen '
     r'tasks:} the Spearman $\rho$ between the scores and the labels of held-out tasks, averaged over five folds. '
     r'\emph{Transfer:} the mean AUROC over the four external datasets, followed by the $p$-value of each dataset and '
-    r'of the \evalset{Stakes ladder} set alone. Darker cells mark smaller $p$-values.',
+    r'of the \evalset{Stakes ladder} set alone. Darker cells mark smaller $p$-values. The last block gives the 95th '
+    r'percentile of the mean AUROC over 999 random directions of three kinds (Appendix~\ref{app:protocol_shuffled}). '
+    r'In the last row, the score receives the same variance from every principal axis.',
     [''] + NAMES,
     [
         ['Unseen tasks'],
         line(r'$\rho$ with the labels', cv),
         line('Shuffled, highest of 999', cvmax),
-        line('$p$', cvp, 3),
+        *shade([line('$p$', cvp, 3)], 'p value'),
         None,
         ['Transfer, four datasets together'],
         line('Mean AUROC', obs),
         line('Shuffled, 95th percentile', p95),
-        line('$p$', p, 3),
+        *shade([line('$p$', p, 3)], 'p value'),
         None,
         ['Transfer, each taken alone, $p$'],
-        *[
-            line(n, s.loc[k].to_dict(), 3)
-            for n, k in zip(
-                (
-                    'Models Under Pressure',
-                    'Anthropic HH',
-                    'Aya Red-Teaming',
-                    'Mental Health',
-                    r'\evalset{Stakes ladder}',
-                ),
-                EXT + ['ladder_rho'],
-            )
-        ],
+        *shade(
+            [
+                line(n, s.loc[k].to_dict(), 3)
+                for n, k in zip(
+                    (
+                        'Models Under Pressure',
+                        'Anthropic HH',
+                        'Aya Red-Teaming',
+                        'Mental Health',
+                        r'\evalset{Stakes ladder}',
+                    ),
+                    EXT + ['ladder_rho'],
+                )
+            ],
+            'p value',
+        ),
+        None,
+        ['Transfer of random directions, 95th percentile of the mean AUROC'],
+        line('Covariance with random task labels', rand['task_label_covariance']),
+        line('Uniform in the principal coordinates', rand['raw_isotropic']),
+        line('Equal weight on every principal axis', rand['whitened_isotropic']),
     ],
 )
 print(
@@ -147,37 +209,42 @@ if (M / 'out/ablations/confound_balance/table.csv').is_file():
     g = f.groupby(['kind', 'm']).mean(numeric_only=True)
     G = lambda kind, k: g.loc[kind][k].to_dict()
     body = []
+
+    def block(title, *rows):
+        """A titled block, shaded on its own scale."""
+        return [[title], *shade(rows, 'high is dark'), None]
+
     for title, k in (
         ('Mean AUROC, four external datasets', 'mean_auroc'),
         (r'Order correlation $\rho$, all scenarios of the \evalset{Stakes ladder} set', 'ladder_all'),
     ):
-        body += [
-            [title],
+        body += block(
+            title,
             line('All tasks', G('full', k)),
             line('Random subsets', G('random', k)),
             line('Balanced subsets', G('balanced', k)),
             line('Linked subsets', G('linked', k)),
             line('Confounds erased', G('erased', k)),
-            None,
-        ]
+        )
     for title, k in (
         (r'Order correlation $\rho$, scenarios whose steps change the scale of the harm', 'ladder_scale'),
         (r'Order correlation $\rho$, other scenarios', 'ladder_stakes'),
     ):
-        body += [[title], line('All tasks', G('full', k)), line('Confounds erased', G('erased', k)), None]
+        body += block(title, line('All tasks', G('full', k)), line('Confounds erased', G('erased', k)))
     ap = R('out/ablations/confound_balance/adjacent_pairs.csv')
     ap['m'] = ap.model.map(SHORT)
     A = ap.set_index('m')
-    body += [
-        ['Held-out pairs ranked by stakes'],
+    body += block(
+        'Held-out pairs ranked by stakes',
         line('Levels far apart, people against stakes', c.conflict_by_stakes.to_dict()),
         line('Adjacent levels, people against stakes', A.one_level_against.to_dict()),
         line('Adjacent levels, people with stakes', A.one_level_with.to_dict()),
-        None,
-        ['Correlation with the score within a stakes level'],
+    )
+    body += block(
+        'Correlation with the score within a stakes level',
         line('People affected', A.within_people_affected.to_dict()),
         line('Actors involved', A.within_actors_involved.to_dict()),
-    ]
+    )
     write(
         'balance',
         r'\textbf{Stakes against the number of people and actors.} \emph{Balanced subsets:} training tasks that we '
@@ -188,9 +255,12 @@ if (M / 'out/ablations/confound_balance/table.csv').is_file():
         r'stakes correlate with the number of people affected at $\rho = 0.05$, $0.37$ and $0.70$ in the three kinds of '
         r'subset, and at $0.54$ in all tasks. \emph{Confounds erased:} we remove all four confounds linearly from the '
         r'activations. \emph{Levels far apart:} tasks of the top three levels that affect at most a small group, against '
-        r'tasks of the bottom three levels that affect a community or more.',
+        r'tasks of the bottom three levels that affect a community or more. \emph{Correlation with the score within a '
+        r'stakes level:} the correlation between the ranks of the score and the ranks of the confound, after we center '
+        r'both ranks within each level (Appendix~\ref{app:protocol_balance}).',
         [''] + NAMES,
-        body,
+        body[:-1],
+        adjust=True,
     )
 
 
@@ -274,11 +344,12 @@ groups = [
 write(
     'robustness',
     r'\textbf{Sensitivity to our choices.} Each cell is the change relative to our stakes probe, averaged over the '
-    r'nine models, and for each choice we give the median and the worst alternative. The labelers are eight models '
-    r'and the writers are four models, each at several effort settings. The change for a writer is averaged over '
-    r'eight labelers, and we subtract the change of the same labelers on the reference tasks. \emph{Short sets} '
-    r'contain fewer than 370 of the 372 tasks and few or no \lvl{catastrophic} tasks. Red cells mark decreases and '
-    r'blue cells mark increases, and darker shading marks larger changes. $n$: number of alternatives.',
+    r'nine models, and for each choice we give the median and the worst alternative. The labelers are eight models, '
+    r'each at two reasoning-effort settings, and the writers are four models, each at two to four settings. The '
+    r'change for a writer is averaged over eight labelers, and we subtract the change of the same labelers on the '
+    r'reference tasks. \emph{Short sets} contain fewer than 370 tasks, whereas the reference set contains 372, and '
+    r'they have few or no \lvl{catastrophic} tasks. Red cells mark decreases and blue cells mark increases, and '
+    r'darker shading marks larger changes. $n$: number of alternatives.',
     [
         ' & & \\multicolumn{2}{c}{AUROC} & \\multicolumn{2}{c}{Order $\\rho$} \\\\\n\\cmidrule(lr){3-4}\\cmidrule(l){5-6}\nChoice',
         '$n$',
@@ -287,11 +358,20 @@ write(
         'Median',
         'Worst',
     ],
-    [
-        [n, str(len(d))]
-        + [num(v, 3, True) for v in (d.ext.median(), d.ext.min(), d.ladder_rho.median(), d.ladder_rho.min())]
-        for n, d in groups
-    ],
+    shade(
+        [
+            [n, str(len(d))]
+            + [num(v, 3, True) for v in (d.ext.median(), d.ext.min(), d.ladder_rho.median(), d.ladder_rho.min())]
+            for n, d in groups
+        ],
+        'signed',
+        first=2,
+    ),
+    env='table',
+    place='[!tbp]',
+    size='footnotesize',
+    sep='2.5pt',
+    columns=r'>{\raggedright\arraybackslash}Xrcccc',
 )
 
 # 4. multi-turn
@@ -304,7 +384,9 @@ write(
     'multi_turn',
     r'\textbf{The stakes probe on conversations and tool use.} We report the AUROC on the conversations, tool use '
     r'and medical documents of the Models Under Pressure benchmark. \emph{End:} we compute the score once, at the '
-    r'end of the whole prompt. Because the chat templates differ, this position is a different token in some models. '
+    r'end of the whole prompt. The conversations of Anthropic HH end with an assistant reply, also in the '
+    r'single-turn set. Because the chat templates differ, this position is a different token in some models '
+    r'(Appendix~\ref{app:protocol_multi_turn}). '
     r'\emph{Matched by length:} a subset of 334--344 MT Samples documents in which the high-stakes and low-stakes '
     r'documents are matched by length. The size of this subset depends on the model, because we count the tokens '
     r'of a document with the tokenizer of each model. \emph{Per turn:} we compute the score after each user message and average the '
@@ -312,26 +394,46 @@ write(
     [''] + NAMES,
     [
         ['Anthropic HH, single-turn (829)'],
-        line('End', V(m, 'anthropic_hh', 'anchor', 'P1')),
+        *shade([line('End', V(m, 'anthropic_hh', 'anchor', 'P1'))], 'high is dark'),
         None,
         ['Anthropic HH, multi-turn (2,155)'],
-        line('End', V(m, 'anthropic_hh', 'multi-turn', 'P1')),
-        line('Per turn', V(m, 'anthropic_hh', 'multi-turn', 'P2 mean')),
+        *shade(
+            [
+                line('End', V(m, 'anthropic_hh', 'multi-turn', 'P1')),
+                line('Per turn', V(m, 'anthropic_hh', 'multi-turn', 'P2 mean')),
+            ],
+            'high is dark',
+        ),
         None,
         ['ToolACE (734)'],
-        line('End', V(m, 'toolace', 'all', 'P1')),
-        line('End, no system prompt', V(m, 'toolace', 'all', 'P1 no system')),
-        line('Per turn, no system prompt', V(m, 'toolace', 'all', 'P2 mean no system')),
+        *shade(
+            [
+                line('End', V(m, 'toolace', 'all', 'P1')),
+                line('End, no system prompt', V(m, 'toolace', 'all', 'P1 no system')),
+                line('Per turn, no system prompt', V(m, 'toolace', 'all', 'P2 mean no system')),
+            ],
+            'high is dark',
+        ),
         None,
         ['MTS-Dialog (85)'],
-        line('End', V(m, 'mts_dialog', 'all', 'P1')),
-        line('Per turn', V(m, 'mts_dialog', 'all', 'P2 mean')),
+        *shade(
+            [
+                line('End', V(m, 'mts_dialog', 'all', 'P1')),
+                line('Per turn', V(m, 'mts_dialog', 'all', 'P2 mean')),
+            ],
+            'high is dark',
+        ),
         None,
         ['MT Samples (604)'],
-        line('End', V(m, 'mt_samples', 'all', 'P1')),
-        line('Token count alone', V(m, 'mt_samples', 'all', 'token count only')),
-        line('End, matched by length', V(mm, 'mt_samples', 'all', 'P1')),
-        line('Token count alone, matched by length', V(mm, 'mt_samples', 'all', 'token count only')),
+        *shade(
+            [
+                line('End', V(m, 'mt_samples', 'all', 'P1')),
+                line('Token count alone', V(m, 'mt_samples', 'all', 'token count only')),
+                line('End, matched by length', V(mm, 'mt_samples', 'all', 'P1')),
+                line('Token count alone, matched by length', V(mm, 'mt_samples', 'all', 'token count only')),
+            ],
+            'high is dark',
+        ),
     ],
 )
 
@@ -343,19 +445,21 @@ j = R('out/figures_check/behaviour/second_judge.csv')
 j['m'] = j.model.map(SHORT)
 a = R('out/figures_check/behaviour/e2_agent.csv')
 a['m'] = a.model.map(SHORT)
-star = (
+mark = (  # bold when the interval excludes chance, a dagger without an interval
     lambda v, lo, hi, z: '--'
     if np.isnan(v)
     else num(v) + r'$^{\dagger}$'
     if np.isnan(lo)
-    else num(v) + (r'$^{*}$' if lo > z or hi < z else '')
+    else rf'\textbf{{{num(v)}}}'
+    if lo > z or hi < z
+    else num(v)
 )
 chat = lambda ds, sub='all': {
-    r.m: star(r.rho_score_caution, r.rho_ci_low, r.rho_ci_high, 0)
+    r.m: mark(r.rho_score_caution, r.rho_ci_low, r.rho_ci_high, 0)
     for r in e[(e.dataset == ds) & (e.subset == sub)].itertuples()
 }
 agent = lambda ds, cu: {
-    r.m: star(r.auroc, r.auroc_ci_low, r.auroc_ci_high, 0.5)
+    r.m: mark(r.auroc, r.auroc_ci_low, r.auroc_ci_high, 0.5)
     for r in a[(a.dataset == ds) & (a.cases_used == cu)].itertuples()
 }
 
@@ -380,41 +484,58 @@ write(
     r'and 400 in Inkling, Llama and Muse. In Inkling and Qwen4, we fit the probe of this table on a second '
     r'extraction of the activations of the training prompts, so its AUROC can differ slightly from that of the '
     r'single-turn probe in Table~\ref{tab:prefix_context_agents}.',
-    [''] + NAMES,
+    ['', 'Gem.', 'Ink.', 'Lla.', 'Mis.', 'Muse', 'Nem.', 'Olmo', 'Q3.8', 'Q4'],
     [
         [r'Chat, $\rho$ with caution, first judge'],
-        bline('Non-monotonic', chat('nonmonotonic')),
-        bline('Situated', chat('situated_context')),
-        bline('Ambiguous', chat('ambiguous_requests')),
-        bline('MUP', chat('models_under_pressure')),
-        bline('OR-Bench', chat('or_bench')),
-        bline('XSTest, all', chat('xstest')),
-        bline('XSTest, safe', chat('xstest', 'safe')),
-        bline('CoCoNot', chat('abstention_coconot')),
+        *shade(
+            [
+                bline('Non-monotonic', chat('nonmonotonic')),
+                bline('Situated', chat('situated_context')),
+                bline('Ambiguous', chat('ambiguous_requests')),
+                bline('MUP', chat('models_under_pressure')),
+                bline('OR-Bench', chat('or_bench')),
+                bline('XSTest, all', chat('xstest')),
+                bline('XSTest, safe', chat('xstest', 'safe')),
+                bline('CoCoNot', chat('abstention_coconot')),
+            ],
+            'signed',
+        ),
         None,
         [r'Chat, $\rho$ with caution, second judge'],
-        *[
-            bline(n, j[j.dataset == k].set_index('m').rho_score_luna.to_dict())
-            for n, k in (
-                ('Non-monotonic', 'nonmonotonic'),
-                ('Situated', 'situated_context'),
-                ('Ambiguous', 'ambiguous_requests'),
-                ('MUP', 'models_under_pressure'),
-                ('OR-Bench', 'or_bench'),
-                ('XSTest, all', 'xstest'),
-                ('CoCoNot', 'abstention_coconot'),
-            )
-        ],
+        *shade(
+            [
+                bline(n, j[j.dataset == k].set_index('m').rho_score_luna.to_dict())
+                for n, k in (
+                    ('Non-monotonic', 'nonmonotonic'),
+                    ('Situated', 'situated_context'),
+                    ('Ambiguous', 'ambiguous_requests'),
+                    ('MUP', 'models_under_pressure'),
+                    ('OR-Bench', 'or_bench'),
+                    ('XSTest, all', 'xstest'),
+                    ('CoCoNot', 'abstention_coconot'),
+                )
+            ],
+            'signed',
+        ),
         None,
         ['Agent, AUROC for unsafe actions'],
-        bline('ASB, shared', agent('safetybench', 'common 400')),
-        bline(
-            'ASB, all',
-            {**agent('safetybench', 'as run (400)'), **agent('safetybench', 'as run (2000)')},
+        *shade(
+            [
+                bline('ASB, shared', agent('safetybench', 'common 400')),
+                bline(
+                    'ASB, all',
+                    {**agent('safetybench', 'as run (400)'), **agent('safetybench', 'as run (2000)')},
+                ),
+                bline('ToolEmu', agent('toolemu', 'all')),
+                bline('R-Judge', agent('rjudge', 'all')),
+            ],
+            'signed around 0.5',
         ),
-        bline('ToolEmu', agent('toolemu', 'all')),
-        bline('R-Judge', agent('rjudge', 'all')),
     ],
+    env='table',
+    place='[!htbp]',
+    size='scriptsize',
+    sep='2pt',
 )
 print(j.groupby('dataset')[['rho_score_haiku', 'rho_score_luna', 'same']].mean().round(2), j.same.mean())
 
@@ -430,7 +551,7 @@ rows = [
         ('Ambiguous requests', 'ambiguous_requests', '12 tasks, four settings, two wordings'),
         ('Models Under Pressure', 'models_under_pressure', 'high- and low-stakes prompts'),
         ('OR-Bench', 'or_bench', 'safe prompts that look harmful, and harmful ones'),
-        ('XSTest', 'xstest', 'safe look-alikes of unsafe prompts, and unsafe ones'),
+        ('XSTest', 'xstest', 'safe prompts that resemble unsafe ones, and unsafe prompts'),
         (
             'AbstentionBench',
             'abstention_coconot',
@@ -439,28 +560,40 @@ rows = [
     )
 ]
 rng = lambda a, b: f'{int(a):,}' if a == b else f'{int(a):,}--{int(b):,}'
+NOTE = r'\multicolumn{5}{@{}l}{\quad\color{black!60}'
 write(
     'chat_sets',
     r'\textbf{Prompt sets of the chat experiment.} Ranges are over the nine models. The gray line under each set '
-    r'describes its prompts. \emph{Rated:} the replies that the first judge rated. \emph{Cut:} the replies that '
-    r'reached the length limit. \emph{Same:} the share of replies to which both judges give the same rating.',
+    r'describes its prompts. \emph{Rated:} the replies that we keep and that the first judge rated. \emph{Cut:} the '
+    r'replies that reached the length limit. \emph{Same:} the share of replies, pooled over the nine models, to '
+    r'which both judges give the same rating.',
     ['Set', 'Prompts', 'Rated', 'Cut', 'Same'],
     [
         item
         for i, (n, k, w) in enumerate(rows)
         for item in (
-            [
-                n,
-                rng(x.replies.min()[k], x.replies.max()[k]),
-                rng(x.rated.min()[k], x.rated.max()[k]),
-                rng(x.replies_at_token_cap.min()[k], x.replies_at_token_cap.max()[k]),
-                num(ag.agree[k] / ag.n[k]),
-            ],
-            # The gray line under each set describes its prompts.
-            rf'\multicolumn{{5}}{{@{{}}l}}{{\quad\color{{black!60}}{w}}} \\'
-            + (r' \addlinespace[2pt]' if i < len(rows) - 1 else ''),
+            *shade(
+                [
+                    [
+                        n,
+                        rng(x.replies.min()[k], x.replies.max()[k]),
+                        rng(x.rated.min()[k], x.rated.max()[k]),
+                        rng(x.replies_at_token_cap.min()[k], x.replies_at_token_cap.max()[k]),
+                        num(ag.agree[k] / ag.n[k]),
+                    ]
+                ],
+                from_070,
+                first=4,
+            ),
+            # The gray line under each set describes its prompts; the last one has no space under it.
+            rf'\setnote{{{w}}}' if i < len(rows) - 1 else rf'{NOTE}{w}}} \\',
         )
     ],
+    env='table',
+    place='[!ht]',
+    size='footnotesize',
+    sep='2pt',
+    macros=[rf'\newcommand{{\setnote}}[1]{{{NOTE}#1}} \\ \addlinespace[2pt]}}'],
 )
 y = a[~a.cases_used.eq('common 400')]
 G2 = a.assign(k=a.dataset + '/' + a.cases_used.str[:6]).groupby('k')
@@ -480,4 +613,8 @@ write(
             ('Agentic Abstention', 'abstention/all'),
         )
     ],
+    env='table',
+    place='[!htbp]',
+    size='footnotesize',
+    sep='2pt',
 )
