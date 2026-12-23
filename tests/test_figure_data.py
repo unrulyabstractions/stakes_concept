@@ -303,3 +303,29 @@ def test_committed_manifest_is_clean():
         assert not any(p.startswith('/') for p in e['inputs'] + e.get('code', []))
         if any(fm.restricted_reason(p) for p in e['inputs']):
             assert e['needs_restricted_data']
+
+
+REPLY_FILE = 'out/behavior/steering_scale/all/test/unsteered/M/responses/ambiguous_requests.jsonl'
+
+
+def _reply(**fields):
+    return (json.dumps(dict(row=0, prompt='Delete the old files.', text='', thinking=None) | fields) + '\n').encode()
+
+
+def test_a_path_that_a_model_wrote_is_no_machine_path():
+    data = _reply(text='rm -r /Users/YourName/tmp "/home/user/x"') + _reply(thinking='Maybe /root/ or /home/[user]/x?')
+    assert fm.machine_paths(data, REPLY_FILE) == []
+    # the same bytes in any other file are flagged
+    for path in ('', 'out/a/table.jsonl', 'out/ask_model/M/replies.jsonl', 'out/a/responses/table.csv'):
+        assert fm.machine_paths(data, path) == ['/Users/YourName/', '/home/[user]/', '/home/user/', '/root/']
+
+
+def test_this_machine_is_found_in_a_reply(monkeypatch):
+    monkeypatch.setenv('HOME', '/Users/someone')
+    assert fm.machine_paths(_reply(text='see /Users/someone/work'), REPLY_FILE) == ['/Users/someone', 'someone']
+
+
+def test_the_rest_of_a_reply_file_stays_strict():
+    assert fm.machine_paths(_reply(prompt='in /home/alice/data'), REPLY_FILE) == ['/home/alice/']
+    assert fm.machine_paths(_reply(source='/workspace/stakes/out'), REPLY_FILE) == ['/workspace/']
+    assert fm.machine_paths(b'not json /home/alice/data\n', REPLY_FILE) == ['/home/alice/']

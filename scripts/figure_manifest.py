@@ -78,9 +78,36 @@ def restricted_reason(path: str) -> str | None:
 MACHINE_PATH = re.compile(rb'(?<![\w./~-])/(?:Users/[^/\s"\']+|home/[^/\s"\']+|root|workspace)/')
 
 
-def machine_paths(data: bytes) -> list[str]:
-    """The absolute machine paths in a file's bytes, so a shared file never names the machine that wrote it."""
-    return sorted({m.group(0).decode(errors='replace') for m in MACHINE_PATH.finditer(data)})
+# Files of model replies, and the fields of a line that hold what the model wrote. A reply may name an invented path,
+# such as /Users/YourName/, so in these fields only this machine's own home folder and user name count.
+REPLIES = '*/responses/*.jsonl'
+REPLY_FIELDS = ('text', 'thinking')
+
+
+def _paths(data: bytes) -> set[str]:
+    return {m.group(0).decode(errors='replace') for m in MACHINE_PATH.finditer(data)}
+
+
+def machine_paths(data: bytes, path: str = '') -> list[str]:
+    """The absolute machine paths in a file's bytes, so a shared file never names the machine that wrote it.
+
+    `path` is the file's manifest path. In a file of model replies, the text of a reply is held to this machine's home
+    folder and user name, and everything else, as in any other file, to every machine path."""
+    if not fnmatch.fnmatch(path, REPLIES):
+        return sorted(_paths(data))
+    found = set()
+    for line in data.splitlines():
+        try:
+            record = json.loads(line)
+        except ValueError:
+            record = None
+        if not isinstance(record, dict):
+            found |= _paths(line)
+            continue
+        written = ' '.join(str(record.pop(field, '')) for field in REPLY_FIELDS)
+        found |= _paths(json.dumps(record, ensure_ascii=False).encode())
+        found |= {own for own in (str(Path.home()), Path.home().name) if own in written}
+    return sorted(found)
 
 
 def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
@@ -290,7 +317,7 @@ def build(paper_dir: Path, session_dir: Path | None, stage: Path | None, hub: tu
             # A clone holds the committed file, so the manifest describes that one, not an edit in progress here.
             uncommitted.append(p)
         data = body if body is not None else where.read_bytes()
-        found = machine_paths(data)
+        found = machine_paths(data, p)
         if found:
             leaks[p] = found
         files[p] = {
