@@ -21,6 +21,7 @@ INPUTS = [
     'out/ablations/confound_balance/adjacent_pairs.csv',
     'out/ablations/confound_balance/conflict.csv',
     'out/ablations/confound_balance/fits.csv',
+    'out/ablations/confound_balance/subsets.csv',
     'out/ablations/permutation/table.csv',
     'out/ablations/writer_size/fits.csv',
     'out/figures_check/behaviour/e1_chat.csv',

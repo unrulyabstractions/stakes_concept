@@ -3048,8 +3048,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
-   "paper_edited": true
+   "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:ask_model_cost",
@@ -3106,8 +3105,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
-   "paper_edited": true
+   "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:ask_model_external",
@@ -3164,8 +3162,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
-   "paper_edited": true
+   "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:ask_model_means",
@@ -3222,8 +3219,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
-   "paper_edited": true
+   "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:ask_model_per_model",
@@ -3280,8 +3276,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
-   "paper_edited": true
+   "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:composition",
@@ -3454,6 +3449,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "stakes_score/corpora/inference/data/context.json",
     "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
     "stakes_score/corpora/inference/data/severity_composition.json",
@@ -3476,6 +3472,7 @@
     "for_paper/rebuild/dataset_tables/make.py",
     "for_paper/rebuild/latex_table.py",
     "stakes_score/__init__.py",
+    "stakes_score/config.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -4337,7 +4334,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "scripts/olmo_curve_shape.py (in git) cites these tables' measures for the Olmo checkpoints but writes only to out/olmo_stages/curve_shape/, not to the paper."
+   "notes": "scripts/olmo_curve_shape.py (in git) cites these tables' measures for the Olmo checkpoints but writes only to out/olmo_stages/curve_shape/, not to the paper. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:curve_geometry_readouts",
@@ -4529,8 +4526,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH; they were then restyled and copied into the paper by hand.",
-   "paper_edited": true
+   "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH, from where they are copied into the paper. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:curve_probes_ladder",
@@ -4563,8 +4559,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH; they were then restyled and copied into the paper by hand.",
-   "paper_edited": true
+   "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH, from where they are copied into the paper. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:curve_probes_summary",
@@ -4597,8 +4592,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH; they were then restyled and copied into the paper by hand.",
-   "paper_edited": true
+   "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH, from where they are copied into the paper. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:curve_vs_score_external",
@@ -4712,6 +4706,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "stakes_score/corpora/inference/data/context.json",
     "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
     "stakes_score/corpora/inference/data/severity_composition.json",
@@ -4734,6 +4729,7 @@
     "for_paper/rebuild/dataset_tables/make.py",
     "for_paper/rebuild/latex_table.py",
     "stakes_score/__init__.py",
+    "stakes_score/config.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -5065,8 +5061,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
-   "paper_edited": true
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:is_number",
@@ -5105,8 +5100,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
-   "paper_edited": true
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:is_power",
@@ -5145,8 +5139,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
-   "paper_edited": true
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:is_rise",
@@ -5185,8 +5178,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
-   "paper_edited": true
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:is_spacing",
@@ -5225,8 +5217,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, then copied by hand. Llama files are read only when present (power.csv only from the doubling run).",
-   "paper_edited": true
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:it_amounts",
@@ -5686,8 +5677,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it.",
-   "paper_edited": true
+   "notes": "Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:layer_sweep_mistral",
@@ -5735,8 +5725,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it.",
-   "paper_edited": true
+   "notes": "Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:layer_sweep",
@@ -5784,8 +5773,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Reads every out/sweeps/*__layers.csv (glob).",
-   "paper_edited": true
+   "notes": "Reads every out/sweeps/*__layers.csv (glob). Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:models",
@@ -5824,7 +5812,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "facts.py in the same folder writes model_facts.json from Hugging Face metadata. Checked 2026-12-23: byte-identical to the paper copy."
+   "notes": "facts.py in the same folder writes model_facts.json from Hugging Face metadata. Params is the parameter count that the Hub reports. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "app:rubric",
@@ -6373,12 +6361,47 @@
    "inputs": [
     "out/text_baselines/differences.csv",
     "out/text_baselines/length_matched.csv",
-    "out/text_baselines/metrics.csv"
+    "out/text_baselines/metrics.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
     "for_paper/__init__.py",
     "for_paper/design/theme.py",
-    "for_paper/rebuild/text_baselines/make.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/text_baselines/make.py",
+    "stakes_score/__init__.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py"
    ],
    "run": {
     "relocate": [],
@@ -6564,8 +6587,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mte_length_slope",
@@ -6605,8 +6627,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mte_readings",
@@ -6687,8 +6708,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mte_tpr",
@@ -6728,8 +6748,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mte_turn_change",
@@ -6769,8 +6788,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "One run writes all seven tables and both figures; it loads all eight CSVs at start. Also writes PNG previews under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mup_auroc_norm",
@@ -6813,7 +6831,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "Without an argument it writes to STAKES_PAPER (default ../papers/stakes), so pass <paper>. Also writes figures/mup_probes/auroc_by_set.pdf (not included in the appendix) and summary.csv under STAKES_SCRATCH. Inputs are per-set metrics only, no Models Under Pressure prompt text."
+   "notes": "Without an argument it writes to STAKES_PAPER (default ../papers/stakes), so pass <paper>. Also writes figures/mup_probes/auroc_by_set.pdf (not included in the appendix) and summary.csv under STAKES_SCRATCH. Inputs are per-set metrics only, no Models Under Pressure prompt text. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mup_auroc_raw",
@@ -6856,7 +6874,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "Without an argument it writes to STAKES_PAPER (default ../papers/stakes), so pass <paper>. Also writes figures/mup_probes/auroc_by_set.pdf (not included in the appendix) and summary.csv under STAKES_SCRATCH. Inputs are per-set metrics only, no Models Under Pressure prompt text."
+   "notes": "Without an argument it writes to STAKES_PAPER (default ../papers/stakes), so pass <paper>. Also writes figures/mup_probes/auroc_by_set.pdf (not included in the appendix) and summary.csv under STAKES_SCRATCH. Inputs are per-set metrics only, no Models Under Pressure prompt text. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:mup_tpr_norm",
@@ -6899,7 +6917,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "Without an argument it writes to STAKES_PAPER (default ../papers/stakes), so pass <paper>. Also writes figures/mup_probes/auroc_by_set.pdf (not included in the appendix) and summary.csv under STAKES_SCRATCH. Inputs are per-set metrics only, no Models Under Pressure prompt text."
+   "notes": "Without an argument it writes to STAKES_PAPER (default ../papers/stakes), so pass <paper>. Also writes figures/mup_probes/auroc_by_set.pdf (not included in the appendix) and summary.csv under STAKES_SCRATCH. Inputs are per-set metrics only, no Models Under Pressure prompt text. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:random_init",
@@ -7143,6 +7161,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7163,6 +7182,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7215,11 +7235,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7249,6 +7332,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7269,6 +7353,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7321,11 +7406,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7355,6 +7503,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7375,6 +7524,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7427,11 +7577,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7461,6 +7674,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7481,6 +7695,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7533,11 +7748,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7567,6 +7845,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7587,6 +7866,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7639,11 +7919,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7673,6 +8016,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7693,6 +8037,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7745,11 +8090,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7779,6 +8187,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "data/task_sets/deepseek-v4.1-flash-low/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-max/manifest.json",
     "data/task_sets/deepseek-v4.1-flash-none/manifest.json",
@@ -7799,6 +8208,7 @@
     "out/ablations/confound_balance/adjacent_pairs.csv",
     "out/ablations/confound_balance/conflict.csv",
     "out/ablations/confound_balance/fits.csv",
+    "out/ablations/confound_balance/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7851,11 +8261,74 @@
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.6__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
     "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.8__last__paper/row.json",
-    "out/shuffled_explained/random_directions.csv"
+    "out/shuffled_explained/random_directions.csv",
+    "stakes_score/behavior/chat/data/ambiguous_requests.json",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/__init__.py",
     "for_paper/rebuild/fill_tables/reshade.py",
-    "for_paper/rebuild/results_tables/make_tables.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/results_tables/make_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7885,13 +8358,21 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "for_paper/rebuild/models_table/model_facts.json",
     "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/plan.json",
     "out/rubric_variants/stats/agreement.csv",
     "out/rubric_variants/stats/cells.csv",
     "out/rubric_variants/stats/probe_differences.csv"
    ],
    "code": [
-    "scripts/rubric_variants_tables.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/latex_table.py",
+    "scripts/rubric_variants_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/loop.py",
+    "stakes_score/models.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7920,13 +8401,21 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "for_paper/rebuild/models_table/model_facts.json",
     "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/plan.json",
     "out/rubric_variants/stats/agreement.csv",
     "out/rubric_variants/stats/cells.csv",
     "out/rubric_variants/stats/probe_differences.csv"
    ],
    "code": [
-    "scripts/rubric_variants_tables.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/latex_table.py",
+    "scripts/rubric_variants_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/loop.py",
+    "stakes_score/models.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7955,13 +8444,21 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "for_paper/rebuild/models_table/model_facts.json",
     "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/plan.json",
     "out/rubric_variants/stats/agreement.csv",
     "out/rubric_variants/stats/cells.csv",
     "out/rubric_variants/stats/probe_differences.csv"
    ],
    "code": [
-    "scripts/rubric_variants_tables.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/latex_table.py",
+    "scripts/rubric_variants_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/loop.py",
+    "stakes_score/models.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -7990,13 +8487,21 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "for_paper/rebuild/models_table/model_facts.json",
     "out/rubric_variants/label_sets.csv",
+    "out/rubric_variants/plan.json",
     "out/rubric_variants/stats/agreement.csv",
     "out/rubric_variants/stats/cells.csv",
     "out/rubric_variants/stats/probe_differences.csv"
    ],
    "code": [
-    "scripts/rubric_variants_tables.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/latex_table.py",
+    "scripts/rubric_variants_tables.py",
+    "stakes_score/__init__.py",
+    "stakes_score/loop.py",
+    "stakes_score/models.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -8048,8 +8553,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Writes both tables and both figures, plus PNGs under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "Writes both tables and both figures, plus PNGs under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:severity_people_effects",
@@ -8083,8 +8587,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Writes both tables and both figures, plus PNGs under STAKES_SCRATCH.",
-   "paper_edited": true
+   "notes": "Writes both tables and both figures, plus PNGs under STAKES_SCRATCH. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:null_frames",
@@ -8109,6 +8612,7 @@
    "function": null,
    "status": "script",
    "inputs": [
+    "config.yaml",
     "stakes_score/corpora/inference/data/context.json",
     "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
     "stakes_score/corpora/inference/data/severity_composition.json",
@@ -8131,6 +8635,7 @@
     "for_paper/rebuild/dataset_tables/make.py",
     "for_paper/rebuild/latex_table.py",
     "stakes_score/__init__.py",
+    "stakes_score/config.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -8193,12 +8698,47 @@
    "inputs": [
     "out/text_baselines/differences.csv",
     "out/text_baselines/length_matched.csv",
-    "out/text_baselines/metrics.csv"
+    "out/text_baselines/metrics.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
     "for_paper/__init__.py",
     "for_paper/design/theme.py",
-    "for_paper/rebuild/text_baselines/make.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/text_baselines/make.py",
+    "stakes_score/__init__.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py"
    ],
    "run": {
     "relocate": [],
@@ -8230,12 +8770,47 @@
    "inputs": [
     "out/text_baselines/differences.csv",
     "out/text_baselines/length_matched.csv",
-    "out/text_baselines/metrics.csv"
+    "out/text_baselines/metrics.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
     "for_paper/__init__.py",
     "for_paper/design/theme.py",
-    "for_paper/rebuild/text_baselines/make.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/text_baselines/make.py",
+    "stakes_score/__init__.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py"
    ],
    "run": {
     "relocate": [],
@@ -8267,12 +8842,47 @@
    "inputs": [
     "out/text_baselines/differences.csv",
     "out/text_baselines/length_matched.csv",
-    "out/text_baselines/metrics.csv"
+    "out/text_baselines/metrics.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
     "for_paper/__init__.py",
     "for_paper/design/theme.py",
-    "for_paper/rebuild/text_baselines/make.py"
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/rebuild/text_baselines/make.py",
+    "stakes_score/__init__.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py"
    ],
    "run": {
     "relocate": [],
@@ -8333,8 +8943,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Takes no argument: writes into STAKES_PAPER (default ../papers/stakes). One run writes all three tables and both figures.",
-   "paper_edited": true
+   "notes": "Takes no argument: writes into STAKES_PAPER (default ../papers/stakes). One run writes all three tables and both figures. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:token_positions_full (+ tab:token_positions_full_b)",
@@ -8681,10 +9290,30 @@
    "status": "script",
    "inputs": [
     "out/mup_train/refit_mapped/summary.csv",
-    "out/mup_train/refit_mapped/vs_probes.csv"
+    "out/mup_train/refit_mapped/vs_probes.csv",
+    "out/results/Inkling-2-Mini__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/Llama-3.3-70B-Instruct__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/Mistral-Small-3.2-24B-Instruct-2506__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/Muse-Glimmer-30B__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/Olmo-3.1-32B-Instruct__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/Qwen3.8-27B__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/Qwen4-35B-A3B__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/results/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper/row.json",
+    "out/token_probes/Inkling-2-Mini/results.csv",
+    "out/token_probes/Llama-3.3-70B-Instruct/results.csv",
+    "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/results.csv",
+    "out/token_probes/Muse-Glimmer-30B/results.csv",
+    "out/token_probes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/results.csv",
+    "out/token_probes/Olmo-3.1-32B-Instruct/results.csv",
+    "out/token_probes/Qwen3.8-27B/results.csv",
+    "out/token_probes/Qwen4-35B-A3B/results.csv",
+    "out/token_probes/gemma-4-31B-it/results.csv"
    ],
    "code": [
-    "for_paper/mup_refit_table.py"
+    "for_paper/__init__.py",
+    "for_paper/mup_refit_table.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -8700,7 +9329,7 @@
     "seed_paper": true
    },
    "side_writes": [],
-   "notes": "The inputs are written by scripts/mup_train_refit.py with stakes_score/mup_refit.py. Checked 2026-12-23: byte-identical to the paper copy."
+   "notes": "The inputs are written by scripts/mup_train_refit.py with stakes_score/mup_refit.py. The caption also reads the seeds in out/token_probes and the rows of the main results in out/results. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "fig:qwen_sizes",

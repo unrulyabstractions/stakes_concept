@@ -24,9 +24,22 @@ RUNS = {
     ),
     'for_paper/mup_refit_table.py': (
         ['{out}/refit.tex'],
-        [f'out/mup_train/refit_mapped/{name}.csv' for name in ('summary', 'vs_probes')],
+        [f'out/mup_train/refit_mapped/{name}.csv' for name in ('summary', 'vs_probes')]
+        + ['out/token_probes', 'out/results'],
         {'refit.tex': 'mup_probes/refit.tex'},
         False,
+    ),
+    'for_paper/rebuild/mup_probes/make.py': (
+        ['{out}'],
+        ['out/mup_baseline/table.csv', 'out/mup_baseline_llama/table.csv', 'out/token_probes'],
+        {f'tables/mup_probes/{name}.tex': f'mup_probes/{name}.tex' for name in ('auroc_norm', 'auroc_raw', 'tpr_norm')},
+        True,
+    ),
+    'for_paper/rebuild/curve_geometry/make.py': (
+        ['{out}'],
+        [f'out/curve_dimension/{name}' for name in ('fictional_decomposition', 'full_space_curve', 'score_dimension')],
+        {'tables/curve_geometry/dimension.tex': 'curve_geometry/dimension.tex'},
+        True,
     ),
     'scripts/olmo_steer_figure.py': (
         ['--table', f'{ROOT}/{STAGES}', '--out-dir', '{out}'],
@@ -36,7 +49,7 @@ RUNS = {
     ),
     'scripts/rubric_variants_tables.py': (
         ['--data', f'{ROOT}/out/rubric_variants', '--tables', '{out}'],
-        ['out/rubric_variants/label_sets.csv']
+        ['out/rubric_variants/label_sets.csv', 'out/rubric_variants/plan.json']
         + [f'out/rubric_variants/stats/{name}.csv' for name in ('agreement', 'cells', 'probe_differences')],
         {f'{name}.tex': f'rubric_variants/{name}.tex' for name in ('levels', 'agreement', 'probe', 'cells')},
         False,

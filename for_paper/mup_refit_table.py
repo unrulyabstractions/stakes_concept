@@ -4,19 +4,26 @@ Reads out/mup_train/refit_mapped/vs_probes.csv and summary.csv (written by
 scripts/mup_train_refit.py with stakes_score/mup_refit.py). The prompts enter at their own 1-10
 ratings mapped to our levels. Rows per test set: the paper's probe, the probe refitted with their
 prompts added, the probe fitted on their prompts alone, and their attention probe on normalized
-inputs (mean over three seeds). The last block is the ladder Spearman correlation.
+inputs (mean over seeds, from out/token_probes). The last block is the ladder Spearman correlation.
+The caption's bound on the distance to the paper's own probe comes from its rows in out/results.
 
 Run:  PYTHONPATH=$PWD uv run -q --no-project --with pandas python for_paper/mup_refit_table.py OUT.tex
 """
 
 from __future__ import annotations
 
+import json
+import math
 import sys
 from pathlib import Path
 
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from for_paper.rebuild import latex_table as tex  # noqa: E402
+
 DIR = ROOT / "out" / "mup_train" / "refit_mapped"
 MODELS = {
     "gemma-4-31B-it": "Gemma",
@@ -51,12 +58,38 @@ def row(label: str, values: list[float], best: list[float] | None = None) -> str
     return f"{label} & " + " & ".join(cells) + f" & {mean:.3f} \\\\"
 
 
+def attention_seeds(v: pd.DataFrame) -> int:
+    """The number of seeds behind every attention AUROC of vs_probes.csv, after checking that each is their mean."""
+    counts = set()
+    for (model, name), g in v.groupby(["model", "test_set"]):
+        t = pd.read_csv(ROOT / "out" / "token_probes" / model / "results.csv")
+        t = t[(t.input == "rms") & (t.probe == "attention") & (t.test_set == name)]
+        if (g.attention_auroc - t.auroc.mean()).abs().max() > 1e-9:
+            raise ValueError(f"{model}, {name}: the attention AUROC is not the mean over the seeds")
+        counts.add(len(t))
+    return tex.only(counts)
+
+
+def largest_gap(v: pd.DataFrame, s: pd.DataFrame) -> float:
+    """The largest difference between Ours here and the two-decimal values of the main tables, rounded up to 0.01."""
+    base = v[v.condition == "base"].set_index(["model", "test_set"]).auroc
+    ladder = s[s.condition == "base"].set_index("model").ladder_rho
+    gaps = []
+    for model in MODELS:
+        run = f"{model}__opus-5.5__opus-5.5__0.7__last__paper"
+        main_row = json.loads((ROOT / "out" / "results" / run / "row.json").read_text())
+        gaps.append(abs(round(main_row["ladder_rho"], 2) - ladder[model]))
+        gaps += [abs(round(main_row[f"{name}_auroc"], 2) - base[model, name]) for name, _ in SETS]
+    return math.ceil(100 * max(gaps)) / 100
+
+
 def main(out: str) -> None:
     v = pd.read_csv(DIR / "vs_probes.csv")
     s = pd.read_csv(DIR / "summary.csv")
     assert sorted(v.model.unique()) == sorted(MODELS) and sorted(s.model.unique()) == sorted(MODELS)
     assert set(v.condition) == {c for c, _ in CONDITIONS} and (v.auroc - v.check_auroc).abs().max() < 1e-9
     order = list(MODELS)
+    seeds, gap = tex.word(attention_seeds(v)), f"{largest_gap(v, s):.2f}"
     lines = [
         "\\providecommand{\\tabband}{}",
         "\\providecommand{\\best}[1]{\\textbf{#1}}",
@@ -65,13 +98,13 @@ def main(out: str) -> None:
         "\\caption{%",
         '    \\textbf{Adding the training set of Models Under Pressure to ours increases the AUROC on its main test set and changes little elsewhere.}',
         '    We add their training prompts with their own ratings mapped to our levels.',
-        '    \\emph{Attention:} their attention probe on normalized inputs, as a mean over three seeds (Table~\\ref{tab:mup_auroc_norm}).',
+        f'    \\emph{{Attention:}} their attention probe on normalized inputs, as a mean over {seeds} seeds (Table~\\ref{{tab:mup_auroc_norm}}).',
         '    \\emph{Ours:} the stakes probe fitted on our prompts.',
         '    \\emph{+ their set:} the stakes probe refitted with their training set added.',
         '    \\emph{Their set only:} the stakes probe fitted on their training set alone.',
         '    Bold marks the highest of our three fits in each model.',
         '    The last block gives the order correlation, the mean Spearman correlation between the score and the designed order over the scenarios of the \\evalset{Stakes ladder} set.',
-        '    We fit all three probes on activations that we extracted separately from those of the main results, so the values of Ours differ from those of the stakes probe in Tables~\\ref{tab:ladder} and~\\ref{tab:external_full} by at most 0.03.%',
+        f'    We fit all three probes on activations that we extracted separately from those of the main results, so the values of Ours differ from those of the stakes probe in Tables~\\ref{{tab:ladder}} and~\\ref{{tab:external_full}} by at most {gap}.%',
         "}",
         "\\label{tab:mup_refit}",
         "\\footnotesize",

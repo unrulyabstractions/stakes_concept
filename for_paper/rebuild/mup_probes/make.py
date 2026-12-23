@@ -126,7 +126,7 @@ def load():
 def table(data, variant, metric, label, caption, digits, lo, hi):
     cols = [m for m, *_ in MODELS]
     lines = (
-        [r'\begin{widetable}', r'\centering', r'\caption{%']
+        [r'\begin{table}[!htbp]', r'\centering', r'\caption{%']
         + [f'    {c}' for c in caption]
         + [
             '}',
@@ -159,7 +159,7 @@ def table(data, variant, metric, label, caption, digits, lo, hi):
                     text = rf'\best{{{text}}}'
                 cells.append(rf'\heat{{{shade}}}{{{text}}}')
             lines.append(rf'\quad {SHORT[m]} & ' + ' & '.join(cells) + r' \\')
-    lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{widetable}']
+    lines += [r'\bottomrule', r'\end{tabular}', r'\end{adjustbox}', r'\end{table}']
     # Fallbacks where defs.tex lacks the styling macros. Without colortbl, \heat shades each value
     # with a \colorbox in the same color and scale as the table-style macros, so the cells are
     # still shaded. Where defs.tex defines the macros, these lines do nothing.
@@ -201,7 +201,7 @@ def main():
                 CAP_PROBES,
                 CAP_TRAIN,
                 r'Each value for their probes is a mean over three seeds.',
-                r'The last-token probe uses the last token before the generation prompt.',
+                r'The last-token probe uses the last token before the assistant generation prefix.',
                 r'Bold marks the best probe of each model on each set, and darker cells mark higher values.%',
             ],
             3,
@@ -221,7 +221,7 @@ def main():
                 CAP_PROBES,
                 CAP_TRAIN,
                 r'Each cell for their probes is a mean over three seeds.',
-                r'The last token is the last token before the generation prompt.',
+                r'The last-token probe uses the last token before the assistant generation prefix.',
                 r'Bold marks the best probe of each model on each set, and darker cells indicate higher values.%',
             ],
             3,

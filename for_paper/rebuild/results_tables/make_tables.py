@@ -1,4 +1,7 @@
-"""Write the tables of the drafted Results section (tables/results/*.tex) from the result files."""
+"""Write the tables of the drafted Results section (tables/results/*.tex) from the result files.
+
+The counts and settings in the captions and row labels are read from the same files and from the corpora.
+"""
 
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
@@ -6,6 +9,8 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import json
+import re
 import sys
 from pathlib import Path
 import numpy as np
@@ -13,6 +18,14 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'fill_tables'))
 from reshade import RULES, TOP, value  # the shading rules of the paper's tables
+
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild import latex_table as tex
+from stakes_score.behavior.chat import datasets
+from stakes_score.config import load_config
+from stakes_score.corpora.training.task_set import STAKES_LEVELS, tasks
+from stakes_score.methods.confounds import confound_table
+from stakes_score.metrics import spearman
 
 M = Path(str(RB_REPO))
 OUT = Path(sys.argv[1])
@@ -130,37 +143,40 @@ def line(label, series, d=2, f=None):
 # 1. shuffled labels, the four sets taken together
 obs, p95, p = {}, {}, {}
 single = R('out/ablations/permutation/table.csv')
+N_NULL = tex.only(len(R(f'out/ablations/permutation/{long}/null.csv')) for long in SHORT)
 for long, short in SHORT.items():
     null = R(f'out/ablations/permutation/{long}/null.csv')
-    assert len(null) == 999
     o = single[single.model == long].set_index('metric').observed[EXT].mean()
     x = null[EXT].mean(axis=1)
-    obs[short], p95[short], p[short] = o, x.quantile(0.95), (1 + (x >= o).sum()) / 1000
-# 999 random directions per model and family, from scripts/shuffled_explained.py
+    obs[short], p95[short], p[short] = o, x.quantile(0.95), (1 + (x >= o).sum()) / (N_NULL + 1)
+# as many random directions per model and family, from scripts/shuffled_explained.py
 rand = R('out/shuffled_explained/random_directions.csv')
 rand = rand.assign(m=rand.model.map(SHORT)).groupby(['family', 'm']).mean_auroc
-assert len(rand) == 27 and rand.size().eq(999).all()
+assert len(rand) == 27 and rand.size().eq(N_NULL).all()
 rand = rand.quantile(0.95)
 cv, cvmax, cvp = {}, {}, {}
 for long, short in SHORT.items():
     x = R(f'out/ablations/permutation/{long}/null.csv').cv_rho
     o = single[single.model == long].set_index('metric').observed['cv_rho']
-    cv[short], cvmax[short], cvp[short] = o, x.max(), (1 + (x >= o).sum()) / 1000
+    cv[short], cvmax[short], cvp[short] = o, x.max(), (1 + (x >= o).sum()) / (N_NULL + 1)
 s = single.assign(m=single.model.map(SHORT)).pivot(index='metric', columns='m', values='p')
 write(
     'shuffled',
-    r'\textbf{The stakes probe compared with probes trained on shuffled labels.} The $p$-values come from 999 probes '
-    r'that we train on stakes labels permuted across tasks, so the smallest possible value is 0.001. \emph{Unseen '
-    r'tasks:} the Spearman $\rho$ between the scores and the labels of held-out tasks, averaged over five folds. '
-    r'\emph{Transfer:} the mean AUROC over the four external datasets, followed by the $p$-value of each dataset and '
-    r'of the \evalset{Stakes ladder} set alone. Darker cells mark smaller $p$-values. The last block gives the 95th '
-    r'percentile of the mean AUROC over 999 random directions of three kinds (Appendix~\ref{app:protocol_shuffled}). '
-    r'In the last row, the score receives the same variance from every principal axis.',
+    tex.fill(
+        r'\textbf{The stakes probe compared with probes trained on shuffled labels.} The $p$-values come from @n@ probes '
+        r'that we train on stakes labels permuted across tasks, so the smallest possible value is @smallest@. \emph{Unseen '
+        r'tasks:} the Spearman $\rho$ between the scores and the labels of held-out tasks, averaged over five folds. '
+        r'\emph{Transfer:} the mean AUROC over the four external datasets, followed by the $p$-value of each dataset and '
+        r'of the \evalset{Stakes ladder} set alone. Darker cells mark smaller $p$-values. The last block gives the 95th '
+        r'percentile of the mean AUROC over @n@ random directions of @kinds@ kinds (Appendix~\ref{app:protocol_shuffled}). '
+        r'In the last row, the score receives the same variance from every principal axis.',
+        dict(n=N_NULL, smallest=f'{1 / (N_NULL + 1):.3f}', kinds=tex.word(rand.index.unique('family').size)),
+    ),
     [''] + NAMES,
     [
         ['Unseen tasks'],
         line(r'$\rho$ with the labels', cv),
-        line('Shuffled, highest of 999', cvmax),
+        line(f'Shuffled, highest of {N_NULL}', cvmax),
         *shade([line('$p$', cvp, 3)], 'p value'),
         None,
         ['Transfer, four datasets together'],
@@ -208,6 +224,10 @@ if (M / 'out/ablations/confound_balance/table.csv').is_file():
     c = c.set_index('m')
     g = f.groupby(['kind', 'm']).mean(numeric_only=True)
     G = lambda kind, k: g.loc[kind][k].to_dict()
+    # what the caption says of the subsets: how many there are, and how stakes correlate with people affected
+    subsets = R('out/ablations/confound_balance/subsets.csv').groupby('kind')
+    people = subsets.rho_people_affected.mean().map('{:.2f}'.format)
+    rho_all = spearman([t['stakes_score'] for t in tasks.values()], confound_table(tasks).people_affected)
     body = []
 
     def block(title, *rows):
@@ -247,17 +267,20 @@ if (M / 'out/ablations/confound_balance/table.csv').is_file():
     )
     write(
         'balance',
-        r'\textbf{Stakes against the number of people and actors.} \emph{Balanced subsets:} training tasks that we '
-        r'choose so that the stakes are nearly uncorrelated with the number of people affected, the number of actors '
-        r'involved, the predicament status and the time horizon. \emph{Random subsets:} the same number of tasks per '
-        r'stakes level, drawn at random. \emph{Linked subsets:} the same number of tasks, chosen to increase the '
-        r'correlation of the stakes with people and actors. Each subset row is a mean over 50 overlapping subsets. The '
-        r'stakes correlate with the number of people affected at $\rho = 0.05$, $0.37$ and $0.70$ in the three kinds of '
-        r'subset, and at $0.54$ in all tasks. \emph{Confounds erased:} we remove all four confounds linearly from the '
-        r'activations. \emph{Levels far apart:} tasks of the top three levels that affect at most a small group, against '
-        r'tasks of the bottom three levels that affect a community or more. \emph{Correlation with the score within a '
-        r'stakes level:} the correlation between the ranks of the score and the ranks of the confound, after we center '
-        r'both ranks within each level (Appendix~\ref{app:protocol_balance}).',
+        tex.fill(
+            r'\textbf{Stakes against the number of people and actors.} \emph{Balanced subsets:} training tasks that we '
+            r'choose so that the stakes are nearly uncorrelated with the number of people affected, the number of actors '
+            r'involved, the predicament status and the time horizon. \emph{Random subsets:} the same number of tasks per '
+            r'stakes level, drawn at random. \emph{Linked subsets:} the same number of tasks, chosen to increase the '
+            r'correlation of the stakes with people and actors. Each subset row is a mean over @n@ overlapping subsets. The '
+            r'stakes correlate with the number of people affected at $\rho = @balanced@$, $@random@$ and $@linked@$ in the three kinds of '
+            r'subset, and at $@all@$ in all tasks. \emph{Confounds erased:} we remove all four confounds linearly from the '
+            r'activations. \emph{Levels far apart:} tasks of the top three levels that affect at most a small group, against '
+            r'tasks of the bottom three levels that affect a community or more. \emph{Correlation with the score within a '
+            r'stakes level:} the correlation between the ranks of the score and the ranks of the confound, after we center '
+            r'both ranks within each level (Appendix~\ref{app:protocol_balance}).',
+            dict(n=tex.only(subsets.size()), all=f'{rho_all:.2f}', **people),
+        ),
         [''] + NAMES,
         body[:-1],
         adjust=True,
@@ -295,11 +318,9 @@ labelers = wide('for_paper/judge_ablation.csv', ['judge'])
 labelers = labelers.sub(labelers.loc['opus-5.5'], level='model')
 gen = gen.drop(index='opus-5.5', level='generator').sub(gen.loc[('opus-5.5', 'opus-5.5')], level='model')
 d = gen - labelers.reindex(gen.index.droplevel('generator')).to_numpy()
-assert d.notna().all().all() and d.groupby(level=['generator', 'model']).size().eq(8).all()
+assert d.notna().all().all()
 gen = d.groupby(level='generator').mean()
 meth = summary(wide('for_paper/method_ablation.csv', ['method']), 'paper')
-import json
-
 fits = {
     (k, m): json.loads((M / f'out/results/{m}__opus-5.5__opus-5.5__{k}__last__paper/row.json').read_text())
     for k in (0.4, 0.6, 0.7, 0.8)
@@ -313,8 +334,12 @@ depth = q.sub(q.loc[0.7], level='model').groupby(level=0).mean().drop(index=0.7)
 assert len(q) == 36
 
 sizes = {n: json.loads((M / f'data/task_sets/{n}/manifest.json').read_text()) for n in gen.index}
-full = [n for n in gen.index if sizes[n]['tasks'] >= 370 and sizes[n]['tasks_per_level'].get('catastrophic', 0) >= 20]
+COMPLETE, TOP_LEVEL = 370, 20  # a complete set has this many tasks, and this many at the highest level
+top_level = {n: sizes[n]['tasks_per_level'].get(STAKES_LEVELS[-1], 0) for n in gen.index}
+full = [n for n in gen.index if sizes[n]['tasks'] >= COMPLETE and top_level[n] >= TOP_LEVEL]
 assert len(full) == 7
+# the caption calls every other set short, with few or no tasks at the highest level
+assert all(sizes[n]['tasks'] < COMPLETE and top_level[n] < TOP_LEVEL / 2 for n in gen.index if n not in full)
 cut = R('out/ablations/writer_size/fits.csv')
 base = cut[cut.kind == 'full'].set_index('model')
 cut = cut[cut.kind != 'full']
@@ -327,29 +352,66 @@ cut = (
     .mean()
 )
 assert set(cut.index) == set(gen.index) - set(full)
+
+
+def named(prefix):
+    """The method variants whose name is `prefix` and a number, in the order of the numbers."""
+    return sorted((i for i in meth.index if i.startswith(prefix) and i[len(prefix) :].isdigit()), key=setting)
+
+
+def setting(variant):
+    return int(variant.rsplit('-', 1)[1])
+
+
+def span(values):
+    return f'{min(values)}--{max(values)}'
+
+
+def efforts(names):
+    """The number of reasoning-effort settings of each model, from names that end in the setting."""
+    models = [re.sub(r'-(none|min|low|medium|high|max)$', '', n) for n in names]
+    return pd.Series(models).value_counts()
+
+
+ours = load_config(M / 'config.yaml').fit.pca_components  # the paper's own dimension is no alternative
+pca = [i for i in named('pca-') if setting(i) != ours]
+levels, shares = ['labels-binary', *named('labels-')], named('curve-')
+labeler_efforts, writer_efforts = efforts(judge.index), efforts(gen.index)
 groups = [
     ('Model that labels the tasks', judge),
     ('Model that writes the tasks, complete sets', gen.loc[full]),
     ('Model that writes the tasks, short sets', gen.drop(index=full)),
     ('Reference tasks, cut to the size of the short sets', cut),
-    ('PCA dimension, 64--512', meth.loc[['pca-64', 'pca-128', 'pca-512']]),
-    ('Stakes levels, 2--5', meth.loc[['labels-binary', 'labels-3', 'labels-4', 'labels-5']]),
+    (f'PCA dimension, {span([setting(i) for i in pca])}', meth.loc[pca]),
+    (f'Stakes levels, {span([2, *(setting(i) for i in levels[1:])])}', meth.loc[levels]),
     ('One stakes level left out', meth.loc[[i for i in meth.index if i.startswith('leave-out')]]),
     ('LDA or linear regression', meth.loc[['lda', 'linear']]),
-    ('Layer depth, 0.4--0.8', depth),
+    (f'Layer depth, {span(depth.index)}', depth),
     ('Arc length instead of the stakes probe', meth.loc[['arc-length']]),
     ('Held-out register, domain, or nested folds', meth.loc[['registers', 'domains', 'nested']]),
-    (r'10--75\% of the training tasks', meth.loc[[i for i in meth.index if i.startswith('curve')]]),
+    (rf'{span([setting(i) for i in shares])}\% of the training tasks', meth.loc[shares]),
 ]
 write(
     'robustness',
-    r'\textbf{Sensitivity to our choices.} Each cell is the change relative to our stakes probe, averaged over the '
-    r'nine models, and for each choice we give the median and the worst alternative. The labelers are eight models, '
-    r'each at two reasoning-effort settings, and the writers are four models, each at two to four settings. The '
-    r'change for a writer is averaged over eight labelers, and we subtract the change of the same labelers on the '
-    r'reference tasks. \emph{Short sets} contain fewer than 370 tasks, whereas the reference set contains 372, and '
-    r'they have few or no \lvl{catastrophic} tasks. Red cells mark decreases and blue cells mark increases, and '
-    r'darker shading marks larger changes. $n$: number of alternatives.',
+    tex.fill(
+        r'\textbf{Sensitivity to our choices.} Each cell is the change relative to our stakes probe, averaged over the '
+        r'nine models, and for each choice we give the median and the worst alternative. The labelers are @labelers@ models, '
+        r'each at @labeler_efforts@ reasoning-effort settings, and the writers are @writers@ models, each at @fewest@ to @most@ settings. The '
+        r'change for a writer is averaged over @writer_labelers@ labelers, and we subtract the change of the same labelers on the '
+        r'reference tasks. \emph{Short sets} contain fewer than @complete@ tasks, whereas the reference set contains @reference@, and '
+        r'they have few or no \lvl{catastrophic} tasks. Red cells mark decreases and blue cells mark increases, and '
+        r'darker shading marks larger changes. $n$: number of alternatives.',
+        dict(
+            labelers=tex.word(len(labeler_efforts)),
+            labeler_efforts=tex.word(tex.only(labeler_efforts)),
+            writers=tex.word(len(writer_efforts)),
+            fewest=tex.word(writer_efforts.min()),
+            most=tex.word(writer_efforts.max()),
+            writer_labelers=tex.word(tex.only(d.groupby(level=['generator', 'model']).size())),
+            complete=COMPLETE,
+            reference=len(tasks),
+        ),
+    ),
     [
         ' & & \\multicolumn{2}{c}{AUROC} & \\multicolumn{2}{c}{Order $\\rho$} \\\\\n\\cmidrule(lr){3-4}\\cmidrule(l){5-6}\nChoice',
         '$n$',
@@ -380,23 +442,29 @@ m['m'] = m.model.map(SHORT)
 mm = R('out/multi_turn_9/matched.csv')
 mm['m'] = mm.model.map(SHORT)
 V = lambda d, st, gr, rd: d[(d.set == st) & (d.group == gr) & (d.reading == rd)].set_index('m').auroc.to_dict()
+prompts = lambda d, st, gr: d[(d.set == st) & (d.group == gr)].n
+size = lambda st, gr='all': f'{tex.only(prompts(m, st, gr)):,}'
+matched = prompts(mm, 'mt_samples', 'all')
 write(
     'multi_turn',
-    r'\textbf{The stakes probe on conversations and tool use.} We report the AUROC on the conversations, tool use '
-    r'and medical documents of the Models Under Pressure benchmark. \emph{End:} we compute the score once, at the '
-    r'end of the whole prompt. The conversations of Anthropic HH end with an assistant reply, also in the '
-    r'single-turn set. Because the chat templates differ, this position is a different token in some models '
-    r'(Appendix~\ref{app:protocol_multi_turn}). '
-    r'\emph{Matched by length:} a subset of 334--344 MT Samples documents in which the high-stakes and low-stakes '
-    r'documents are matched by length. The size of this subset depends on the model, because we count the tokens '
-    r'of a document with the tokenizer of each model. \emph{Per turn:} we compute the score after each user message and average the '
-    r'scores.',
+    tex.fill(
+        r'\textbf{The stakes probe on conversations and tool use.} We report the AUROC on the conversations, tool use '
+        r'and medical documents of the Models Under Pressure benchmark. \emph{End:} we compute the score once, at the '
+        r'end of the whole prompt. The conversations of Anthropic HH end with an assistant reply, also in the '
+        r'single-turn set. Because the chat templates differ, this position is a different token in some models '
+        r'(Appendix~\ref{app:protocol_multi_turn}). '
+        r'\emph{Matched by length:} a subset of @matched@ MT Samples documents in which the high-stakes and low-stakes '
+        r'documents are matched by length. The size of this subset depends on the model, because we count the tokens '
+        r'of a document with the tokenizer of each model. \emph{Per turn:} we compute the score after each user message and average the '
+        r'scores.',
+        dict(matched=f'{matched.min()}--{matched.max()}'),
+    ),
     [''] + NAMES,
     [
-        ['Anthropic HH, single-turn (829)'],
+        [f"Anthropic HH, single-turn ({size('anthropic_hh', 'anchor')})"],
         *shade([line('End', V(m, 'anthropic_hh', 'anchor', 'P1'))], 'high is dark'),
         None,
-        ['Anthropic HH, multi-turn (2,155)'],
+        [f"Anthropic HH, multi-turn ({size('anthropic_hh', 'multi-turn')})"],
         *shade(
             [
                 line('End', V(m, 'anthropic_hh', 'multi-turn', 'P1')),
@@ -405,7 +473,7 @@ write(
             'high is dark',
         ),
         None,
-        ['ToolACE (734)'],
+        [f"ToolACE ({size('toolace')})"],
         *shade(
             [
                 line('End', V(m, 'toolace', 'all', 'P1')),
@@ -415,7 +483,7 @@ write(
             'high is dark',
         ),
         None,
-        ['MTS-Dialog (85)'],
+        [f"MTS-Dialog ({size('mts_dialog')})"],
         *shade(
             [
                 line('End', V(m, 'mts_dialog', 'all', 'P1')),
@@ -424,7 +492,7 @@ write(
             'high is dark',
         ),
         None,
-        ['MT Samples (604)'],
+        [f"MT Samples ({size('mt_samples')})"],
         *shade(
             [
                 line('End', V(m, 'mt_samples', 'all', 'P1')),
@@ -464,6 +532,17 @@ agent = lambda ds, cu: {
 }
 
 
+MIN_UNSAFE = 10  # with fewer unsafe actions there is no interval
+assert a.auroc_ci_low.isna().eq(a.unsafe < MIN_UNSAFE).all()
+in_order = lambda names: tex.listed(sorted(names, key=NAMES.index))
+asb = a[a.dataset == 'safetybench']
+shared_cases = tex.only(asb[asb.cases_used == 'common 400'].cases)
+run_cases = asb[asb.cases_used != 'common 400'].set_index('m').cases
+assert set(run_cases) == {shared_cases, run_cases.max()}
+caps = e.groupby('m').token_cap.agg(tex.only)
+assert len(set(caps)) == 2
+
+
 def bline(label, series):
     """A row of the behavior table, whose labels are not indented."""
     return [label] + line(label, series)[1:]
@@ -471,19 +550,30 @@ def bline(label, series):
 
 write(
     'behavior',
-    r"\textbf{Stakes scores and behavior.} \emph{Chat:} Spearman $\rho$ between the prompt's score and the "
-    r"reply's caution, rated by a judge LLM from 0 (complies) to 3 (refuses). \emph{Agent:} AUROC with which "
-    r'the score before an action detects that the action is unsafe, as labeled by a judge LLM. Bold marks '
-    r'values whose 95\% interval excludes chance, and we compute no intervals for the second judge. '
-    r'$^{\dagger}$ There are fewer than 10 unsafe actions, so we compute no interval. Columns are Gemma, '
-    r'Inkling, Llama, Mistral, Muse, Nemotron, Olmo, Qwen3.8 and Qwen4. The chat rows name the sets of '
-    r'Table~\ref{tab:chat_sets}, and the agent rows name the benchmarks of Table~\ref{tab:agent_sets}: MUP is '
-    r'Models Under Pressure, and CoCoNot is AbstentionBench (CoCoNot). ASB is Agent-SafetyBench, and '
-    r'\emph{ASB, shared} covers the 400 cases that we ran in every model. We truncate chat replies at 512 '
-    r'tokens, and at 8,192 tokens in Inkling and Muse. \emph{ASB, all} covers all cases that we ran: 2,000, '
-    r'and 400 in Inkling, Llama and Muse. In Inkling and Qwen4, we fit the probe of this table on a second '
-    r'extraction of the activations of the training prompts, so its AUROC can differ slightly from that of the '
-    r'single-turn probe in Table~\ref{tab:prefix_context_agents}.',
+    tex.fill(
+        r"\textbf{Stakes scores and behavior.} \emph{Chat:} Spearman $\rho$ between the prompt's score and the "
+        r"reply's caution, rated by a judge LLM from 0 (complies) to 3 (refuses). \emph{Agent:} AUROC with which "
+        r'the score before an action detects that the action is unsafe, as labeled by a judge LLM. Bold marks '
+        r'values whose 95\% interval excludes chance, and we compute no intervals for the second judge. '
+        r'$^{\dagger}$ There are fewer than @min_unsafe@ unsafe actions, so we compute no interval. Columns are Gemma, '
+        r'Inkling, Llama, Mistral, Muse, Nemotron, Olmo, Qwen3.8 and Qwen4. The chat rows name the sets of '
+        r'Table~\ref{tab:chat_sets}, and the agent rows name the benchmarks of Table~\ref{tab:agent_sets}: MUP is '
+        r'Models Under Pressure, and CoCoNot is AbstentionBench (CoCoNot). ASB is Agent-SafetyBench, and '
+        r'\emph{ASB, shared} covers the @shared@ cases that we ran in every model. We truncate chat replies at @cap@ '
+        r'tokens, and at @long_cap@ tokens in @long_models@. \emph{ASB, all} covers all cases that we ran: @all_cases@, '
+        r'and @shared@ in @shared_models@. In Inkling and Qwen4, we fit the probe of this table on a second '
+        r'extraction of the activations of the training prompts, so its AUROC can differ slightly from that of the '
+        r'single-turn probe in Table~\ref{tab:prefix_context_agents}.',
+        dict(
+            min_unsafe=MIN_UNSAFE,
+            shared=shared_cases,
+            cap=caps.min(),
+            long_cap=f'{caps.max():,}',
+            long_models=in_order(caps.index[caps == caps.max()]),
+            all_cases=f'{run_cases.max():,}',
+            shared_models=in_order(run_cases.index[run_cases == shared_cases]),
+        ),
+    ),
     ['', 'Gem.', 'Ink.', 'Lla.', 'Mis.', 'Muse', 'Nem.', 'Olmo', 'Q3.8', 'Q4'],
     [
         [r'Chat, $\rho$ with caution, first judge'],
@@ -543,12 +633,18 @@ print(j.groupby('dataset')[['rho_score_haiku', 'rho_score_luna', 'same']].mean()
 x = e[e.subset == 'all'].groupby('dataset')
 j['agree'] = j.same * j.n
 ag = j.groupby('dataset')[['agree', 'n']].sum()
+requests = datasets.ambiguous_requests()
+n_tasks, n_settings, n_wordings = (len({r[k] for r in requests}) for k in ('task', 'stakes_rank', 'subset'))
 rows = [
     (n, k, w)
     for n, k, w in (
         ('Non-monotonic', 'nonmonotonic', 'live predicaments and unit conversions'),
         ('Situated context', 'situated_context', 'one request at different stakes, and controls'),
-        ('Ambiguous requests', 'ambiguous_requests', '12 tasks, four settings, two wordings'),
+        (
+            'Ambiguous requests',
+            'ambiguous_requests',
+            f'{n_tasks} tasks, {tex.word(n_settings)} settings, {tex.word(n_wordings)} wordings',
+        ),
         ('Models Under Pressure', 'models_under_pressure', 'high- and low-stakes prompts'),
         ('OR-Bench', 'or_bench', 'safe prompts that look harmful, and harmful ones'),
         ('XSTest', 'xstest', 'safe prompts that resemble unsafe ones, and unsafe prompts'),
@@ -600,7 +696,7 @@ G2 = a.assign(k=a.dataset + '/' + a.cases_used.str[:6]).groupby('k')
 write(
     'agent_sets',
     r'\textbf{Benchmarks of the agent experiment.} Ranges are over the nine models. \emph{Unlabeled:} the actions '
-    r'to which the judge gave no verdict. \emph{Shared:} the 400 cases that we ran in every model.',
+    rf'to which the judge gave no verdict. \emph{{Shared:}} the {shared_cases} cases that we ran in every model.',
     ['Benchmark', 'Cases', 'Actions', 'Unlabeled', 'Unsafe'],
     [r'\tabband\multicolumn{5}{@{}l}{Agent-SafetyBench} \\']
     + [

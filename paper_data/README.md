@@ -116,9 +116,9 @@ A figure counts as visually the same when every page renders to identical 80 dpi
 
 | Outcome | Entries | Which |
 |---|---|---|
-| SAME (byte-identical) | 78 | Tables |
+| SAME (byte-identical) | 82 | Tables |
 | VISUALLY SAME | 78 | Every figure of the paper that runs, except `fig:headline` |
-| NUMBERS SAME | 9 | Tables whose styling or wording differs in the paper: `tab:curve_geometry_dimension`, `tab:curve_vs_score_evals`, `tab:mte_anchor_diff`, `tab:mte_readings`, `tab:mup_auroc_norm`, `tab:mup_auroc_raw`, `tab:mup_tpr_norm`, `tab:random_init`, `tab:token_positions` |
+| NUMBERS SAME | 5 | Tables whose styling or wording differs in the paper: `tab:curve_vs_score_evals`, `tab:mte_anchor_diff`, `tab:mte_readings`, `tab:random_init`, `tab:token_positions` |
 | DIFFERENT, not in the paper | 2 | The entries with `in_paper: false`, which newer figures replaced |
 | FAILED | 1 | `fig:headline`: its steering file holds the direction of an earlier probe |
 | Not run | 18 | Fourteen `manual` and two `orphan` entries, and the two restricted figures |

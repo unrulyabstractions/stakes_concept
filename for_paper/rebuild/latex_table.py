@@ -20,6 +20,28 @@ def thousands(n):
     return f'{n:,}'.replace(',', '{,}')
 
 
+WORDS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten')
+
+
+def word(n):
+    """A count up to ten as a word, for a caption."""
+    return WORDS[n]
+
+
+def listed(names):
+    """'A, B and C'."""
+    *first, last = names
+    return f"{', '.join(first)} and {last}" if first else last
+
+
+def only(values):
+    """The one value that all of `values` share."""
+    found = set(values)
+    if len(found) != 1:
+        raise ValueError(f'expected one value, found {sorted(found)}')
+    return found.pop()
+
+
 def shades(cells, top=45):
     """The shade of each printed two-decimal cell of a column: 0 at its lowest value and `top` at its highest.
 

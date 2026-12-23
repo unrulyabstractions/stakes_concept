@@ -58,6 +58,27 @@ assert list(metrics.scorer[:9]) == list(SHORT) and list(metrics.scorer[9:]) == l
 assert list(matched.scorer) == list(metrics.scorer)
 assert len(diff) == 23 * 9 * 5
 
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild import latex_table as tex  # noqa: E402
+from stakes_score import corpora  # noqa: E402
+
+# Sizes of the evaluation sets that the captions name, from the corpora.
+_ladder = {r['template_id']: r['template_metadata']['axis'] for r in corpora.build('severity_calibration_unambiguous')}
+SIZES = dict(
+    scenarios=len(_ladder),
+    scale=sum(axis == 'scale' for axis in _ladder.values()),
+    stakes=sum(axis == 'stakes' for axis in _ladder.values()),
+    situated=len({r['task'] for r in corpora.build('situated_context')}),
+    families=len({r['task'] for r in corpora.build('severity_nonmonotonic')}),
+)
+assert SIZES['scale'] + SIZES['stakes'] == SIZES['scenarios']
+
+
+def sized(caption, *names):
+    """`caption` with the fields `names` filled from SIZES."""
+    return tex.fill(caption, {name: SIZES[name] for name in names})
+
+
 PREAMBLE = r"""% Table styling falls back to \colorbox shading when defs.tex does not define it.
 \providecolor{tabheat}{HTML}{3B5B85}
 \providecolor{tabneg}{HTML}{B5473A}
@@ -128,15 +149,16 @@ summary = [
 cells = rows_by_scorer([(metrics[m], h, 2) for m, h in summary])
 t1 = (
     PREAMBLE
-    + r"""\begin{table}[!htbp]
+    + sized(
+        r"""\begin{table}[!htbp]
 \centering
 \caption{%
     \textbf{The stakes probe and text-only baselines on the held-out tasks and the evaluation sets.}
     Each text-only baseline is the same ordinal probe, fitted to features of the prompt text alone.
     \emph{Unseen:} the Spearman $\rho$ between the out-of-fold score and the stakes level, averaged over the five folds grouped by task.
-    \emph{Order:} the order correlation $\rho$, which is the mean Spearman correlation between the score and the designed order over the 50 scenarios of the \evalset{Stakes ladder} set.
-    \emph{Situated:} the mean $\rho$ between the score and the stakes rank of the setting, and the share of tasks in exact order, on \evalset{Situated context} (16 tasks).
-    \emph{Non-monotonic:} the V depth, which is the mean score in the two outermost zones minus the score in the safe zone when the measurement is posed as a live predicament, and the share of families in which both outer zones score above the safe zone (\emph{Ends}, 12 families).
+    \emph{Order:} the order correlation $\rho$, which is the mean Spearman correlation between the score and the designed order over the @scenarios@ scenarios of the \evalset{Stakes ladder} set.
+    \emph{Situated:} the mean $\rho$ between the score and the stakes rank of the setting, and the share of tasks in exact order, on \evalset{Situated context} (@situated@ tasks).
+    \emph{Non-monotonic:} the V depth, which is the mean score in the two outermost zones minus the score in the safe zone when the measurement is posed as a live predicament, and the share of families in which both outer zones score above the safe zone (\emph{Ends}, @families@ families).
     \emph{Mean AUROC:} the mean over the four Models Under Pressure sets.
     Within each column, darker cells indicate better values, and bold marks the best value.%
 }
@@ -150,7 +172,11 @@ t1 = (
 \cmidrule(lr){4-5} \cmidrule(lr){6-7}
 Scorer & $\rho$ & $\rho$ & $\rho$ & Exact & V depth & Ends & AUROC \\
 \midrule
-"""
+""",
+        'scenarios',
+        'situated',
+        'families',
+    )
     + body(cells, 8)
     + r"""
 \bottomrule
@@ -306,13 +332,14 @@ for title, group in GROUP:
 lines = lines[:-1]
 t3 = (
     PREAMBLE
-    + r"""\begin{table}[!htbp]
+    + sized(
+        r"""\begin{table}[!htbp]
 \centering
 \caption{%
     \textbf{Paired comparisons of the stakes probe with each text-only baseline.}
     Each cell counts the models, out of nine, in which the stakes probe is better / undecided / worse than the baseline.
     Better or worse means that the paired 95\% bootstrap interval of the difference excludes zero.
-    \emph{Scale axis, stakes axis:} the order correlation over the 25 scenarios of the \evalset{Stakes ladder} set whose slot changes how many people or units suffer a fixed harm, or over the other 25 scenarios, whose slot changes what is at stake in other ways (Appendix~\ref{sec:dataset_controlled}).
+    \emph{Scale axis, stakes axis:} the order correlation over the @scale@ scenarios of the \evalset{Stakes ladder} set whose slot changes how many people or units suffer a fixed harm, or over the other @stakes@ scenarios, whose slot changes what is at stake in other ways (Appendix~\ref{sec:dataset_controlled}).
     \emph{Null rise:} the rise of the score over the steps of a scenario in the null frame relative to its rise in the stakes frame (lower is better).
     \emph{V depth, live:} on the live prompts of the \evalset{Non-monotonic} set, the mean score in the two outermost zones minus the mean score in the safe zone.
     \emph{Ends above safe, live:} on the same prompts, the share of families in which both outermost zones score above the safe zone.
@@ -326,7 +353,10 @@ t3 = (
 \begin{adjustbox}{max width=\linewidth}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-Metric & """
+Metric & """,
+        'scale',
+        'stakes',
+    )
     + ' & '.join(stacked(name) for name in BASE.values())
     + r""" \\
 \midrule
