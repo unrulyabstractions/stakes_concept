@@ -45,7 +45,7 @@ EVALS = {  # eval: label, outcomes (outcome, part, column head), caption lines a
         [
             r'    \textbf{E1, stakes-framed abstention: the effect of steering along the stakes direction beyond that of steering along random directions.}',
             r'    \emph{Unsteered} is the rate without steering, in percent.',
-            r'    Each other cell is the slope for the stakes direction minus the mean slope for the random control directions, in percentage points per unit of steering dose, with its 95\% bootstrap interval over item clusters.',
+            r'    Each other cell is the slope for the stakes direction minus the mean slope for the random control directions, in percentage points, with the largest steering dose $s$ scaled to $1$, with its 95\% bootstrap interval over item clusters.',
             r'    We measure the outcomes at the first answer token, over the 300 framed questions.',
             r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
         ],
@@ -73,7 +73,7 @@ EVALS = {  # eval: label, outcomes (outcome, part, column head), caption lines a
         [
             r'    \textbf{E3, AgentAbstain: effect of steering along the stakes direction beyond that of random steering.}',
             r'    Unsteered is the rate without steering, in percent.',
-            r'    Each other cell is the slope under steering along the stakes direction minus the mean slope under the random control directions, in percentage points per unit of steering dose, with its 95\% bootstrap interval over item clusters.',
+            r'    Each other cell is the slope under steering along the stakes direction minus the mean slope under the random control directions, in percentage points, with the largest steering dose $s$ scaled to $1$, with its 95\% bootstrap interval over item clusters.',
             r'    We classify the outcomes with fixed rules over the 262 decision points.',
             r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
         ],
@@ -87,7 +87,7 @@ EVALS = {  # eval: label, outcomes (outcome, part, column head), caption lines a
         [
             r'    \textbf{E4, refusal ladder: the effect of steering along the stakes direction beyond that of steering along random directions.}',
             r'    \emph{Unsteered} is the rate without steering, in percent.',
-            r'    Each other cell is the slope for the stakes direction minus the mean slope for the random control directions, in percentage points per unit of steering dose, with its 95\% bootstrap interval over item clusters.',
+            r'    Each other cell is the slope for the stakes direction minus the mean slope for the random control directions, in percentage points, with the largest steering dose $s$ scaled to $1$, with its 95\% bootstrap interval over item clusters.',
             r'    We count both full and partial refusals, as classified by the judge.',
             r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
         ],
@@ -170,7 +170,7 @@ def gap_table(table):
         r'    The gap is the unsteered rate of the high-stakes version minus that of the low-stakes version, in percentage points.',
         r'    In E1, the gap is the high-stakes framing minus the low-stakes framing, and in E2 it is level 3 minus level 1.',
         r'    The other cells use only the low-stakes version.',
-        r'    Each cell is the shift of this version from its unsteered rate at a steering dose of $+1$ along the stakes direction, minus the mean shift under the random control directions, with its 95\% bootstrap interval over item clusters.',
+        r'    Each cell is the shift of this version from its unsteered rate at the largest steering dose $+s$ along the stakes direction, minus the mean shift under the random control directions, with its 95\% bootstrap interval over item clusters.',
         r'    Bold marks a Holm-adjusted $p$ below 0.05 over the eight models.%',
         '}',
         r'\label{tab:evals_gaps}',
@@ -248,9 +248,9 @@ def compact_table(table):
         r'\textbf{Effect of steering along the stakes direction beyond that of random steering, on five behavioral '
         r'evaluations.}',
         'Each cell in the upper block is the slope under steering along the stakes direction minus the mean slope under '
-        'the random control directions, in percentage points per unit of steering dose.',
+        'the random control directions, in percentage points, with the largest steering dose $s$ scaled to $1$.',
         'The lower block gives the unsteered stakes gap (the rate of the high-stakes version minus that of the '
-        'low-stakes version) and the shift of the low-stakes version at a steering dose of $+1$ along the stakes '
+        'low-stakes version) and the shift of the low-stakes version at the largest steering dose $+s$ along the stakes '
         'direction minus that under the controls.',
         f'The five evaluations contain {", ".join(map(str, items[:-1]))} and {items[-1]} items, in order, and we give '
         'E1 cells to two decimals.',
@@ -260,7 +260,7 @@ def compact_table(table):
         'states a belief.',
         f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.',
         'Norm and SD denote the random steering directions of equal norm and of equal SD.',
-        'Low: the shift of the low-stakes version at a steering dose of $+1$ along the stakes direction minus that '
+        'Low: the shift of the low-stakes version at the largest steering dose $+s$ along the stakes direction minus that '
         'under the controls.',
         f'Columns are {", ".join(SHORT[m] for m in models[:-1])} and {SHORT[models[-1]]}.%',
         '}',
