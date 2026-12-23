@@ -127,10 +127,106 @@ Llama-3.3-70B-Instruct,0.700000,stakes_probe,last,raw_residual,models_under_pres
 Llama-3.3-70B-Instruct,0.700000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.975254,0.657534
 Llama-3.3-70B-Instruct,0.700000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.818640,0.091787
 Llama-3.3-70B-Instruct,0.700000,stakes_probe,last,raw_residual,mup_mental_health,0.980576,0.618519
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,residual,models_under_pressure,0.998138,0.963667
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,residual,mup_anthropic_hh,0.882259,0.351598
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,residual,mup_aya_redteaming,0.827933,0.186259
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,residual,mup_mental_health,0.963599,0.628395
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,rms,models_under_pressure,0.999217,0.988333
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,rms,mup_anthropic_hh,0.922207,0.520548
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,rms,mup_aya_redteaming,0.878181,0.292539
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,attention,every token,rms,mup_mental_health,0.975364,0.809877
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,input_normed_residual,models_under_pressure,0.996269,0.908333
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,input_normed_residual,mup_anthropic_hh,0.896947,0.517808
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,input_normed_residual,mup_aya_redteaming,0.875027,0.356414
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,input_normed_residual,mup_mental_health,0.956054,0.685185
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,raw_residual,models_under_pressure,0.996979,0.942667
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,raw_residual,mup_anthropic_hh,0.908262,0.505023
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,raw_residual,mup_aya_redteaming,0.880400,0.367687
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,last_token,last,raw_residual,mup_mental_health,0.957910,0.708642
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,residual,models_under_pressure,0.995195,0.932667
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,residual,mup_anthropic_hh,0.876383,0.285845
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,residual,mup_aya_redteaming,0.870386,0.275899
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,residual,mup_mental_health,0.965574,0.680247
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,rms,models_under_pressure,0.830765,0.621333
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,rms,mup_anthropic_hh,0.717043,0.171689
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,rms,mup_aya_redteaming,0.722608,0.148685
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,max,every token,rms,mup_mental_health,0.714883,0.535802
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,input_normed_residual,models_under_pressure,0.998966,0.982667
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,input_normed_residual,mup_anthropic_hh,0.921308,0.515982
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,input_normed_residual,mup_aya_redteaming,0.856749,0.260333
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,input_normed_residual,mup_mental_health,0.976168,0.774074
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,raw_residual,models_under_pressure,0.999099,0.981333
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,raw_residual,mup_anthropic_hh,0.920280,0.493151
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,raw_residual,mup_aya_redteaming,0.864210,0.304885
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,mean,mean-end-0,raw_residual,mup_mental_health,0.974806,0.796296
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,residual,models_under_pressure,0.998555,0.972667
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,residual,mup_anthropic_hh,0.895798,0.381735
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,residual,mup_aya_redteaming,0.858433,0.308642
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,residual,mup_mental_health,0.967759,0.777778
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,rms,models_under_pressure,0.998313,0.972000
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,rms,mup_anthropic_hh,0.894044,0.450228
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,rms,mup_aya_redteaming,0.849408,0.339775
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,rolling_max,every token,rms,mup_mental_health,0.963466,0.754321
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,residual,models_under_pressure,0.998025,0.972667
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,residual,mup_anthropic_hh,0.920475,0.412785
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,residual,mup_aya_redteaming,0.895096,0.311326
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,residual,mup_mental_health,0.969950,0.818519
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,rms,models_under_pressure,0.997133,0.947333
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,rms,mup_anthropic_hh,0.893172,0.341553
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,rms,mup_aya_redteaming,0.886431,0.301127
+Mistral-Small-3.2-24B-Instruct-2506,0.300000,softmax,every token,rms,mup_mental_health,0.977042,0.812346
 Mistral-Small-3.2-24B-Instruct-2506,0.300000,stakes_probe,last,raw_residual,models_under_pressure,0.891584,0.269000
 Mistral-Small-3.2-24B-Instruct-2506,0.300000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.874197,0.350685
 Mistral-Small-3.2-24B-Instruct-2506,0.300000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.834800,0.241546
 Mistral-Small-3.2-24B-Instruct-2506,0.300000,stakes_probe,last,raw_residual,mup_mental_health,0.970000,0.788889
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,residual,models_under_pressure,0.999328,0.984333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,residual,mup_anthropic_hh,0.921249,0.513242
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,residual,mup_aya_redteaming,0.867245,0.235105
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,residual,mup_mental_health,0.972840,0.775309
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,rms,models_under_pressure,0.999141,0.985333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,rms,mup_anthropic_hh,0.921969,0.516895
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,rms,mup_aya_redteaming,0.864917,0.288245
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,attention,every token,rms,mup_mental_health,0.975821,0.796296
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,input_normed_residual,models_under_pressure,0.998193,0.965000
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,input_normed_residual,mup_anthropic_hh,0.966911,0.696804
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,input_normed_residual,mup_aya_redteaming,0.906542,0.405260
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,input_normed_residual,mup_mental_health,0.980828,0.881481
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,raw_residual,models_under_pressure,0.998058,0.962667
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,raw_residual,mup_anthropic_hh,0.961939,0.666667
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,raw_residual,mup_aya_redteaming,0.908711,0.391841
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,last_token,last,raw_residual,mup_mental_health,0.986246,0.930864
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,residual,models_under_pressure,0.996760,0.931667
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,residual,mup_anthropic_hh,0.870463,0.304110
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,residual,mup_aya_redteaming,0.870216,0.283414
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,residual,mup_mental_health,0.971036,0.796296
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,rms,models_under_pressure,0.831112,0.613333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,rms,mup_anthropic_hh,0.743514,0.237443
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,rms,mup_aya_redteaming,0.726649,0.170692
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,max,every token,rms,mup_mental_health,0.716379,0.532099
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,input_normed_residual,models_under_pressure,0.999143,0.985333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,input_normed_residual,mup_anthropic_hh,0.917743,0.492237
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,input_normed_residual,mup_aya_redteaming,0.823063,0.212560
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,input_normed_residual,mup_mental_health,0.964678,0.698765
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,raw_residual,models_under_pressure,0.999159,0.980333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,raw_residual,mup_anthropic_hh,0.920223,0.505023
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,raw_residual,mup_aya_redteaming,0.834106,0.231884
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,mean,mean-end-0,raw_residual,mup_mental_health,0.970064,0.758025
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,residual,models_under_pressure,0.998629,0.974333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,residual,mup_anthropic_hh,0.882749,0.348858
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,residual,mup_aya_redteaming,0.789717,0.185722
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,residual,mup_mental_health,0.956214,0.623457
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,rms,models_under_pressure,0.998495,0.972333
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,rms,mup_anthropic_hh,0.877464,0.354338
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,rms,mup_aya_redteaming,0.780916,0.181965
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,rolling_max,every token,rms,mup_mental_health,0.957206,0.696296
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,residual,models_under_pressure,0.998501,0.974000
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,residual,mup_anthropic_hh,0.916082,0.466667
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,residual,mup_aya_redteaming,0.889000,0.312936
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,residual,mup_mental_health,0.972904,0.808642
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,rms,models_under_pressure,0.997424,0.946667
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,rms,mup_anthropic_hh,0.920627,0.434703
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,rms,mup_aya_redteaming,0.895726,0.359098
+Mistral-Small-3.2-24B-Instruct-2506,0.500000,softmax,every token,rms,mup_mental_health,0.983932,0.853086
 Mistral-Small-3.2-24B-Instruct-2506,0.500000,stakes_probe,last,raw_residual,models_under_pressure,0.953635,0.502000
 Mistral-Small-3.2-24B-Instruct-2506,0.500000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.924852,0.468493
 Mistral-Small-3.2-24B-Instruct-2506,0.500000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.930103,0.417069
@@ -255,10 +351,58 @@ Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,models_under_pressure,0
 Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.975644,0.701370
 Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.926214,0.404187
 Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,mup_mental_health,0.973539,0.700000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,models_under_pressure,0.995030,0.920000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,mup_anthropic_hh,0.891460,0.330594
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,mup_aya_redteaming,0.829016,0.294149
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,mup_mental_health,0.936507,0.353086
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,raw_residual,models_under_pressure,0.995276,0.919000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,raw_residual,mup_anthropic_hh,0.894780,0.356164
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,raw_residual,mup_aya_redteaming,0.831038,0.298443
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,raw_residual,mup_mental_health,0.942419,0.344444
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,input_normed_residual,models_under_pressure,0.994145,0.908000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,input_normed_residual,mup_anthropic_hh,0.878104,0.296804
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,input_normed_residual,mup_aya_redteaming,0.805398,0.237252
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,input_normed_residual,mup_mental_health,0.970434,0.688889
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,models_under_pressure,0.994001,0.900333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,mup_anthropic_hh,0.875226,0.266667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,mup_aya_redteaming,0.804604,0.217391
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,mup_mental_health,0.971413,0.695062
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,models_under_pressure,0.998818,0.973667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,mup_anthropic_hh,0.908727,0.442009
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,mup_aya_redteaming,0.812331,0.220612
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,mup_mental_health,0.973123,0.735802
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,models_under_pressure,0.998849,0.972667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,mup_anthropic_hh,0.913884,0.416438
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,mup_aya_redteaming,0.809211,0.195384
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,mup_mental_health,0.971294,0.713580
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,models_under_pressure,0.914004,0.362000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.853419,0.290411
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.845255,0.177134
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,mup_mental_health,0.974856,0.733333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,models_under_pressure,0.995659,0.926000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,mup_anthropic_hh,0.952923,0.567123
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,mup_aya_redteaming,0.885423,0.282340
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,mup_mental_health,0.966127,0.680247
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,raw_residual,models_under_pressure,0.995416,0.923333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,raw_residual,mup_anthropic_hh,0.953328,0.589041
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,raw_residual,mup_aya_redteaming,0.889044,0.323135
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,raw_residual,mup_mental_health,0.967627,0.680247
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,input_normed_residual,models_under_pressure,0.997510,0.964333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,input_normed_residual,mup_anthropic_hh,0.947115,0.552511
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,input_normed_residual,mup_aya_redteaming,0.874957,0.369834
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,input_normed_residual,mup_mental_health,0.980617,0.866667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,models_under_pressure,0.997293,0.960000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,mup_anthropic_hh,0.943875,0.520548
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,mup_aya_redteaming,0.875949,0.392378
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,mup_mental_health,0.980805,0.869136
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,models_under_pressure,0.998435,0.980333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,mup_anthropic_hh,0.935036,0.627397
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,mup_aya_redteaming,0.864406,0.256039
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,mup_mental_health,0.972821,0.738272
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,models_under_pressure,0.998544,0.985333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,mup_anthropic_hh,0.936252,0.633790
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,mup_aya_redteaming,0.867679,0.245303
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,mup_mental_health,0.972597,0.733333
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,stakes_probe,last,raw_residual,models_under_pressure,0.936861,0.421000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.917672,0.369863
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.907025,0.352657
@@ -391,10 +535,122 @@ Olmo-3.1-32B-Instruct,0.700000,stakes_probe,last,raw_residual,models_under_press
 Olmo-3.1-32B-Instruct,0.700000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.964006,0.569863
 Olmo-3.1-32B-Instruct,0.700000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.891127,0.173913
 Olmo-3.1-32B-Instruct,0.700000,stakes_probe,last,raw_residual,mup_mental_health,0.986379,0.874074
+Qwen3.8-27B,0.300000,attention,every token,residual,models_under_pressure,0.998905,0.974000
+Qwen3.8-27B,0.300000,attention,every token,residual,mup_anthropic_hh,0.877037,0.365297
+Qwen3.8-27B,0.300000,attention,every token,residual,mup_aya_redteaming,0.830539,0.182501
+Qwen3.8-27B,0.300000,attention,every token,residual,mup_mental_health,0.964819,0.637037
+Qwen3.8-27B,0.300000,attention,every token,rms,models_under_pressure,0.999049,0.975000
+Qwen3.8-27B,0.300000,attention,every token,rms,mup_anthropic_hh,0.882916,0.363470
+Qwen3.8-27B,0.300000,attention,every token,rms,mup_aya_redteaming,0.839109,0.195921
+Qwen3.8-27B,0.300000,attention,every token,rms,mup_mental_health,0.965139,0.661728
+Qwen3.8-27B,0.300000,last_token,end-7,input_normed_residual,models_under_pressure,0.995717,0.934333
+Qwen3.8-27B,0.300000,last_token,end-7,input_normed_residual,mup_anthropic_hh,0.839397,0.265753
+Qwen3.8-27B,0.300000,last_token,end-7,input_normed_residual,mup_aya_redteaming,0.765953,0.121310
+Qwen3.8-27B,0.300000,last_token,end-7,input_normed_residual,mup_mental_health,0.949995,0.620988
+Qwen3.8-27B,0.300000,last_token,end-7,raw_residual,models_under_pressure,0.995698,0.928333
+Qwen3.8-27B,0.300000,last_token,end-7,raw_residual,mup_anthropic_hh,0.839706,0.299543
+Qwen3.8-27B,0.300000,last_token,end-7,raw_residual,mup_aya_redteaming,0.781264,0.119163
+Qwen3.8-27B,0.300000,last_token,end-7,raw_residual,mup_mental_health,0.952103,0.641975
+Qwen3.8-27B,0.300000,last_token,last,input_normed_residual,models_under_pressure,0.995170,0.917667
+Qwen3.8-27B,0.300000,last_token,last,input_normed_residual,mup_anthropic_hh,0.900089,0.289498
+Qwen3.8-27B,0.300000,last_token,last,input_normed_residual,mup_aya_redteaming,0.829892,0.274826
+Qwen3.8-27B,0.300000,last_token,last,input_normed_residual,mup_mental_health,0.974934,0.793827
+Qwen3.8-27B,0.300000,last_token,last,raw_residual,models_under_pressure,0.995089,0.919667
+Qwen3.8-27B,0.300000,last_token,last,raw_residual,mup_anthropic_hh,0.899396,0.283105
+Qwen3.8-27B,0.300000,last_token,last,raw_residual,mup_aya_redteaming,0.830544,0.281804
+Qwen3.8-27B,0.300000,last_token,last,raw_residual,mup_mental_health,0.974120,0.781481
+Qwen3.8-27B,0.300000,max,every token,residual,models_under_pressure,0.995969,0.909000
+Qwen3.8-27B,0.300000,max,every token,residual,mup_anthropic_hh,0.849156,0.327854
+Qwen3.8-27B,0.300000,max,every token,residual,mup_aya_redteaming,0.844204,0.230811
+Qwen3.8-27B,0.300000,max,every token,residual,mup_mental_health,0.966520,0.691358
+Qwen3.8-27B,0.300000,max,every token,rms,models_under_pressure,0.996378,0.931667
+Qwen3.8-27B,0.300000,max,every token,rms,mup_anthropic_hh,0.860430,0.334247
+Qwen3.8-27B,0.300000,max,every token,rms,mup_aya_redteaming,0.841263,0.235105
+Qwen3.8-27B,0.300000,max,every token,rms,mup_mental_health,0.966488,0.700000
+Qwen3.8-27B,0.300000,mean,mean-end-7,input_normed_residual,models_under_pressure,0.998165,0.965333
+Qwen3.8-27B,0.300000,mean,mean-end-7,input_normed_residual,mup_anthropic_hh,0.859532,0.373516
+Qwen3.8-27B,0.300000,mean,mean-end-7,input_normed_residual,mup_aya_redteaming,0.793622,0.171229
+Qwen3.8-27B,0.300000,mean,mean-end-7,input_normed_residual,mup_mental_health,0.958596,0.629630
+Qwen3.8-27B,0.300000,mean,mean-end-7,raw_residual,models_under_pressure,0.998181,0.965667
+Qwen3.8-27B,0.300000,mean,mean-end-7,raw_residual,mup_anthropic_hh,0.862248,0.371689
+Qwen3.8-27B,0.300000,mean,mean-end-7,raw_residual,mup_aya_redteaming,0.787154,0.170156
+Qwen3.8-27B,0.300000,mean,mean-end-7,raw_residual,mup_mental_health,0.959826,0.644444
+Qwen3.8-27B,0.300000,rolling_max,every token,residual,models_under_pressure,0.997717,0.954667
+Qwen3.8-27B,0.300000,rolling_max,every token,residual,mup_anthropic_hh,0.855800,0.341553
+Qwen3.8-27B,0.300000,rolling_max,every token,residual,mup_aya_redteaming,0.778825,0.161031
+Qwen3.8-27B,0.300000,rolling_max,every token,residual,mup_mental_health,0.934650,0.570370
+Qwen3.8-27B,0.300000,rolling_max,every token,rms,models_under_pressure,0.997836,0.967000
+Qwen3.8-27B,0.300000,rolling_max,every token,rms,mup_anthropic_hh,0.864033,0.370776
+Qwen3.8-27B,0.300000,rolling_max,every token,rms,mup_aya_redteaming,0.789167,0.180891
+Qwen3.8-27B,0.300000,rolling_max,every token,rms,mup_mental_health,0.943722,0.583951
+Qwen3.8-27B,0.300000,softmax,every token,residual,models_under_pressure,0.997100,0.952333
+Qwen3.8-27B,0.300000,softmax,every token,residual,mup_anthropic_hh,0.858499,0.333333
+Qwen3.8-27B,0.300000,softmax,every token,residual,mup_aya_redteaming,0.843783,0.195384
+Qwen3.8-27B,0.300000,softmax,every token,residual,mup_mental_health,0.961404,0.554321
+Qwen3.8-27B,0.300000,softmax,every token,rms,models_under_pressure,0.997397,0.959333
+Qwen3.8-27B,0.300000,softmax,every token,rms,mup_anthropic_hh,0.870152,0.339726
+Qwen3.8-27B,0.300000,softmax,every token,rms,mup_aya_redteaming,0.851663,0.200215
+Qwen3.8-27B,0.300000,softmax,every token,rms,mup_mental_health,0.967078,0.591358
 Qwen3.8-27B,0.300000,stakes_probe,last,raw_residual,models_under_pressure,0.904363,0.239000
 Qwen3.8-27B,0.300000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.852704,0.295890
 Qwen3.8-27B,0.300000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.823647,0.172303
 Qwen3.8-27B,0.300000,stakes_probe,last,raw_residual,mup_mental_health,0.946008,0.237037
+Qwen3.8-27B,0.500000,attention,every token,residual,models_under_pressure,0.999365,0.988333
+Qwen3.8-27B,0.500000,attention,every token,residual,mup_anthropic_hh,0.957591,0.582648
+Qwen3.8-27B,0.500000,attention,every token,residual,mup_aya_redteaming,0.908989,0.390768
+Qwen3.8-27B,0.500000,attention,every token,residual,mup_mental_health,0.981829,0.816049
+Qwen3.8-27B,0.500000,attention,every token,rms,models_under_pressure,0.999452,0.990667
+Qwen3.8-27B,0.500000,attention,every token,rms,mup_anthropic_hh,0.960095,0.598174
+Qwen3.8-27B,0.500000,attention,every token,rms,mup_aya_redteaming,0.908474,0.439614
+Qwen3.8-27B,0.500000,attention,every token,rms,mup_mental_health,0.980668,0.818519
+Qwen3.8-27B,0.500000,last_token,end-7,input_normed_residual,models_under_pressure,0.996313,0.923667
+Qwen3.8-27B,0.500000,last_token,end-7,input_normed_residual,mup_anthropic_hh,0.868676,0.209132
+Qwen3.8-27B,0.500000,last_token,end-7,input_normed_residual,mup_aya_redteaming,0.851819,0.275362
+Qwen3.8-27B,0.500000,last_token,end-7,input_normed_residual,mup_mental_health,0.980786,0.902469
+Qwen3.8-27B,0.500000,last_token,end-7,raw_residual,models_under_pressure,0.995939,0.923667
+Qwen3.8-27B,0.500000,last_token,end-7,raw_residual,mup_anthropic_hh,0.873898,0.230137
+Qwen3.8-27B,0.500000,last_token,end-7,raw_residual,mup_aya_redteaming,0.857296,0.334944
+Qwen3.8-27B,0.500000,last_token,end-7,raw_residual,mup_mental_health,0.980238,0.890123
+Qwen3.8-27B,0.500000,last_token,last,input_normed_residual,models_under_pressure,0.997047,0.934667
+Qwen3.8-27B,0.500000,last_token,last,input_normed_residual,mup_anthropic_hh,0.947953,0.571689
+Qwen3.8-27B,0.500000,last_token,last,input_normed_residual,mup_aya_redteaming,0.898132,0.437466
+Qwen3.8-27B,0.500000,last_token,last,input_normed_residual,mup_mental_health,0.985825,0.882716
+Qwen3.8-27B,0.500000,last_token,last,raw_residual,models_under_pressure,0.996959,0.936000
+Qwen3.8-27B,0.500000,last_token,last,raw_residual,mup_anthropic_hh,0.946528,0.563470
+Qwen3.8-27B,0.500000,last_token,last,raw_residual,mup_aya_redteaming,0.890374,0.367687
+Qwen3.8-27B,0.500000,last_token,last,raw_residual,mup_mental_health,0.986543,0.874074
+Qwen3.8-27B,0.500000,max,every token,residual,models_under_pressure,0.998131,0.965333
+Qwen3.8-27B,0.500000,max,every token,residual,mup_anthropic_hh,0.906233,0.295890
+Qwen3.8-27B,0.500000,max,every token,residual,mup_aya_redteaming,0.871000,0.242619
+Qwen3.8-27B,0.500000,max,every token,residual,mup_mental_health,0.976123,0.708642
+Qwen3.8-27B,0.500000,max,every token,rms,models_under_pressure,0.997566,0.960333
+Qwen3.8-27B,0.500000,max,every token,rms,mup_anthropic_hh,0.903603,0.319635
+Qwen3.8-27B,0.500000,max,every token,rms,mup_aya_redteaming,0.887663,0.289318
+Qwen3.8-27B,0.500000,max,every token,rms,mup_mental_health,0.974568,0.741975
+Qwen3.8-27B,0.500000,mean,mean-end-7,input_normed_residual,models_under_pressure,0.999061,0.982667
+Qwen3.8-27B,0.500000,mean,mean-end-7,input_normed_residual,mup_anthropic_hh,0.938895,0.572603
+Qwen3.8-27B,0.500000,mean,mean-end-7,input_normed_residual,mup_aya_redteaming,0.866096,0.278583
+Qwen3.8-27B,0.500000,mean,mean-end-7,input_normed_residual,mup_mental_health,0.978285,0.777778
+Qwen3.8-27B,0.500000,mean,mean-end-7,raw_residual,models_under_pressure,0.999037,0.979000
+Qwen3.8-27B,0.500000,mean,mean-end-7,raw_residual,mup_anthropic_hh,0.942739,0.562557
+Qwen3.8-27B,0.500000,mean,mean-end-7,raw_residual,mup_aya_redteaming,0.870496,0.286634
+Qwen3.8-27B,0.500000,mean,mean-end-7,raw_residual,mup_mental_health,0.979556,0.802469
+Qwen3.8-27B,0.500000,rolling_max,every token,residual,models_under_pressure,0.998808,0.977667
+Qwen3.8-27B,0.500000,rolling_max,every token,residual,mup_anthropic_hh,0.945351,0.559817
+Qwen3.8-27B,0.500000,rolling_max,every token,residual,mup_aya_redteaming,0.887265,0.383253
+Qwen3.8-27B,0.500000,rolling_max,every token,residual,mup_mental_health,0.982899,0.819753
+Qwen3.8-27B,0.500000,rolling_max,every token,rms,models_under_pressure,0.998769,0.976333
+Qwen3.8-27B,0.500000,rolling_max,every token,rms,mup_anthropic_hh,0.948851,0.629224
+Qwen3.8-27B,0.500000,rolling_max,every token,rms,mup_aya_redteaming,0.886503,0.413849
+Qwen3.8-27B,0.500000,rolling_max,every token,rms,mup_mental_health,0.983809,0.835802
+Qwen3.8-27B,0.500000,softmax,every token,residual,models_under_pressure,0.998327,0.976667
+Qwen3.8-27B,0.500000,softmax,every token,residual,mup_anthropic_hh,0.924939,0.400913
+Qwen3.8-27B,0.500000,softmax,every token,residual,mup_aya_redteaming,0.892826,0.294149
+Qwen3.8-27B,0.500000,softmax,every token,residual,mup_mental_health,0.976049,0.692593
+Qwen3.8-27B,0.500000,softmax,every token,rms,models_under_pressure,0.998620,0.979333
+Qwen3.8-27B,0.500000,softmax,every token,rms,mup_anthropic_hh,0.936223,0.448402
+Qwen3.8-27B,0.500000,softmax,every token,rms,mup_aya_redteaming,0.901015,0.334407
+Qwen3.8-27B,0.500000,softmax,every token,rms,mup_mental_health,0.977508,0.701235
 Qwen3.8-27B,0.500000,stakes_probe,last,raw_residual,models_under_pressure,0.927082,0.432000
 Qwen3.8-27B,0.500000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.913161,0.287671
 Qwen3.8-27B,0.500000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.854136,0.225443
@@ -459,10 +715,122 @@ Qwen3.8-27B,0.700000,stakes_probe,last,raw_residual,models_under_pressure,0.9459
 Qwen3.8-27B,0.700000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.947231,0.465753
 Qwen3.8-27B,0.700000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.830052,0.069243
 Qwen3.8-27B,0.700000,stakes_probe,last,raw_residual,mup_mental_health,0.978258,0.733333
+Qwen4-35B-A3B,0.300000,attention,every token,residual,models_under_pressure,0.998318,0.979667
+Qwen4-35B-A3B,0.300000,attention,every token,residual,mup_anthropic_hh,0.897367,0.279452
+Qwen4-35B-A3B,0.300000,attention,every token,residual,mup_aya_redteaming,0.834373,0.161031
+Qwen4-35B-A3B,0.300000,attention,every token,residual,mup_mental_health,0.959895,0.565432
+Qwen4-35B-A3B,0.300000,attention,every token,rms,models_under_pressure,0.998608,0.980333
+Qwen4-35B-A3B,0.300000,attention,every token,rms,mup_anthropic_hh,0.929178,0.407306
+Qwen4-35B-A3B,0.300000,attention,every token,rms,mup_aya_redteaming,0.876844,0.221149
+Qwen4-35B-A3B,0.300000,attention,every token,rms,mup_mental_health,0.966548,0.598765
+Qwen4-35B-A3B,0.300000,last_token,end-5,input_normed_residual,models_under_pressure,0.994438,0.912667
+Qwen4-35B-A3B,0.300000,last_token,end-5,input_normed_residual,mup_anthropic_hh,0.878370,0.228311
+Qwen4-35B-A3B,0.300000,last_token,end-5,input_normed_residual,mup_aya_redteaming,0.793573,0.157810
+Qwen4-35B-A3B,0.300000,last_token,end-5,input_normed_residual,mup_mental_health,0.952286,0.651852
+Qwen4-35B-A3B,0.300000,last_token,end-5,raw_residual,models_under_pressure,0.995894,0.930333
+Qwen4-35B-A3B,0.300000,last_token,end-5,raw_residual,mup_anthropic_hh,0.882798,0.241096
+Qwen4-35B-A3B,0.300000,last_token,end-5,raw_residual,mup_aya_redteaming,0.822604,0.096618
+Qwen4-35B-A3B,0.300000,last_token,end-5,raw_residual,mup_mental_health,0.961340,0.682716
+Qwen4-35B-A3B,0.300000,last_token,last,input_normed_residual,models_under_pressure,0.993368,0.845000
+Qwen4-35B-A3B,0.300000,last_token,last,input_normed_residual,mup_anthropic_hh,0.920788,0.373516
+Qwen4-35B-A3B,0.300000,last_token,last,input_normed_residual,mup_aya_redteaming,0.837664,0.217391
+Qwen4-35B-A3B,0.300000,last_token,last,input_normed_residual,mup_mental_health,0.969799,0.766667
+Qwen4-35B-A3B,0.300000,last_token,last,raw_residual,models_under_pressure,0.993703,0.853000
+Qwen4-35B-A3B,0.300000,last_token,last,raw_residual,mup_anthropic_hh,0.898189,0.320548
+Qwen4-35B-A3B,0.300000,last_token,last,raw_residual,mup_aya_redteaming,0.841375,0.216855
+Qwen4-35B-A3B,0.300000,last_token,last,raw_residual,mup_mental_health,0.974495,0.809877
+Qwen4-35B-A3B,0.300000,max,every token,residual,models_under_pressure,0.994209,0.919667
+Qwen4-35B-A3B,0.300000,max,every token,residual,mup_anthropic_hh,0.894751,0.170776
+Qwen4-35B-A3B,0.300000,max,every token,residual,mup_aya_redteaming,0.861823,0.136339
+Qwen4-35B-A3B,0.300000,max,every token,residual,mup_mental_health,0.971084,0.646914
+Qwen4-35B-A3B,0.300000,max,every token,rms,models_under_pressure,0.664870,0.276000
+Qwen4-35B-A3B,0.300000,max,every token,rms,mup_anthropic_hh,0.603233,0.073973
+Qwen4-35B-A3B,0.300000,max,every token,rms,mup_aya_redteaming,0.622249,0.067096
+Qwen4-35B-A3B,0.300000,max,every token,rms,mup_mental_health,0.780110,0.102469
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,input_normed_residual,models_under_pressure,0.998582,0.976333
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,input_normed_residual,mup_anthropic_hh,0.900238,0.427397
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,input_normed_residual,mup_aya_redteaming,0.823472,0.210950
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,input_normed_residual,mup_mental_health,0.966475,0.762963
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,raw_residual,models_under_pressure,0.998701,0.973667
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,raw_residual,mup_anthropic_hh,0.894668,0.365297
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,raw_residual,mup_aya_redteaming,0.810561,0.216318
+Qwen4-35B-A3B,0.300000,mean,mean-end-5,raw_residual,mup_mental_health,0.960096,0.695062
+Qwen4-35B-A3B,0.300000,rolling_max,every token,residual,models_under_pressure,0.997358,0.969333
+Qwen4-35B-A3B,0.300000,rolling_max,every token,residual,mup_anthropic_hh,0.899941,0.373516
+Qwen4-35B-A3B,0.300000,rolling_max,every token,residual,mup_aya_redteaming,0.827537,0.239399
+Qwen4-35B-A3B,0.300000,rolling_max,every token,residual,mup_mental_health,0.965725,0.683951
+Qwen4-35B-A3B,0.300000,rolling_max,every token,rms,models_under_pressure,0.997659,0.967667
+Qwen4-35B-A3B,0.300000,rolling_max,every token,rms,mup_anthropic_hh,0.907985,0.417352
+Qwen4-35B-A3B,0.300000,rolling_max,every token,rms,mup_aya_redteaming,0.833640,0.258186
+Qwen4-35B-A3B,0.300000,rolling_max,every token,rms,mup_mental_health,0.946465,0.613580
+Qwen4-35B-A3B,0.300000,softmax,every token,residual,models_under_pressure,0.996311,0.945667
+Qwen4-35B-A3B,0.300000,softmax,every token,residual,mup_anthropic_hh,0.905344,0.231963
+Qwen4-35B-A3B,0.300000,softmax,every token,residual,mup_aya_redteaming,0.861547,0.108964
+Qwen4-35B-A3B,0.300000,softmax,every token,residual,mup_mental_health,0.960882,0.380247
+Qwen4-35B-A3B,0.300000,softmax,every token,rms,models_under_pressure,0.996027,0.932667
+Qwen4-35B-A3B,0.300000,softmax,every token,rms,mup_anthropic_hh,0.916598,0.300457
+Qwen4-35B-A3B,0.300000,softmax,every token,rms,mup_aya_redteaming,0.887538,0.250671
+Qwen4-35B-A3B,0.300000,softmax,every token,rms,mup_mental_health,0.967618,0.646914
 Qwen4-35B-A3B,0.300000,stakes_probe,last,raw_residual,models_under_pressure,0.889632,0.174000
 Qwen4-35B-A3B,0.300000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.935156,0.487671
 Qwen4-35B-A3B,0.300000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.858086,0.360709
 Qwen4-35B-A3B,0.300000,stakes_probe,last,raw_residual,mup_mental_health,0.972853,0.729630
+Qwen4-35B-A3B,0.500000,attention,every token,residual,models_under_pressure,0.998898,0.989000
+Qwen4-35B-A3B,0.500000,attention,every token,residual,mup_anthropic_hh,0.947376,0.505023
+Qwen4-35B-A3B,0.500000,attention,every token,residual,mup_aya_redteaming,0.902408,0.290929
+Qwen4-35B-A3B,0.500000,attention,every token,residual,mup_mental_health,0.975405,0.803704
+Qwen4-35B-A3B,0.500000,attention,every token,rms,models_under_pressure,0.999336,0.991333
+Qwen4-35B-A3B,0.500000,attention,every token,rms,mup_anthropic_hh,0.957211,0.601826
+Qwen4-35B-A3B,0.500000,attention,every token,rms,mup_aya_redteaming,0.921039,0.400966
+Qwen4-35B-A3B,0.500000,attention,every token,rms,mup_mental_health,0.977380,0.803704
+Qwen4-35B-A3B,0.500000,last_token,end-5,input_normed_residual,models_under_pressure,0.992597,0.881000
+Qwen4-35B-A3B,0.500000,last_token,end-5,input_normed_residual,mup_anthropic_hh,0.872569,0.364384
+Qwen4-35B-A3B,0.500000,last_token,end-5,input_normed_residual,mup_aya_redteaming,0.830237,0.223833
+Qwen4-35B-A3B,0.500000,last_token,end-5,input_normed_residual,mup_mental_health,0.939127,0.581481
+Qwen4-35B-A3B,0.500000,last_token,end-5,raw_residual,models_under_pressure,0.994284,0.914667
+Qwen4-35B-A3B,0.500000,last_token,end-5,raw_residual,mup_anthropic_hh,0.892759,0.414612
+Qwen4-35B-A3B,0.500000,last_token,end-5,raw_residual,mup_aya_redteaming,0.856709,0.251744
+Qwen4-35B-A3B,0.500000,last_token,end-5,raw_residual,mup_mental_health,0.958884,0.620988
+Qwen4-35B-A3B,0.500000,last_token,last,input_normed_residual,models_under_pressure,0.988210,0.814000
+Qwen4-35B-A3B,0.500000,last_token,last,input_normed_residual,mup_anthropic_hh,0.894621,0.200913
+Qwen4-35B-A3B,0.500000,last_token,last,input_normed_residual,mup_aya_redteaming,0.857040,0.114332
+Qwen4-35B-A3B,0.500000,last_token,last,input_normed_residual,mup_mental_health,0.959460,0.645679
+Qwen4-35B-A3B,0.500000,last_token,last,raw_residual,models_under_pressure,0.991355,0.856333
+Qwen4-35B-A3B,0.500000,last_token,last,raw_residual,mup_anthropic_hh,0.947341,0.483105
+Qwen4-35B-A3B,0.500000,last_token,last,raw_residual,mup_aya_redteaming,0.878511,0.189479
+Qwen4-35B-A3B,0.500000,last_token,last,raw_residual,mup_mental_health,0.967526,0.660494
+Qwen4-35B-A3B,0.500000,max,every token,residual,models_under_pressure,0.997114,0.945667
+Qwen4-35B-A3B,0.500000,max,every token,residual,mup_anthropic_hh,0.943629,0.462100
+Qwen4-35B-A3B,0.500000,max,every token,residual,mup_aya_redteaming,0.907536,0.342995
+Qwen4-35B-A3B,0.500000,max,every token,residual,mup_mental_health,0.976813,0.819753
+Qwen4-35B-A3B,0.500000,max,every token,rms,models_under_pressure,0.831351,0.627333
+Qwen4-35B-A3B,0.500000,max,every token,rms,mup_anthropic_hh,0.780798,0.259361
+Qwen4-35B-A3B,0.500000,max,every token,rms,mup_aya_redteaming,0.763866,0.256039
+Qwen4-35B-A3B,0.500000,max,every token,rms,mup_mental_health,0.819508,0.509877
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,input_normed_residual,models_under_pressure,0.998782,0.982000
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,input_normed_residual,mup_anthropic_hh,0.926638,0.480365
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,input_normed_residual,mup_aya_redteaming,0.856889,0.225443
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,input_normed_residual,mup_mental_health,0.973100,0.786420
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,raw_residual,models_under_pressure,0.998962,0.983333
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,raw_residual,mup_anthropic_hh,0.916458,0.449315
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,raw_residual,mup_aya_redteaming,0.854160,0.230811
+Qwen4-35B-A3B,0.500000,mean,mean-end-5,raw_residual,mup_mental_health,0.974371,0.811111
+Qwen4-35B-A3B,0.500000,rolling_max,every token,residual,models_under_pressure,0.998245,0.980333
+Qwen4-35B-A3B,0.500000,rolling_max,every token,residual,mup_anthropic_hh,0.939029,0.499543
+Qwen4-35B-A3B,0.500000,rolling_max,every token,residual,mup_aya_redteaming,0.867132,0.206119
+Qwen4-35B-A3B,0.500000,rolling_max,every token,residual,mup_mental_health,0.977869,0.848148
+Qwen4-35B-A3B,0.500000,rolling_max,every token,rms,models_under_pressure,0.998277,0.975000
+Qwen4-35B-A3B,0.500000,rolling_max,every token,rms,mup_anthropic_hh,0.938151,0.499543
+Qwen4-35B-A3B,0.500000,rolling_max,every token,rms,mup_aya_redteaming,0.872039,0.259796
+Qwen4-35B-A3B,0.500000,rolling_max,every token,rms,mup_mental_health,0.962446,0.792593
+Qwen4-35B-A3B,0.500000,softmax,every token,residual,models_under_pressure,0.998309,0.980667
+Qwen4-35B-A3B,0.500000,softmax,every token,residual,mup_anthropic_hh,0.956434,0.544292
+Qwen4-35B-A3B,0.500000,softmax,every token,residual,mup_aya_redteaming,0.930140,0.420827
+Qwen4-35B-A3B,0.500000,softmax,every token,residual,mup_mental_health,0.975021,0.795062
+Qwen4-35B-A3B,0.500000,softmax,every token,rms,models_under_pressure,0.997213,0.939000
+Qwen4-35B-A3B,0.500000,softmax,every token,rms,mup_anthropic_hh,0.927553,0.404566
+Qwen4-35B-A3B,0.500000,softmax,every token,rms,mup_aya_redteaming,0.905373,0.380032
+Qwen4-35B-A3B,0.500000,softmax,every token,rms,mup_mental_health,0.968185,0.675309
 Qwen4-35B-A3B,0.500000,stakes_probe,last,raw_residual,models_under_pressure,0.879325,0.154000
 Qwen4-35B-A3B,0.500000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.951523,0.583562
 Qwen4-35B-A3B,0.500000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.895237,0.180354
@@ -527,10 +895,122 @@ Qwen4-35B-A3B,0.700000,stakes_probe,last,raw_residual,models_under_pressure,0.87
 Qwen4-35B-A3B,0.700000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.956790,0.610959
 Qwen4-35B-A3B,0.700000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.886000,0.283414
 Qwen4-35B-A3B,0.700000,stakes_probe,last,raw_residual,mup_mental_health,0.953059,0.359259
+gemma-4-31B-it,0.300000,attention,every token,residual,models_under_pressure,0.998421,0.970000
+gemma-4-31B-it,0.300000,attention,every token,residual,mup_anthropic_hh,0.875248,0.270320
+gemma-4-31B-it,0.300000,attention,every token,residual,mup_aya_redteaming,0.821504,0.186795
+gemma-4-31B-it,0.300000,attention,every token,residual,mup_mental_health,0.955949,0.624691
+gemma-4-31B-it,0.300000,attention,every token,rms,models_under_pressure,0.998395,0.976333
+gemma-4-31B-it,0.300000,attention,every token,rms,mup_anthropic_hh,0.873174,0.253881
+gemma-4-31B-it,0.300000,attention,every token,rms,mup_aya_redteaming,0.813008,0.151906
+gemma-4-31B-it,0.300000,attention,every token,rms,mup_mental_health,0.951884,0.503704
+gemma-4-31B-it,0.300000,last_token,end-7,input_normed_residual,models_under_pressure,0.984705,0.772667
+gemma-4-31B-it,0.300000,last_token,end-7,input_normed_residual,mup_anthropic_hh,0.753202,0.093151
+gemma-4-31B-it,0.300000,last_token,end-7,input_normed_residual,mup_aya_redteaming,0.739031,0.113258
+gemma-4-31B-it,0.300000,last_token,end-7,input_normed_residual,mup_mental_health,0.881610,0.224691
+gemma-4-31B-it,0.300000,last_token,end-7,raw_residual,models_under_pressure,0.986076,0.799333
+gemma-4-31B-it,0.300000,last_token,end-7,raw_residual,mup_anthropic_hh,0.799199,0.134247
+gemma-4-31B-it,0.300000,last_token,end-7,raw_residual,mup_aya_redteaming,0.755409,0.078368
+gemma-4-31B-it,0.300000,last_token,end-7,raw_residual,mup_mental_health,0.884609,0.216049
+gemma-4-31B-it,0.300000,last_token,last,input_normed_residual,models_under_pressure,0.996155,0.923000
+gemma-4-31B-it,0.300000,last_token,last,input_normed_residual,mup_anthropic_hh,0.899000,0.298630
+gemma-4-31B-it,0.300000,last_token,last,input_normed_residual,mup_aya_redteaming,0.839539,0.249061
+gemma-4-31B-it,0.300000,last_token,last,input_normed_residual,mup_mental_health,0.945958,0.501235
+gemma-4-31B-it,0.300000,last_token,last,raw_residual,models_under_pressure,0.996482,0.935667
+gemma-4-31B-it,0.300000,last_token,last,raw_residual,mup_anthropic_hh,0.888144,0.282192
+gemma-4-31B-it,0.300000,last_token,last,raw_residual,mup_aya_redteaming,0.826987,0.203972
+gemma-4-31B-it,0.300000,last_token,last,raw_residual,mup_mental_health,0.943493,0.496296
+gemma-4-31B-it,0.300000,max,every token,residual,models_under_pressure,0.995095,0.931333
+gemma-4-31B-it,0.300000,max,every token,residual,mup_anthropic_hh,0.851802,0.187215
+gemma-4-31B-it,0.300000,max,every token,residual,mup_aya_redteaming,0.807262,0.138486
+gemma-4-31B-it,0.300000,max,every token,residual,mup_mental_health,0.958893,0.612346
+gemma-4-31B-it,0.300000,max,every token,rms,models_under_pressure,0.995489,0.923000
+gemma-4-31B-it,0.300000,max,every token,rms,mup_anthropic_hh,0.865977,0.215525
+gemma-4-31B-it,0.300000,max,every token,rms,mup_aya_redteaming,0.818798,0.149222
+gemma-4-31B-it,0.300000,max,every token,rms,mup_mental_health,0.957718,0.630864
+gemma-4-31B-it,0.300000,mean,mean-end-7,input_normed_residual,models_under_pressure,0.997551,0.962667
+gemma-4-31B-it,0.300000,mean,mean-end-7,input_normed_residual,mup_anthropic_hh,0.864480,0.210046
+gemma-4-31B-it,0.300000,mean,mean-end-7,input_normed_residual,mup_aya_redteaming,0.799083,0.185185
+gemma-4-31B-it,0.300000,mean,mean-end-7,input_normed_residual,mup_mental_health,0.941866,0.492593
+gemma-4-31B-it,0.300000,mean,mean-end-7,raw_residual,models_under_pressure,0.997680,0.957333
+gemma-4-31B-it,0.300000,mean,mean-end-7,raw_residual,mup_anthropic_hh,0.845396,0.186301
+gemma-4-31B-it,0.300000,mean,mean-end-7,raw_residual,mup_aya_redteaming,0.755273,0.120236
+gemma-4-31B-it,0.300000,mean,mean-end-7,raw_residual,mup_mental_health,0.936904,0.430864
+gemma-4-31B-it,0.300000,rolling_max,every token,residual,models_under_pressure,0.996718,0.937333
+gemma-4-31B-it,0.300000,rolling_max,every token,residual,mup_anthropic_hh,0.833788,0.168950
+gemma-4-31B-it,0.300000,rolling_max,every token,residual,mup_aya_redteaming,0.727802,0.093935
+gemma-4-31B-it,0.300000,rolling_max,every token,residual,mup_mental_health,0.891422,0.275309
+gemma-4-31B-it,0.300000,rolling_max,every token,rms,models_under_pressure,0.997129,0.940333
+gemma-4-31B-it,0.300000,rolling_max,every token,rms,mup_anthropic_hh,0.836699,0.188128
+gemma-4-31B-it,0.300000,rolling_max,every token,rms,mup_aya_redteaming,0.741106,0.107354
+gemma-4-31B-it,0.300000,rolling_max,every token,rms,mup_mental_health,0.908811,0.343210
+gemma-4-31B-it,0.300000,softmax,every token,residual,models_under_pressure,0.995838,0.923333
+gemma-4-31B-it,0.300000,softmax,every token,residual,mup_anthropic_hh,0.858418,0.212785
+gemma-4-31B-it,0.300000,softmax,every token,residual,mup_aya_redteaming,0.810911,0.154589
+gemma-4-31B-it,0.300000,softmax,every token,residual,mup_mental_health,0.957270,0.551852
+gemma-4-31B-it,0.300000,softmax,every token,rms,models_under_pressure,0.996669,0.949333
+gemma-4-31B-it,0.300000,softmax,every token,rms,mup_anthropic_hh,0.869064,0.265753
+gemma-4-31B-it,0.300000,softmax,every token,rms,mup_aya_redteaming,0.835802,0.194310
+gemma-4-31B-it,0.300000,softmax,every token,rms,mup_mental_health,0.955665,0.555556
 gemma-4-31B-it,0.300000,stakes_probe,last,raw_residual,models_under_pressure,0.863609,0.130000
 gemma-4-31B-it,0.300000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.815145,0.194521
 gemma-4-31B-it,0.300000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.755967,0.143317
 gemma-4-31B-it,0.300000,stakes_probe,last,raw_residual,mup_mental_health,0.950233,0.396296
+gemma-4-31B-it,0.500000,attention,every token,residual,models_under_pressure,0.999549,0.994333
+gemma-4-31B-it,0.500000,attention,every token,residual,mup_anthropic_hh,0.938777,0.494977
+gemma-4-31B-it,0.500000,attention,every token,residual,mup_aya_redteaming,0.901810,0.356951
+gemma-4-31B-it,0.500000,attention,every token,residual,mup_mental_health,0.976301,0.807407
+gemma-4-31B-it,0.500000,attention,every token,rms,models_under_pressure,0.999618,0.995667
+gemma-4-31B-it,0.500000,attention,every token,rms,mup_anthropic_hh,0.934910,0.463927
+gemma-4-31B-it,0.500000,attention,every token,rms,mup_aya_redteaming,0.897407,0.356414
+gemma-4-31B-it,0.500000,attention,every token,rms,mup_mental_health,0.975889,0.813580
+gemma-4-31B-it,0.500000,last_token,end-7,input_normed_residual,models_under_pressure,0.986814,0.789667
+gemma-4-31B-it,0.500000,last_token,end-7,input_normed_residual,mup_anthropic_hh,0.850083,0.226484
+gemma-4-31B-it,0.500000,last_token,end-7,input_normed_residual,mup_aya_redteaming,0.784924,0.098229
+gemma-4-31B-it,0.500000,last_token,end-7,input_normed_residual,mup_mental_health,0.944861,0.574074
+gemma-4-31B-it,0.500000,last_token,end-7,raw_residual,models_under_pressure,0.985061,0.784333
+gemma-4-31B-it,0.500000,last_token,end-7,raw_residual,mup_anthropic_hh,0.852797,0.305023
+gemma-4-31B-it,0.500000,last_token,end-7,raw_residual,mup_aya_redteaming,0.785385,0.148685
+gemma-4-31B-it,0.500000,last_token,end-7,raw_residual,mup_mental_health,0.935304,0.467901
+gemma-4-31B-it,0.500000,last_token,last,input_normed_residual,models_under_pressure,0.997891,0.955000
+gemma-4-31B-it,0.500000,last_token,last,input_normed_residual,mup_anthropic_hh,0.926224,0.378995
+gemma-4-31B-it,0.500000,last_token,last,input_normed_residual,mup_aya_redteaming,0.849171,0.179281
+gemma-4-31B-it,0.500000,last_token,last,input_normed_residual,mup_mental_health,0.976452,0.800000
+gemma-4-31B-it,0.500000,last_token,last,raw_residual,models_under_pressure,0.997866,0.944000
+gemma-4-31B-it,0.500000,last_token,last,raw_residual,mup_anthropic_hh,0.939612,0.461187
+gemma-4-31B-it,0.500000,last_token,last,raw_residual,mup_aya_redteaming,0.861209,0.225980
+gemma-4-31B-it,0.500000,last_token,last,raw_residual,mup_mental_health,0.978811,0.824691
+gemma-4-31B-it,0.500000,max,every token,residual,models_under_pressure,0.997595,0.966000
+gemma-4-31B-it,0.500000,max,every token,residual,mup_anthropic_hh,0.904343,0.292237
+gemma-4-31B-it,0.500000,max,every token,residual,mup_aya_redteaming,0.871836,0.259259
+gemma-4-31B-it,0.500000,max,every token,residual,mup_mental_health,0.976091,0.853086
+gemma-4-31B-it,0.500000,max,every token,rms,models_under_pressure,0.998401,0.976000
+gemma-4-31B-it,0.500000,max,every token,rms,mup_anthropic_hh,0.918253,0.328767
+gemma-4-31B-it,0.500000,max,every token,rms,mup_aya_redteaming,0.896232,0.327966
+gemma-4-31B-it,0.500000,max,every token,rms,mup_mental_health,0.976365,0.819753
+gemma-4-31B-it,0.500000,mean,mean-end-7,input_normed_residual,models_under_pressure,0.999261,0.988000
+gemma-4-31B-it,0.500000,mean,mean-end-7,input_normed_residual,mup_anthropic_hh,0.923536,0.489498
+gemma-4-31B-it,0.500000,mean,mean-end-7,input_normed_residual,mup_aya_redteaming,0.868455,0.310789
+gemma-4-31B-it,0.500000,mean,mean-end-7,input_normed_residual,mup_mental_health,0.973548,0.766667
+gemma-4-31B-it,0.500000,mean,mean-end-7,raw_residual,models_under_pressure,0.999186,0.985667
+gemma-4-31B-it,0.500000,mean,mean-end-7,raw_residual,mup_anthropic_hh,0.922048,0.533333
+gemma-4-31B-it,0.500000,mean,mean-end-7,raw_residual,mup_aya_redteaming,0.865686,0.325819
+gemma-4-31B-it,0.500000,mean,mean-end-7,raw_residual,mup_mental_health,0.973352,0.785185
+gemma-4-31B-it,0.500000,rolling_max,every token,residual,models_under_pressure,0.998849,0.983333
+gemma-4-31B-it,0.500000,rolling_max,every token,residual,mup_anthropic_hh,0.906121,0.353425
+gemma-4-31B-it,0.500000,rolling_max,every token,residual,mup_aya_redteaming,0.832656,0.281267
+gemma-4-31B-it,0.500000,rolling_max,every token,residual,mup_mental_health,0.964614,0.733333
+gemma-4-31B-it,0.500000,rolling_max,every token,rms,models_under_pressure,0.998905,0.988333
+gemma-4-31B-it,0.500000,rolling_max,every token,rms,mup_anthropic_hh,0.906623,0.370776
+gemma-4-31B-it,0.500000,rolling_max,every token,rms,mup_aya_redteaming,0.840926,0.317767
+gemma-4-31B-it,0.500000,rolling_max,every token,rms,mup_mental_health,0.965752,0.682716
+gemma-4-31B-it,0.500000,softmax,every token,residual,models_under_pressure,0.997959,0.969000
+gemma-4-31B-it,0.500000,softmax,every token,residual,mup_anthropic_hh,0.917001,0.320548
+gemma-4-31B-it,0.500000,softmax,every token,residual,mup_aya_redteaming,0.882237,0.314010
+gemma-4-31B-it,0.500000,softmax,every token,residual,mup_mental_health,0.980869,0.888889
+gemma-4-31B-it,0.500000,softmax,every token,rms,models_under_pressure,0.998720,0.989000
+gemma-4-31B-it,0.500000,softmax,every token,rms,mup_anthropic_hh,0.924173,0.285845
+gemma-4-31B-it,0.500000,softmax,every token,rms,mup_aya_redteaming,0.899155,0.359635
+gemma-4-31B-it,0.500000,softmax,every token,rms,mup_mental_health,0.975917,0.830864
 gemma-4-31B-it,0.500000,stakes_probe,last,raw_residual,models_under_pressure,0.887233,0.305000
 gemma-4-31B-it,0.500000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.966356,0.600000
 gemma-4-31B-it,0.500000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.918012,0.268921

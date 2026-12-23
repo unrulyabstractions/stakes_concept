@@ -29,6 +29,19 @@ RUNS = {
         {'refit.tex': 'mup_probes/refit.tex'},
         False,
     ),
+    'for_paper/mup_depths_tex.py': (
+        ['--paper', '{out}', '--csv-dir', '{out}'],
+        ['out/mup_baseline', 'out/mup_baseline_llama', 'out/mup_baseline_depths', 'out/token_probes', 'out/sweeps']
+        + ['out/text_baselines/metrics.csv'],
+        {'tables/mup_probes/depths.tex': 'mup_probes/depths.tex'},
+        False,
+    ),
+    'for_paper/stated_preference_table.py': (
+        ['--paper', '{out}', '--csv', '{out}/stated_preference.csv'],
+        ['out/stated_preference'],
+        {'tables/ask_model/stated_preference.tex': 'ask_model/stated_preference.tex'},
+        False,
+    ),
     'for_paper/rebuild/mup_probes/make.py': (
         ['{out}'],
         ['out/mup_baseline/table.csv', 'out/mup_baseline_llama/table.csv', 'out/token_probes'],
