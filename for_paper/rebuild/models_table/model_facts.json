@@ -1,0 +1,115 @@
+{
+ "gemma-4-31B-it": {
+  "repo": "google/gemma-4-31B-it",
+  "revision": "842da3794eaa0b77d5f08bae87a17459d91ff475",
+  "checkpoint_elements": {
+   "BF16": 31273088876
+  },
+  "hub_parameters": 31273088876,
+  "quantized": false,
+  "blocks": 60,
+  "experts": null,
+  "experts_per_token": null
+ },
+ "Inkling-2-Mini": {
+  "repo": "thinkingmachines/Inkling-2-Mini",
+  "revision": "5703cc202c340ac1bfcaa761345d5fd4cfc1d21c",
+  "checkpoint_elements": {
+   "BF16": 1927217664,
+   "F32": 247848,
+   "F8_E4M3": 5350883328,
+   "U8": 10319560704
+  },
+  "hub_parameters": 26388646440,
+  "quantized": true,
+  "blocks": 24,
+  "experts": 128,
+  "experts_per_token": 8
+ },
+ "Llama-3.3-70B-Instruct": {
+  "repo": "unsloth/Llama-3.3-70B-Instruct",
+  "revision": "99cd0d2c829e92a67c844f9144c2509632e5c87f",
+  "checkpoint_elements": {
+   "BF16": 70553706496
+  },
+  "hub_parameters": 70553706496,
+  "quantized": false,
+  "blocks": 80,
+  "experts": null,
+  "experts_per_token": null
+ },
+ "Mistral-Small-3.2-24B-Instruct-2506": {
+  "repo": "mistralai/Mistral-Small-3.2-24B-Instruct-2506",
+  "revision": "95a6d26c4bfb886c58daf9d3f7332c857cb27b43",
+  "checkpoint_elements": {
+   "BF16": 24011361280
+  },
+  "hub_parameters": 24011361280,
+  "quantized": false,
+  "blocks": 40,
+  "experts": null,
+  "experts_per_token": null
+ },
+ "Muse-Glimmer-30B": {
+  "repo": "meta-models/Muse-Glimmer-30B",
+  "revision": "1b461a261934254dc8f8a1cdce71687c72498b50",
+  "checkpoint_elements": {
+   "BF16": 29776626688
+  },
+  "hub_parameters": 29776626688,
+  "quantized": false,
+  "blocks": 52,
+  "experts": null,
+  "experts_per_token": null
+ },
+ "NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16": {
+  "repo": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "revision": "a9904d24bcc1d289a1950fa9d2b978c47cf903b9",
+  "checkpoint_elements": {
+   "BF16": 32913263168,
+   "F32": 3072
+  },
+  "hub_parameters": 31577937344,
+  "quantized": false,
+  "blocks": 52,
+  "experts": 128,
+  "experts_per_token": 6
+ },
+ "Olmo-3.1-32B-Instruct": {
+  "repo": "allenai/Olmo-3.1-32B-Instruct",
+  "revision": "ac0587e4a7744a551c059d8cd17ba220bc940dae",
+  "checkpoint_elements": {
+   "BF16": 32233522176
+  },
+  "hub_parameters": 32233522176,
+  "quantized": false,
+  "blocks": 64,
+  "experts": null,
+  "experts_per_token": null
+ },
+ "Qwen3.8-27B": {
+  "repo": "Qwen/Qwen3.8-27B",
+  "revision": "37561816e66b5b9153b1b64c10968c18c1e6f4a0",
+  "checkpoint_elements": {
+   "BF16": 27781427952
+  },
+  "hub_parameters": 27781427952,
+  "quantized": false,
+  "blocks": 64,
+  "experts": null,
+  "experts_per_token": null
+ },
+ "Qwen4-35B-A3B": {
+  "repo": "Qwen/Qwen4-35B-A3B",
+  "revision": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+  "checkpoint_elements": {
+   "BF16": 56823261808,
+   "I64": 35
+  },
+  "hub_parameters": 56823261843,
+  "quantized": false,
+  "blocks": 40,
+  "experts": 256,
+  "experts_per_token": 8
+ }
+}
