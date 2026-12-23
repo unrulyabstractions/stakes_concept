@@ -66,7 +66,7 @@ def test_fast_patterns_find_what_the_reference_pattern_finds():
     value = 'aB3' * 12
     hits = [
         'hf_' + value, 'sk-ant-' + value, 'sk-' + value, 'AKIA' + 'A1' * 8, 'ghp_' + value, 'ghs_' + value,
-        'github_pat_' + value, 'rpa_' + 'A1' * 16, 'AIza' + value, 'xoxb-' + value, '-----BEGIN RSA PRIVATE KEY',
+        'github_pat_' + value, 'rpa_' + 'A1' * 16, 'AIza' + value, 'xoxb-' + value, '-----BEGIN RSA ' + 'PRIVATE KEY',
         'API_KEY = "' + value, "Token': '" + value, 'apikey:' + value, 'PASSWORD=' + value, 'client_secret": "' + value,
     ]  # fmt: skip
     misses = ['token: ' + 'a' * 40, 'token = short1', 'sk-short', 'hf_model_name', 'secret ' + value, 'key: ' + value]
