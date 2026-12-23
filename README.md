@@ -19,18 +19,18 @@ PyTorch index. The figure check needs `pdftoppm` (poppler) and `rsvg-convert` (l
 
 ## Pull the data
 
-The inputs of every figure and table sit in a Hugging Face dataset, each file at its path in this repository.
-`paper_data/MANIFEST.json` lists them with their sha256. A pull checks every file and never overwrites a local edit.
-The dataset is public under CC BY 4.0, so a pull needs no login.
+The inputs of every figure and table sit in a Hugging Face dataset.
+`paper_data/MANIFEST.json` lists each file with its sha256 and its path on the Hub. A pull checks every file and never overwrites a local edit.
+The dataset is private for now, so a pull needs `hf auth login` with an account that can read it.
 
 ```
-.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 143 MB
+.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 301 MB
 .venv/bin/python scripts/pull_figure_data.py --figure fig:robustness  # one figure
 ```
 
 `--repo-id` pulls from a mirror of the dataset. Two figures read text that is not ours to
 share and do not rebuild from the pull: `fig:mup_box` and `fig:behavior_agent`. `fig:headline`
-waits on the next data upload. The Hub lacks 8 of its steering files and holds older copies of 22 others.
+stops at its own check: `data/steering/Qwen3.8-27B.npz` holds the direction of an earlier probe, not of the current one.
 
 ## Rebuild the figures
 

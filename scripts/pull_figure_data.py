@@ -23,6 +23,7 @@ import argparse
 import shutil
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -56,34 +57,36 @@ def download(
     todo = local['missing'] + (local['differs'] if overwrite else [])
     report['kept_local_differs'] = [] if overwrite else local['differs']
     with tempfile.TemporaryDirectory(prefix='pull_figure_data_') as tmp:
-        for p in todo:
-            f = manifest['files'][p]
+
+        def fetch(job: tuple[int, str]) -> tuple[str, str]:
+            """Put one file in place; return the report list it belongs to and its line there."""
+            i, p = job
+            f, folder = manifest['files'][p], Path(tmp) / str(i)  # two inputs may be one file on the Hub
             remote = f['hub'] if 'hub' in f else f"{manifest['hf_subdir']}/{p}" if manifest.get('hf_subdir') else p
             original = paper_dir / p[len(PAPER_PREFIX) :] if paper_dir and p.startswith(PAPER_PREFIX) else None
-            if remote is None and original and original.is_file():
-                got = Path(tmp) / 'paper' / p
-                got.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(original, got)
-            elif remote is None:
-                where = 'git' if f.get('git') == 'tracked' else 'the paper repository (--paper-dir)'
-                report['not_on_hub'].append(f'{p}: get it from {where}')
-                continue
-            else:
+            if remote is not None:
                 try:
-                    got = Path(hf_hub_download(repo_id, remote, repo_type='dataset', revision=revision, local_dir=tmp))
+                    got = Path(
+                        hf_hub_download(repo_id, remote, repo_type='dataset', revision=revision, local_dir=str(folder))
+                    )
                 except Exception as exc:  # noqa: BLE001 - report every failure, keep going
-                    report['failed'].append(f'{p}: {type(exc).__name__}: {exc}')
-                    continue
-            if (
-                got.stat().st_size != manifest['files'][p]['bytes']
-                or sha256_file(got) != manifest['files'][p]['sha256']
-            ):
-                report['bad_sha'].append(p)
-                continue
+                    return 'failed', f'{p}: {type(exc).__name__}: {exc}'
+            elif original and original.is_file():
+                folder.mkdir()
+                got = Path(shutil.copyfile(original, folder / original.name))
+            else:
+                where = 'git' if f.get('git') == 'tracked' else 'the paper repository (--paper-dir)'
+                return 'not_on_hub', f'{p}: get it from {where}'
+            if got.stat().st_size != f['bytes'] or sha256_file(got) != f['sha256']:
+                return 'bad_sha', p
             target = dest_root / p
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(got), target)
-            report['pulled'].append(p)
+            return 'pulled', p
+
+        with ThreadPoolExecutor(8) as pool:
+            for outcome, line in pool.map(fetch, enumerate(todo)):
+                report[outcome].append(line)
     return report
 
 
