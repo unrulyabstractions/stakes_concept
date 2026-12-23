@@ -59,6 +59,15 @@ class EvaluateConfig:
 
 
 @dataclass(frozen=True)
+class StabilityConfig:
+    """Settings of the label-noise stability check (stability.py)."""
+
+    curve_noise_levels: tuple[float, ...]  # shares of training tasks relabelled
+    tau: float  # decay, in levels, of the partner level's weight in the 'decaying' scheme
+    replicates: int  # label draws per scheme and noise level
+
+
+@dataclass(frozen=True)
 class Config:
     """The pipeline config, read from config.yaml."""
 
@@ -70,6 +79,7 @@ class Config:
     capture: CaptureConfig | None = None  # None: the paper's legacy cache of one block at 'last'
     models: tuple[str, ...] = ()  # names, slugs or labels (models.select); (): the paper's
     activations_dirs: tuple[Path, ...] = ()  # models dirs to read caches from; (): output_dir
+    stability: StabilityConfig | None = None  # None: the check cannot be run
     init_seed: int | None = None  # set by capture.py --random-init: untrained weights
 
     def model_dir(self, spec):
@@ -97,12 +107,13 @@ class Config:
 
 
 KEYS = {'output_dir', 'hf_cache_dir', 'cache', 'fit', 'evaluate'}
-OPTIONAL_KEYS = {'capture', 'models'}
+OPTIONAL_KEYS = {'capture', 'models', 'stability'}
 CAPTURE_KEYS = {'layers', 'positions', 'limit'}
 CAPTURE_OPTIONAL_KEYS = {'extra_corpora', 'corpora', 'batch_seeds'}
 EVALUATE_KEYS = {'test_resamples', 'level', 'seed', 'permutations', 'variants', 'workers'}
 CACHE_KEYS = {'max_batch_tokens', 'max_batch_size', 'delete_weights', 'force'}
 FIT_KEYS = {'pca_components', 'bcpc', 'ordinal', 'bootstrap'}
+STABILITY_KEYS = {'curve_noise_levels', 'tau', 'replicates'}
 BCPC_KEYS = {'components', 'curve_degree', 'smoothing', 'extension', 'readout_shrinkage', 'readout_iterations'}
 ORDINAL_KEYS = {'exclude_tasks'}
 BOOTSTRAP_KEYS = {'replicates', 'seed'}
@@ -279,6 +290,18 @@ def _evaluate(raw):
     )
 
 
+def _stability(raw):
+    _check_keys(raw, STABILITY_KEYS, 'stability')
+    levels = raw['curve_noise_levels']
+    if not isinstance(levels, list) or not levels or len(set(levels)) != len(levels):
+        raise ValueError('stability.curve_noise_levels must be a nonempty list of distinct shares.')
+    return StabilityConfig(
+        curve_noise_levels=tuple(_number(p, 'stability.curve_noise_levels', 0, 1, low_open=True) for p in levels),
+        tau=_number(raw['tau'], 'stability.tau', 0, low_open=True),
+        replicates=_positive_int(raw['replicates'], 'stability.replicates'),
+    )
+
+
 def load_config(path):
     """Parse `path` into a Config. Relative paths resolve against the config file's folder."""
     path = Path(path)
@@ -293,4 +316,5 @@ def load_config(path):
         evaluate=_evaluate(raw['evaluate']),
         capture=None if raw.get('capture') is None else _capture(raw['capture']),
         models=_str_list(raw.get('models'), 'models'),
+        stability=None if raw.get('stability') is None else _stability(raw['stability']),
     )

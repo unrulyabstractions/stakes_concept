@@ -41,3 +41,9 @@ evaluate:
   permutations: 999          # stakes-label permutations per model, Guttman permutation control
   variants: true             # Bayesian bootstrap check (3 refits; --skip-bootstrap: off)
   workers: null              # processes for the test resamples; null = every CPU
+
+# Label-noise stability check (python -m stakes_score.stability): the curve refitted on swapped labels.
+stability:
+  curve_noise_levels: [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40]  # shares of training tasks relabelled; p = 0 is always run
+  tau: 1.0                   # decaying scheme: a level two away is drawn e^-1 as often as a neighbour
+  replicates: 5              # label draws per scheme and noise level
