@@ -588,7 +588,7 @@ sfa.supxlabel('Doublings above the smallest amount', color=INK, fontsize=7)
 hs = [
     Line2D([], [], color=SLATE, lw=1.1, label='Stakes'),
     Line2D([], [], color=INK, lw=1.1, label='Control'),
-    Line2D([], [], color=GREY, lw=1.1, label='Number only'),
+    Line2D([], [], color=GREY, lw=1.1, label='Label'),
 ]
 sfa.legend(
     handles=hs,

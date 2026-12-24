@@ -136,13 +136,23 @@ def position_values(metric: str) -> dict:
     return out
 
 
+MEDIAN_MODELS = 5  # the last blocks lie at slightly different depths, so few models reach the last grid points
+
+
+def _nan_median(grid, curves):
+    """The grid depths that at least MEDIAN_MODELS curves reach, and the median of the curves that reach them."""
+    ys = np.vstack(curves)
+    reached = np.isfinite(ys).sum(axis=0) >= MEDIAN_MODELS
+    return grid[reached], np.nanmedian(ys[:, reached], axis=0)
+
+
 def depth_median(metric: str, grid=np.linspace(0, 1, 201)):
-    """Median over the nine models of each curve linearly interpolated onto a common depth grid."""
+    """Median over the models of each curve, linearly interpolated onto a common depth grid up to its last block."""
     ys = []
     for m in ORDER:
         f = LAYERS[m]
-        ys.append(np.interp(grid, f["x"], f[metric]))
-    return grid, np.median(np.vstack(ys), axis=0)
+        ys.append(np.interp(grid, f["x"], f[metric], left=np.nan, right=np.nan))
+    return _nan_median(grid, ys)
 
 
 # ---------------------------------------------------------------- panels
@@ -361,8 +371,10 @@ def load_direction(folder: str | None = None):
 
 def _median_curve(table, column: str, grid=np.linspace(0, 1, 201)):
     """Median over the models of `column` against x, each curve linearly interpolated (as depth_median)."""
-    ys = [np.interp(grid, g["x"], g[column]) for _, g in table.groupby("model", sort=False)]
-    return grid, np.median(np.vstack(ys), axis=0)
+    ys = [
+        np.interp(grid, g["x"], g[column], left=np.nan, right=np.nan) for _, g in table.groupby("model", sort=False)
+    ]
+    return _nan_median(grid, ys)
 
 
 def _depth_axis(ax, xlabel: bool) -> None:

@@ -17,6 +17,7 @@ RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out
 import sys as _rb_sys
 
 _rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
 from for_paper.rebuild.latex_table import half_up  # noqa: E402
 
 import json
@@ -644,7 +645,7 @@ for j, (rd, col, lab, mk) in enumerate(
             **({'linewidths': 0} | kw if j == 0 else kw),
         )
 ax.axvline(0, color=REF, lw=0.8, ls=':')
-ax.set_xlim(-0.45, 1.1)
+ax.set_xlim(-0.62, 1.1)
 ax.axvline(1, color=REF, lw=0.8, ls=':')
 ax.text(0.04, -0.95, r'$\log q$', color=MUTED, fontsize=6.5, ha='left', va='bottom')
 ax.text(0.96, -0.95, r'$q$', color=MUTED, fontsize=6.5, ha='right', va='bottom')
@@ -669,6 +670,7 @@ ax.text(1.03, -0.95, 'rank', color=MUTED, fontsize=6.5, ha='left', va='bottom')
 style(ax, 'c  Log amount or rank', 'Error ratio, log / rank')
 ax.tick_params(axis='y', labelleft=False)
 ax.set_ylim(-1.1, len(MODELS) - 0.4)
+check_inside(*axes)
 hs = [
     Line2D([], [], color=SLATE, marker='o', lw=1.0, markersize=4, label='Exponential'),
     Line2D([], [], color=SLATE_TINT, marker='s', lw=1.0, markersize=4, label='Logarithm'),

@@ -143,6 +143,9 @@ def build_tables():
     return drift, null
 
 
+MEDIAN_MODELS = 5  # the median is drawn only at depths and tokens that at least this many models have
+
+
 def draw(drift, null):
     theme.use()
     fig = theme.figure('col', 3.0)
@@ -162,7 +165,7 @@ def draw(drift, null):
             ax.plot(f['offset'], f[col], **theme.model_style(name))
             curves.append(np.interp(grid_depth, f['offset'], f[col], left=np.nan, right=np.nan))
         curves = np.array(curves)
-        enough = np.isfinite(curves).sum(0) >= 5  # the median only where most models have a block
+        enough = np.isfinite(curves).sum(0) >= MEDIAN_MODELS
         ax.plot(
             grid_depth[enough], np.nanmedian(curves[:, enough], axis=0), color=theme.ACCENT, lw=theme.LW_DATA, zorder=4
         )
@@ -177,7 +180,8 @@ def draw(drift, null):
             ax2.plot(ends['x'], ends[col], **theme.model_style(name))
             pooled = f[f['x'] > 9]
             ax2.plot(pooled['x'], pooled[col], 'o', color=theme.CONTEXT, ms=theme.MS_SMALL, zorder=2)
-        med = pos.groupby('x')[col].median()
+        by_x = pos.groupby('x')[col]
+        med = by_x.median()[by_x.count() >= MEDIAN_MODELS]
         ax2.plot(med.index[med.index <= 9], med[med.index <= 9], color=theme.ACCENT, lw=theme.LW_DATA, zorder=4)
         ax2.plot(med.index[med.index > 9], med[med.index > 9], 'o', color=theme.ACCENT, ms=theme.MS, zorder=5)
         ax2.set_xticks([0, 3, 6, 9, POS_X['mean'], POS_X['max']], ['0', '3', '6', '9', 'mean', 'max'])

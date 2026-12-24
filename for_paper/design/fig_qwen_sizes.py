@@ -3,7 +3,7 @@
   (a) the seven level centroids and the curve through them in BCPC1-2, one small panel per size, with
       Qwen3.8 27B (dashed frame) as the reference
   (b) ladder rho, unseen-task rho and the mean AUROC over the four external sets against size
-  (c) cosine fit F and bend over chord against size
+  (c) cosine fit F and curvature (bend over chord) against size
 
 Qwen3.8 27B is drawn as open circles in its own column at the right of (b) and (c), the three series
 side by side so that no marker hides another.
@@ -31,7 +31,7 @@ T.use()
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, REPO)
 from for_paper.rebuild.latex_table import half_up  # noqa: E402
-from stakes_score.fitting import curve as C  # noqa: E402
+from stakes_score.fitting.bcpc import Bcpc  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = args[0] if args else os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs"))
@@ -50,13 +50,15 @@ assert set(m.index) == {s for s, _, _ in SIZES} | {ANCHOR}, m.index
 
 
 def arch(slug):
-    """(centroids, curve points) in BCPC1-2, the curve cut between the very_low and catastrophic positions."""
-    z = np.load(os.path.join(REPO, "for_paper", "cache", slug, "bcpc", "model.npz"))
-    cent, coef = z["centroids"], z["curve_coefficients"]
-    u = C.closest_on_curve(C.Polynomial(coef, (-0.5, 1.5)), cent)
-    p = C.Polynomial(coef, (0.0, 1.0))
-    uu = np.linspace(min(u[0], u[-1]), max(u[0], u[-1]), 400)
-    return cent[:, :2], p(uu)[:, :2]
+    """(centroids, curve points) in BCPC1-2, the curve cut between the very_low and catastrophic positions, which
+    are the closest points of the arc length. The sign of a component is arbitrary, so BCPC2 is signed here so that
+    the middle level lies above the two ends at every size."""
+    model = Bcpc.from_arrays(dict(np.load(os.path.join(REPO, "for_paper", "cache", slug, "bcpc", "model.npz"))))
+    cent = model.centroids
+    u = model.curve.parameters(cent, model.transform, model.reach)
+    cur = model.curve.points_at(np.linspace(min(u[0], u[-1]), max(u[0], u[-1]), 400))
+    up = np.array([1.0, np.sign(cent[len(cent) // 2, 1] - cent[[0, -1], 1].mean())])
+    return cent[:, :2] * up, cur[:, :2] * up
 
 
 W, H = T.COL, 4.26
@@ -146,7 +148,7 @@ def size_panel(y0, h, letter, title, series, ylim, ticks, labels):
 
 
 ORDER_B, UNSEEN_B, AUROC_B = "Order correlation", "Order on unseen tasks (ρ)", "AUROC on external datasets"
-FIT_C, BEND_C = "Fit to the shared arch (cosine)", "Bend relative to end-to-end distance"
+FIT_C, BEND_C = "Fit to the shared arch (cosine)", "Curvature"
 ax_b = size_panel(
     1.50,
     1.17,

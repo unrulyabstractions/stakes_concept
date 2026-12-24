@@ -23,6 +23,9 @@ matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
+
 SRC = Path((str(RB_REPO) + '/out/curve_dimension'))
 PAPER = Path(sys.argv[1])
 HERE = RB_SCRATCH / 'curve_geometry'  # previews and summary CSVs
@@ -638,10 +641,11 @@ for ax, (col, title) in zip(axs, METRICS):
     ax.tick_params(axis='x', labelcolor=GREY)
 axs[0].set_xlim(-0.75, 1.0)
 axs[0].set_xticks([-0.5, 0.0, 0.5])
-axs[1].set_xlim(0.48, 1.02)
-axs[1].set_xticks([0.6, 0.8])
+axs[1].set_xlim(0.34, 1.02)
+axs[1].set_xticks([0.4, 0.6, 0.8])
 axs[2].set_xlim(0.72, 0.97)
 axs[2].set_xticks([0.75, 0.85, 0.95])
+check_inside(*axs)
 handles = [
     Line2D([], [], ls='none', marker='o', color=GREY, ms=3.5, label='one model'),
     Line2D([], [], color=INK, lw=1.6, label='nine-model mean'),

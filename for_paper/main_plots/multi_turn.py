@@ -107,7 +107,7 @@ ax.plot(V['mt_tok'], y, zorder=3, **TICK)
 ax.plot(V['mt_tok_m'], y, zorder=3, **TRG)
 ax.plot(V['mt_end'], y, zorder=4, **HOL)
 ax.plot(V['mt_end_m'], y, zorder=5, **TRH)
-ax.set_title('MTSamples', loc='left', fontweight='bold', color=INK, pad=3)
+ax.set_title('MT Samples', loc='left', fontweight='bold', color=INK, pad=3)
 
 for ax in axes:
     open_axes(ax)
@@ -135,12 +135,13 @@ key = [
     Line2D([], [], label='Read at the end, no system prompt', **SQH),
     Line2D([], [], label='Mean over user turns, no system prompt', **SQF),
     Line2D([], [], label='Read at the end, length-matched', **TRH),
-    Line2D([], [], label='First user message only', **DIA),
+    Line2D([], [], label='Single-turn, read at the end', **DIA),
     Line2D([], [], label='Token count alone', **TICK),
     Line2D([], [], label='Token count alone, length-matched', **TRG),
 ]
-# two columns: full-input readings and references on the left, their no-system and length-matched variants on the right
-order = [key[i] for i in (0, 1, 5, 6, 2, 3, 4, 7)]
+# two columns: the short labels on the left, the long ones on the right
+blank = Line2D([], [], ls='', label=' ')
+order = [key[0], key[1], key[6], blank, blank, key[2], key[3], key[4], key[7], key[5]]
 fig.legend(
     handles=order,
     loc='lower center',

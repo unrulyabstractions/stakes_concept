@@ -24,6 +24,9 @@ from matplotlib import font_manager as fm
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
+
 M = Path(str(RB_REPO))
 OUT = Path(sys.argv[1])
 S = '__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
@@ -153,7 +156,7 @@ for b, (title, ds, cu) in enumerate(BENCH):
                 p.set(color=ec, lw=0.7)
             for p in bp['medians']:
                 p.set(color=ec, lw=1.2)
-    ax.set_xlim(-0.08, 0.82)
+    ax.set_xlim(-0.08, 0.83)
     ax.set_xticks([0, 0.25, 0.5, 0.75], ['0', '0.25', '0.5', '0.75'])
     ax.grid(axis='x', color=GRID, lw=0.4)
     ax.set_axisbelow(True)
@@ -162,6 +165,7 @@ for b, (title, ds, cu) in enumerate(BENCH):
     for yy in y[:-1]:
         ax.axhline(yy - 0.5, color=GRID, lw=0.4)
 
+check_inside(*axes.flat)
 for row in axes:
     row[0].set_yticks(y)
     row[0].set_yticklabels([s for _, s in MODELS])
