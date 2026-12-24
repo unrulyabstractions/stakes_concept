@@ -1,6 +1,6 @@
 """Tables and figure for the appendix 'Asking the Model for a Stakes Rating' (key ask_model).
 
-Reads out/ask_model/{table,differences,added_common_ladders,replies}.csv, the reply files out/ask_model/<model>/direct/*.jsonl
+Reads out/ask_model/{table,differences,added_repeated_prompts,replies}.csv, the reply files out/ask_model/<model>/direct/*.jsonl
 and token_cost.csv (token_cost.py). Writes the paper's tables/ask_model/*.tex and figures/ask_model/*.pdf,
 and summary numbers to stdout.
 """
@@ -91,7 +91,7 @@ for i in table.index[table.verb_eta2.isna()]:
     table.loc[i, 'verb_eta2'] = verb_eta2(table.model[i], table.wording[i])
     assert abs(table.verb_eta2[i]) < 1e-12, table.loc[i]
 diffs = pd.read_csv(SRC / 'differences.csv')
-added = pd.read_csv(SRC / 'added_common_ladders.csv')
+added = pd.read_csv(SRC / 'added_repeated_prompts.csv')
 replies = pd.read_csv(SRC / 'replies.csv')
 tokens = pd.read_csv(ROOT / 'out/ask_model/paper/token_cost.csv')
 assert sorted(table.model.unique()) == sorted(MODELS), table.model.unique()
@@ -415,7 +415,7 @@ t4 = (
     For the external sets, the cross-fitted model is a logistic regression that predicts the label.
     We score it by AUROC and by the true-positive rate at a 1\% false-positive rate.
     For the \evalset{Stakes ladder} set, the cross-fitted model is a linear regression that predicts the step in the designed order from scores centered within each scenario, and we score it by the order correlation, the mean Spearman $\rho$ with the designed order over the scenarios in which neither prediction is constant.
-    For the external sets, the five folds keep repeated prompts together, and for the \evalset{Stakes ladder} set, they keep all steps of a scenario in the same fold.
+    For the external sets, the five folds and the bootstrap draws keep repeated prompts together, and for the \evalset{Stakes ladder} set, the folds keep all steps of a scenario together.
     \emph{Def.} and \emph{Lev.:} the definition wording and the levels wording of the question.
     \emph{+/$-$:} the number of models in which the 95\% bootstrap interval of the gain lies above zero, and the number in which it lies below zero.
     Darker shading marks a larger gain.%

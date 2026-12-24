@@ -338,3 +338,16 @@ def test_the_plan_counts_tokens_without_weights(capsys, monkeypatch, tokenizer):
     monkeypatch.setattr(models, 'load_tokenizer', lambda *a: tokenizer)
     ask_model.plan([SimpleNamespace(slug='m')], ['severity_role_swap'], ['levels'], 'direct', (8192, 32))
     assert capsys.readouterr().out.startswith('m levels: 50 prompts, ')
+
+
+def test_the_draws_take_the_rows_of_a_repeated_prompt_together():
+    high = np.array([True, False, True, True, False, True])
+    texts = np.array(['a', 'x', 'b', 'a', 'y', 'c'])
+    for draw in asking_analysis.prompt_draws(texts, high, 200, np.random.default_rng(0)):
+        times = np.bincount(draw, minlength=6)
+        assert times[0] == times[3] and times[0] + times[2] + times[5] == 3 and times[1] + times[4] == 2
+    # without a repeated prompt the draws are those of rows within each label
+    rng, groups = np.random.default_rng(1), [np.flatnonzero(high), np.flatnonzero(~high)]
+    rows = [np.concatenate([rng.choice(g, len(g)) for g in groups]) for _ in range(20)]
+    alone = asking_analysis.prompt_draws(np.array(list('abcdef')), high, 20, np.random.default_rng(1))
+    assert all(np.array_equal(a, b) for a, b in zip(rows, alone))

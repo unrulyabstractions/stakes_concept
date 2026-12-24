@@ -11,9 +11,10 @@ them, and the replies from <asked_dir>/<model>/<mode>/<wording>.jsonl. Four tabl
                      interval: both scores are resampled together, whole templates for the controlled
                      sets and prompts within each label for the external ones (evaluation.uncertainty).
                      The fitted readout is held fixed
-    added_common_ladders.csv   does the readout add to the asked rating? A model of both scores against a model
+    added_repeated_prompts.csv   does the readout add to the asked rating? A model of both scores against a model
                      of the asked rating alone, both cross-fitted (`added_information`). In the older
-                     added.csv, a ladder that only one model could rank stayed in that model's mean
+                     added_common_ladders.csv, the intervals drew the rows of a repeated prompt apart, and in
+                     the oldest, added.csv, a ladder that only one model could rank also stayed in that model's mean
     replies.csv      per corpus: rated, refused, cut and unreadable replies, and the probability mass
                      on the seven digits
 
@@ -36,7 +37,7 @@ from .metrics import M, REFERENCE, SCORE, auroc, spearman, tpr_at_fpr, with_rung
 from .results import METRIC_COLUMNS, metrics_row
 
 MISSING = 4.0
-FILES = dict(table='table', differences='differences', added='added_common_ladders', replies='replies')
+FILES = dict(table='table', differences='differences', added='added_repeated_prompts', replies='replies')
 READINGS = {'direct': ('expected', 'digit'), 'natural': ('digit',)}
 FOLDS = 5
 
@@ -145,6 +146,20 @@ def _gain(statistic, both, alone, draws, level=0.95):
     return dict(asked_and_readout=a, asked_alone=b, gain=a - b, lower=lower, upper=upper)
 
 
+def prompt_draws(texts, high, resamples, rng):
+    """`resamples` draws of rows: within each label, as many distinct prompts as it has, with replacement. The rows
+    of a repeated prompt are drawn together, as the folds of added_information keep them together."""
+    groups = []
+    for rows in (np.flatnonzero(high), np.flatnonzero(~high)):
+        codes = pd.factorize(texts[rows])[0]
+        place = pd.Series(codes).groupby(codes).cumcount().to_numpy()
+        table = np.full((codes.max() + 1, place.max() + 1), -1)  # one line per prompt: its rows, then -1
+        table[codes, place] = rows
+        groups.append(table)
+    draws = (np.concatenate([t[rng.choice(len(t), len(t))].ravel() for t in groups]) for _ in range(resamples))
+    return [draw[draw >= 0] for draw in draws]
+
+
 def added_information(readout, asked, resamples, seed):
     """What our readout adds to the asked rating; both arguments are {corpus: rows scored by SCORE}.
 
@@ -153,7 +168,7 @@ def added_information(readout, asked, resamples, seed):
     out-of-fold predictions. Stakes ladders: a linear regression of the rung (0 to 1) on the scores,
     all centred within each ladder, folds of whole ladders; the statistic is the mean ladder rho over
     the ladders that both models rank, since a constant prediction has no rho.
-    The intervals resample prompts within each label, or ladders, with the predictions held fixed."""
+    The intervals resample distinct prompts within each label, or ladders, with the predictions held fixed."""
     from sklearn.linear_model import LinearRegression, LogisticRegression
     from sklearn.model_selection import GroupKFold, StratifiedGroupKFold
 
@@ -169,8 +184,7 @@ def added_information(readout, asked, resamples, seed):
             )
         )
         both, alone = (_cross_fitted(LogisticRegression(), Z, high, folds) for Z in (X, X[:, :1]))
-        rng, groups = np.random.default_rng(seed), [np.flatnonzero(high), np.flatnonzero(~high)]
-        draws = [np.concatenate([rng.choice(g, len(g)) for g in groups]) for _ in range(resamples)]
+        draws = prompt_draws(readout[name]['text'].to_numpy(), high, resamples, np.random.default_rng(seed))
         for metric, f in (('auroc', auroc), ('tpr_1pct_fpr', tpr_at_fpr)):
             rows.append(
                 dict(corpus=name, metric=metric, **_gain(lambda p, at, f=f: f(high[at], p[at]), both, alone, draws))
