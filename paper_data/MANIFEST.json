@@ -2,14 +2,14 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "a02d169891c93b4d9847df8129fe8adef3942bc8",
+ "hf_revision": "9b0c443d8610aac55302d9ad3be98498571ca66d",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
   "entries": 190,
   "files": 1733,
   "bytes": 334582708,
   "restricted": 36,
-  "data_not_on_hub": 18,
+  "data_not_on_hub": 16,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -16403,7 +16403,7 @@
   "out/ask_model/added_repeated_prompts.csv": {
    "bytes": 55189,
    "sha256": "757e2b39b6d48a376eb98e930a730c07d41658b625f483d604fc6aa9baa910d6",
-   "hub": null,
+   "hub": "ablations/ask_model/added_repeated_prompts.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -20295,7 +20295,7 @@
   "out/paper_inputs/tables/results/robustness.tex": {
    "bytes": 2771,
    "sha256": "ceb15b825652636f475e9bdfffb8ae5902e038144348527af35424842fcc9d92",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/results/robustness.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
