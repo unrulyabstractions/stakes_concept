@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
 from for_paper.rebuild.latex_table import half_up  # noqa: E402
 
 REPO = pathlib.Path(str(RB_REPO))
@@ -237,12 +238,12 @@ plt.rcParams.update(
 order = MEAN.sort_values('ladder_rho', ascending=False).index.tolist()
 y = {m: i for i, m in enumerate(order)}
 panels = [
-    ('ladder_rho', 'Order correlation\nhigher is better', (0.45, 1.0), None),
-    ('ext_auroc', 'External AUROC\nhigher is better', (0.75, 0.97), None),
+    ('ladder_rho', 'Order correlation\nhigher is better', (0.40, 1.0), None),
+    ('ext_auroc', 'External AUROC\nhigher is better', (0.69, 0.97), None),
     ('ext_tpr', 'TPR at 1% FPR\nhigher is better', (0.0, 0.72), None),
     ('null_rise', 'Null rise\nlower is better', (-0.15, 1.0), 0.85),
 ]
-TICKS = {'ladder_rho': [0.5, 0.75], 'ext_auroc': [0.8, 0.9], 'ext_tpr': [0, 0.3, 0.6], 'null_rise': [0, 0.4, 0.8]}
+TICKS = {'ladder_rho': [0.5, 0.75], 'ext_auroc': [0.7, 0.8, 0.9], 'ext_tpr': [0, 0.3, 0.6], 'null_rise': [0, 0.4, 0.8]}
 # One column: a 2 x 2 grid; the readout names sit on the left column only.
 fig, axes2 = plt.subplots(2, 2, figsize=(3.25, 5.0), sharey=True, gridspec_kw=dict(wspace=0.14, hspace=0.2))
 axes = axes2.flat
@@ -287,6 +288,7 @@ for a0 in axes2[:, 0]:
         if m == 'paper':
             lab.set_fontweight('bold')
 axes2[0, 0].set_ylim(len(order) - 0.5, -0.5)
+check_inside(*axes2.flat)
 for a1 in axes2[:, 1]:
     a1.tick_params(axis='y', labelleft=False)
 handles = [

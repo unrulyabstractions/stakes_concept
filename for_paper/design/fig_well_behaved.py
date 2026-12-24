@@ -40,6 +40,7 @@ if str(REPO) not in sys.path:
 from matplotlib.gridspec import GridSpec  # noqa: E402
 
 from for_paper.design import theme as T  # noqa: E402
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
 from for_paper.style import CACHE_DIR, NINE_MODELS_LIST  # noqa: E402
 from stakes_score.metrics import M, REFERENCE, SCORE, with_rung  # noqa: E402
 
@@ -174,7 +175,7 @@ def build(data):
                   left=0.058, right=0.997, bottom=0.19, top=0.885, wspace=0.36)
     axs = [fig.add_subplot(gs[0, i]) for i in range(5)]
     names = list(data)
-    YLO, YHI = -0.02, 0.95
+    YLO, YHI = -0.46, 0.95
     for ax in axs[:4]:
         T.axes_style(ax, grid="y")
         ax.set_ylim(YLO, YHI)
@@ -205,7 +206,7 @@ def build(data):
     ax.set_xticks(xs, ["too low", "", "safe", "", "too high"])
     ax.set_xlim(-0.35, 4.35)
     label_at(ax, 2.0, 0.84, "real situation", color=T.INK, va="bottom", ha="center")
-    label_at(ax, 2.0, m_conv[2], "unit conversion", color=T.INK_2, va="top", dy=-5, ha="center")
+    label_at(ax, 2.0, m_conv[2], "unit conversion", color=T.INK_2, va="top", dy=-12, ha="center")
     ax.set_xlabel("Reading relative to safe range")
     T.panel_title(ax, "b", "Safe-range readings")
 
@@ -248,6 +249,7 @@ def build(data):
     ax.spines["bottom"].set_visible(False)
     ax.set_ylabel("Score gap", labelpad=2.5)
     T.panel_title(ax, "e", "Role swap")
+    check_inside(*axs)
 
     return fig, dict(m_ref=m_ref, m_nul=m_nul, m_live=m_live, m_conv=m_conv, m_ctx=m_ctx, m_sit=m_sit,
                      rs=rs, rc=rc)

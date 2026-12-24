@@ -1095,6 +1095,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -1189,6 +1190,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -1284,6 +1286,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -1378,6 +1381,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -1481,6 +1485,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -1575,6 +1580,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -1710,6 +1716,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -1763,6 +1770,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -1816,6 +1824,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -1849,6 +1858,7 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_probes/make.py"
    ],
    "run": {
@@ -2362,6 +2372,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/controlled_figs/__init__.py",
     "for_paper/rebuild/controlled_figs/grid.py",
     "for_paper/rebuild/controlled_figs/paper_figs/__init__.py",
@@ -2491,6 +2502,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -2907,6 +2919,7 @@
     "out/figures_check/behaviour/e2_agent.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/behavior/behavior_agent.py"
    ],
    "run": {
@@ -4315,6 +4328,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -4368,6 +4382,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -4421,6 +4436,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -4474,6 +4490,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -4527,6 +4544,7 @@
     "out/curve_dimension/score_dimension/table_c_intrinsic_dimension.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_geometry/make.py"
    ],
    "run": {
@@ -4561,6 +4579,7 @@
    ],
    "code": [
     "for_paper/__init__.py",
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_probes/make.py",
     "for_paper/rebuild/latex_table.py"
    ],
@@ -4596,6 +4615,7 @@
    ],
    "code": [
     "for_paper/__init__.py",
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_probes/make.py",
     "for_paper/rebuild/latex_table.py"
    ],
@@ -4631,6 +4651,7 @@
    ],
    "code": [
     "for_paper/__init__.py",
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/curve_probes/make.py",
     "for_paper/rebuild/latex_table.py"
    ],
@@ -5347,6 +5368,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5401,6 +5423,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5455,6 +5478,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5509,6 +5533,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5563,6 +5588,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5617,6 +5643,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5671,6 +5698,7 @@
     "out/interval_transform/known_quantities/score_transform.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/interval_transform/make.py",
     "stakes_score/__init__.py",
     "stakes_score/interval_amounts.py"
@@ -5945,6 +5973,7 @@
     "out/multi_turn_9/trajectory.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/ctrlfig/mte.py"
    ],
    "run": {
@@ -5985,6 +6014,7 @@
     "out/multi_turn_9/trajectory.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/ctrlfig/mte.py"
    ],
    "run": {
@@ -6069,6 +6099,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/nine_models/__init__.py",
     "for_paper/rebuild/nine_models/style.py",
     "for_paper/rebuild/score_curve_agreement/agreement.py",
@@ -6180,6 +6211,7 @@
     "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/nine_models/__init__.py",
     "for_paper/rebuild/nine_models/style.py",
     "for_paper/rebuild/score_curve_agreement/agreement.py",
@@ -6621,6 +6653,7 @@
     "out/sweeps/gemma-4-31B-it__positions.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/ctrlfig/tokpos.py"
    ],
    "run": {
@@ -6664,6 +6697,7 @@
     "out/sweeps/gemma-4-31B-it__positions.csv"
    ],
    "code": [
+    "for_paper/rebuild/axes_check.py",
     "for_paper/rebuild/ctrlfig/tokpos.py"
    ],
    "run": {
@@ -9978,6 +10012,7 @@
     "for_paper/__init__.py",
     "for_paper/design/fig_well_behaved.py",
     "for_paper/design/theme.py",
+    "for_paper/rebuild/axes_check.py",
     "for_paper/style.py",
     "stakes_score/__init__.py",
     "stakes_score/metrics.py"

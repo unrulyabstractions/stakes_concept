@@ -23,6 +23,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 
+from for_paper.rebuild.axes_check import check_range
 from stakes_score.metrics import M, REFERENCE, SCORE, with_rung
 
 from ..style import (
@@ -527,6 +528,7 @@ def build_nonmonotonic(
             manuscript_v[k.replace(" 3.2 ", " ")] = float(entry["value"] if isinstance(entry, dict) else entry)
 
     xs = list(range(len(ZONES)))
+    y_range = [-0.3, 1.15]
     for i, (lbl, mdir) in enumerate(models):
         wide = (
             load_scores(mdir, "severity_nonmonotonic")
@@ -542,7 +544,7 @@ def build_nonmonotonic(
             type="rect",
             x0=1.58,
             x1=2.42,
-            y0=0.0,
+            y0=y_range[0],
             y1=1.00,
             fillcolor=PANEL_HIGHLIGHT,
             opacity=0.95,
@@ -554,7 +556,7 @@ def build_nonmonotonic(
             type="line",
             x0=2.0,
             x1=2.0,
-            y0=0.0,
+            y0=y_range[0],
             y1=1.00,
             line=dict(color=DIVIDER_DASHED, width=1.0, dash="dot"),
             layer="below",
@@ -636,8 +638,10 @@ def build_nonmonotonic(
             **g.at(i),
         )
 
+    for trace in fig.data:
+        check_range(trace.y, *y_range, f"nonmonotonic, {trace.name}")
     fig.update_yaxes(
-        range=[0.0, 1.15],
+        range=y_range,
         tickvals=[0.0, 0.4, 0.8],
         ticktext=["0.0", "0.4", "0.8"],
         tickfont=dict(family=FONT_SANS, size=8.0),

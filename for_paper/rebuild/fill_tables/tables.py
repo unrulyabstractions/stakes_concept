@@ -37,8 +37,7 @@ def num(x, d=2, pct=False):
     x = float(x) * (100 if pct else 1)
     q = Decimal(repr(round(x, 9))).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP)
     s = f'{abs(q)}'
-    neg = x < 0
-    return f'$-{s}$' if neg else s
+    return f'$-{s}$' if q < 0 else s  # by the rounded value, so there is no negative zero
 
 
 # cell kinds: every kind returns (main text, ci text or None)

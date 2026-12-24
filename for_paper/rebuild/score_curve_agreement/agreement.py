@@ -21,6 +21,7 @@ from sklearn.metrics import cohen_kappa_score
 import sys
 
 sys.path[:0] = [str(RB_REPO / 'for_paper' / 'rebuild'), str(RB_REPO)]
+from for_paper.rebuild.axes_check import check_inside
 from nine_models.style import STAKES_LEVELS, INK
 from stakes_score.fitting.bcpc import Bcpc
 
@@ -102,8 +103,9 @@ for j, (col, lab_, c, m) in enumerate(measures):
     ax.scatter(T[col], x + (j - 1.5) * 0.17, color=c, marker=m, s=18, label=lab_, zorder=3, edgecolor='white', lw=0.5)
 ax.set_yticks(x, T.model, fontsize=7)
 ax.invert_yaxis()
-ax.set_xlim(0.5, 1.0)
-ax.set_xticks([0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+ax.set_xlim(0.33, 1.0)
+ax.set_xticks([0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0])
+check_inside(ax)
 ax.tick_params(labelsize=6.5, length=2)
 ax.set_xlabel('Agreement of score and arc length', color=INK, fontsize=7)
 ax.grid(axis='x', color='#E6E3DC', lw=0.6)

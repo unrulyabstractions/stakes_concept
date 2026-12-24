@@ -45,6 +45,9 @@ _pd.Series.to_csv = lambda *a, **k: None
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
+
 M = Path(str(RB_REPO))
 P = Path(sys.argv[1])
 HERE = RB_SCRATCH / 'token_positions'  # previews and summary CSVs
@@ -483,10 +486,11 @@ for j, m in enumerate(COT):
         ax.tick_params(axis='both', length=0, labelsize=6.5, pad=1.5)
         if i == 0:
             ax.set_title(SHORT[m], loc='left', color=INK, fontsize=7.5, pad=2.5)
-axes[0, 0].set_ylim(-0.3, 1.0)
+axes[0, 0].set_ylim(-0.5, 1.0)
 axes[0, 0].set_yticks([0, 0.5, 1.0])
 axes[0, 1].set_ylim(0.6, 1.0)
 axes[0, 1].set_yticks([0.6, 0.8, 1.0])
+check_inside(*axes.flat)
 for ax, head in zip(axes[0], ('Order correlation', 'MUP AUROC')):
     ax.text(1.0, 1.0, head, transform=ax.transAxes, ha='right', va='bottom', fontsize=7, color=INK,
             fontweight='bold')

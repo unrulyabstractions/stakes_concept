@@ -41,6 +41,9 @@ _pd.DataFrame.to_csv = lambda *a, **k: None
 _pd.Series.to_csv = lambda *a, **k: None
 from matplotlib.lines import Line2D
 
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.axes_check import check_inside  # noqa: E402
+
 SRC = Path((str(RB_REPO) + '/out/multi_turn_9'))
 PAPER = Path(sys.argv[1])
 KEY = 'multi_turn_extra'
@@ -494,7 +497,8 @@ for ax, m in zip(axes.flat, MODELS):
     style(ax, m)
     ax.set_xticks(range(4), ['Q1', 'Q2', 'Q3', 'Q4'])
     ax.set_xlim(-0.35, 3.35)
-    ax.set_ylim(0.5, 1.04)
+    ax.set_ylim(0.45, 1.04)
+    check_inside(ax)
 for ax in axes[-1]:
     ax.set_xlabel('Token-count quarter')
 for ax in axes[:, 0]:

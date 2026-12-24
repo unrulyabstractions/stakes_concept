@@ -52,12 +52,13 @@ COLS = [
     ('Mental Health AUROC', 'Mental Health', 'auroc', 'mup_mental_health_auroc'),
 ]
 MAX = 50  # percent of cobalt at a perfect score
+TPR_CHANCE = 0.01  # the true-positive rate of a random score at a 1% false-positive rate
 FLAG = 0.60  # an untrained AUROC that rounds to this or more is set in bold crimson
 
 
 def shade(v, kind):
     """Cobalt share: 0 at chance, MAX at a perfect score."""
-    level = {'rho': v, 'auroc': (v - 0.5) / 0.5, 'tpr': v}[kind]
+    level = {'rho': v, 'auroc': (v - 0.5) / 0.5, 'tpr': (v - TPR_CHANCE) / (1 - TPR_CHANCE)}[kind]
     return round(MAX * min(max(level, 0.0), 1.0))
 
 
