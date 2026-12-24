@@ -78,7 +78,7 @@ SCALE_TABLE = r'''
     \emph{Mass:} the probability that the model assigns to the digits 1 to 7 at its first answer token.
     A rating is unreadable when this mass is far below 1.
     The probe is the mean stakes score over the tokens of the reply, with the direct contribution of the steering vector removed.
-    The replies end at @limit@ tokens, so the probe values are not comparable with those of Table~\ref{tab:steering_secondary}.%
+    The replies end at @limit@ tokens.%
 }
 \label{tab:steering_scale}
 \footnotesize

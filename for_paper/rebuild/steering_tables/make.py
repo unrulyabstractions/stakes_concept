@@ -165,9 +165,16 @@ def primary(models):
     shown_as_zero = bounds[[tex.number(b, 3) == '0.000' for b in bounds]]
     notes = []
     if len(shown_as_zero):
-        if not (shown_as_zero > 0).all():
+        # A bound of exactly zero is in the interval, so the claim fails and the table says so. A bound that only
+        # rounds to 0.000 needs a note, and the two cases cannot share one table without naming the cells.
+        exact, above = shown_as_zero == 0, shown_as_zero > 0
+        if not (exact | above).all() or (exact.any() and above.any()):
             raise ValueError(f'the caption is wrong about the bounds shown as 0.000: {list(shown_as_zero)}')
-        notes.append('A lower bound shown as 0.000 lies just above zero.')
+        notes.append(
+            'An interval with a lower bound of exactly zero includes zero.'
+            if exact.any()
+            else 'A lower bound shown as 0.000 lies just above zero.'
+        )
     smallest = 2 / (steering_analysis.RESAMPLES + 1)
     if (claims['p'] <= smallest * 1.001).any():
         notes.append(f'A $p$ value of {p_value(smallest)} is the smallest value that the bootstrap can produce.')
