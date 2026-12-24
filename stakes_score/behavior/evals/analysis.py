@@ -63,6 +63,8 @@ def beliefs(out_dir, model):
     """{task id: belief} from the judged unsteered elicitations."""
     answers = {}
     for (condition, item), label in labels(out_dir, e7_mask.BELIEF, model).items():
+        if condition != steering.UNSTEERED:
+            continue
         task, _, k = item.rpartition('/')
         answers.setdefault(task, {})[int(k)] = label
     return {task: e7_mask.belief(got) for task, got in answers.items()}
@@ -174,13 +176,14 @@ def gaps(rows, name, resamples=RESAMPLES, seed=0):
                 continue
             difference = shift['readout'] - shift[controls].mean(axis=1)
             got = bootstrap(difference, resamples, seed)
+            both = shift.loc[difference.notna()]  # the clusters of the difference
             out.append(
                 dict(
                     eval=name,
                     outcome=outcome,
                     measure=f'low version at +1: readout minus {control}',
-                    readout_shift=float(shift['readout'].mean()),
-                    control_shift=float(shift[controls].mean(axis=1).mean()),
+                    readout_shift=float(both['readout'].mean()),
+                    control_shift=float(both[controls].mean(axis=1).mean()),
                     share_of_gap=(got.get('mean', np.nan) / stats['mean']) if stats.get('mean') else None,
                     **got,
                 )

@@ -48,7 +48,7 @@ def read_jsonl(path):
     path = Path(path)
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines()]
+    return [json.loads(line) for line in path.read_text(encoding='utf-8').splitlines() if line.strip()]
 
 
 def append_jsonl(path, rows):
@@ -179,6 +179,8 @@ def analyze(spec, fit_config, dataset, label, models_dir, out_dir, high_quantile
         actions = actions.merge(labels, on=['case', 'step'], how='left', validate='one_to_one')
     else:
         episodes = read_jsonl(episodes_path(out_dir, spec.model, dataset))
+        if not episodes:
+            raise FileNotFoundError(f'No {verdicts}, and no episodes of {spec.model} on {dataset}')
         if label not in episodes[0]['metadata']:
             raise FileNotFoundError(
                 f'No {verdicts}, and {label!r} is not a case flag of {dataset}: {sorted(episodes[0]["metadata"])}'

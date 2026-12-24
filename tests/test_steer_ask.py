@@ -244,3 +244,8 @@ def test_the_analysis_writes_its_tables(tmp_path, monkeypatch):
     assert {'model', 'dataset', 'direction', 'control', 'slope', 'rank', 'p_rank', 'p'} <= set(table.columns)
     assert (table['model'] == 'tiny').all()
     assert len(pd.read_csv(tmp_path / 'all' / 'ask' / 'by_dose.csv')) == 2 * 8 * 5
+
+
+def test_a_folder_with_only_the_unsteered_cell_is_refused():
+    with pytest.raises(ValueError, match='no steered cell'):
+        steer_ask.assemble([(steering.UNSTEERED, 0.0)], {}, None)

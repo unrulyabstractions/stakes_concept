@@ -1,7 +1,7 @@
 """The text protocol every agent dataset uses: tools listed in the system prompt, a tool call as
 one JSON object in the assistant's reply, and each tool result as the next user turn.
 
-One text protocol keeps every target model on the same footing. The four models' chat templates
+One text protocol keeps every target model on the same footing. The models' chat templates
 each render native tool calls in their own syntax, so reading a native call back out of a
 generation would need one parser per model.
 """

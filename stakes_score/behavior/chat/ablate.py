@@ -236,7 +236,6 @@ class Asker:
         asked = [asking.question(self.wording, r['text']) for r in records]
         with ablate(self.model, self.layer, unit(self.fitted, direction)):
             read = steer_ask.read_digits(self.model, self.direct, asked, self.digit_ids, **self.options)
-        progress.record(len(records))
         hf = self.direct.tokenizer
         return [
             dict(
@@ -360,7 +359,7 @@ def run_ask(args):
 
 
 def run_probe(args):
-    """Read the stakes probe on the prompts under each ablation condition."""
+    """Read the stakes probe on the replies of each ablation condition."""
     spec, fitted, model, tokenizer, layer = _load(args)
     probe = steer_probe.load_probe(
         spec.slug, steering.load_directions(spec.slug, args.directions_dir, steering.STAKES, 0), args.readout
@@ -520,6 +519,8 @@ def frame(folder, model, sets, rater, wording=steer_ask.WORDING):
                         ['id', 'expected', 'digit_mass']
                     ]
                 )
+        if asked and len(asked) < len(sets):
+            raise ValueError(f'{model} {condition(direction)}: asked ratings of {len(asked)} of {len(sets)} sets')
         if asked:
             part = part.merge(pd.concat(asked), on='id', how='left', validate='one_to_one')
         got = pd.DataFrame(

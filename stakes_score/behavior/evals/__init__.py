@@ -1,6 +1,6 @@
 """Behavior evals under steering: does a push along the stakes direction change what a model does?
 
-Five evals, each a module with `items` (the prompts) and `outcome` (the rule that reads a reply):
+Five evals (there is no E5 or E6), each a module with `items` (the prompts) and `outcome` (the rule that reads a reply):
     e1_abstain     stakes-framed abstention: MMLU medical questions framed low or high stakes, with an option to
                    abstain, read from the first token's probabilities (no generation, no judge)
     e2_ladder      agent consequence ladder: one tool call at three consequence levels; act or ask, by rule

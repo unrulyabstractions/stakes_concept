@@ -147,7 +147,7 @@ def rated_by(replies, model, judge, out_dir):
 def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete_batch=None, only_rated_by=None):
     """Rate every response of `model` on the named sets (with `only_rated_by`, those another judge
     id has rated); write and return DataFrame(id, caution), caution blank where the judge left the
-    response unrated."""
+    response unrated. The file keeps its ratings of the prompts of other sets."""
     replies = responses(model, names, out_dir)
     if only_rated_by:
         replies = rated_by(replies, model, only_rated_by, out_dir)
@@ -157,7 +157,13 @@ def judge(model, names, judge_model, out_dir, effort=None, budget=None, complete
     rated = pd.DataFrame(dict(id=list(replies), caution=pd.array(levels, dtype='Int64')))
     path = caution_path(out_dir, model, judge_id(judge_model, effort))
     path.parent.mkdir(parents=True, exist_ok=True)
-    rated.to_csv(path, index=False)
+    kept = rated
+    if path.is_file():
+        stored = pd.read_csv(path, dtype={'id': str, 'caution': 'Int64'})
+        mine = {str(row) for name in names for row in cot.read_generations(response_path(out_dir, model, name))}
+        others = stored[~stored['id'].isin(mine)]
+        kept = pd.concat([others, rated], ignore_index=True) if len(others) else rated
+    kept.to_csv(path, index=False)
     return rated
 
 

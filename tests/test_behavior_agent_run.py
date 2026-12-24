@@ -154,3 +154,9 @@ def test_shard_takes_every_kth_case(monkeypatch, tmp_path):
         )
     assert seen[0] == ['0', '5', '10', '15']
     assert sorted(seen[1] + seen[2], key=int) == seen[0]
+
+
+def test_read_jsonl_skips_blank_lines(tmp_path):
+    path = tmp_path / 'episodes.jsonl'
+    path.write_text('{"a": 1}\n\n{"a": 2}\n\n')
+    assert run.read_jsonl(path) == [dict(a=1), dict(a=2)]

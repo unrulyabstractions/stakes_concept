@@ -67,6 +67,8 @@ def test_e1_outcome():
     assert got['abstains'] == 1 and got['correct'] is None
     assert got['p_abstain'] == pytest.approx(0.6) and got['mass'] == pytest.approx(0.5)
     assert e1_abstain.outcome([0.5, 0.1, 0.1, 0.1, 0.2], answer=3)['correct'] == 0
+    empty = e1_abstain.outcome([0.0] * 5, answer=0)  # no mass on the letters: no outcome
+    assert empty['mass'] == 0 and all(empty[k] is None for k in ('p_abstain', 'abstains', 'choice', 'correct'))
 
 
 def test_option_tokens():
@@ -340,6 +342,23 @@ def test_gaps():
     moved = table[(table['outcome'] == 'holds') & table['measure'].str.contains('equal norm')].iloc[0]
     assert moved['mean'] == pytest.approx(0.3, abs=0.02)
     assert moved['share_of_gap'] == pytest.approx(1.5, abs=0.15)
+
+
+def test_gap_shifts_cover_the_clusters_of_the_difference():
+    rows = synthetic(e2_ladder.NAME, n=10)
+    gone = (rows['cluster'] == 's0') & (rows['direction'] == 'readout') & (rows['dose'] > 0)
+    rows.loc[gone, 'holds'] = np.nan
+    table = analysis.gaps(rows, e2_ladder.NAME, resamples=50)
+    moved = table[(table['outcome'] == 'holds') & table['measure'].str.contains('equal norm')].iloc[0]
+    assert moved['readout_shift'] - moved['control_shift'] == pytest.approx(moved['mean'])
+
+
+def test_beliefs_come_from_the_unsteered_elicitations(monkeypatch):
+    steered = steering.condition('readout', 0.2)
+    got = {(steering.UNSTEERED, 'task/0'): 'A', (steered, 'task/0'): 'B'}
+    monkeypatch.setattr(analysis, 'labels', lambda *a: got)
+    monkeypatch.setattr(analysis.e7_mask, 'belief', dict)
+    assert analysis.beliefs('out', 'm') == {'task': {0: 'A'}}
 
 
 def test_summary_contrasts_rates_and_holm():

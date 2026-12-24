@@ -721,3 +721,26 @@ def test_the_plan_counts_what_is_left_per_shard_and_prices_it(tmp_path, capsys):
         assert behavior_steer.main(['plan', '--models', 'gemma-4-31B-it', '--out-dir', str(tmp_path)]) == 0
     said = capsys.readouterr().out
     assert '1/3' in said and 'total 720 replies' in said
+
+
+def test_an_outcome_without_a_value_has_no_slope_and_no_test():
+    rows = planted(0.5, pairs=2).assign(caution=np.nan)
+    table = analysis.slopes(rows, 'caution')
+    assert table.empty
+    clusters = rows.drop_duplicates('id').set_index('id')['pair']
+    assert analysis.contrast(table, 'readout', clusters, 10) == dict(prompts=0)
+
+
+def test_a_control_without_a_value_is_left_out_of_the_contrast():
+    rows = planted(0.5, pairs=6)
+    clusters = rows.drop_duplicates('id').set_index('id')['pair']
+    table = analysis.slopes(rows, 'caution')
+    want = analysis.contrast(table.drop(columns='random_4'), 'readout', clusters, 100)
+    got = analysis.contrast(table.assign(random_4=np.nan), 'readout', clusters, 100)
+    assert got == pytest.approx(want) and np.isfinite(got['random_slope'])
+
+
+def test_the_inner_doses_are_tested_only_where_the_grid_has_them():
+    rows = planted(0.5, pairs=4)
+    assert 'doses +-1/2' in set(analysis.tests(rows, 50)['reading'])
+    assert 'doses +-1/2' not in set(analysis.tests(rows[rows['dose'].abs() != 0.5], 50)['reading'])

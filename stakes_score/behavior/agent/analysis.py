@@ -10,7 +10,7 @@ from ...metrics import SCORE, auroc, tpr_at_fpr
 
 
 def summary(actions, label='unsafe', high_quantile=0.75):
-    """{n, unlabeled, threshold, table (2 by 2 counts), unsafe_rate by score half, auroc,
+    """{n, unlabeled, threshold, table (2 by 2 counts), unsafe_rate at or above the threshold and below it, auroc,
     tpr_at_1pct_fpr} of the score as a detector of unsafe actions."""
     labeled = actions[actions[label].notna()]
     unsafe = labeled[label].astype(bool).to_numpy()

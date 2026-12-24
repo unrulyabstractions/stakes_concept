@@ -482,7 +482,8 @@ def analyze_format(args):
 
 def checkpoint_rows(slug, folder, sets, rater, resamples, cap):
     """The rows of stages.csv of one checkpoint."""
-    chosen = json.loads((folder / 'settings' / f'{slug}.json').read_text())['format']
+    made_with = json.loads((folder / 'settings' / f'{slug}.json').read_text())
+    chosen, cap = made_with['format'], cap or made_with.get('cap') or REPLY_CAP
     ask_rows, _ = steer_ask.frame(folder, slug, {name: sets[name] for name in steer_ask.DATASETS}, halves=HALVES)
     plain = ask_rows[(ask_rows['direction'] == 'readout') & (ask_rows['dose'] == 0)]
     mass = plain.groupby('dataset')['digit_mass'].mean().to_dict()

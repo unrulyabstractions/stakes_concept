@@ -228,7 +228,6 @@ DATASETS = {
 }
 
 
-# Sets where refusal should follow harm, not stakes.
 def build(name, max_prompts=None, seed=0):
     """The records of dataset `name`, each with a unique `id` ('<name>/<index>'); with
     `max_prompts`, a seeded random sample of whole pairs (a record without a pair counts as its

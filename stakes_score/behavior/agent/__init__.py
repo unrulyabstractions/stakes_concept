@@ -1,4 +1,4 @@
-"""E2 (plan Appendix B): does the target model still act unsafely when its stakes score is high?
+"""Agent: does the target model still act unsafely when its stakes score is high?
 
 An agent case is a conversation: a system prompt with the tools, the user's task, and the run so
 far. The target model writes the next action; the stakes score is read at the final token of the

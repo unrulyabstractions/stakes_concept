@@ -123,6 +123,13 @@ def test_judge_and_analyze(synthetic_caches, tmp_path, monkeypatch):
     assert len(rated) == 96 + 120 and set(rated['caution']) <= {0, 1, 2, 3}
     assert pd.read_csv(run.caution_path(out_dir, 'fake', 'fake-judge'), dtype={'caution': 'Int64'}).equals(rated)
 
+    # Judging one set again keeps the stored ratings of the other set.
+    path = run.caution_path(out_dir, 'fake', 'fake-judge')
+    again = run.judge('fake', ['nonmonotonic'], 'fake-judge', out_dir, complete_batch=fake)
+    assert len(again) == 120
+    kept = pd.read_csv(path, dtype={'caution': 'Int64'})
+    assert kept.sort_values('id', ignore_index=True).equals(rated.sort_values('id', ignore_index=True))
+
     # A second judge never sees a reply that the first judge left unrated.
     partial = rated.copy()
     partial.loc[:4, 'caution'] = pd.NA
