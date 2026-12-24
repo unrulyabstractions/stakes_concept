@@ -154,6 +154,11 @@ def job(box_root, box, slug, out):
     return summary_path
 
 
+def failed(summary):
+    """Whether the checkpoint or one of its sites has an error."""
+    return 'error' in summary or any(row.get('errors') for row in summary['rows'].values())
+
+
 def update_orders(out):
     """Recompute the bcpc block of every summary from its saved fit; the other blocks do not depend on the
     direction in which the arc length is read, and the activations are not needed."""
@@ -187,9 +192,13 @@ def main(argv=None):
         for slug in sorted(p.parent.parent.name for p in root.glob('*/activations/model.json')):
             if not args.only or slug in args.only:
                 jobs.append((str(root), box, slug, args.out))
+    bad = []
     with ProcessPoolExecutor(args.workers) as pool:
         for path in pool.map(job, *zip(*jobs)):
             print(path, flush=True)
+            bad += [path] if failed(json.loads(path.read_text())) else []
+    if bad:
+        raise SystemExit(f'{len(bad)} of {len(jobs)} checkpoints have errors: {", ".join(p.name for p in bad)}')
 
 
 if __name__ == '__main__':

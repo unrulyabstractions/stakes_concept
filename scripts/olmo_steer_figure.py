@@ -25,6 +25,9 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 RATING_CONTROL, CAUTION_CONTROL = 'equal sds', 'equal norm'
 AXIS_A = 0.46  # half height of panel a; wider if a slope of the stakes direction needs it
 GROUPS = dict(pretraining='Pretraining step', base='Base', instruct='Instruct', think='Think')
@@ -223,7 +226,7 @@ def number(value, digits):
     """A number as the paper's tables print it, '--' if it is missing."""
     if pd.isna(value):
         return '--'
-    text = f'{value:.{digits}f}'
+    text = half_up(value, digits)
     if float(text) == 0:
         text = text.lstrip('-')
     return text.replace('-', '$-$')

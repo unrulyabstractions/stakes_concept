@@ -5,8 +5,8 @@ from decimal import ROUND_HALF_UP, Decimal
 
 
 def number(x, digits=2):
-    """`x` to `digits` decimals, with a math minus and no negative zero."""
-    text = f'{x:.{digits}f}'
+    """`x` to `digits` decimals, rounded by `half_up`, with a math minus and no negative zero."""
+    text = half_up(x, digits)
     if float(text) == 0:
         text = text.lstrip('-')
     return text.replace('-', '$-$')

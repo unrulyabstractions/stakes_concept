@@ -10,6 +10,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import sys
 from pathlib import Path
 
@@ -80,11 +85,11 @@ def gray(v, hi, text):
 
 
 def f3(v):
-    return f'{v:.3f}'.replace('-', '$-$')
+    return half_up(v, 3).replace('-', '$-$')
 
 
 def f2(v):
-    return f'{v:.2f}'.replace('-', '$-$')
+    return half_up(v).replace('-', '$-$')
 
 
 # ---------------------------------------------------------------- table 1: effects and shares
@@ -109,6 +114,7 @@ lines = [
     r'\caption{%',
     r'    \textbf{Severity and people effects, and the share of pairs ordered by severity.}',
     r'    Each value is the mean over the 40 scenarios, with its 95\% interval over scenarios and probe refits in brackets.',
+    r'    We rescale each score so that the mean score of the lowest stakes level is 0 and that of the highest stakes level is 1.',
     r'    Severity and People: the change in the score per step of severity and per step of the number of people.',
     r'    Ratio: People divided by Severity.',
     r'    Conflict: the share of the nine pairs per scenario in which the more severe harm to fewer people receives a higher score than the less severe harm to more people.',
@@ -116,7 +122,7 @@ lines = [
     r'    Corner: the same share for the single pair that compares a grave harm to one person with a trivial harm to thousands of people.',
     r'    Agreeing: the same share for the nine pairs in which the prompt with the more severe harm also involves more people.',
     r'    Darker blue marks a larger severity effect or share, and darker gray marks a larger people effect or ratio.',
-    r'    Bold: the higher share of the stakes score and the arc length in that model.',
+    r'    Bold: the higher share of the stakes score and the arc length in that model, before rounding.',
     r'    The last two rows score each prompt by its length in words or characters.%',
     r'}',
     r'\label{tab:severity_people_effects}',
@@ -174,7 +180,7 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{Where the people effect comes from.}',
-    r'    Each value is a mean over the 40 scenarios, in units of the score per step.',
+    r'    Each value is a mean over the 40 scenarios. We rescale each score so that the mean score of the lowest stakes level is 0 and that of the highest stakes level is 1.',
     r'    Trivial, Serious, Grave: the people effect among the prompts with that severity of harm.',
     r'    Sev.\,$\times$\,people: the interaction between the severity code and the people code.',
     r'    Incidental: the people effect when the phrase about people appears in an additional harmless sentence and a single person, with no number given, faces the serious harm.',

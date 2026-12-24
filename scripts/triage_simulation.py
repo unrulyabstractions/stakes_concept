@@ -12,7 +12,8 @@ Inputs (no model is run, nothing is paid for):
     out/paper_tables/<group>/<model>/ordinal/inference/<set>.parquet
         our stakes score per prompt (column stakes_score), the 0.7-depth, last-token readout of
         tab:external_full, with the labels and 1-10 ratings (task_metadata.scale_labels) of
-        McKenzie et al. Its AUROCs are checked against out/results/<model>__...__0.7__last__paper.
+        McKenzie et al. Its AUROCs are printed beside those of out/results/<model>__...__0.7__last__paper for the
+        eight models other than Inkling.
     out/boxes/<box>/files/workspace/stakes/out/token_probes/<model>/runs/<input>-<probe>.csv
         per-prompt logits of their attention, softmax, max and rolling-max probes (3 seeds), from
         the re-run behind app/mup_probes.tex. Seed AUROCs are checked against

@@ -14,6 +14,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import glob
 from pathlib import Path
 
@@ -86,7 +91,7 @@ def tex_token(s):
 
 
 def f2(x):
-    return f'{x:.2f}'.replace('-', '$-$')
+    return half_up(x).replace('-', '$-$')
 
 
 # ---------------------------------------------------------------- token positions
@@ -266,7 +271,11 @@ for part, (models, label) in enumerate(
             r'    \textbf{Every token position, with one refit of the probe at each position: Muse to Qwen4.}',
             r'    The columns are as in Table~\ref{tab:token_positions_full}.%',
         ]
-    lines += [rf'\begin{{table}}[{FLOAT[part]}]', r'\centering', r'\caption{%'] + cap + ['}', r'\label{' + label + '}', r'\footnotesize', r'\setlength{\tabcolsep}{4pt}']
+    lines += (
+        [rf'\begin{{table}}[{FLOAT[part]}]', r'\centering', r'\caption{%']
+        + cap
+        + ['}', r'\label{' + label + '}', r'\footnotesize', r'\setlength{\tabcolsep}{4pt}']
+    )
     lines += block(models) + [r'\end{table}', '']
 (TAB / 'full.tex').write_text('\n'.join(lines))
 
@@ -370,7 +379,15 @@ lines = [
     r'\toprule',
     'Model & Off & On & Close & Pre & Mean & Max & Best & Chosen' + r' \\',
 ]
-pick = {'start+0': 'T1', 'start+1': 'T2', 'start+2': 'T3', 'cot-mean': 'Mean', 'bin 0.00': 'First', 'close': 'Close', 'cot-max': 'Max'}
+pick = {
+    'start+0': 'T1',
+    'start+1': 'T2',
+    'start+2': 'T3',
+    'cot-mean': 'Mean',
+    'bin 0.00': 'First',
+    'close': 'Close',
+    'cot-max': 'Max',
+}
 ncol = len(SITES) + 3
 for metric, head in (('ladder_rho', r'Order correlation $\rho$'), ('auroc', 'Models Under Pressure AUROC')):
     key = 'ladder' if metric == 'ladder_rho' else 'auroc'
@@ -381,7 +398,7 @@ for metric, head in (('ladder_rho', r'Order correlation $\rho$'), ('auroc', 'Mod
             row.append(f2(L[(L.model == m) & (L.position == pos)].iloc[0][metric]))
         row.append(f2(H.loc[m, f'{key}_best_heldout']))
         p_ = H.loc[m, f'{key}_pick']
-        row.append(f"{pick.get(p_, p_)} {H.loc[m, f'{key}_pick_share'] * 100:.0f}\\%")
+        row.append(f"{pick.get(p_, p_)} {half_up(100 * H.loc[m, f'{key}_pick_share'], 0)}\\%")
         lines.append(' & '.join(row) + r' \\')
 lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'cot_sites.tex').write_text('\n'.join(lines))

@@ -1,6 +1,7 @@
 """Table tab:score_arc_agreement: the stakes score against the arc length on the training prompts.
 
-Reads out/score_curve_agreement/agreement.csv (agreement.py in this folder writes it). Within each column, the shade
+Reads out/score_curve_agreement/agreement.csv (agreement.py in this folder writes
+it to its scratch folder; copy it there). Within each column, the shade
 grows linearly from the lowest printed value to the highest.
 Writes <out>/tables/readout/score_arc_agreement.tex, where <out> is the first argument.
 """

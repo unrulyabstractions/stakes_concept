@@ -94,7 +94,9 @@ def listing(provider: str, account: str | None = None) -> dict[str, dict]:
         raise ProviderError(f'the vastai listing did not end after {VAST_PAGES} pages')
     if total is not None and len(rows) < total:
         raise ProviderError(f'the vastai listing gave {len(rows)} of {total} instances')
-    return {str(r['id']): {**r, 'label': r.get('label') or ''} for r in rows if isinstance(r, dict) and 'id' in r}
+    if not all(isinstance(r, dict) and r.get('id') for r in rows):
+        raise ProviderError('a row of the vastai listing has no id')
+    return {str(r['id']): {**r, 'label': r.get('label') or ''} for r in rows}
 
 
 def endpoint(provider: str, box_id: str, account: str | None = None) -> tuple[str, int] | None:

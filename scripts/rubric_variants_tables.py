@@ -56,7 +56,7 @@ ORDINALS = {1: 'first', 2: 'second', 3: 'third'}
 
 def num(x, digits=3):
     """A signed number in math mode, so minus signs typeset as minus."""
-    s = f'{x:.{digits}f}'
+    s = tex.half_up(x, digits)
     if s.startswith('-'):
         s = '-' + s[1:] if float(s) != 0 else s[1:]
     return f'${s}$'
@@ -68,7 +68,7 @@ def interval(value, low, high, digits=2):
 
 def bare(x, digits=2):
     """A number without its leading zero: 0.61 as .61, -0.14 as -.14."""
-    s = f'{x:.{digits}f}'
+    s = tex.half_up(x, digits)
     if float(s) == 0:
         s = s.lstrip('-')
     return s.replace('0.', '.', 1) if s.lstrip('-').startswith('0.') else s
@@ -246,7 +246,7 @@ def probe_table(data):
             body.append(
                 f'\\quad {name} & '
                 + ' & '.join(parts)
-                + f' & {c.cosine:.2f} & {yes(c.curve_orders)} & {signs(c.sign_changes)} \\\\'
+                + f' & {tex.half_up(c.cosine)} & {yes(c.curve_orders)} & {signs(c.sign_changes)} \\\\'
             )
     return '\n'.join(
         [

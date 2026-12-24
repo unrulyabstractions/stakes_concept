@@ -52,7 +52,9 @@ def num(v, d=2, sign=False):
         return '--'
     if isinstance(v, str):
         return v
-    s = f'{v:+.{d}f}' if sign else f'{v:.{d}f}'
+    s = tex.half_up(v, d)
+    if sign and not s.startswith('-'):
+        s = '+' + s
     if float(s) == 0:
         s = s.lstrip('+-')
     return '$-$' + s[1:] if s.startswith('-') else ('$+$' + s[1:] if s.startswith('+') else s)
@@ -226,7 +228,7 @@ if (M / 'out/ablations/confound_balance_fold_eraser/table.csv').is_file():
     G = lambda kind, k: g.loc[kind][k].to_dict()
     # what the caption says of the subsets: how many there are, and how stakes correlate with people affected
     subsets = R('out/ablations/confound_balance_fold_eraser/subsets.csv').groupby('kind')
-    people = subsets.rho_people_affected.mean().map('{:.2f}'.format)
+    people = subsets.rho_people_affected.mean().map(tex.half_up)
     rho_all = spearman([t['stakes_score'] for t in tasks.values()], confound_table(tasks).people_affected)
     body = []
 
@@ -279,7 +281,7 @@ if (M / 'out/ablations/confound_balance_fold_eraser/table.csv').is_file():
             r'tasks of the bottom three levels that affect a community or more. \emph{Correlation with the score within a '
             r'stakes level:} the correlation between the ranks of the score and the ranks of the confound, after we center '
             r'both ranks within each level (Appendix~\ref{app:protocol_balance}).',
-            dict(n=tex.only(subsets.size()), all=f'{rho_all:.2f}', **people),
+            dict(n=tex.only(subsets.size()), all=tex.half_up(rho_all), **people),
         ),
         [''] + NAMES,
         body[:-1],

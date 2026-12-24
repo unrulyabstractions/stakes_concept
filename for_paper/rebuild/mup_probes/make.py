@@ -11,6 +11,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import glob
 import sys
 from pathlib import Path
@@ -148,14 +153,14 @@ def table(data, variant, metric, label, caption, digits, lo, hi):
         n = sub[(sub.test_set == test)]
         lines.append(rf'\tabband\multicolumn{{{ncol}}}{{@{{}}l}}{{\emph{{{name}}}}} \\')
         grid = n.pivot_table(index='probe', columns='model', values=metric)
-        best = grid.round(digits).max(axis=0)
+        best = grid.max(axis=0)
         for m in cols:
             cells = []
             for probe, _ in PROBES:
                 v = grid.loc[probe, m]
                 shade = int(round(45 * np.clip((v - lo) / (hi - lo), 0, 1)))
-                text = f'{v:.{digits}f}'
-                if round(v, digits) == best[m]:
+                text = half_up(v, digits)
+                if text == half_up(best[m], digits):
                     text = rf'\best{{{text}}}'
                 cells.append(rf'\heat{{{shade}}}{{{text}}}')
             lines.append(rf'\quad {SHORT[m]} & ' + ' & '.join(cells) + r' \\')

@@ -114,6 +114,7 @@ def appendix_l_table(model_dir, results_dir, layer='0.7', position='last'):
     for option, name in loop.appendix_l(model_loop(model_dir), layer).items():
         hit = rows[
             (rows['model'] == Path(model_dir).name)
+            & (rows['generator'] == GENERATOR)
             & (rows['layer'] == name)
             & (rows['position'] == position)
             & (rows['method'] == 'paper')

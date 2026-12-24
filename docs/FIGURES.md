@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 190 entries and 1731 files (334.4 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 190 entries and 1731 files (334.5 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
@@ -30,9 +30,9 @@ The manifest lists 190 entries and 1731 files (334.4 MB) in the folder `results/
 | `fig:shuffled` | `figures/main_plots/shuffled.pdf` | script | `for_paper/main_plots/shuffled.py` | 21 (2.5 MB) |  |
 | `fig:bcpc_geometry` | `figures/methodology/bcpc_geometry.pdf` | script | `for_paper/design/fig_bcpc_geometry.py` | 81 (29.3 MB) |  |
 | `fig:mup_auroc` | `figures/mup_probes/auroc_by_set.pdf` | script | `for_paper/design/fig_mup_auroc.py` | 14 (0.3 MB) |  |
-| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (61 kB) |  |
-| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (61 kB) |  |
-| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (61 kB) |  |
+| `fig:olmo_shape` | `figures/olmo_stages/olmo_shape.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
+| `fig:olmo_stages` | `figures/olmo_stages/olmo_stages.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
+| `fig:olmo_transfer` | `figures/olmo_stages/olmo_transfer.pdf` | script | `for_paper/design/fig_olmo_stages.py` | 5 (60 kB) |  |
 | `fig:stability` | `figures/main_plots/stability.pdf` | script | `for_paper/design/fig_stability.py` | 26 (0.8 MB) |  |
 | `fig:well_behaved` | `figures/main_plots/well_behaved.pdf` | script | `for_paper/design/fig_well_behaved.py` | 60 (1.3 MB) |  |
 
@@ -129,7 +129,7 @@ The manifest lists 190 entries and 1731 files (334.4 MB) in the folder `results/
 | `tab:layer_sweep_inkling` | `tables/layer_sweep/inkling.tex` | script | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
 | `tab:layer_sweep_mistral` | `tables/layer_sweep/mistral.tex` | script | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
 | `tab:layer_sweep` | `tables/layer_sweep/sweep.tex` | script | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
-| `tab:models` | `tables/models/models.tex` | script | `for_paper/rebuild/models_table/make.py` | 8 (55 kB) |  |
+| `tab:models` | `tables/models/models.tex` | script | `for_paper/rebuild/models_table/make.py` | 8 (56 kB) |  |
 | `fig:qwen_sizes` | `figures/qwen_sizes/qwen_sizes.pdf` | script | `for_paper/design/fig_qwen_sizes.py` | 13 (0.1 MB) |  |
 | `tab:qwen_sizes` | `tables/qwen_sizes/sizes.tex` | script | `for_paper/design/fig_qwen_sizes.py` | 13 (0.1 MB) |  |
 | `fig:dataset_eval` | `figures/dataset/dataset_eval.pdf` | drawn |  | 1 (7 kB) |  |

@@ -10,7 +10,7 @@ class Grid:
     """row_h: heights of the panels stacked for one model; gaps: gaps between them (len(row_h)-1);
     block_gap: gap between two rows of models; hgap: gap between columns; margin: l, r, t, b. All in px."""
 
-    def __init__(self, n, nc, row_h, gaps=(), block_gap=60, hgap=22, margin=None, theme=None):
+    def __init__(self, n, nc, row_h, gaps=(), block_gap=60, hgap=22, *, margin, theme=None):
         self.n, self.nc, self.nr = n, nc, len(row_h)
         self.nb = math.ceil(n / nc)
         self.m = margin

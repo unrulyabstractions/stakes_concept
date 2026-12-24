@@ -15,7 +15,8 @@ as the appendix builders in ``for_paper/rebuild/controlled_figs/paper_figs/contr
      bare controls.
   e  role swap: per pair, higher minus lower arrangement (controls: second minus first),
      as in build_role_swap; then the mean over the 17 stakes pairs and over the 8 control
-     pairs (the Mean gap row of Table tab:role_swap), signed for both.
+     pairs. Both means are signed. Table tab:role_swap gives the same mean for the stakes
+     pairs, but the mean absolute gap for the control pairs.
 
 Run: PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with numpy --with pandas
      --with scipy --with pyarrow python for_paper/design/fig_well_behaved.py <out_dir>
@@ -36,7 +37,6 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
-import matplotlib.transforms as mtrans  # noqa: E402
 from matplotlib.gridspec import GridSpec  # noqa: E402
 
 from for_paper.design import theme as T  # noqa: E402
@@ -44,7 +44,7 @@ from for_paper.style import CACHE_DIR, NINE_MODELS_LIST  # noqa: E402
 from stakes_score.metrics import M, REFERENCE, SCORE, with_rung  # noqa: E402
 
 WORD_COL = M + "severity_word"
-SHORT = dict(zip([lbl for lbl, _ in NINE_MODELS_LIST], T.MODELS))
+SHORT = {full: short for short, full in T.MODEL_FULL.items()}
 
 FOCUS = T.ACCENT
 FOCUS_FAINT = T.tint(T.ACCENT, 0.32)

@@ -115,7 +115,7 @@ Model & Probe & all & same step & all & same step \\
 
 
 def f2(x):
-    return f'{x:.2f}'
+    return tex.half_up(x)
 
 
 def quality():
@@ -135,8 +135,8 @@ def quality():
                 cells += [
                     f2(r['translation']),
                     f2(1 / r['scale']),
-                    f'{r["rotation_deg"]:.1f}',
-                    f'{100 * r["residual"]:.1f}',
+                    tex.half_up(r['rotation_deg'], 1),
+                    tex.half_up(100 * r['residual'], 1),
                 ]
             # every other model's rows are banded; the model is named on its bin-0 row
             lines.append(

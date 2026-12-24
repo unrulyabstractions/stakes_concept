@@ -58,7 +58,7 @@ def load(cache_dir=CACHE_DIR) -> dict:
                 rho=float(spearmanr(level_num, rows[key].to_numpy()).statistic),
             )
         out[SHORT[full]] = per
-    return {m: out[m] for m in T.MODELS if m in out}
+    return {m: out[m] for m in T.MODELS}
 
 
 def build(data: dict, stem: str = OUT):

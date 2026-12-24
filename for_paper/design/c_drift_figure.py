@@ -34,6 +34,9 @@ sys.path.insert(0, str(HERE))
 import theme  # noqa: E402
 from c_drift_compute import SLUGS, POSITION_LAYER, path_of, sites_of  # noqa: E402
 
+sys.path.insert(0, str(REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 OUT = REPO / 'out' / 'representation_drift'
 DATA = HERE / 'data' / 'c_drift'  # tracked copy of the small result tables
 PAPER = Path(os.environ.get('STAKES_PAPER', str(REPO.parent / 'papers' / 'stakes')))
@@ -124,7 +127,9 @@ def build_tables():
         for s in sorted([s for s in sites if s[0] == 'positions'], key=lambda s: POS_ORDER.index(s[2])):
             rows.append(dict(model=name, kind='positions', site=s[2], depth=np.nan, **compare(*load(slug, *s), *pref)))
         # the read site seen by the two captures: same block, same token, separate runs
-        rows.append(dict(model=name, kind='capture_check', site=READ[name], depth=np.nan, **compare(*pref, *ref)))
+        check = compare(*pref, *ref)
+        assert check['probe_cos'] > 0.99 and check['residual'] < 0.01, f'{name}: the two captures differ: {check}'
+        rows.append(dict(model=name, kind='capture_check', site=READ[name], depth=np.nan, **check))
         A, _ = centred(ref[0].astype(np.float64))
         pick = rng.choice(len(perms), 500, replace=False)
         nulls.append(dict(model=name, null_residual=float(np.mean([disparity(A[list(perms[k])], A) for k in pick]))))
@@ -253,8 +258,8 @@ def summary(drift):
     ]
     for r in s.itertuples():
         lines.append(
-            f'{r.model} & {r.next_angle:.0f} & {r.half_angle:.0f} & {r.half_shift:.1f} & '
-            f'{r.half_scale:.2f} & {r.e1_angle:.0f} & {r.e1_shift:.1f} & {r.e1_scale:.2f} \\\\'
+            f'{r.model} & {half_up(r.next_angle, 0)} & {half_up(r.half_angle, 0)} & {half_up(r.half_shift, 1)} & '
+            f'{half_up(r.half_scale)} & {half_up(r.e1_angle, 0)} & {half_up(r.e1_shift, 1)} & {half_up(r.e1_scale)} \\\\'
         )
     lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
     target = PAPER / 'app' / 'new' / 'c_drift_table.tex'

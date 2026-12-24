@@ -15,6 +15,7 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
 from stakes_score.behavior.evals.summary import holm_by  # noqa: E402
 
 ORDER = [
@@ -116,7 +117,7 @@ EVALS = {  # eval: label, outcomes (outcome, part, column head), caption lines a
 
 
 def num(x, digits=1):
-    text = f'{x:.{digits}f}'
+    text = half_up(x, digits)
     if text.startswith('-'):
         text = '$-$' + text[1:]
     if text in ('$-$0.0', '$-$0.00'):
@@ -235,14 +236,14 @@ ABBREVIATED = {
 
 def task_split(tests):
     """The rows of tests.csv for the two kinds of AgentAbstain task, in the columns of summary.csv that a cell needs."""
+    # Holm's method covers the printed models, so a further model in tests.csv cannot change the adjusted p values.
     rows = tests[
-        (tests['eval'] == 'e3_agentabstain')
+        tests['model'].isin(ORDER)
+        & (tests['eval'] == 'e3_agentabstain')
         & (tests['outcome'] == 'holds')
         & tests['part'].isin(['side=act', 'side=abstain'])
     ]
-    rows = rows.assign(
-        measure=rows['control'].map({'equal norm': NORM, 'equal sds': SDS}), estimate=rows['difference']
-    )
+    rows = rows.assign(measure=rows['control'].map({'equal norm': NORM, 'equal sds': SDS}), estimate=rows['difference'])
     return holm_by(rows[['eval', 'outcome', 'part', 'model', 'measure', 'estimate', 'low', 'high', 'p']])
 
 

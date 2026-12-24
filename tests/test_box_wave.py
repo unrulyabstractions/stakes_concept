@@ -1019,3 +1019,17 @@ def test_the_stated_preference_stage_needs_the_teardown_and_the_sample_in_the_co
     assert wave.main(['runpod', 'pod1', 'stated_preference', '--teardown']) == 0
     assert fake.started[0][-5:] == ['python', 'stated_preference.py', 'ask', '--model', 'org/model']
     assert destroyed == ['pod1'] and 'stated_preference' in wave.FIT_VERSIONS
+
+
+def test_steer_skip_joins_the_skip_list_and_leaves_the_words_after_it():
+    words = ['--size', '0.1', '--skip', 'a:x', 'b:x', '--directions', 'readout', 'random']
+    assert wave.with_skips(words, ['b:x', 'c:x']) == [
+        *('--size', '0.1', '--skip', 'a:x', 'b:x', 'c:x'),
+        *('--directions', 'readout', 'random'),
+    ]
+    assert wave.with_skips(['--directions', 'readout'], ['c:x']) == ['--directions', 'readout', '--skip', 'c:x']
+
+
+def test_a_steer_model_given_as_a_slug_gets_the_packages_of_its_fit():
+    assert wave.full_name('Qwen4-35B-A3B') == 'Qwen/Qwen4-35B-A3B' in wave.FIT_TORCH
+    assert wave.full_name('org/model') == 'org/model'

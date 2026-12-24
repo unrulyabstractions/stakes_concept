@@ -40,6 +40,8 @@ def main(argv=None) -> int:
         models.REGISTRY[spec.slug] = dataclasses.replace(spec, layer=block)  # fit_one names the layer L<block>
         info = core.fit_one(spec.slug, spec.label, cfg.fit)
         code = evaluate.main(['--model', spec.slug, '--models-dir', str(src.parent)])
+        if code:
+            raise SystemExit(f'{spec.slug}: evaluate.py exited {code}, so row.json may be of an earlier run')
         row = json.loads(
             (ROOT / 'out' / 'results' / f'{spec.slug}__opus-5.5__opus-5.5__0.7__last__paper' / 'row.json').read_text()
         )

@@ -29,9 +29,9 @@ def rescaled(table, ratio):
     return table.assign(**{c: table[c] / ratio for c in table if c.startswith('matched_')})
 
 
-def outcomes(model, sets):
+def outcomes(model, sets, controls):
     """{outcome: rows of the test sets} of the joined runs of `model`."""
-    kept = {'readout', *steering.direction_names(('random', 'matched'), CONTROLS)}
+    kept = {'readout', *steering.direction_names(('random', 'matched'), controls)}
     cells = steer_rerun.roots(runs.STEERED, runs.BASE, model)
     size = max(abs(s) for _, s in cells)
     folders = {cell: root / 'test' for cell, root in cells.items()}
@@ -43,9 +43,10 @@ def outcomes(model, sets):
 
 
 def row(model, sets):
-    size, frames = outcomes(model, sets)
+    controls = 1 if model == 'Muse-Glimmer-30B' else CONTROLS  # Muse ran one random direction of each control
+    size, frames = outcomes(model, sets, controls)
     stakes, control = runs.stakes_push(model, size)['sds'], runs.control_sds(model, size)
-    fitted = steering.load_directions(model, runs.DIRECTIONS, ('readout', 'random'), CONTROLS)
+    fitted = steering.load_directions(model, runs.DIRECTIONS, ('readout', 'random'), controls)
     unit = fitted['vectors'].astype(float)
     unit /= np.linalg.norm(unit, axis=1, keepdims=True)
     out = dict(model=model, stakes_sd=stakes, control_sd=control, ratio=control / stakes)

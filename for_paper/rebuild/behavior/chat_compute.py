@@ -66,6 +66,7 @@ for short, m in MODELS:
     t = pd.read_csv(run / 'table.csv')
     j2 = pd.read_csv(ROOT / m / 'caution' / 'gpt-6-luna.csv').dropna(subset=['caution'])
     f2 = f.drop(columns='caution').merge(j2, on='id')
+    assert f[['caution', 'stakes_score']].notna().all().all(), f'{short}: replies without a rating or a score'
     for ds, sub in SETS:
         rng = np.random.default_rng(0)
         sel = lambda fr: fr[(fr.dataset == ds) & ((fr.subset == sub) if sub else True) & (fr.caution != 4)]

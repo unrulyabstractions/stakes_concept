@@ -11,6 +11,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import json
 import sys
 from pathlib import Path
@@ -233,8 +238,8 @@ for k, title in KINDS:  # one block per metric, one column per dataset
         a = np.mean([val(m, 'arc_length', col) for m in MODELS])
         ahead, ties = arc_ahead(col, 'up')
         assert ties == 0
-        score.append(f'{s:.2f}')
-        arc.append(f'{a:.2f}')
+        score.append(half_up(s))
+        arc.append(half_up(a))
         better.append(f'{ahead}/9')
     if elines:
         elines.append(r'\addlinespace')

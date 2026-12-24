@@ -54,7 +54,7 @@ def load(cache_dir: pathlib.Path = CACHE_DIR) -> dict:
     for full, mdir in core_model_dirs(cache_dir, NINE_MODELS_LIST):
         C = load_training_geometry(mdir)[1].centroids
         out[SHORT[full]] = (C, (C**2).sum(axis=0) / (C**2).sum())
-    return {m: out[m] for m in T.MODELS if m in out}
+    return {m: out[m] for m in T.MODELS}
 
 
 def rms(x, axis=0):

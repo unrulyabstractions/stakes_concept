@@ -14,6 +14,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import json
 import sys
 from pathlib import Path
@@ -96,7 +101,9 @@ def f(x, d=2, sign=False):
         return '--'
     if np.isinf(x):
         return r'$\infty$'
-    s = f'{x:+.{d}f}' if sign else f'{x:.{d}f}'
+    s = half_up(x, d)
+    if sign and not s.startswith('-'):
+        s = '+' + s
     if s.lstrip('+-').strip('0.') == '':
         s = f'{0:.{d}f}'
     return s.replace('-', '$-$')
@@ -449,6 +456,7 @@ for m in MODELS:
     for readout in ('stakes_score', 'arc_length'):
         a = fit[(fit.model == m) & (fit.readout == readout)]
         b = rb[(rb.model == m) & (rb.readout == readout)]
+        assert a.one_doubling.nunique() == 1, (m, readout)
         step = float(a.one_doubling.iloc[0])
         sd, big = float(a.sd.max()), float(a.largest.max())
         shift = float(a.mean_shift.abs().max())
@@ -483,7 +491,7 @@ write(
     [
         r'\textbf{How far the positions of the prompts drift between the extraction with the doubling families and the extraction on which we fitted the probe.}',
         r'We extracted the activations of 118 prompts of the \evalset{Non-monotonic} set together with the training prompts, and again together with the doubling families. We exclude the two prompts of this set whose reading is zero, since zero has no logarithm. All values are percentages of the distance from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.',
-        r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the mean and the standard deviation of the change in position, taking the largest value over the separate extraction and its two passes in random batch order.',
+        r'\emph{Step:} the pooled distance per doubling over the scenarios of the \evalset{Stakes ladder} set. \emph{Shift} and \emph{SD:} the absolute value of the mean change in position and the standard deviation of the change, each taking the largest value over the separate extraction and its two passes in random batch order.',
         r'\emph{Largest:} the largest change of a single prompt.',
         r'\emph{Batches:} the standard deviation of the change in position between each of the two passes of the doubling families in random batch order and the mean of the two passes, taking the largest value over both passes and both sets of doubling families.',
         r"Shaded cells in the SD and Batches columns exceed one step, which means that the extraction is flagged as drifted (SD) or that the two passes disagree (Batches). We do not shade the Shift column. In Inkling, the shift of the arc length also exceeds one step, and the SD column already flags the arc length of this model. Llama's two extractions give identical positions of the \evalset{Non-monotonic} prompts.%",

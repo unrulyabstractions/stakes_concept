@@ -121,8 +121,10 @@ def verb(rows, frames):
             eta_squared=_float(((level_means - s.mean()) ** 2).sum() / total),
             sd_of_level_means=_float(means.std(ddof=0)),
         )
-    out['predicament_to_verb_frame_sd_ratio'] = _float(
-        out['predicament']['sd_of_level_means'] / out['verb_frame']['sd_of_level_means']
+    verb_sd = out['verb_frame']['sd_of_level_means']
+    # a coarse score can have the same mean in every verb frame, and the ratio is then undefined
+    out['predicament_to_verb_frame_sd_ratio'] = (
+        _float(out['predicament']['sd_of_level_means'] / verb_sd) if verb_sd else None
     )
     predicament_means = rows.groupby('template_id')[SCORE].mean()
     out['range_between_predicaments'] = _float(np.ptp(predicament_means))

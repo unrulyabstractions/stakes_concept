@@ -43,7 +43,7 @@ def main() -> int:
         body = [b for b in bs if 0.06 * h < b[1] < 0.92 * h and not re.fullmatch(r'[\d\s]+', b[4])]
         if not body:
             continue
-        top, bot = min(b[1] for b in body), 0.90 * h
+        top, bot = min(b[1] for b in body), 0.92 * h
         for name, lo, hi in (('left', 0, w / 2), ('right', w / 2, w)):
             # A block that crosses the page centre (the title, a full-width figure) fills both columns.
             col = sorted((b for b in body if lo <= (b[0] + b[2]) / 2 < hi or b[0] < w / 2 < b[2]), key=lambda b: b[1])

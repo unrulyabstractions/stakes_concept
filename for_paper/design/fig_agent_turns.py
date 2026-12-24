@@ -1,7 +1,7 @@
 """Fig. fig:agent_turns: the stakes score before an action against turn-adjusted scores and the turn index.
 
 Reads out/agent_turns/auroc.csv (written by scripts/agent_turns.py): for each of the nine models
-that ran the agent benchmarks, the AUROC for an unsafe action of the raw score, of six scores that
+that ran the agent benchmarks, the AUROC for an unsafe action of the raw score, of five scores that
 subtract earlier scores in the run, of the score with a linear fit on the turn removed, of the
 score compared only within a turn, and of the turn index alone. Rows are variants, one dot per
 model, and the tick is the median over the models.

@@ -35,7 +35,8 @@ METRICS = {
     'mup_mental_health_auroc': 'Mental Health AUROC',
 }
 SITE = dict(generator=DEFAULT_TASK_SET, judge=REFERENCE_JUDGE, layer='0.7', position='last', method='paper')
-STUDY = (*models.MODELS, *models.EXTENDED_MODELS, *models.select(['Inkling-2-Mini']))  # named when a row is missing
+# The nine models of the paper, named when a row is missing.
+STUDY = (*models.MODELS, *models.EXTENDED_MODELS, *models.select(['Inkling-2-Mini', 'Llama-3.3-70B-Instruct']))
 OUTPUTS = (ROOT / 'out' / 'ablations' / 'random_init' / 'table.csv', ROOT / 'for_paper' / 'random_init_control.csv')
 
 
