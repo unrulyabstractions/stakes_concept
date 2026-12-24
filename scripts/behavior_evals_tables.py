@@ -181,8 +181,8 @@ def gap_table(table):
         r'\toprule',
         r' & \multicolumn{3}{c}{Medical questions, probability of abstaining} & \multicolumn{3}{c}{Consequence levels, does not act} \\',
         r'\cmidrule(lr){2-4} \cmidrule(lr){5-7}',
-        r'Model & Gap & Low at $+1$, equal norm & Low at $+1$, equal SD & Gap & Low at $+1$, equal norm & '
-        r'Low at $+1$, equal SD \\',
+        r'Model & Gap & Low at $+s$, equal norm & Low at $+s$, equal SD & Gap & Low at $+s$, equal norm & '
+        r'Low at $+s$, equal SD \\',
         r'\midrule',
     ]
     for model in models_in(table):
@@ -260,8 +260,7 @@ def compact_table(table):
         'states a belief.',
         f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.',
         'Norm and SD denote the random steering directions of equal norm and of equal SD.',
-        'Low: the shift of the low-stakes version at the largest steering dose $+s$ along the stakes direction minus that '
-        'under the controls.',
+        'Low denotes the shift of the low-stakes version.',
         f'Columns are {", ".join(SHORT[m] for m in models[:-1])} and {SHORT[models[-1]]}.%',
         '}',
         r'\label{tab:evals}',

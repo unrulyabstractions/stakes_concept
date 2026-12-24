@@ -78,7 +78,8 @@ SCALE_TABLE = r'''
     \emph{Mass:} the probability that the model assigns to the digits 1 to 7 at its first answer token.
     A rating is unreadable when this mass is far below 1.
     The probe is the mean stakes score over the tokens of the reply, with the direct contribution of the steering vector removed.
-    The replies end at @limit@ tokens.%
+    The replies end at @limit@ tokens.
+    A lower bound shown as 0.000 lies above zero.%
 }
 \label{tab:steering_scale}
 \footnotesize
@@ -122,6 +123,7 @@ def slope(r, missing):
     """The slope difference with its interval, or the word `missing` where the model gives no valid reading."""
     if not r['valid']:
         return missing
+    assert round(r['low'], 3) != 0 or r['low'] > 0, r  # the caption: a lower bound shown as 0.000 lies above zero
     return f"{tex.number(r['difference'], 3)} {tex.interval(r['low'], r['high'], 3)}"
 
 
