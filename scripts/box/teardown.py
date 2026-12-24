@@ -241,7 +241,9 @@ class Teardown:
                 taken += 1
             else:
                 missing.append(path)
-        proof = self.box_dir / f'proof_{self.stamp}.tsv'
+        proven = bool(taken) and not missing
+        # `place` reads any proof_*.tsv as a proven capture, so a failed sweep gets another name.
+        proof = self.box_dir / f'{"proof" if proven else "unproven"}_{self.stamp}.tsv'
         with open(proof, 'w') as fh:
             fh.write('remote_bytes\tremote_path\tclass\tlocal_bytes\n')
             fh.writelines('\t'.join(map(str, r)) + '\n' for r in rows)
@@ -249,7 +251,7 @@ class Teardown:
             f'proof: {len(rows)} files swept, {taken} captured, {len(rows) - taken - len(missing)} exempt, '
             f'{len(missing)} missing (per-file sizes in {proof})'
         )
-        if missing or not taken:
+        if not proven:
             raise Refused(f'{len(missing)} files lack a same-size local copy, e.g. {missing[:3]}')
         self.proof_counts = {'swept': len(rows), 'captured': taken, 'exempt': len(rows) - taken}
         return proof

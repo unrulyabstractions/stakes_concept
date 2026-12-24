@@ -73,6 +73,10 @@ def show(provider: str, args: list[str]) -> str:
     return ' '.join(shlex.quote(a) for a in ['runpodctl' if provider == 'runpod' else 'vastai', *args])
 
 
+class OtherBox(SystemExit):
+    """The address answers, but the box there names another id."""
+
+
 def claim(entry: dict) -> None:
     """Write the id into /root/box_id, unless the box already names another id."""
     out = remote.run(
@@ -84,7 +88,7 @@ def claim(entry: dict) -> None:
     )
     said = [ln for ln in out.stdout.decode(errors='replace').splitlines() if ln.startswith('BOXCLAIM')]
     if said != ['BOXCLAIM ok']:
-        raise SystemExit(
+        raise (OtherBox if said and said[0].startswith('BOXCLAIM other') else SystemExit)(
             f'refused: the box at {entry["host"]}:{entry["port"]} did not take the id: {said or out.returncode}'
         )
 
@@ -99,6 +103,8 @@ def wait_for_ssh(entry: dict) -> dict:
             try:
                 claim(entry)
                 return entry
+            except OtherBox:
+                raise  # waiting does not change which box answers
             except (SystemExit, subprocess.SubprocessError):
                 pass
         time.sleep(20)
@@ -281,7 +287,9 @@ def place(a) -> None:
     box_dir = registry.boxes_dir() / f'{a.provider}-{a.id}'
     src = box_dir / 'files' / 'workspace' / 'stakes' / 'out'
     dst = Path(a.to) if a.to else registry.ROOT / 'out'
-    if not any(box_dir.glob('proof_*.tsv')) or not src.is_dir():
+    # A capture made before the failed sweeps got their own name can hold a proof_*.tsv with missing files.
+    proven = any('\tMISSING\t' not in p.read_text() for p in box_dir.glob('proof_*.tsv'))
+    if not proven or not src.is_dir():
         raise SystemExit(f'refused: no proven capture with an out/ folder in {box_dir}')
     pairs = [
         (f, dst / f.relative_to(src))

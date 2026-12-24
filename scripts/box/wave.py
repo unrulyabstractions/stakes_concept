@@ -506,6 +506,17 @@ def send_task_sets(entry: dict) -> list[str]:
     return names
 
 
+def full_name(model: str) -> str:
+    """The Hugging Face name of `model`, which --steer-models gives as a slug. FIT_BATCH, FIT_TORCH and FIT_KERNELS use
+    the full names."""
+    if '/' in model:
+        return model
+    from stakes_score import models
+
+    spec = models.select([model])[0]
+    return model if spec.revision else spec.name
+
+
 def fit_packages(model: str) -> list[str]:
     """The pip requirements of the capture that the model's fit was trained on."""
     return [
@@ -670,6 +681,15 @@ def steer_sets(situated: bool, names=None) -> list[str]:
     if names:
         return list(names)
     return [*steering.DEFAULT_SETS, *(['situated_context'] if situated else [])]
+
+
+def with_skips(words: list[str], more: list[str]) -> list[str]:
+    """`words` with `more` added to the values of their one --skip option, wherever it stands among the options."""
+    if '--skip' not in words:
+        return [*words, '--skip', *dict.fromkeys(more)]
+    start = words.index('--skip') + 1
+    end = next((i for i in range(start, len(words)) if words[i].startswith('--')), len(words))
+    return [*words[:start], *dict.fromkeys([*words[start:end], *more]), *words[end:]]
 
 
 def study_words(study: dict | None, step: str) -> list[str]:
@@ -1122,18 +1142,19 @@ def drive(args, box: dict) -> int:
             if step == 'task_sets':
                 names = send_task_sets(entry)
                 say(entry, f'task_sets: sent {len(names)} sets: {" ".join(names)}')
+            name = full_name(entry['model'])
             if step in AS_THE_FIT:
-                batch = FIT_BATCH.get(entry['model'], DEFAULT_FIT_BATCH)
+                batch = FIT_BATCH.get(name, DEFAULT_FIT_BATCH)
                 set_batch({**entry, 'capture_batch': batch}, AS_THE_FIT[step])
             # the mixture-of-experts models fail on the image's torch (transformers' MoE dispatch reads
             # memory_clock_rate, which that torch lacks): their prefix captures and their Models Under Pressure
             # baselines run on the fit's versions, also when no earlier stage of the box installed them
-            if step in FIT_VERSIONS or (step in MOE_NEEDS_FIT and entry['model'] in FIT_TORCH):
-                if entry['model'] in FIT_TORCH & FIT_KERNELS and not any(w == '--skip-kernels' for w in RESPOND_EXTRA):
+            if step in FIT_VERSIONS or (step in MOE_NEEDS_FIT and name in FIT_TORCH):
+                if name in FIT_TORCH & FIT_KERNELS and not any(w == '--skip-kernels' for w in RESPOND_EXTRA):
                     built = remote.run(entry, BUILD_KERNELS, timeout=3600, model=entry['model'])
                     if b'KERNELS ok' not in built.stdout:
                         raise RuntimeError(f'the kernels did not build: {built.stderr.decode(errors="replace")[-600:]}')
-                packages = ' '.join(fit_packages(entry['model']))
+                packages = ' '.join(fit_packages(name))
                 installed = remote.run(entry, INSTALL_FIT_PACKAGES, timeout=1800, packages=packages)
                 if b'INSTALLED ok' not in installed.stdout:
                     raise RuntimeError(
@@ -1167,12 +1188,7 @@ def drive(args, box: dict) -> int:
                 )
                 words += study_words(study, step)
                 if args.steer_skip:  # one --skip list: respond keeps only the last one given
-                    done = words[words.index('--skip') + 1 :] if '--skip' in words else []
-                    words = [
-                        *(words[: words.index('--skip')] if '--skip' in words else words),
-                        '--skip',
-                        *dict.fromkeys([*done, *args.steer_skip]),
-                    ]
+                    words = with_skips(words, args.steer_skip)
                 if args.steer_batch_tokens:
                     words += ['--max-batch-tokens', str(args.steer_batch_tokens)]
                 say(

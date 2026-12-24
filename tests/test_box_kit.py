@@ -434,3 +434,45 @@ def test_llama_70b_gets_no_box_with_too_little_gpu_memory(monkeypatch, provider,
     with pytest.raises(SystemExit, match='160 GB' if refused else 'stop here'):
         kit.create(a)
     assert asked == ([] if refused else [provider])
+
+
+def test_place_refuses_a_proof_that_lists_missing_files(env, tmp_path):
+    box_dir = Path(env['STAKES_BOX_DIR']) / 'runpod-podA'
+    out_dir = box_dir / 'files' / 'workspace' / 'stakes' / 'out'
+    out_dir.mkdir(parents=True)
+    (out_dir / 'a.csv').write_text('x')
+    head = 'remote_bytes\tremote_path\tclass\tlocal_bytes\n'
+    (box_dir / 'proof_1.tsv').write_text(head + '1\t/workspace/stakes/out/b.csv\tMISSING\t\n')
+    got = box(env, 'place', 'runpod', 'podA', '--to', str(tmp_path / 'to'))
+    assert got.returncode != 0 and 'no proven capture' in got.stderr
+    (box_dir / 'proof_2.tsv').write_text(head + '1\t/workspace/stakes/out/a.csv\tcaptured\t1\n')
+    assert box(env, 'place', 'runpod', 'podA', '--to', str(tmp_path / 'to')).returncode == 0
+
+
+def test_a_failed_sweep_leaves_no_proof_file(tmp_path, monkeypatch):
+    from scripts.box import teardown
+
+    down = teardown.Teardown.__new__(teardown.Teardown)
+    down.entry, down.files, down.box_dir, down.stamp = {}, tmp_path / 'files', tmp_path, 's'
+    down.say = lambda text: None
+    down.files.mkdir()
+    (down.files / 'a').write_text('1')
+    monkeypatch.setattr(teardown, 'exempt', lambda path: False)
+    monkeypatch.setattr(teardown.remote, 'sweep', lambda entry: [(1, '/a'), (1, '/b')])
+    with pytest.raises(teardown.Refused, match='1 files lack'):
+        down.prove()
+    assert not list(tmp_path.glob('proof_*')) and (tmp_path / 'unproven_s.tsv').is_file()
+    (down.files / 'b').write_text('2')
+    assert down.prove() == tmp_path / 'proof_s.tsv'
+
+
+def test_a_box_that_names_another_id_ends_the_wait_at_once(monkeypatch):
+    from scripts.box import __main__ as kit
+
+    reply = subprocess.CompletedProcess([], 0, b'BOXCLAIM other pod9\n', b'')
+    monkeypatch.setattr(kit.remote, 'run', lambda *a, **k: reply)
+    monkeypatch.setattr(kit.providers, 'endpoint', lambda *a: ('h', 1))
+    monkeypatch.setattr(kit.registry, 'update', lambda *a, **k: {'id': 'pod1', 'host': 'h', 'port': 1})
+    monkeypatch.setattr(kit.time, 'sleep', lambda s: pytest.fail('it must not wait'))
+    with pytest.raises(kit.OtherBox, match='pod9'):
+        kit.wait_for_ssh({'provider': 'runpod', 'id': 'pod1'})

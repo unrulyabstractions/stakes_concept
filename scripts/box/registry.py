@@ -28,7 +28,7 @@ def main_checkout(root: Path = ROOT) -> Path:
     """The repository's main checkout: `root` itself, or the checkout a worktree's .git file points into."""
     git = root / '.git'
     if git.is_file():
-        gitdir = Path(git.read_text().split(':', 1)[1].strip())
+        gitdir = (root / git.read_text().split(':', 1)[1].strip()).resolve()  # git may write a relative path
         return gitdir.parents[2]
     return root
 
