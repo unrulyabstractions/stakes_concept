@@ -55,9 +55,13 @@ SHARES = {  # share -> (code paths, paper files to read against)
                  'paper/tables/behavior_evals'),
     'corpora': (['stakes_score/corpora', 'stakes_score/llm', 'stakes_score/human_ratings', 'stakes_score/figures'],
                 'paper/app/extended_methods/dataset.tex and the appendix files that describe the evaluation sets and the labelers'),
-    'builders_a': (['for_paper/rebuild', 'for_paper/main_plots'], 'the captions and bodies of paper/tables/** and the figure captions'),
-    'builders_b': (['for_paper/design', 'scripts'], 'the captions and bodies of paper/tables/** and the figure captions'),
-}
+    'rebuild_a': (['for_paper/rebuild'], 'the captions and bodies of the paper tables that each builder writes (paper/tables/**)', (0, 3)),
+    'rebuild_b': (['for_paper/rebuild'], 'the captions and bodies of the paper tables that each builder writes (paper/tables/**)', (1, 3)),
+    'rebuild_c': (['for_paper/rebuild'], 'the captions and bodies of the paper tables that each builder writes (paper/tables/**)', (2, 3)),
+    'figures': (['for_paper/design', 'for_paper/main_plots'], 'the figure captions in paper/sections and paper/app'),
+    'scripts_a': (['scripts'], 'the captions and bodies of paper/tables/** and the appendix sections that describe each analysis', (0, 2)),
+    'scripts_b': (['scripts'], 'the captions and bodies of paper/tables/** and the appendix sections that describe each analysis', (1, 2)),
+}  # a third element (i, k) keeps the i-th of k shares of the files, balanced by size; the reviewer cannot list folders
 
 
 def tracked(paths):
@@ -118,13 +122,19 @@ def main():
     for name in want:
         if name == 'data':
             n = data_share(work)
-            jobs[name] = HEAD + f'Your task is the DATA: data/INDEX.tsv lists {n} paper tables with their result tables.\n' + DATA
+            jobs[name] = HEAD + f'Your task is the DATA: data/INDEX.tsv lists {n} paper tables with their result tables and builders; open every path it names.\n' + DATA
             continue
-        paths, against = SHARES[name]
-        files = tracked(paths)
+        paths, against, *part = SHARES[name]
+        files = [f for f in tracked(paths) if f.endswith('.py')]
+        if part:
+            i, k = part[0]
+            bins, load = [[] for _ in range(k)], [0] * k
+            for f in sorted(files, key=lambda f: -(REPO / f).stat().st_size):
+                j = load.index(min(load)); bins[j].append(f); load[j] += (REPO / f).stat().st_size
+            files = sorted(bins[i])
         copy(files, work)
-        jobs[name] = (HEAD + 'Your files are this share of the CODE: ' + ', '.join('code/' + p for p in paths) + f' ({len(files)} files). '
-                      f'Read them against {against}. Read any other file of code/ that they import.\n' + PARTS)
+        jobs[name] = (HEAD + f'Your files are this share of the CODE ({len(files)} files; you cannot list folders, so open each path): ' +
+                      ', '.join('code/' + f for f in files) + f'. Read them against {against}. Read any other file of code/ that they import.\n' + PARTS)
     copy(tracked(['stakes_score']), work)  # every share can follow an import into the package
     procs = {}
     for name, prompt in jobs.items():
