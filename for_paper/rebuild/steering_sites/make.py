@@ -36,7 +36,7 @@ TABLE = r'''
     In the other rows, we steer only some tokens at the block that our probe uses: the final token, the chat-template tokens before it, or the tokens of the user turn.
     In the row \emph{User, mean}, we steer along the direction of the probe that we refit on the mean activation over the tokens of the user's message.
     The chat template of Mistral places no token between the user turn and the final token.
-    A lower bound shown as $-$0.00 lies just below zero.
+    A lower bound shown as 0.00 lies below zero.
     The stakes direction is the variant of Appendix~\ref{app:steering_protocol}.%
 }
 \label{tab:steering_sites}
@@ -53,12 +53,6 @@ Position & Slope & Equal norm & Equal SD \\
 '''
 
 
-def bound(x):
-    """An interval bound to two decimals; a negative bound that rounds to zero keeps its minus sign."""
-    text = tex.number(x)
-    return '$-$' + text if x < 0 and '$-$' not in text else text
-
-
 def rows(table):
     lines = []
     for short, slug in MODELS.items():
@@ -71,7 +65,10 @@ def rows(table):
             cells = [name, tex.number(tex.only(at['slope']))]
             for control in CONTROLS:
                 r = at.loc[control]
-                cells.append(f"{tex.number(r['difference'])} [{bound(r['low'])}, {bound(r['high'])}]")
+                # the caption: a lower bound shown as 0.00 lies below zero
+                if tex.number(r['low']) == '0.00' and not r['low'] < 0:
+                    raise ValueError(f"{short}, {name}: the lower bound {r['low']} is shown as 0.00")
+                cells.append(f"{tex.number(r['difference'])} {tex.interval(r['low'], r['high'])}")
             lines.append(' & '.join(cells) + r' \\')
         lines.append(r'\addlinespace')
     return '\n'.join(lines[:-1])

@@ -183,7 +183,7 @@ lines = [
     r'    We then score the evaluation prompts at the same position.',
     r'    $\rho$: the order correlation, the mean Spearman correlation over the scenarios of the \evalset{Stakes ladder} set.',
     r'    AUROC: mean over the four external test sets.',
-    r'    Last: the final token, which is the position that we use in the rest of the paper.',
+    r'    Final: the final token, which is the position that we use in the rest of the paper.',
     r'    User: the last user-content token.',
     r'    Mean and Max: mean and elementwise maximum over the user-content tokens.',
     r'    Tables~\ref{tab:token_positions_full} and~\ref{tab:token_positions_full_b} give the chat-template tokens between the last user-content token and the final token.',
@@ -192,12 +192,12 @@ lines = [
     '}',
     r'\label{tab:token_positions}',
     r'\footnotesize',
-    r'\setlength{\tabcolsep}{2.4pt}',
+    r'\setlength{\tabcolsep}{2.3pt}',
     r'\begin{tabular}{@{}lccccccccc@{}}',
     r'\toprule',
     r' & \multicolumn{4}{c}{Order $\rho$} & & \multicolumn{4}{c}{External AUROC} \\',
     r'\cmidrule(lr){2-5} \cmidrule(l){7-10}',
-    r'Model & Last & User & Mean & Max & & Last & User & Mean & Max \\',
+    r'Model & Final & User & Mean & Max & & Final & User & Mean & Max \\',
     r'\midrule',
 ]
 
@@ -236,7 +236,7 @@ def block(models):
         out.append(rf'\tabband\multicolumn{{5}}{{@{{}}l}}{{\emph{{{m}}}}} \\')
         for j, (_, r) in enumerate(g.iterrows()):
             pos = (
-                'last'
+                'final'
                 if r.position == 'last'
                 else (r.position if r.kind in ('turn', 'content', 'earlier') else r.position + ' pool')
             )
@@ -358,9 +358,9 @@ lines = [
     r'\begin{table}[!htbp]',
     r'\centering',
     r'\caption{%',
-    r'    \textbf{The stakes probe fitted with reasoning disabled, applied at token positions in the chain of thought.}',
-    r'    For each model, we fit one probe at the last prompt token with reasoning disabled where the chat template allows it, and we apply it unchanged at each token position of the same prompts with reasoning enabled.',
-    r'    \emph{Off}, \emph{On}: the last prompt token with reasoning disabled and with reasoning enabled.',
+    r'    \textbf{The stakes probe of the main text, applied at token positions in the chain of thought.}',
+    r'    For each model, we fit one probe at the final prompt token with reasoning disabled where the chat template allows it, and we apply it unchanged at each token position of the same prompts with reasoning enabled.',
+    r'    \emph{Off}, \emph{On}: the final prompt token with reasoning disabled and with reasoning enabled.',
     r'    \emph{Close}: the token that closes the chain of thought.',
     r'    \emph{Pre}: the last token of the chain of thought before that token.',
     r'    \emph{Mean}, \emph{Max}: the mean and the maximum of the score over the chain of thought.',
@@ -370,6 +370,7 @@ lines = [
     r'    T$k$ is the $k$th token of the chain of thought, First is the mean over its first twentieth, and Close, Mean and Max are the columns of the same names.',
     r'    We use only the prompts whose chain of thought closed and contains at least 32 tokens.',
     r'    On the \evalset{Stakes ladder} set, these are 220 prompts in each model except Qwen3.8, which has 123, from the scenarios in which at least three steps remain after this filter.',
+    r'    \emph{Off} also covers only these prompts, so the order correlation of Qwen3.8 in this column differs from that in Table~\ref{tab:ladder}.',
     r'    On the Models Under Pressure test set, we sample 500 high-stakes and 500 low-stakes prompts, and after this filter they are 999, 989, 999, 973 and 995 prompts, from Gemma to Qwen4.%',
     '}',
     r'\label{tab:cot_sites}',

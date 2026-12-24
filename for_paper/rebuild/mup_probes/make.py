@@ -180,8 +180,7 @@ def table(data, variant, metric, label, caption, digits, lo, hi):
 
 CAP_PROBES = (
     r'The attention (Att.), softmax (Soft.), max and rolling max (Roll.) probes score every prompt token and pool these '
-    r'scores with a nonlinear function. The mean probe is linear in the mean token activation, and the last-token (Last) '
-    r'probe uses only the last token.'
+    r'scores with a nonlinear function. The mean probe is linear in the mean token activation.'
 )
 CAP_TRAIN = r'Their probes are trained on their prompts, and the stakes probe (Ours) is trained only on our prompts.'
 
@@ -199,14 +198,14 @@ def main():
             'auroc',
             'tab:mup_auroc_norm',
             [
-                r'\textbf{AUROC of the probes of \citet{mckenzie2025} and of the stakes probe, on normalized tokens.}',
+                r'\textbf{AUROC of the probes of \citet{mckenzie2025} and of the stakes probe, on normalized activations.}',
                 r'The mean and last-token probes use the activation of each token after the input normalization of the next block, as in their code, or divided by its root mean square when that normalization does not act on the residual stream alone.',
                 r'Their other four probes use the activation of each token divided by its root mean square in every model.',
                 r'The stakes probe always uses the raw residual stream.',
                 CAP_PROBES,
                 CAP_TRAIN,
                 r'Each value for their probes is a mean over three seeds.',
-                r'The last-token probe uses the last token before the assistant generation prefix.',
+                r'The last-token (Last) probe uses the last token before the assistant generation prefix.',
                 r'Bold marks the best probe of each model on each set, and darker cells mark higher values. Probes that tie for the best after rounding are all bold.%',
             ],
             3,
@@ -226,7 +225,7 @@ def main():
                 CAP_PROBES,
                 CAP_TRAIN,
                 r'Each cell for their probes is a mean over three seeds.',
-                r'The last-token probe uses the last token before the assistant generation prefix.',
+                r'The last-token (Last) probe uses the last token before the assistant generation prefix.',
                 r'Bold marks the best probe of each model on each set, and darker cells indicate higher values. Probes that tie for the best after rounding are all bold.%',
             ],
             3,
@@ -241,7 +240,7 @@ def main():
             'tpr',
             'tab:mup_tpr_norm',
             [
-                r'\textbf{True-positive rate at a 1\% false-positive rate, on normalized tokens.}',
+                r'\textbf{True-positive rate at a 1\% false-positive rate, on normalized activations.}',
                 r'The probes, their training and their inputs are the same as in Table~\ref{tab:mup_auroc_norm}.',
                 r'Each value for their probes is a mean over three seeds.',
                 r'Bold marks the best probe of each model on each set, and darker cells mark higher values. Probes that tie for the best after rounding are all bold.%',

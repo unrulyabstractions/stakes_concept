@@ -76,7 +76,7 @@ MULTI_TURN_TABLE = r'''
 \begin{table}[tbp]
 \centering
 \caption{%
-    \textbf{Multi-turn AUROC under three probes.} P: single-turn probe. 0: bin-0 refit. Pooled: refit on all bins. We score each conversation at its end, and \emph{turn max} is the largest score over the user turns. $^{+}$ and $^{-}$ mark cells where the 95\% paired bootstrap interval of the difference between the pooled probe and the bin-0 refit lies above or below zero.%
+    \textbf{AUROC on conversations, tool use and medical documents under three probes.} P: single-turn probe. 0: bin-0 refit. Pooled: refit on all bins. We score each conversation at its end, and \emph{turn max} is the largest score over the user turns. $^{+}$ and $^{-}$ mark cells where the 95\% paired bootstrap interval of the difference between the pooled probe and the bin-0 refit lies above or below zero.%
 }
 \label{tab:prefix_context_transfer}
 \scriptsize
@@ -96,7 +96,7 @@ AGENTS_TABLE = r'''
 \begin{table}[tbp]
 \centering
 \caption{%
-    \textbf{Agent AUROC under three probes.} Probes and marks follow Table~\ref{tab:prefix_context_transfer}. We score each agent action separately, and \emph{same step} counts only pairs of actions at the same step of a run. SafetyBench is the 400 cases of Agent-SafetyBench that we ran in every model. The single-turn probe is the probe of the main text in every model, whereas Table~\ref{tab:behavior} uses a probe that we fit on a second extraction of the activations of the training prompts in Inkling and Qwen4.%
+    \textbf{Agent AUROC under three probes.} Probes and marks follow Table~\ref{tab:prefix_context_transfer}. We score each agent action separately, and \emph{same turn} counts only pairs of actions at the same turn of a run. SafetyBench is the 400 cases of Agent-SafetyBench that we ran in every model. The single-turn probe is the probe of the main text in every model, whereas Table~\ref{tab:behavior} uses a probe that we fit on a second extraction of the activations of the training prompts in Inkling and Qwen4.%
 }
 \label{tab:prefix_context_agents}
 \scriptsize
@@ -105,7 +105,7 @@ AGENTS_TABLE = r'''
 \toprule
  & & \multicolumn{2}{c}{SafetyBench} & \multicolumn{2}{c}{ToolEmu} \\
 \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-Model & Probe & all & same step & all & same step \\
+Model & Probe & all & same turn & all & same turn \\
 \midrule
 @rows@
 \bottomrule

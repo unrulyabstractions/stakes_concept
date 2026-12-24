@@ -270,14 +270,14 @@ write(
         '    \\textbf{Maps with an offset, a rotation and one scale, compared with null maps that keep the labels.}\n'
         '    We use five ordered pairs of models, source $\\to$ target.\n'
         '    For each null, we shuffle the prompt pairs before we fit the map, and we test the map on the true pairs.\n'
-        '    Values are means over five draws.\n'
+        '    The null values are means over five draws.\n'
         '    \\emph{Within task}, \\emph{within level} and \\emph{fully shuffled:} pairs shuffled within each task, within each stakes level, or over all prompts.\n'
         '    \\emph{Held-out $R^2$:} over all coordinates or along the probe direction of the target, on held-out tasks.\n'
         '    \\emph{Eval.\\ $R^2$:} over all coordinates on the evaluation sets.\n'
         '    \\emph{Level means:} the target\'s training mean of each stakes level, used as the prediction without any input from the source model.\n'
         '    \\emph{Probe cos:} cosine similarity between the probe direction of the target, mapped back into the source space by the fitted rotation, and the probe direction of the source.\n'
         '    \\emph{Own probe:} the stakes probe of the source model.\n'
-        '    The order column gives the order correlation.\n'
+        '    \\emph{Order $\\rho$:} the order correlation.\n'
         '    The other columns are as in Table~\\ref{tab:cross_model_maps}.\n'
         '    Darker shading marks higher values.',
         '@{}lcccccc@{}',
@@ -290,7 +290,7 @@ write(
     ),
 )
 
-# ---------------------------------------------------------------- 4. affine ridge against the label-only nulls
+# ---------------------------------------------------------------- 4. affine ridge against the nulls and the label-only baseline
 rows = ''
 for b, a in PAIRS:
     t, w = g.loc[(a, b, 'ridge', 'true')], g.loc[(a, b, 'ridge', 'shuf_within_stakes')]
@@ -315,7 +315,7 @@ write(
     'ridge',
     table(
         'tab:cross_model_ridge',
-        '    \\textbf{Affine ridge maps compared with the label-only nulls.}\n'
+        '    \\textbf{Affine ridge maps compared with the within-level null maps and the label-only baseline.}\n'
         '    \\emph{True:} the map fitted on the true pairs of prompts.\n'
         '    \\emph{Level:} the map fitted on pairs shuffled within each stakes level (mean of five draws).\n'
         '    \\emph{Means:} the label-only baseline, which predicts the activations of the target model by its mean for each stakes level and does not use the source activations.\n'
@@ -448,7 +448,7 @@ write(
     'blind',
     table(
         'tab:cross_model_blind',
-        '    \\textbf{Alignment of two models\' activation clouds without prompt pairs.}\n'
+        '    \\textbf{Alignment of the activations of two models without prompt pairs.}\n'
         '    Each cloud is the principal coordinates of one model, projected onto their top eight principal axes, centered and scaled.\n'
         '    We report medians over the 36 pairs of models.\n'
         '    \\emph{Point drift:} coherent point drift.\n'
