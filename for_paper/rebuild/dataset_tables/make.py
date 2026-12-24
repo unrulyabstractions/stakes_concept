@@ -119,7 +119,7 @@ Set & $N$ & Goal & Construction \\
 SEVERITY_COUNTS = r'''
 \begin{table}
 \centering
-\caption{\textbf{Number of training tasks at each stakes level, with two examples from different domains.} The counts include the @excluded@ tasks that we exclude from the training set of the ordinal stakes probe.}
+\caption{\textbf{Number of training tasks at each stakes level, with two examples from different domains.} The counts include the @excluded@ tasks to which we give zero weight when we fit the ordinal stakes probe.}
 \label{tab:severity_counts}
 \footnotesize
 \begin{tabular}{@{}lr>{\raggedright\arraybackslash}p{0.545\linewidth}@{}}
