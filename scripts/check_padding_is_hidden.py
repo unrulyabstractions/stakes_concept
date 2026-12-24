@@ -10,6 +10,12 @@ every hidden state. A control leaves the padding visible.
 
 Result of 2026-12-24 (transformers 5.27.1, float32): the masked runs differ from the unpadded run by
 rounding only, for pad id 0 and another id alike, and the control differs by the size of the states.
+
+Limit of this check: its sequences have 40 tokens. Qwen4's indexed attention keeps at most
+`indexer_budget` tokens (2,048 in the released model) and picks them with `topk`. In small copies, a
+sequence longer than the budget has tied scores at the cut, and the padding width then changes which
+tied tokens are kept, so a padded run differs from the run alone by up to 6e-2. A stable sort removes
+the difference. Whether the released weights tie in this way is not tested: it needs the model on a GPU.
 """
 import sys, glob, json, copy
 import torch
