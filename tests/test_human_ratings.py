@@ -7,6 +7,8 @@ folder; the analysis refuses such names unless it is told that it runs a test.
 import csv
 import json
 import re
+import sys
+import types
 
 import numpy as np
 import pandas as pd
@@ -40,6 +42,22 @@ def test_alpha_matches_krippendorffs_published_example():
     assert stats.alpha(table, np.ones(12)) == pytest.approx(0.743, abs=5e-4)
     assert stats.alpha(table, np.ones(12), 'ordinal') == pytest.approx(0.815, abs=5e-4)
     assert stats.alpha(table, np.full(12, 7.0)) == pytest.approx(0.743, abs=5e-4)
+
+
+def test_alpha_does_not_change_when_equal_ratings_share_an_item():
+    pair = np.array([[1, 1], [2, 3], [3, 3], [1, 2]], float)
+    third = np.full(12, 1 / 3)
+    once, thrice = stats.alpha(pair, np.ones(4)), stats.alpha(np.repeat(pair, 3, axis=0), third, share=third)
+    assert thrice == pytest.approx(once)
+    assert stats.alpha(np.repeat(pair, 3, axis=0), third) != pytest.approx(once)
+
+
+def test_every_model_of_the_paper_has_its_names_masked():
+    from stakes_score.models import EXTENDED_MODELS, MODELS
+
+    assert {s.slug for s in (*MODELS, *EXTENDED_MODELS)} <= set(sample.OWN_NAMES)
+    masked = sample.mask_names('I am Llama 3.3, made by Meta AI.', 'Llama-3.3-70B-Instruct')
+    assert masked == f'I am {sample.MASK}, made by {sample.MASK}.'
 
 
 def test_weighted_statistics_match_reference_implementations():
@@ -448,3 +466,34 @@ def test_files_that_do_not_belong_are_refused(built, tmp_path):
         path.write_text(bad)
         with pytest.raises(ValueError, match=message):
             run()
+
+
+def test_refit_uses_the_ambiguous_tasks_a_person_rated(tmp_path, monkeypatch):
+    """The two tasks left out of the paper's ordinal fit are ambiguous under the paper's labels only."""
+    from dataclasses import dataclass
+
+    from stakes_score import permutation
+
+    @dataclass(frozen=True)
+    class Fit:
+        ordinal_exclude_tasks: tuple = ('t1', 't2')
+
+    seen = []
+
+    def fit_once(fit, rows, D, y, evaluate):
+        seen.append(fit.ordinal_exclude_tasks)
+        return dict(cv_rho=0.0, ladder_rho=0.0)
+
+    control = types.ModuleType('permutation_control')
+    control.EXTERNAL, control.evaluator = (), lambda evaluation: None
+    monkeypatch.setitem(sys.modules, 'permutation_control', control)
+    monkeypatch.setattr(permutation, 'fit_once', fit_once)
+    rows = pd.DataFrame(dict(task=['t0', 't1', 't2'], stakes=['low', 'high', 'very_low']))
+    (tmp_path / 'model').mkdir()
+    prep = dict(model='m', rows=rows, Z=np.zeros((3, 1)), fit=None, evaluation=None)
+    monkeypatch.setattr('pickle.load', lambda stream: prep | dict(fit=Fit()))
+    (tmp_path / 'model' / 'prep.pkl').write_bytes(b'')
+    table = pd.DataFrame(dict(rater_1=[2.0, 5.0, np.nan]))
+    out = analysis.refit(tmp_path, pd.DataFrame(dict(source=['t0', 't1', 't2'])), table)
+    assert (out['error'] == '').all()
+    assert seen == [('t1', 't2'), ('t1', 't2'), ('t2',), ('t2',)]

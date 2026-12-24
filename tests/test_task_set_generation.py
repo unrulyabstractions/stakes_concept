@@ -115,6 +115,20 @@ def test_build_matches_the_shipped_counts_and_loads(task_sets):
         pipeline.build("haiku-5.5", "low", fake, budget=None)
 
 
+def test_a_moderated_request_is_declined_and_not_asked_again():
+    moderated = SimpleNamespace(text="", usage={}, cost_usd=0.0, finish_reason="moderation")
+    run = pipeline.Run("haiku-5.5", "low", lambda model, conversations, **options: [moderated], budget=None)
+    assert run.ask_all("tasks", [(["prompt"], lambda text: (text, []))]) == [None]
+    assert run.requests == {"tasks": 1} and run.refusals == {"tasks": 1} and not run.failures
+
+
+def test_a_task_without_framings_leaves_the_ambiguous_list(monkeypatch):
+    builder = pipeline.Builder(SimpleNamespace(ask_all=lambda step, requests: []), seed=0)
+    builder.tasks, builder.ambiguous = {"a": {"stakes": "low"}}, ["a"]
+    builder.framings()
+    assert builder.tasks == {} and builder.ambiguous == []
+
+
 def test_build_through_the_llm_client_under_a_budget_and_resumes_from_its_cache(task_sets, tmp_path, monkeypatch):
     """The real llm.complete_batch on a fake HTTP transport: effort fields, cost, cache."""
     fake, bodies = FakeLLM(), []

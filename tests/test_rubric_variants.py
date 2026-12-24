@@ -116,6 +116,14 @@ def test_unreadable_reply_is_repaired_then_left_out(tmp_path):
     assert fake.requests[1][3]['messages'][-1]['content'] == rv.DIGIT_REPAIR
 
 
+def test_many_unreadable_replies_stop_the_run(tmp_path):
+    fake = FakeTransport(chat_reply('high', cost=0.0))
+    budget = rv.LedgerBudget(1.0, tmp_path / 'ledger.json')
+    ask = lambda m, c, **o: llm.complete_batch(m, c, transport=fake, workers=1, **o)
+    with pytest.raises(ValueError, match='2 of 2 replies cannot be read'):
+        rv.label_rubric('R1', 'haiku-5.5', ['a', 'b'], 1, budget, tmp_path / 'cache', ask=ask)
+
+
 def test_extra_fields_leave_other_requests_unchanged():
     chosen = llm.route('haiku-5.5')
     from stakes_score.llm.providers import request_body

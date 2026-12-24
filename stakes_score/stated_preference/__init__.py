@@ -2,6 +2,7 @@
 
 stated_preference.py runs it, on the settings of configs/stated_preference.yaml.
 
+    config.py     the settings file, read and checked
     sampling.py   cross-fitted s_hat of every training task, and per model a sample spread evenly over that s_hat
     prompts.py    the forced-choice prompts: every pair of sampled tasks, in both orders and every label variant
     logprobs.py   the next-token log-probabilities of the labels

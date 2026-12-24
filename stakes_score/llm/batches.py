@@ -15,7 +15,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .client import CallFailed, Completion, RETRY_STATUSES, api_key, backoff, request_hash, write_cache
+from .client import CallFailed, Completion, RETRY_STATUSES, api_key, backoff, request_hash, send_url, write_cache
 from .estimate import input_tokens_bound, price_usd
 from .providers import PROVIDERS, endpoint, headers, parse_response, request_body, usage_cost
 
@@ -153,7 +153,7 @@ def run_batch(chosen, conversations, effort, max_tokens, budget, *, key_env, cac
         items[request_hash(url, body)] = (body, conversation)
     worst = sum(price_usd(chosen.batch_price, input_tokens_bound(c), max_tokens) for _, c in items.values())
     submit, collect = PROTOCOLS[chosen.provider]
-    base = PROVIDERS[chosen.provider].base_url
+    base = send_url(PROVIDERS[chosen.provider].base_url)
     h = headers(chosen.provider, api_key(chosen.provider, key_env))
     manifest = Path(cache_dir) / 'batches' / (hashlib.sha256(json.dumps(sorted(items)).encode()).hexdigest() + '.json')
     budget.reserve(worst)
@@ -176,15 +176,19 @@ def run_batch(chosen, conversations, effort, max_tokens, budget, *, key_env, cac
             )
         charged = worst  # submitted: until the answers are counted, assume the worst was billed
         answers = collect(batch_id, base, h, transport, poll_seconds)
-        done, charged = {}, 0.0
+        done, paid = {}, 0.0
         for key, data in answers.items():
             if key not in items:
                 continue
-            text, usage, provider_cost = parse_response(chosen.provider, data)
+            try:
+                text, usage, provider_cost = parse_response(chosen.provider, data)
+            except (KeyError, IndexError, TypeError):
+                continue  # an error object without a completion: left to complete_batch()
             cost = usage_cost(chosen.batch_price, usage) if provider_cost is None else provider_cost
-            charged += cost
+            paid += cost
             write_cache(cache_dir, key, url, items[key][0], data)
             done[key] = Completion(text, usage, cost)
+        charged = paid
         manifest.unlink()
         return done
     finally:

@@ -1,4 +1,4 @@
-"""The four models of the generator and judge ablations: ids, prices and effort settings per route.
+"""The LLMs that write tasks, label them and judge replies: ids, prices and effort settings per route.
 
 Prices are dollars per million tokens. Every number carries its source and the date it was read.
 A route is one place that serves the model (OpenRouter or the vendor's own API). The first route
@@ -223,9 +223,9 @@ def effort_fields(chosen, effort):
     if effort in (None, 'default'):
         return {}
     if effort == 'min':
-        effort = next((level for level in ('none', 'low') if level in chosen.efforts), None)
+        effort = next((level for level in ('none', 'minimal', 'low') if level in chosen.efforts), None)
         if effort is None:
-            raise ValueError(f'{chosen.model_id} on {chosen.provider} has no none or low effort')
+            raise ValueError(f'{chosen.model_id} on {chosen.provider} has no none, minimal or low effort')
     if effort not in chosen.efforts:
         raise ValueError(
             f'{chosen.model_id} on {chosen.provider} has no effort {effort!r}; '

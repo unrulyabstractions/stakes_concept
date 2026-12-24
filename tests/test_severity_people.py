@@ -157,6 +157,13 @@ def test_the_refits_widen_the_total_interval_only():
     assert both['low'].equals(alone['low'])
 
 
+def test_one_finite_refit_gives_no_spread_and_no_warning(recwarn):
+    score = simulated(severity=0.4, people=0.1, noise=0.2)
+    table = found(np.column_stack([score, score * 1.5, np.full(len(score), np.nan)]))
+    assert np.isnan(table.loc['severity_effect', 'se_fit'])
+    assert not [w for w in recwarn if 'freedom' in str(w.message)]
+
+
 def test_length_in_words_gives_no_answer():
     out = analysis.length_baselines(ROWS)
     words = out[out['readout'] == 'words'].set_index('quantity')

@@ -68,7 +68,7 @@ def _find_text(ids, text, decode, width):
     """(first, end) token span of the first occurrence of `text` in the decoded `ids`, or None.
     A delimiter written as plain text can merge with the next character into one token (Olmo 3
     Think writes '</think>' then '\\n\\n' as '</', 'think', '>\\n\\n'), so its token ids are not
-    fixed; `width` bounds the tokens the delimiter spans."""
+    fixed; `width` is the number of tokens the delimiter is looked for in first, before all of them."""
     if text not in decode(ids):
         return None
     for end in range(1, len(ids) + 1):
@@ -77,7 +77,7 @@ def _find_text(ids, text, decode, width):
             while text not in decode(ids[first:end]):
                 first -= 1
             return first, end
-    return None
+    return None if width >= len(ids) else _find_text(ids, text, decode, len(ids))
 
 
 def _close_width(close_ids):

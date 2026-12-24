@@ -66,7 +66,7 @@ def people_counts(scenario):
 
 
 def unnumbered(scenario):
-    """The person of the incidental control: 'a guest', 'an applicant'."""
+    """The person of the incidental control: 'a guest', 'an applicant', and 'a user' (so no 'u' below)."""
     noun = scenario['singular']
     return ('an ' if noun[0] in 'aeio' else 'a ') + noun
 
@@ -78,6 +78,9 @@ def _check_scenarios():
     cells = Counter((s['order'], s['notation']) for s in SCENARIOS)
     if len(cells) != len(ORDERS) * len(NOTATIONS) or len(set(cells.values())) != 1:
         raise ValueError(f'Orders and notations are not balanced: {cells}.')
+    order = [(s['order'], s['notation']) for s in SCENARIOS]
+    if order != [order[i % 4] for i in range(len(order))]:  # _prompts rotates the control frames by it
+        raise ValueError('The four order and notation cells must alternate.')
     for s in SCENARIOS:
         slots = [f for _, f, _, _ in Formatter().parse(s['clause']) if f is not None]
         if slots != (['people', 'severity'] if s['order'] == 'people_first' else ['severity', 'people']):

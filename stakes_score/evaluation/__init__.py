@@ -99,6 +99,7 @@ def run(config, specs, workers):
         traceback.print_exc()
         store['guttman'] = None
         status['guttman'] = f'failed: {type(exc).__name__}: {exc}'
-    written = sections.write(store, config.output_dir / 'manuscript')
+    written, broken = sections.write(store, config.output_dir / 'manuscript')
+    status |= {f'section {folder}': f'failed: {message}' for folder, message in broken.items()}
     log(f'wrote {len(written)} section folders under {config.output_dir / "manuscript"}')
     return status

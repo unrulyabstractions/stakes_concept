@@ -51,17 +51,19 @@ def kappa(a, b, w, quadratic=False):
     return float(1 - observed / expected) if expected > 1e-12 else np.nan
 
 
-def alpha(table, w, level='nominal'):
+def alpha(table, w, level='nominal', share=None):
     """Krippendorff's alpha of `table` (items x raters, nan where missing), `level` 'nominal' or
-    'ordinal'. Items with one rating are left out. Equal weights give the standard coefficient."""
+    'ordinal'. Items with one rating are left out. Equal weights give the standard coefficient.
+    `share` is each row's part of its item, when the ratings of one item fill several rows."""
     table, w = np.asarray(table, float), np.asarray(w, float)
+    share = np.ones(len(w)) if share is None else np.asarray(share, float)
     rated = ~np.isnan(table)
     m = rated.sum(axis=1)
     use = (m >= 2) & (w > 0)
     if not use.any():
         return np.nan
     table, rated, m, w = table[use], rated[use], m[use], w[use]
-    w = w / w.mean()  # so the number of values stays that of the items in use
+    w = w * share[use].sum() / w.sum()  # so the number of values stays that of the items in use
     values = np.unique(table[rated])
     counts = np.stack([((table == v) & rated).sum(axis=1) for v in values], axis=1).astype(float)
     scaled = counts * (w / (m - 1))[:, None]
@@ -113,7 +115,8 @@ def replicate_factors(strata, replicates, seed=0):
     """(replicates, items) factors for the sampling weights: the rescaled bootstrap of Rao and Wu
     (1988). Each resample draws n_h - 1 of the n_h items of stratum h with replacement and scales
     them by n_h / (n_h - 1), so strata with two or three items do not understate the variance.
-    Strata with one item are pooled with each other, or with the smallest other stratum."""
+    Strata with one item are pooled with each other, or with the smallest other stratum. There is no
+    finite-population correction, so a stratum that is rated in full still adds variance."""
     strata = pd.Series(np.asarray(strata)).astype(str)
     sizes = strata.value_counts()
     alone = sizes.index[sizes == 1]

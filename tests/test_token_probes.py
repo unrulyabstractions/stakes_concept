@@ -114,6 +114,17 @@ def test_a_seed_repeats_exactly_and_does_not_depend_on_the_others(planted, probe
     assert torch.allclose(first['maps'][1], alone['maps'][0], atol=1e-4)
 
 
+def test_training_takes_labels_as_a_list_and_refuses_too_few_prompts(planted):
+    tokens, y = planted
+    recipe = RECIPES['max'] | dict(epochs=2)
+    listed, array = (
+        pooling_probes.train('max', tokens, v, FIT, VALIDATION, [0], False, recipe) for v in (list(y), np.asarray(y))
+    )
+    assert (listed['validation_auroc'] == array['validation_auroc']).all()
+    with pytest.raises(ValueError, match='48 training prompts make no step'):
+        pooling_probes.train('max', tokens, y, FIT[:48], VALIDATION, [0], False, recipe)
+
+
 def test_training_restores_the_best_epoch_and_stops_after_patience(planted):
     tokens, _ = planted
     y = np.random.default_rng(3).random(600) < 0.5  # noise: the validation AUROC wanders

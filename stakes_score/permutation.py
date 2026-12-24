@@ -9,13 +9,14 @@ true labels and for every permutation, so each null fit repeats the whole labell
 
 A permutation shuffles the stakes labels among the training tasks that the probe is fitted on
 (every task not in fit.ordinal_exclude_tasks): each task keeps one label for all its prompts, and
-each class keeps its number of tasks. The evaluation sets keep their own labels.
+each class keeps its number of tasks. The excluded tasks keep their true labels, which cv_nll and
+the Guttman statistics read. The evaluation sets keep their own labels.
 
 For each fit it records
     lam, cv_nll           the chosen lambda and its cross-validated NLL (lower is better)
     cv_rho                mean over the five selection folds of the held-out Spearman rho of eta
                           with the (true or permuted) class, the probe refitted at the chosen
-                          lambda on each fold's training tasks
+                          lambda on each fold's training tasks; the excluded tasks are not scored
     held-out metrics      whatever `evaluate(score)` returns; for a real model the results-table
                           columns ladder_rho and <set>_auroc, <set>_tpr_1pct_fpr of the four
                           Models Under Pressure sets
@@ -32,7 +33,7 @@ import numpy as np
 import pandas as pd
 
 from .evaluation import guttman
-from .fit import N_CLASSES, classes, ordinal_weights, select_lambda
+from .fit import N_CLASSES, classes, ordinal_weights, select_lambda, training_scale
 from .fitting import ordinal
 from .fitting.weights import register_weights
 from .metrics import spearman
@@ -106,7 +107,7 @@ def fit_once(fit, rows, D, y, evaluate, weights=None):
     probe = fits[lam]
     chosen = next(r for r in records if r['lam'] == lam)
     eta = probe.score(D)
-    low, high = np.quantile(eta, (0.05, 0.95))
+    low, high = training_scale(eta)
 
     def score(D_any):
         return (probe.score(D_any) - low) / (high - low)

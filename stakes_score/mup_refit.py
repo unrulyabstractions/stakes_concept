@@ -11,8 +11,9 @@ ordinal probe at the cross-validated lambda) with the paper's fit settings, at t
 (block 0.7 of the depth, last prompt token), on the activations of one capture.
 
 How the prompts enter the fit. They form one more register, `mup_training`, with one template, so
-register weighting gives them the weight of one of the paper's registers (a ninth of the total
-beside the eight). Each prompt is its own task (its row number; the dataset's own ids repeat).
+register weighting gives them the weight of one of the paper's registers (a tenth of the total
+beside the nine). Each prompt is its own task (its row number; the dataset's own ids repeat), so the
+cross-validation folds that choose lambda can separate the two prompts of one of their pairs.
 When a level holds no row, the levels are renumbered densely for the ordinal probe.
 A prompt whose rubric label was declined is left out. The four external test sets are checked to
 share no prompt or pair with the training prompts (corpora.check_disjoint).

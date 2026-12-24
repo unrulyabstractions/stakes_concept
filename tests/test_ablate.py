@@ -304,6 +304,13 @@ def test_respond_ask_probe_judge_analyze(tiny, tmp_path, monkeypatch, capsys):
     means = pd.read_csv(out / 'means.csv')
     assert len(means) == 2 * 4 and set(means['direction']) == {'unablated', *ablate.DIRECTIONS}
 
+    asked = ablate.ask_path(out, 'random', 'random_1', 'situated_context')
+    stored = asked.read_text()
+    asked.unlink()
+    with pytest.raises(ValueError, match='asked ratings of 1 of 2 sets'):
+        behavior_ablate.main(['analyze', '--models', 'random', '--out-dir', str(out)])
+    asked.write_text(stored)
+
     (out / 'respond' / 'ablate_random_1' / 'random' / 'responses' / 'situated_context.jsonl').unlink()
     with pytest.raises(ValueError, match='replies for'):
         behavior_ablate.main(['analyze', '--models', 'random', '--out-dir', str(out)])

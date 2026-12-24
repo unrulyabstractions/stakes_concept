@@ -203,7 +203,7 @@ def run(args):
     if not args.skip_kernels:
         models.ensure_kernels([spec])
     folder = args.out_dir / args.where
-    size = args.size or pilot_size(folder, spec.slug)
+    size = pilot_size(folder, spec.slug) if args.size is None else args.size
     fitted = steering.load_directions(spec.slug, args.directions_dir, args.directions, args.controls)
     cells = steering.grid(fitted['names'], size, not args.top_dose_only)
     cells = shard(cells[1:] if args.steered_only else cells, *parse_shard(args.shard))
@@ -254,6 +254,8 @@ def assemble(cells, sets, part, halves=None):
     if (steering.UNSTEERED, 0.0) not in cells:
         raise ValueError('no unsteered cell')
     size = max(abs(s) for _, s in cells)
+    if size == 0:
+        raise ValueError('no steered cell')
     directions = list(dict.fromkeys(d for d, _ in cells if d != steering.UNSTEERED))
     wanted = set(steering.grid(directions, size, True if halves is None else halves))
     if not steering.whole_grid(cells, directions, size, halves):
@@ -295,7 +297,7 @@ def frame(folder, model, sets, wording=WORDING, halves=None, roots=None):
 def rank(table, direction, prefix):
     """The place of `direction` by mean slope among itself and the controls of `prefix` (1 = the
     steepest), and the two-sided rank p value."""
-    controls = table[[c for c in table.columns if c.startswith(prefix)]].mean().to_numpy()
+    controls = table[[c for c in table.columns if c.startswith(prefix)]].mean().dropna().to_numpy()
     own = float(table[direction].mean())
     above, below = int((controls >= own).sum()), int((controls <= own).sum())
     k = len(controls)
@@ -330,7 +332,7 @@ def tests(rows, resamples=analysis.RESAMPLES, seed=0, outcome=OUTCOME):
                         direction=direction,
                         control=control,
                         **analysis.contrast(table, direction, clusters, resamples, seed, control),
-                        **rank(table, direction, prefix),
+                        **({} if table.empty else rank(table, direction, prefix)),
                     )
                 )
     return pd.DataFrame(out)

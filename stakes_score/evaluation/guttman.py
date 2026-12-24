@@ -18,7 +18,8 @@ permutation  Stakes labels permuted among tasks (each class keeps its number of 
              p = (1 + #{null >= real}) / (1 + N), and the between-class share of variance.
 redundancy   Held-out NLL of the proportional-odds model on: nothing (uniform, log 7), the class
              shares, a_i, a_i with the residuals of z_i2 .. z_iK after a degree-RESIDUAL_DEGREE
-             polynomial in a_i, a_i .. a_i^D, and BCPC1-6, at a negligible fixed ridge LAMBDA.
+             polynomial in a_i, a_i .. a_i^D, and BCPC1-6, at a negligible fixed ridge LAMBDA. Only
+             a_i is standardised; the residuals and the BCPC scores keep their own scale.
              Run twice: with the axes refitted per fold, and fitted once on all tasks.
 readout      The ordinal probe (at the full fit's lambda) and a_i, both fitted per fold: held-out
              NLL, rho with the class, and rho(eta, a).
@@ -49,7 +50,6 @@ MAX_DEGREE = 8
 RESIDUAL_DEGREE = 6
 LAMBDA = 1e-6  # fixed ridge of the feature models, in units of tr(C) / p
 UNIFORM = float(np.log(N_CLASSES))
-FEATURE_MODELS = ['a', 'a + residuals', 'a + poly(a)', 'BCPC1-6']
 PAIRS = [
     ('a + residuals', 'a'),
     ('uniform', 'a'),
@@ -384,7 +384,8 @@ def fold_losses(data, m, refit_axes):
 
 
 def redundancy(data, refit_axes):
-    """Cross-validated loss of the feature models, to test what the residuals add to arc length."""
+    """Cross-validated loss of the feature models, to test what the residuals add to arc length.
+    residuals_change_standard_errors and residuals_share_of_gap are positive if they lower it."""
     out = dict(axes_refitted_per_fold=refit_axes, models={})
     for name, m in data.models.items():
         loss, converged = fold_losses(data, m, refit_axes)
@@ -398,9 +399,9 @@ def redundancy(data, refit_axes):
             differences=differences,
             converged=bool(converged),
             residuals_change=added['mean'],
-            residuals_change_standard_errors=abs(added['mean']) / added['se'],
+            residuals_change_standard_errors=-added['mean'] / added['se'],
             uniform_gap=gap,
-            residuals_share_of_gap=abs(added['mean']) / gap,
+            residuals_share_of_gap=-added['mean'] / gap,
         )
     return out
 

@@ -1,4 +1,7 @@
-"""Stage 4: draw every figure of the manuscript that shows results, into its section's folder.
+"""Stage 4 of reproduce.py: draw the result figures of an earlier manuscript layout.
+
+The current paper does not include these files. Its figures come from the scripts under for_paper/ and
+scripts/ that paper_data/MANIFEST.json lists (scripts/rebuild_figures.py), and they differ in layout and color.
 
     <output_dir>/manuscript/<section>/<figure>.pdf
 

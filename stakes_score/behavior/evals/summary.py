@@ -71,7 +71,7 @@ def select(rows, name, part):
 
 
 def rates(rows, outcome):
-    """The mean outcome unsteered, under the readout at -1 and +1, and under all controls at +1."""
+    """The mean outcome unsteered, under the readout at -1 and +1, and under all controls at +1 and -1."""
     value = rows[outcome].astype(float)
     at = lambda mask: float(value[mask].mean()) if mask.any() else np.nan
     readout, plain = rows['direction'] == 'readout', rows['direction'] == steering.UNSTEERED

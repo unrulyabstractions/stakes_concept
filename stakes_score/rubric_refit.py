@@ -29,7 +29,7 @@ over B = 2000 resamples of the units the metric is computed on, with both probes
 (ladders for ladder_rho; rows within each label of each external set for ext_auroc; held-out tasks within
 each fold for pair_rank), and a paired permutation p (2000 permutations; per unit, the two probes'
 within-set ranks are swapped with probability 1/2; for ladders, the per-ladder rho differences are sign
-flipped). p values are Holm-corrected across models x metrics within each rubric. Label agreement with
+flipped). p values are Holm-corrected across models x metrics within each label set (cell). Label agreement with
 the original labels (quadratic weighted kappa, Spearman) has a task-bootstrap 95% interval. The noise
 floor is R0, our rubric relabeled: a difference that R0 shows too is labeler noise, not the rubric.
 """
@@ -129,7 +129,7 @@ class ModelFit:
         units = dict(
             ladders=ladder_units(frames),
             external=external_units(frames),
-            heldout=self.heldout(fit, y, K, info['lam'], set(unlabeled)),
+            heldout=self.heldout(fit, y, info['lam'], set(unlabeled)),
         )
         out = dict(
             cell=name,
@@ -153,7 +153,7 @@ class ModelFit:
         )
         return out, units, weight
 
-    def heldout(self, fit, y, K, lam, unlabeled=()):
+    def heldout(self, fit, y, lam, unlabeled=()):
         """{task: (fold, held-out mean score, original score, own label)}; an unlabeled task's own
         label is NaN, so pair_rank_own leaves it out."""
         out = {}
@@ -350,7 +350,7 @@ PAIRED = {
 def probe_differences(units, cells, reference='original', n=B, seed=SEED):
     """One row per (model, cell other than reference, metric): the paired difference from the
     reference cell of that model with its interval and permutation p, Holm-adjusted across
-    models x metrics within each rubric (the cell's part before ':')."""
+    models x metrics within each label set (cell). `rubric` is the cell's part before ':'."""
     rng = np.random.default_rng(seed)
     rows = []
     for (model, cell), u in sorted(units.items()):

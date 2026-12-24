@@ -1,9 +1,11 @@
-"""Model registry (the paper's four models and others), kernel setup, loading, and weight cleanup.
+"""Model registry (the paper's nine models and others), kernel setup, loading, and weight cleanup.
 
 Adding a model: append a ModelSpec to EXTRA_MODELS (or define a tuple of your own and join it into
 REGISTRY). A spec gives its cached layer as a 0-based block index (the paper's entries) or as a
 layer name such as '0.7' (a depth fraction; see sites.layer_index). A run picks models by name,
-slug, label or group name (GROUPS) with `select`; by default it runs MODELS, the paper's four.
+slug, label or group name (GROUPS) with `select`; by default it runs MODELS, the first four of the
+paper's nine. The other five are EXTENDED_MODELS (Qwen4, Nemotron, Olmo) and, in EXTRA_MODELS,
+Inkling 2 Mini and Llama 3.3 70B; no group holds all nine.
 """
 
 import gc
@@ -39,7 +41,7 @@ QWEN_KERNELS = (
 
 @dataclass(frozen=True)
 class ModelSpec:
-    """One model of configs/models.yaml: its repo, layer, label and loading options."""
+    """One registered model: its repo, layer, label and loading options."""
 
     name: str  # Hugging Face repo
     layer: int | str  # cached block: 0-based index, or a layer name like '0.7'
@@ -80,7 +82,7 @@ MODELS = (
     ModelSpec('meta-models/Muse-Glimmer-30B', 36, 'Muse Glimmer 30B'),
 )
 
-# The plan's extended set of target models. Qwen4's own tokenizer needs remote code; its repo
+# Three more of the paper's models. Qwen4's own tokenizer needs remote code; its repo
 # ships a plain transformers tokenizer and chat template in tokenizer-compat/, which renders the
 # same text.
 EXTENDED_MODELS = (
@@ -488,7 +490,8 @@ def random_model(spec, config, seed):
     Placement is the trained load's: the same device_map='auto' computation, or `host_device_map`.
     A model that fits on GPU 0 is created and initialised there, so the host never holds it. One
     that does not fit, or that keeps parameters in host memory (Qwen4), is built whole in host
-    memory and then placed. Without CUDA: built on the CPU.
+    memory and then placed. Without CUDA: built on the CPU. PyTorch draws different numbers on a GPU
+    and on the CPU, so one seed gives different weights in the two cases.
     """
     import copy
 

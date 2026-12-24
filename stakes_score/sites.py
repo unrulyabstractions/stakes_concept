@@ -10,7 +10,8 @@ A looped model, whose cache settings hold its loop, takes the layer names of loo
 
 Position names, read from a block's output `hidden` (batch, tokens, hidden) of a left-padded batch:
     'last'    the final token of the formatted prompt (the paper's site)
-    'end-<k>' k tokens before it ('end-0' is 'last')
+    'end-<k>' k tokens before it ('end-0' reads the same token as 'last', but `load` looks a
+              position up by the name it was cached under)
     'mean'    the mean over the user-content tokens of the prompt
     'mean-end-<k>' the mean over every token (template tokens too) up to 'end-<k>'
     'max'     the elementwise max over the user-content tokens

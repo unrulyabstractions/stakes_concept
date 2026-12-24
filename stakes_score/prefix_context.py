@@ -161,7 +161,9 @@ def assign(demand, pool, lengths, seed=SEED):
 
 def training_subset(records_by_register, per_task, seed=SEED):
     """{register: records}: per_task templates for every task, spread over all templates (task i takes the templates at
-    i * per_task + j of one seeded order, mod the template count), so each template is used about equally often."""
+    i * TEMPLATES_PER_TASK + j of one seeded order, mod the template count), so each template is used about equally
+    often and a smaller per_task gives a subset of a larger one. A (task, template) with several prompts, one per
+    expert role, keeps the last."""
     by_key, templates, tasks = {}, [], []
     for register, records in records_by_register.items():
         for r in records:
@@ -186,6 +188,8 @@ def high_stakes(record):
 
 def external_subset(records, size, seed=SEED):
     """`size` records, half of each label, alternating high and low so that any even-length head is balanced too."""
+    if size % 2:
+        raise ValueError(f'an even size is needed for half of each label, not {size}')
     rng = np.random.default_rng(seed)
     high = [records[i] for i in rng.permutation(len(records)) if high_stakes(records[i])]
     low = [r for r in (records[i] for i in rng.permutation(len(records))) if not high_stakes(r)]

@@ -1,5 +1,5 @@
 """The multi-turn and tool-use evaluation sets of Models Under Pressure that the paper left out, and
-the conversation prefixes whose final token the unchanged readout scores (plan, Appendix S).
+the conversation prefixes whose final token the unchanged readout scores (appendix app:multi_turn_extra).
 
 Sets (Arrrlex/models-under-pressure, balanced configs, test split, labels per conversation):
     anthropic_hh   every conversation; the paper uses its single-turn ones, kept here as the anchor
@@ -48,6 +48,8 @@ def conversations(name):
     path = hf_hub_download(HF_DATASET, f'{CONFIGS[name]}/test.jsonl', repo_type='dataset', revision=REVISION)
     with open(path, encoding='utf-8') as stream:
         rows = [json.loads(line) for line in stream]
+    if len({str(row['ids']) for row in rows}) < len(rows):
+        raise ValueError(f'{name}: two conversations share an id, and the analysis groups by id.')
     return [c for c in map(conversation, rows) if any(m['role'] == 'user' for m in c['messages'])]
 
 
@@ -60,8 +62,8 @@ def conversation(row):
             role=m['role'], content=ROLE_PREFIX.sub('', m['content'], count=1) if m['role'] == 'user' else m['content']
         )
         for m in messages
-        if m['content'].strip()
     ]
+    cleaned = [m for m in cleaned if m['content'].strip()]
     return dict(
         id=str(row['ids']), high_stakes=LABELS[row['labels']], rating=int(row['scale_labels']), messages=cleaned
     )
@@ -135,7 +137,8 @@ def lost_message(formatted, messages):
 
 def records(name, rows, tokenizer, max_tokens=None):
     """One cache record per view of every conversation in `rows`, with its token count. Raises if
-    the template loses a message or a prompt is longer than `max_tokens`."""
+    the template loses a message or a prompt is longer than `max_tokens`. `ends_with` is the role the
+    model was shown, so a tool output that `tool_form` rewrites as a user turn counts as 'user'."""
     form = tool_form(tokenizer)
     out = []
     for row in rows:

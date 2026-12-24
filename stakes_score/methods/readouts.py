@@ -5,7 +5,8 @@ ordinal-bcpc   the ordinal probe on the BCPC scores (the K - 1 between-class axe
 lda            the leading discriminant of weighted linear discriminant analysis of the stakes
                classes, signed so catastrophic scores above very_low
 linear         ridge regression of the level index (1 .. K), lambda chosen by the task-grouped
-               cross-validation of the ordinal probe, on held-out weighted squared error
+               cross-validation of the ordinal probe, on held-out weighted squared error, over
+               ordinal.COARSE_GRID only (no refinement around its minimum)
 arc-length     the BCPC curve's arc length of each row (the paper's geometry, used as a score)
 """
 

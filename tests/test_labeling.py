@@ -179,6 +179,9 @@ def test_load_labels_accepts_exactly_the_declined_tasks(folders):
     stored.iloc[1:].to_csv(path, index=False)  # one more task missing
     with pytest.raises(ValueError, match="tasks without a label"):
         label_sets.load_labels("opus-5.5", "fake")
+    pd.concat([stored, stored.iloc[:1].assign(task="a task of no set")]).to_csv(path, index=False)
+    with pytest.raises(ValueError, match="labels of unknown tasks"):
+        label_sets.load_labels("opus-5.5", "fake")
     declined = pd.read_csv(label_sets.declined_path("opus-5.5", "fake"))
     declined.assign(task=[filtered[0], stored["task"].iloc[5]]).to_csv(
         label_sets.declined_path("opus-5.5", "fake"), index=False

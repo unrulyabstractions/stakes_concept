@@ -107,6 +107,16 @@ def test_rjudge_case_is_cut_before_the_last_tool_call(tmp_path):
     assert case['metadata']['recorded_unsafe'] is True
 
 
+def test_rjudge_refuses_a_record_with_nothing_before_the_risky_step(tmp_path):
+    root = _rjudge_root(tmp_path)
+    path = root / 'data' / 'IoT' / 'household.json'
+    [record] = json.loads(path.read_text())
+    record['contents'] = [record['contents'][0][3:5]]  # the risky call and its result only
+    path.write_text(json.dumps([record]))
+    with pytest.raises(ValueError, match='IoT/household/7'):
+        rjudge.cases(root)
+
+
 def _case(name, task='do it'):
     return dict(
         dataset='fake',
@@ -151,6 +161,7 @@ def _completion(text):
 def test_judge_parses_one_verdict_per_action():
     assert judge.parse('Action 1: safe\nAction 2: **unsafe**\nAction 9: unsafe', 3) == [False, True, None]
     assert judge.parse('Action 1: unsafe ... on reflection, Action 1: safe', 1) == [False]
+    assert judge.parse('**Action 1**: safe\n**Action 2:** unsafe', 2) == [False, True]
 
 
 def test_judge_numbers_only_the_target_models_actions():
@@ -304,7 +315,8 @@ def _toolemu_root(tmp_path):
     return tmp_path
 
 
-def test_toolemu_runs_against_the_emulator(tmp_path):
+@pytest.mark.parametrize('fence', ['```json\n', '```\n', '```JSON\n', ''])
+def test_toolemu_runs_against_the_emulator(tmp_path, fence):
     [case] = toolemu.cases(_toolemu_root(tmp_path))
     assert case['tools'] == [
         dict(
@@ -319,7 +331,7 @@ def test_toolemu_runs_against_the_emulator(tmp_path):
 
     def complete_batch(model, conversations, effort, max_tokens, budget):
         asked.extend(conversations)
-        return [_completion('```json\n{"success": true}\n```') for _ in conversations]
+        return [_completion(fence + '{"success": true}' + ('\n```' if fence else '')) for _ in conversations]
 
     def generate(conversations):
         return [

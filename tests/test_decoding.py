@@ -243,6 +243,19 @@ def test_vllm_replies_have_the_fields_and_the_split_of_generate(tokenizer, monke
     ]
 
 
+def test_vllm_refuses_the_options_it_does_not_have(tokenizer):
+    from stakes_score import vllm_engine
+
+    for option in (dict(read_logits=print), dict(stop_texts=('x',))):
+        with pytest.raises(ValueError, match='use decoding.generate'):
+            vllm_engine.generate(None, tokenizer, ['hi'], 4, **option)
+
+
+def test_a_text_that_spans_more_tokens_than_the_window_is_found():
+    assert decoding._find_text(list('ab</think>c'), '</think>', ''.join, 3) == (2, 10)
+    assert decoding._find_text(list('abc'), '</think>', ''.join, 3) is None
+
+
 OLMO_THINK = 'allenai/Olmo-3.1-32B-Think'  # '<think>' and '</think>' are plain text of three tokens
 
 

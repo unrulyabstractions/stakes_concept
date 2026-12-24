@@ -324,6 +324,6 @@ def table_row(summary):
         rating_s_hat=fits['rating_pooled']['spearman_s_hat']['value'],
         rating_label=fits['rating_pooled']['spearman_stakes_label']['value'],
         rating_bt=between['rating_pooled ~ bt_pooled']['value'],
-        forward_reversed=between['rating_forward ~ rating_reversed']['value'],
+        forward_reversed=between.get('rating_forward ~ rating_reversed', {}).get('value'),
         rating_label_mass=min(v['median_label_mass'] for v in summary['ratings']['variants'].values()),
     )

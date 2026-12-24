@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -82,6 +83,24 @@ def test_figures_have_a_panel_per_metric(swept):
     heat = figures.position_heatmap(positions)
     assert len(heat.data) == len(figures.METRICS)
     assert heat.data[0].z.shape == (len(POSITIONS), len(sweeps.DEPTHS))
+
+
+def test_depth_lines_tell_the_nine_paper_models_apart(swept):
+    layers, _, _ = swept
+    lines = figures.depth_lines({f'model-{i}': layers for i in range(9)})
+    styles = {(trace.line.color, trace.marker.symbol) for trace in lines.data}
+    assert len(styles) == 9
+
+
+def test_a_looped_models_depth_counts_its_applications(tmp_path, monkeypatch):
+    inkling = sweeps.loop.Loop(24, 6, 18, 3)
+    monkeypatch.setattr(sweeps, 'cached_sites', lambda model_dir: ([16, 28, 40], ['last'], 24, inkling))
+    monkeypatch.setattr(sweeps.subprocess, 'run', lambda *args, **kwargs: SimpleNamespace(returncode=0))
+    for spec in sweeps.specs('layers', 'looped', [16, 28, 40], ['last'], looped=True):
+        results.write_row(tmp_path / 'results', results.make_row(spec, {}, {}, 1, 1, {}))
+    table, complete = sweeps.run('layers', 'looped', tmp_path, tmp_path / 'results', tmp_path / 'sweeps')
+    assert complete and table['block'].tolist() == [16, 16, 16]
+    assert np.allclose(table['depth'], [16 / 48, 28 / 48, 40 / 48])
 
 
 def test_unknown_model_has_no_position_labels():

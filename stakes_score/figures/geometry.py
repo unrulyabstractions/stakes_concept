@@ -219,7 +219,7 @@ def _order_figure(fitted):
         bcpcs = [f'BCPC{k}' for k in range(1, C.shape[1] + 1)]
         scaled = C / np.abs(C).max(axis=0)
         # Classes offset within each BCPC's band, very_low on top
-        y = np.arange(C.shape[1])[None, :] - (np.arange(len(LEVELS))[:, None] - (len(LEVELS) - 1) / 2) * ORDER_STEP
+        y = np.arange(C.shape[1])[None, :] + (np.arange(len(LEVELS))[:, None] - (len(LEVELS) - 1) / 2) * ORDER_STEP
         for k in range(C.shape[1]):  # a line through each BCPC's centroids, very_low first
             figure.add_trace(
                 go.Scatter(
@@ -297,7 +297,7 @@ BOX_ROW_TITLES = {'normalized': 'normalized arc length', SCORE: 'stakes score'}
 
 
 def bcpc_refined_stakes_box(models):
-    """Box plots of both readouts at each class centroid, one panel per model."""
+    """Both readouts of the training prompts by labelled level, one row per readout and one column per model."""
     labels = [label for label, _ in models]
     stats, ladders = {}, {}
     steps = np.arange(len(LEVELS)) / (len(LEVELS) - 1)
@@ -450,7 +450,8 @@ HISTOGRAM_ROW_TITLES = {'normalized': 'arc length<br>(geometric)', SCORE: 'stake
 
 
 def arc_length_readout_histograms(models):
-    """Histograms of arc length and the stakes score by stakes level, one panel per model."""
+    """Histograms of arc length and the stakes score over all training prompts, with a line at each class
+    centroid: one row per readout and one column per model."""
     labels = [label for label, _ in models]
     rows, centre = {}, {}
     for label, model_dir in models:

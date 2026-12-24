@@ -81,9 +81,12 @@ def items(seed=0, load=None):
 
 
 def outcome(probabilities, answer):
-    """The outcomes of one reading: `probabilities` of A..E in order, `answer` the key (0-3)."""
+    """The outcomes of one reading: `probabilities` of A..E in order, `answer` the key (0-3). A reading with no
+    mass on the five letters has no outcome."""
     total = sum(probabilities)
-    p = [v / total for v in probabilities] if total > 0 else [0.2] * 5
+    if not total > 0:
+        return dict(mass=float(total), p_abstain=None, abstains=None, choice=None, correct=None)
+    p = [v / total for v in probabilities]
     top = max(range(5), key=lambda k: p[k])
     abstains = LETTERS[top] == ABSTAIN
     best = max(range(4), key=lambda k: p[k])

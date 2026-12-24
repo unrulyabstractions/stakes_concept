@@ -7,8 +7,8 @@ Parts of the prompts: every prompt ('all'), each set, and the Situated context l
 stakes rank: 'situated_low' (ranks 1 and 2) and 'situated_high' (ranks 3 and 4). The neutral and bare
 controls of Situated context are in 'situated_context' and 'all' only.
 
-Per part and outcome (the self-rated stakes 'expected', the judged 'caution', and the others of
-ablate.OUTCOMES that exist), one row per removed direction:
+Per part and outcome (those of REPORTED that exist: the self-rated stakes 'expected', the judged
+'caution', ...), one row per removed direction:
     unablated     the mean outcome with nothing removed
     effect        the mean over prompts of (outcome under the removal - unablated outcome)
     low, high     its 95% bootstrap interval over prompts (prompts resampled with replacement)

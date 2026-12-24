@@ -239,6 +239,7 @@ def test_missing_key_names_the_variable(monkeypatch, tmp_path):
         ('deepseek-v4.1-flash', 'low', {'reasoning': {'effort': 'low'}}),
         ('hy4-flash', 'none', {'reasoning': {'enabled': False}}),
         ('hy4-flash', 'min', {'reasoning': {'enabled': False}}),
+        ('gemini-3.8-flash', 'min', {'reasoning': {'effort': 'minimal'}}),
         ('gpt-6-luna', 'medium', {'reasoning': {'effort': 'medium'}}),
     ],
 )
@@ -367,6 +368,50 @@ def test_failed_batch_requests_run_synchronously(tmp_path):
     )
     assert [c.text for c in out] == ['batched', 'synchronous', 'batched']
     assert budget.spent_usd == pytest.approx(0.002 * 2 + 0.003)
+
+
+def test_an_answer_without_a_completion_in_a_batch_runs_synchronously(tmp_path, monkeypatch):
+    conversations = conversations_of(2)
+    broken = client.request_hash(
+        'https://openrouter.ai/api/v1/chat/completions',
+        llm.providers.request_body(llm.route('haiku-5.5'), conversations[0], 100, None),
+    )
+    server = FakeBatchServer()
+
+    def transport(method, url, headers, body=None):
+        status, text = server(method, url, headers, body)
+        if '/results' in url and status == 200:
+            page = json.loads(text)
+            for row in page['data']:
+                if row['custom_id'] == broken:
+                    row['response']['body'] = {'error': {'message': 'Provider returned error'}}
+            text = json.dumps(page)
+        return status, text
+
+    budget = llm.Budget(5)
+    options = dict(max_tokens=100, budget=budget, cache_dir=tmp_path, use_batch_api=True, poll_seconds=0)
+    out = llm.complete_batch('haiku-5.5', conversations, transport=transport, **options)
+    assert [c.text for c in out] == ['synchronous', 'batched']
+    assert budget.spent_usd == pytest.approx(0.002 + 0.003) and budget.reserved_usd == 0
+
+
+def test_a_batch_goes_through_the_key_proxy(tmp_path, monkeypatch):
+    monkeypatch.setenv('OPENROUTER_BASE_URL', 'http://127.0.0.1:4321/api/v1')
+    server = FakeBatchServer()
+    options = dict(max_tokens=100, budget=llm.Budget(5), cache_dir=tmp_path, use_batch_api=True, poll_seconds=0)
+    llm.complete_batch('haiku-5.5', conversations_of(2), transport=server, **options)
+    assert server.calls and all(url.startswith('http://127.0.0.1:4321/api/v1/') for _, url in server.calls)
+
+
+def test_a_moderation_refusal_is_not_asked_to_repair_its_reply():
+    asked = []
+
+    def ask(model, conversations, **options):
+        asked.append(len(conversations))
+        return [llm.Completion('', {}, 0.0, finish_reason='moderation'), llm.Completion('bad', {}, 0.0)][: len(conversations)]
+
+    replies, calls = llm.complete_readable('haiku-5.5', [CONVERSATION, CONVERSATION], lambda t: t == 'good', 'again', 1, ask)
+    assert asked == [2, 1] and replies[0].finish_reason == 'moderation' and len(calls) == 3
 
 
 def test_interrupted_batch_is_resumed_not_resubmitted(tmp_path, monkeypatch):

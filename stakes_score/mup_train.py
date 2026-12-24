@@ -32,7 +32,6 @@ from .corpora.training.task_set import STAKES_LEVELS
 
 HF_CACHE = Path(os.environ.get('HF_HUB_CACHE', Path.home() / '.cache' / 'huggingface' / 'hub'))
 TRAIN_GLOB = 'datasets--Arrrlex--models-under-pressure/snapshots/*/training/train.jsonl'
-ROOT = Path(__file__).resolve().parents[1]
 LABEL_DIR = Path('out') / 'mup_train' / 'labels'
 
 # --------------------------------------------------------------------------- the mapping
@@ -52,11 +51,13 @@ MAPPING = {rating: map_rating(rating) for rating in range(1, 11)}
 
 
 def train_path(cache=HF_CACHE):
-    """The cached train.jsonl of the dataset's training config; raises if it is not cached."""
+    """The cached train.jsonl of the dataset's training config; raises unless exactly one is cached."""
     found = sorted(glob.glob(str(Path(cache) / TRAIN_GLOB)))
     if not found:
         raise FileNotFoundError(f'No {TRAIN_GLOB} under {cache}: the dataset is not cached here.')
-    return Path(found[-1])
+    if len(found) > 1:
+        raise ValueError(f'{len(found)} snapshots of the dataset are cached under {cache}: pass the path of one.')
+    return Path(found[0])
 
 
 def load_train(path=None):
@@ -246,7 +247,7 @@ def label_all(model, prompts, path, effort, budget, ask, chunk=100, cap_usd=None
             budget=budget,
             **options,
         )
-        by_prompt = _calls_by_prompt(part, replies, calls)
+        by_prompt = _calls_by_prompt(part, calls)
         records = [record_of(p['id'], r, by_prompt[p['id']]) for p, r in zip(part, replies)]
         append_labels(path, records)
         written += records
@@ -266,7 +267,7 @@ def label_all(model, prompts, path, effort, budget, ask, chunk=100, cap_usd=None
     return written
 
 
-def _calls_by_prompt(part, replies, calls):
+def _calls_by_prompt(part, calls):
     """{id: the calls of that prompt}: complete_readable returns the first replies in order, then
     each repair round's replies for the prompts that needed one, in order."""
     out = {p['id']: [calls[i]] for i, p in enumerate(part)}

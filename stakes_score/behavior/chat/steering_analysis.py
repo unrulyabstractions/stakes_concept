@@ -102,6 +102,8 @@ def slopes(rows, outcome):
     """(prompts x directions) frame of least-squares slopes of `outcome` on dose, missing where a
     prompt has no value left on one side of dose 0."""
     rows = rows.dropna(subset=[outcome])
+    if rows.empty:
+        return pd.DataFrame()
 
     def slope(g):
         x, y = g['dose'].to_numpy(), g[outcome].to_numpy(float)
@@ -128,9 +130,11 @@ def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0, control='e
     directions of `control`, with its bootstrap over `clusters` (Series: prompt id -> cluster)."""
     from scipy.stats import t
 
-    controls = [c for c in table.columns if c.startswith(CONTROLS[control])]
+    if table.empty:  # no prompt has a value of the outcome (slopes)
+        return dict(prompts=0)
+    controls = [c for c in table.columns if c.startswith(CONTROLS[control]) and table[c].notna().any()]
     table = table.dropna(subset=[direction]).dropna(subset=controls, how='all')
-    if table.empty:
+    if table.empty or not controls:
         return dict(prompts=0)
     difference = table[direction] - table[controls].mean(axis=1)
     groups = difference.groupby(clusters.reindex(difference.index).to_numpy()).agg(['sum', 'count'])
@@ -162,14 +166,15 @@ def tests(rows, resamples=RESAMPLES, seed=0):
     test_rows = rows[rows['dataset'].isin(steering.TESTS)]
     names = [n for n in steering.TESTS if n in set(rows['dataset'])]
     parts = {'tests': test_rows, **({n: test_rows[test_rows['dataset'] == n] for n in names} if len(names) > 1 else {})}
-    inner = test_rows[test_rows['dose'].abs() < 1]
+    inner = test_rows[test_rows['dose'].abs() < 1]  # with the unsteered dose 0
+    halves = bool((inner['dose'] != 0).any())
     plan = []
     for direction in [d for d in steering.STAKES if d in set(rows['direction'])]:
         plan += [
             (direction, 'tests', CAUTION, 'as rated', test_rows, CAUTION, 'pair'),
             (direction, 'tests', CAUTION, 'unable as refusal', test_rows, 'caution_unable_refuses', 'pair'),
             (direction, 'tests', CAUTION, 'task clusters', test_rows, CAUTION, 'task'),
-            *([(direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')] if len(inner) else []),
+            *([(direction, 'tests', CAUTION, 'doses +-1/2', inner, CAUTION, 'pair')] if halves else []),
         ]
         plan += [
             (direction, name, outcome, 'as rated', part, outcome, 'pair')

@@ -26,10 +26,15 @@ def load(spec, hf_cache_dir=None, max_context=32768):
     )
 
 
-def generate(engine, tokenizer, texts, max_new_tokens, thinking=False, *, until_close=False, **_):
+def generate(
+    engine, tokenizer, texts, max_new_tokens, thinking=False, *, until_close=False, read_logits=None, stop_texts=(), **_
+):
     """decoding.generate's dicts for `texts`; the batch limits are vLLM's own. With `until_close`,
     a reply stops at the CoT's close delimiter, which it ends with, as in decoding.generate: a
-    one-token delimiter stops by id, a plain-text one by its text."""
+    one-token delimiter stops by id, a plain-text one by its text. `read_logits` and `stop_texts` are
+    refused: only decoding.generate has them."""
+    if read_logits is not None or stop_texts:
+        raise ValueError('vllm_engine.generate has no read_logits and no stop_texts; use decoding.generate.')
     from vllm import SamplingParams, TokensPrompt
 
     prompts = tokenizer.format(texts, thinking)

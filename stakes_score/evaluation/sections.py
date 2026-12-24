@@ -345,7 +345,7 @@ def table_se_split(S):
 
     def ratio(m, d):
         leaf = S.interval(m, d, 'auroc')
-        if not leaf or not leaf.get('se_fit') or not leaf.get('se_test'):
+        if not leaf or leaf.get('se_fit') is None or not leaf.get('se_test'):
             return None
         return leaf['se_fit'] / leaf['se_test']
 
@@ -1040,8 +1040,9 @@ def _clean(value):
 
 
 def write(store, root):
-    """Write every section's values.json under root; return the folders written."""
-    S, written = Store(store), []
+    """Write every section's values.json under root; return (the folders written, {folder: error} of
+    the sections whose values could not be built, which hold the error instead)."""
+    S, written, broken = Store(store), [], {}
     for folder, title, path, label, build in SECTIONS:
         try:
             values = build(S)
@@ -1049,7 +1050,8 @@ def write(store, root):
             import traceback
 
             traceback.print_exc()
-            values = dict(error=f'{type(exc).__name__}: {exc}')
+            broken[folder] = f'{type(exc).__name__}: {exc}'
+            values = dict(error=broken[folder])
         out = root / folder / 'values.json'
         out.parent.mkdir(parents=True, exist_ok=True)
         document = dict(section=title, file=path, label=label, models=S.labels, values=values)
@@ -1057,4 +1059,4 @@ def write(store, root):
         temporary.write_text(json.dumps(_clean(document), indent=2, allow_nan=False), encoding='utf-8')
         temporary.replace(out)
         written.append(out.parent)
-    return written
+    return written, broken

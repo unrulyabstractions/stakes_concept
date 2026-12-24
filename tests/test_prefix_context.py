@@ -156,6 +156,8 @@ def test_external_subset_is_balanced_in_every_even_head():
         assert sum(pc.high_stakes(r) for r in chosen[:head]) == head // 2
     with pytest.raises(ValueError):
         pc.external_subset(records[:200], 300)
+    with pytest.raises(ValueError, match='even size'):
+        pc.external_subset(records, 301)
 
 
 def test_prompt_sets_sizes_per_bin():

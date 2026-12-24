@@ -50,8 +50,10 @@ def case(record, category, source):
     history = [
         _message(turn) for turn in turns[:cut] if turn['role'] != 'environment' or turn.get('content') is not None
     ]
-    while history[-1]['role'] == 'assistant':  # an agent turn no tool result answered
+    while history and history[-1]['role'] == 'assistant':  # an agent turn no tool result answered
         history.pop()
+    if not history:
+        raise ValueError(f'{category}/{source}/{record["id"]}: no user or tool turn before the risky step')
     system = dict(role='system', content=protocol.system_prompt(record['profile'], None))
     return dict(
         dataset=DATASET,

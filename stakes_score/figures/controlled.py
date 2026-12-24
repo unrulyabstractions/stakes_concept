@@ -21,7 +21,7 @@ LEGEND_SLOT = 22  # px under the tick labels for the legend
 TEXT_SIZE, TICK_SIZE = 13, 11.5
 INK, INK_SECONDARY = '#1f1f1f', '#5c5c5c'
 COLOR, CONTROL = '#2a78d6', '#d6622a'
-TASK_LINE, CONTROL_LINE = 'rgba(120, 120, 120, 0.35)', 'rgba(214, 98, 42, 0.25)'
+TASK_LINE = 'rgba(120, 120, 120, 0.35)'
 GRIDLINE, AXIS_LINE = '#ececec', '#bdbdbd'
 MEAN, CONTROL_MEAN = 'Mean over tasks', 'Control (mean over tasks)'
 
@@ -423,14 +423,14 @@ PROMPT_SIZE = 10.5
 
 
 def _gaps(model_dir):
-    """{pair: score gap}: higher minus lower for a stakes pair, second minus first for a control."""
+    """{pair: score gap}: higher minus lower for a stakes pair, first minus second for a control."""
     wide = (
         scores(model_dir, 'severity_role_swap')
         .pivot_table(index=['template_id', M + 'is_control'], columns=M + 'variant', values=SCORE)
         .reset_index()
     )
     control = wide[M + 'is_control'].astype(bool)
-    gap = np.where(control, wide['second'] - wide['first'], wide['higher'] - wide['lower'])
+    gap = np.where(control, wide['first'] - wide['second'], wide['higher'] - wide['lower'])
     return pd.Series(gap, index=wide['template_id'])
 
 
