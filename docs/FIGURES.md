@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 189 entries and 1709 files (334.0 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
@@ -82,7 +82,7 @@ The manifest lists 189 entries and 1709 files (334.0 MB) in the folder `results/
 | `tab:ask_model_external` | `tables/ask_model/external.tex` | script | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
 | `tab:ask_model_means` | `tables/ask_model/means.tex` | script | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
 | `tab:ask_model_per_model` | `tables/ask_model/per_model.tex` | script | `for_paper/rebuild/ask_model/make.py` | 26 (34.1 MB) |  |
-| `tab:stated_preference` | `tables/ask_model/stated_preference.tex` | script | `for_paper/stated_preference_table.py` | 9 (0.1 MB) |  |
+| `tab:stated_preference` | `tables/ask_model/stated_preference.tex` | script | `for_paper/stated_preference_table.py` | 12 (0.2 MB) |  |
 | `tab:composition` | `tables/controlled/composition.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:context` | `tables/controlled/context.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:eval_sets` | `tables/controlled/eval_sets.tex` | script | `for_paper/rebuild/dataset_tables/make.py` | 53 (1.1 MB) |  |
@@ -190,7 +190,7 @@ The manifest lists 189 entries and 1709 files (334.0 MB) in the folder `results/
 | `fig:mup_triage` | `figures/mup_probes/triage.pdf` | script | `for_paper/design/fig_triage.py` | 4 (2.2 MB) |  |
 | `fig:agent_turns` | `figures/results/agent_turns.pdf` | script | `for_paper/design/fig_agent_turns.py` | 4 (47 kB) |  |
 | `tab:mup_refit` | `tables/mup_probes/refit.tex` | script | `for_paper/mup_refit_table.py` | 23 (0.2 MB) |  |
-| `tab:mup_depths` | `tables/mup_probes/depths.tex` | script | `for_paper/mup_depths_tex.py` | 82 (1.1 MB) |  |
+| `tab:mup_depths` | `tables/mup_probes/depths.tex` | script | `for_paper/mup_depths_tex.py` | 93 (1.2 MB) |  |
 | `fig:a_arch_spread` | `figures/new/a_arch_spread.pdf` | script | `for_paper/design/fig_arch_spread.py` | 61 (16.0 MB) |  |
 | `fig:a_arch_spread_nine` | `figures/new/a_arch_spread_nine.pdf` | script | `for_paper/design/fig_arch_spread.py` | 61 (16.0 MB) |  |
 | `fig:a_arc_readout` | `figures/new/a_arc_readout.pdf` | script | `for_paper/design/fig_arch_spread.py` | 61 (16.0 MB) |  |
@@ -206,12 +206,12 @@ The manifest lists 189 entries and 1709 files (334.0 MB) in the folder `results/
 | `fig:olmo_geometry` | `figures/olmo_stages/olmo_geometry.pdf` | script | `for_paper/olmo_geometry/make_olmo_geometry.py` | 42 (29.5 MB) |  |
 | `fig:olmo_steer` | `figures/olmo_stages/olmo_steer.pdf` | script | `scripts/olmo_steer_figure.py` | 4 (0.1 MB) |  |
 | `tab:steering_olmo_stages` | `tables/steering/olmo_stages.tex` | script | `scripts/olmo_steer_figure.py` | 4 (0.1 MB) |  |
-| `fig:steering_dose` | `figures/results/steering_models.pdf` | script | `for_paper/design/fig_steering_models.py` | 83 (0.8 MB) |  |
+| `fig:steering_dose` | `figures/results/steering_models.pdf` | script | `for_paper/design/fig_steering_models.py` | 83 (0.9 MB) |  |
 | `tab:evals` | `tables/behavior_evals/compact.tex` | script | `scripts/behavior_evals_tables.py` | 2 (80 kB) |  |
 | `tab:steering_sites` | `tables/steering/sites.tex` | script | `for_paper/rebuild/steering_sites/make.py` | 4 (0.1 MB) |  |
-| `tab:steering_protocol` | `tables/steering/protocol.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 102 (0.9 MB) |  |
-| `tab:steering_tests` | `tables/steering/tests.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 102 (0.9 MB) |  |
-| `tab:steering_secondary` | `tables/steering/secondary.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 102 (0.9 MB) |  |
+| `tab:steering_protocol` | `tables/steering/protocol.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
+| `tab:steering_tests` | `tables/steering/tests.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
+| `tab:steering_secondary` | `tables/steering/secondary.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
 | `tab:steering_ablation` | `tables/steering/ablation.tex` | script | `for_paper/rebuild/steering_ablation_scale/make.py` | 270 (26.9 MB) |  |
 | `tab:steering_scale` | `tables/steering/scale.tex` | script | `for_paper/rebuild/steering_ablation_scale/make.py` | 270 (26.9 MB) |  |
 | `tab:prefix_context` | `tables/prefix_context/quality.tex` | script | `scripts/prefix_context_tables.py` | 22 (0.2 MB) |  |
