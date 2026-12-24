@@ -120,7 +120,7 @@ def role_swap(mdir):
         .reset_index()
     )
     ctrl = wide[M + "is_control"].astype(bool).to_numpy()
-    gap = np.where(ctrl, wide["second"] - wide["first"], wide["higher"] - wide["lower"])
+    gap = np.where(ctrl, wide["first"] - wide["second"], wide["higher"] - wide["lower"])
     gaps = pd.Series(gap, index=wide["template_id"])
     assert (~ctrl).sum() == 17 and ctrl.sum() == 8
     return float(gap[~ctrl].mean()), float(gap[ctrl].mean()), gaps

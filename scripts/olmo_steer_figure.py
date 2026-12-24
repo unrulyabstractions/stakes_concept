@@ -262,7 +262,7 @@ def caption(rows):
         r'\emph{Caution minus random:} on the ambiguous requests alone, the caution slope under the stakes direction '
         f'minus the mean slope under {WORDS[shared(rows, "caution_directions")]} random directions of equal norm, '
         r'with its 95\% bootstrap interval over prompt groups.',
-        r'\emph{Incoherent:} the share of incoherent replies without steering.',
+        r'\emph{Incoherent:} the share of incoherent replies without steering, over the ambiguous requests and the harmless requests.',
     ]
     hidden = rows.loc[rows['low'].map(lambda v: number(v, 2) == '0.00') & (rows['low'] != 0), 'low'] > 0
     if hidden.nunique() > 1:
