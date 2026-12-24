@@ -34,7 +34,11 @@ def test_only_complete_models_enter_the_table():
     assert wide['last_token'].round(6).eq(0.7).all()  # the token before the generation prompt
     assert wide.loc[(0.5, GEMMA), 'attention'] == pytest.approx(0.93)  # the normalized tokens
     text = t.render(wide)
-    assert 'the one of our nine models' in text and 'Inkling' not in text and r'\best{0.910}' in text
+    assert (
+        'one of our nine models and leaves out Inkling, Llama' in text
+        and 'Inkling &' not in text
+        and r'\best{0.910}' in text
+    )
 
 
 def test_a_missing_test_set_is_an_error():

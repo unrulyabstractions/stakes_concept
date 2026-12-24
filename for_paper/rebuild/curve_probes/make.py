@@ -111,7 +111,8 @@ assert np.allclose(auroc, t.ext_auroc) and np.allclose(tpr, t.ext_tpr)
 METRICS = [('ladder_rho', +1), ('ext_auroc', +1), ('ext_tpr', +1), ('null_rise', -1)]
 P = {m: t.pivot(index='method', columns='model', values=m)[[k for k, *_ in MODELS]] for m, _ in METRICS}
 MEAN = pd.DataFrame({m: P[m].mean(axis=1) for m, _ in METRICS})
-WINS = pd.DataFrame({m: (sign * P[m].sub(P[m].loc['paper'], axis=1) > 0).sum(axis=1) for m, sign in METRICS})
+TIE = 1e-9  # two equal values can differ by float error, which is not a win
+WINS = pd.DataFrame({m: (sign * P[m].sub(P[m].loc['paper'], axis=1) > TIE).sum(axis=1) for m, sign in METRICS})
 summary = MEAN.join(WINS.add_suffix('_wins'))
 summary.to_csv(HERE / 'summary.csv')
 print(summary.sort_values('ladder_rho', ascending=False).round(4).to_string())
@@ -122,7 +123,7 @@ def f2(x):
 
 
 def f3(x):
-    return f'{x:.3f}'.replace('-', '$-$')
+    return half_up(x, 3).replace('-', '$-$')
 
 
 # ------------------------------------------------------------------ summary table

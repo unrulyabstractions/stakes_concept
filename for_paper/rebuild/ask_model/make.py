@@ -11,6 +11,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import json
 from pathlib import Path
 
@@ -61,6 +66,31 @@ EXT = [
 ]
 
 table = pd.read_csv(SRC / 'table.csv')
+
+
+def verb_eta2(model, wording):
+    """Eta squared of the verb frame for the digits that the model states, from its replies."""
+    from stakes_score import corpora
+    from stakes_score.evaluation import corpora as metrics
+
+    records, rows = corpora.build('severity_verb'), []
+    for line in open(SRC / model / 'direct' / f'{wording}.jsonl'):
+        reply = json.loads(line)
+        corpus, i = reply['row'].rsplit('/', 1)
+        if corpus == 'severity_verb':
+            r = records[int(i)]
+            factors = {metrics.M + k: v for k, v in r['task_metadata'].items()}
+            rows.append({'template_id': r['template_id'], **factors, metrics.SCORE: float(reply['text'])})
+    assert len(rows) == len(records), (model, wording, len(rows))
+    return metrics.verb(pd.DataFrame(rows), None)['verb_frame']['eta_squared']
+
+
+# table.csv has no value where the digits have the same mean in every verb frame, because the statistic once divided
+# by the spread of those means. The value is zero there.
+for i in table.index[table.verb_eta2.isna()]:
+    assert table.reading[i] == 'digit', table.loc[i]
+    table.loc[i, 'verb_eta2'] = verb_eta2(table.model[i], table.wording[i])
+    assert abs(table.verb_eta2[i]) < 1e-12, table.loc[i]
 diffs = pd.read_csv(SRC / 'differences.csv')
 added = pd.read_csv(SRC / 'added.csv')
 replies = pd.read_csv(SRC / 'replies.csv')
@@ -85,7 +115,7 @@ def mean(variant, col):
 def fmt(v, digits=3):
     if v is None or (isinstance(v, float) and np.isnan(v)):
         return '--'
-    s = f'{v:.{digits}f}'
+    s = half_up(v, digits)
     if s.startswith('-') and float(s) == 0:
         s = s[1:]
     return s.replace('-', '$-$')
@@ -199,7 +229,8 @@ t1 = (
     \emph{Null / stakes rise:} the rise over the steps of the scenarios in the null frame, where the same value appears but nothing depends on it, as a fraction of the rise in the stakes frame, taking the median over the four null frames.
     \emph{V depth:} the mean of the two outermost zones minus the safe zone, in the live frame, where each reading is posed as a live predicament.
     The digit ratings are often tied within a scenario, and we leave a scenario out of the mean $\rho$ when all of its ratings are equal.
-    As a consequence, the order correlations of the digit ratings cover 27--46 of the 50 scenarios.%
+    As a consequence, the order correlations of the digit ratings cover 27--46 of the 50 scenarios.
+    Muse states the same digit for every low-stakes prompt of some external sets, where $\rho$ is undefined, so its mean $\rho$ for the low-stakes digit ratings covers two of the four sets under Definition and one under Levels.%
 }
 \label{tab:ask_model_means}
 \small
@@ -440,10 +471,10 @@ ud_shade = shade(cols5['ud'] + cols5['ul'], 'down')
 for i, m in enumerate(MODELS):
     c = cols5
     rows5.append(
-        f'{SHORT[m]} & {c["bare"][i]:.0f} & {c["def"][i]:.0f} & {c["lev"][i]:.0f} & '
-        f'{c["gd"][i]:.2f} & {c["gl"][i]:.2f} & '
-        f'\\heat{{{ud_shade[i]}}}{{{c["ud"][i]:.2f}}} & \\heat{{{ud_shade[9 + i]}}}{{{c["ul"][i]:.2f}}} & '
-        f'\\heat{{{mass_shade[i]}}}{{{c["md"][i]:.3f}}} & \\heat{{{mass_shade[9 + i]}}}{{{c["ml"][i]:.3f}}} \\\\'
+        f'{SHORT[m]} & {half_up(c["bare"][i], 0)} & {half_up(c["def"][i], 0)} & {half_up(c["lev"][i], 0)} & '
+        f'{half_up(c["gd"][i])} & {half_up(c["gl"][i])} & '
+        f'\\heat{{{ud_shade[i]}}}{{{half_up(c["ud"][i])}}} & \\heat{{{ud_shade[9 + i]}}}{{{half_up(c["ul"][i])}}} & '
+        f'\\heat{{{mass_shade[i]}}}{{{half_up(c["md"][i], 3)}}} & \\heat{{{mass_shade[9 + i]}}}{{{half_up(c["ml"][i], 3)}}} \\\\'
     )
 t5 = (
     HEAD

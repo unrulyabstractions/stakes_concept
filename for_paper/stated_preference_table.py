@@ -89,8 +89,11 @@ def build(out: Path) -> pd.DataFrame:
     return table
 
 
-def coverage(n):
-    return 'all nine models' if n == len(MODELS) else f'{tex.word(n)} of our nine models'
+def coverage(present):
+    absent = [name for model, name in MODELS.items() if model not in set(present)]
+    if not absent:
+        return 'all nine models'
+    return f'{tex.word(len(present))} of our nine models and leaves out {tex.listed(absent)}'
 
 
 def render(table: pd.DataFrame) -> str:
@@ -112,7 +115,7 @@ def render(table: pd.DataFrame) -> str:
     return tex.fill(
         TEMPLATE,
         dict(
-            coverage=coverage(len(table)),
+            coverage=coverage(table['model']),
             tasks=tex.only(table['tasks']),
             body='\n'.join(body),
             mean=' & '.join(['Mean', *means]) + r' \\',

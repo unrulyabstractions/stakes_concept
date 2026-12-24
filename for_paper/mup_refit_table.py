@@ -51,11 +51,11 @@ CONDITIONS = [
 
 def row(label: str, values: list[float], best: list[float] | None = None) -> str:
     cells = [
-        f"\\best{{{v:.3f}}}" if best is not None and abs(v - best[i]) < 1e-12 else f"{v:.3f}"
+        f"\\best{{{tex.half_up(v, 3)}}}" if best is not None and abs(v - best[i]) < 1e-12 else tex.half_up(v, 3)
         for i, v in enumerate(values)
     ]
     mean = sum(values) / len(values)
-    return f"{label} & " + " & ".join(cells) + f" & {mean:.3f} \\\\"
+    return f"{label} & " + " & ".join(cells) + f" & {tex.half_up(mean, 3)} \\\\"
 
 
 def attention_seeds(v: pd.DataFrame) -> int:

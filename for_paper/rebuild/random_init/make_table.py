@@ -52,7 +52,7 @@ COLS = [
     ('Mental Health AUROC', 'Mental Health', 'auroc', 'mup_mental_health_auroc'),
 ]
 MAX = 50  # percent of cobalt at a perfect score
-FLAG = 0.60  # an untrained AUROC at or above this is set in bold crimson
+FLAG = 0.60  # an untrained AUROC that rounds to this or more is set in bold crimson
 
 
 def shade(v, kind):
@@ -84,7 +84,7 @@ lines = [
     r'The external sets give AUROC, and '
     r'MUP TPR is the true-positive rate on Models Under Pressure at a 1\% false-positive rate. '
     r'Chance is $\rho = 0$, AUROC $= 0.5$ and TPR $= 0.01$. '
-    r'Darker shading marks values further above chance. Untrained AUROCs of 0.60 or more are in bold red. '
+    r'Darker shading marks values further above chance. Untrained AUROCs that round to 0.60 or more are in bold red. '
     r'\emph{Word count alone} scores each prompt by its number of words.%',
     r'}',
     r'\label{tab:random_init}',
@@ -106,8 +106,8 @@ for model in sorted(SHORT, key=lambda m: SHORT[m]):
     for metric, _, kind, column in COLS:
         r = wide[(model, metric)]
         u = cell(r['untrained'], kind)
-        if kind == 'auroc' and round(r['untrained'], 2) >= FLAG:  # untrained but well above chance
-            u = rf'\rishade{{{shade(r["untrained"], kind)}}}{{\textcolor{{rinitred}}{{\textbf{{{r["untrained"]:.2f}}}}}}}'
+        if kind == 'auroc' and float(half_up(r['untrained'])) >= FLAG:  # untrained but well above chance
+            u = rf'\rishade{{{shade(r["untrained"], kind)}}}{{\textcolor{{rinitred}}{{\textbf{{{num(r["untrained"])}}}}}}}'
         cells += [cell(float(scores.loc[SCORER[SHORT[model]], column]), kind), u]
     lines.append(SHORT[model] + ' & ' + ' & '.join(cells) + r' \\')
 lines += [

@@ -30,6 +30,7 @@ T.use()
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, REPO)
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
 from stakes_score.fitting import curve as C  # noqa: E402
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -186,11 +187,11 @@ BLOCK = {"Qwen3.5-0.8B": 16, "Qwen3.5-2B": 16, "Qwen3.5-4B": 22, "Qwen3.5-9B": 2
 
 
 def f2(v):
-    return f"{v:.2f}"
+    return half_up(v)
 
 
 def heat(p):
-    return rf"\heat{{{round(-15 * np.log10(p))}}}{{{p:.3f}}}"
+    return rf"\heat{{{round(-15 * np.log10(p))}}}{{{half_up(p, 3)}}}"
 
 
 def signs(s):

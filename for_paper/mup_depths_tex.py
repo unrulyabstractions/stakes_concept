@@ -46,6 +46,7 @@ TEMPLATE = r"""
     A depth of $d$ is block $\lfloor dL \rfloor$ of a model with $L$ blocks.
     The columns and the normalized inputs are the same as in Table~\ref{tab:mup_auroc_norm}.
     At each depth, we train their probes on the activations of that block, and we refit the stakes probe (Ours) on our prompts at the same block.
+    We take Ours at all three depths from the extraction of the layer sweep (Appendix~\ref{app:layer_sweep}), so at depth 0.7 it can differ from Table~\ref{tab:mup_auroc_norm} in the third decimal.
     Each value for their probes is a mean over three seeds and over the four test sets, which include their main synthetic set.
     Bold marks the best probe of each model at each depth, and darker cells mark higher values.%
 }
@@ -117,7 +118,8 @@ def render(wide: pd.DataFrame) -> str:
         lines.append(' & '.join([r'\quad Mean', *cells(wide.loc[depth].mean(), shaded=False)]) + r' \\')
         blocks.append('\n'.join(lines))
     n, total = len(models), len(MODELS)
-    some = f'the {tex.word(n)} of our nine models on which we train their probes at all three depths'
+    absent = tex.listed([name for model, name in MODELS.items() if model not in models]) if n < total else ''
+    some = f'{tex.word(n)} of our nine models and leaves out {absent}, on which we do not train their probes at all three depths'
     return tex.fill(
         TEMPLATE,
         dict(
@@ -133,7 +135,9 @@ def statements(wide: pd.DataFrame) -> dict[str, bool]:
     mean = wide.groupby(level='depth').mean()
     gap = mean['attention'] - mean['stakes_probe']
     return {
-        'every probe has a higher mean AUROC at depth 0.5 than at depth 0.3': bool((mean.loc[0.5] > mean.loc[0.3]).all()),
+        'every probe has a higher mean AUROC at depth 0.5 than at depth 0.3': bool(
+            (mean.loc[0.5] > mean.loc[0.3]).all()
+        ),
         'the stakes probe changes little (by less than 0.01) between depths 0.5 and 0.7': bool(
             abs(mean.loc[0.7, 'stakes_probe'] - mean.loc[0.5, 'stakes_probe']) < 0.01
         ),

@@ -14,6 +14,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import json
 import sys
 from pathlib import Path
@@ -62,7 +67,9 @@ def short(df):
 def f(x, d=2, sign=False):
     if x is None or (isinstance(x, float) and not np.isfinite(x)):
         return '--'
-    s = f'{x:+.{d}f}' if sign else f'{x:.{d}f}'
+    s = half_up(x, d)
+    if sign and not s.startswith('-'):
+        s = '+' + s
     if s.lstrip('+-').strip('0.') == '':  # rounds to zero
         s = f'{0:.{d}f}'
     return s.replace('-', '$-$')
@@ -124,6 +131,7 @@ write(
     [
         r'\textbf{Spacing of the class centroids along the stakes score.}',
         r'Gaps between consecutive class centroids on the training prompts, as shares of the \lvl{very\_low} to \lvl{catastrophic} span (even spacing: $1/6 \approx 0.17$). The shortest gap in each row is in bold.',
+        r'Each centroid is the mean score of the prompts of its level, weighted as in the fit of the probe.',
         r'Max/min: ratio of the widest to the narrowest gap. $U$: unevenness, $1 - R^2$ of the seven centroids regressed on the level index $k$.',
         r'Out of bag: the mean \lvl{high} to \lvl{very\_high} gap on the tasks left out of each of 50 bootstrap refits of the probe.',
         r'We also give the share of refits in which it is the shortest gap.%',
@@ -213,6 +221,9 @@ hl = short(pd.read_csv(SRC / 'equal_spacing/heldout_ladders.csv'))
 hl = hl[(hl.readout == 'score') & (hl.source == 'own')]
 orc = short(pd.read_csv(SRC / 'equal_spacing/oracle_exp_calibration_to_situated.csv')).set_index('model')
 lad_rows = []
+# the caption: the one bound that prints as zero without being zero
+bounds = orc[['situated_diff_lo', 'situated_diff_hi']].stack()
+assert list(bounds.index[bounds.abs() < 0.0005]) == [('Nemotron', 'situated_diff_hi')] and bounds['Nemotron'].max() < 0
 for m in MODELS:
     row = [m]
     for split, target in (('calibration', 'rung'), ('calibration', 'log2_amount'), ('situated', 'rung')):
@@ -242,7 +253,7 @@ write(
         r'\emph{Exp} and \emph{PL:} the change of this value under the transforms of Table~\ref{tab:it_heldout}, which we fit to make the spacing of the training centroids more even.',
         r'For the \evalset{Stakes ladder} set, the position is the step in each of the 50 scenarios in the stakes frame, or the $\log_2$ of the amount in each of the 42 scenarios that state a numeric amount.',
         r'For the \evalset{Situated context} set, the position is the designed stakes rank of the settings in each of the 16 tasks.',
-        r'\emph{Last column:} the change under Exp when we fit it to maximize the mean $R^2$ on \evalset{Stakes ladder} and then apply it to \evalset{Situated context}, with a 95\% interval from a bootstrap over scenarios.%',
+        r'\emph{Last column:} the change under Exp when we fit it to maximize the mean $R^2$ on \evalset{Stakes ladder} and then apply it to \evalset{Situated context}, with a 95\% interval from a bootstrap over scenarios. The upper bound of Nemotron, shown as 0.000, lies below zero.%',
     ],
     'tab:it_ladders',
     r'Model & None & Exp & PL & None & Exp & PL & None & Exp & PL & Exp fitted on \evalset{Stakes ladder}',
@@ -260,7 +271,13 @@ write(
 # ======================================================================= 4. doubling ladders
 from stakes_score.interval_amounts import LADDERS  # noqa: E402
 
-pos = pd.concat([pd.read_csv(ROOT / 'out/interval_scale_doubling/positions.csv'), pd.read_csv(ROOT / 'out/interval_scale_nine/positions.csv').query("model == 'Llama-3.3-70B-Instruct'")], ignore_index=True)
+pos = pd.concat(
+    [
+        pd.read_csv(ROOT / 'out/interval_scale_doubling/positions.csv'),
+        pd.read_csv(ROOT / 'out/interval_scale_nine/positions.csv').query("model == 'Llama-3.3-70B-Instruct'"),
+    ],
+    ignore_index=True,
+)
 pos = pos[pos.kind == 'stakes']
 
 
@@ -456,6 +473,7 @@ write(
         r'We put each measure on the 0--1 centroid scale and transform it by $g_\lambda(x) = (e^{\lambda x} - 1)/(e^\lambda - 1)$, which is concave for $\lambda < 0$ (similar to a logarithm) and convex for $\lambda > 0$.',
         r'\emph{Fit:} we choose $\lambda$ to bring the five interior class centroids of the training prompts closest to $k/6$.',
         r'We give the gap ratio (the widest gap between consecutive class centroids divided by the narrowest one) and the RMS distance from $k/6$ ($\times 10^2$), before the transform (None) and after it.',
+        r'Each class centroid here is the unweighted mean of the prompts of its level, whereas Table~\ref{tab:it_gaps} weights the prompts as in the fit of the probe, so the gap ratios of the two tables differ slightly.',
         r'\emph{Task halves:} we choose $\lambda$ on half of the tasks (stratified by level) and compute the RMS on the other half, over 20 splits. \emph{Register out:} we choose $\lambda$ without one of the nine registers and compute the RMS on that register. \emph{Better:} the splits in which the transform lowers the held-out RMS.',
         r'\emph{Other models:} a single $\lambda$ that we choose on the other eight models and apply to this model.%',
     ],
@@ -552,7 +570,9 @@ GRID, SPINE, INK, MUTED, REF = '#E6E6E0', '#B8B8B0', '#2D2C28', '#8E8D86', '#8E8
 
 # One column: panel a on top, panels b and c side by side below it.
 fig = plt.figure(figsize=(3.2, 4.9))
-_gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1], hspace=0.62, wspace=0.12, left=0.17, right=0.985, top=0.95, bottom=0.13)
+_gs = fig.add_gridspec(
+    2, 2, height_ratios=[1.15, 1], hspace=0.62, wspace=0.12, left=0.17, right=0.985, top=0.95, bottom=0.13
+)
 axes = [fig.add_subplot(_gs[0, :])]
 axes.append(fig.add_subplot(_gs[1, 0]))
 axes.append(fig.add_subplot(_gs[1, 1], sharey=axes[1]))
@@ -594,8 +614,15 @@ ax.set_xlim(-7, XMAX + 0.4)
 ax.set_yticks(y)
 ax.set_yticklabels(MODELS, fontsize=6.5)
 style(ax, 'a  Uneven level spacing, held-out', 'Change in unevenness (×1000)')
-ax.legend(loc='upper center', bbox_to_anchor=(0.45, -0.2), ncol=3, frameon=False, fontsize=6.5,
-          handletextpad=0.3, columnspacing=1.0)
+ax.legend(
+    loc='upper center',
+    bbox_to_anchor=(0.45, -0.2),
+    ncol=3,
+    frameon=False,
+    fontsize=6.5,
+    handletextpad=0.3,
+    columnspacing=1.0,
+)
 
 # (b) Box-Cox lambda on doubling ladders
 ax = axes[1]
