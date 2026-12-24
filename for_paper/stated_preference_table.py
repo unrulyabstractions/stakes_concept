@@ -34,7 +34,7 @@ TEMPLATE = r"""
     \textbf{Pairwise comparisons of tasks, ratings of the same tasks, and the stakes score.}
     The table covers @coverage@.
     For each model, we sample @tasks@ training tasks evenly over the range of its stakes score, so these correlations do not estimate the correlations over all training tasks.
-    We compute the stakes score of each task with a probe that we fit without that task.
+    We compute the stakes score of each task with an ordinal probe that we fit without that task, and we keep the principal components, the $\lambda$ and the score scale of the full fit.
     \emph{Pairwise:} the Spearman $\rho$ between the stakes score and the Bradley--Terry scores that we fit to the probabilities that the model assigns to the two options of every pair of tasks, for all option labels together, with the 95\% bootstrap interval over tasks, and for each kind of option label.
     \emph{Rating:} the Spearman $\rho$ between the stakes score and the expected rating from 1 to 7, for the forward scale, on which 7 means the highest stakes, for the reversed scale, on which 1 means the highest stakes, and for the average of both.
     We map the ratings on the reversed scale back to the forward scale.
