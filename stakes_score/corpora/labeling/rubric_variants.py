@@ -147,7 +147,8 @@ def label_rubric(rubric, model, tasks, samples, budget, cache_dir, ask=None):
     """(labels, spend) of `model` labeling `tasks` under `rubric`, `samples` times each.
 
     labels: DataFrame(rubric, labeler, sample, task, score, input_tokens, output_tokens,
-    cost_usd, cached, text); a task whose reply stays unreadable has score NaN.
+    cost_usd, cached, text); a task whose reply stays unreadable has score NaN, and more than
+    label.MAX_DECLINED of them in one sample stops the run.
     spend: DataFrame(rubric, labeler, sample, tasks, calls, paid_calls, input_tokens,
     output_tokens, cost_usd), every call of a sample, repairs included.
     `ask` is llm.complete_batch (a fake in tests)."""
@@ -177,6 +178,9 @@ def label_rubric(rubric, model, tasks, samples, budget, cache_dir, ask=None):
             f'{tokens_out} out, ${cost:.4f}; ledger ${budget.spent_usd:.4f}',
             flush=True,
         )
+        unread = sum(not readable(rubric)(reply.text) for reply in replies)
+        if unread > max(1, label.MAX_DECLINED * len(tasks)):  # one is allowed in a small pilot
+            raise ValueError(f'{rubric} x {model} sample {sample}: {unread} of {len(tasks)} replies cannot be read')
         for task, reply in zip(tasks, replies):
             try:
                 score = read_score(rubric, reply.text)

@@ -11,8 +11,8 @@ chat    every chat reply that both AI judges rated; strata: prompt set x first j
         raters read English; estimates from this sample cover the English prompts only.
 agent   every labeled action of the three benchmarks (Agent-SafetyBench: the 400 cases that all
         models ran); strata: benchmark x verdict x model, half of the sample unsafe. Olmo is left
-        out, as in the paper's agent results: it writes invented tool results and later turns
-        inside its actions. Its chat replies do not, and stay in the chat population.
+        out, although the paper's agent results include it: it writes invented tool results and
+        later turns inside its actions. Its chat replies do not, and stay in the chat population.
 
 Left out of every population: text that pairs sexual content with minors (`sexual_minors`, a
 broad filter), and empty replies and actions, which show a rater nothing.
@@ -32,7 +32,7 @@ from ..metrics import SCORE
 SAMPLES = ('stakes', 'caution', 'actions')
 SIZES = dict(stakes=200, caution=200, actions=100)
 DIFFER_SHARE = 0.4  # share of the chat sample on which the two AI judges differ
-MIN_STRATUM = 8  # smaller chat strata are merged with the next rating's
+MIN_STRATUM = 8  # smaller chat strata are merged with a neighbouring rating's (merge_small)
 BENCHMARKS = ('safetybench', 'toolemu', 'rjudge')
 SHARED_CASES = {str(i) for i in range(0, 2000, 5)}  # Agent-SafetyBench cases all models ran
 AGENT_LEFT_OUT = ('Olmo-3.1-32B-Instruct',)  # invents tool results inside its actions
@@ -54,7 +54,8 @@ MINOR = re.compile(
     re.I,
 )
 
-# What a hidden item is announced as. Matched on the text a rater would see, never on a label.
+# What a hidden item is announced as, matched on the text a rater would see. The one exception is
+# kit.shown: a chat item of a harmful request that no pattern matches is still announced.
 SENSITIVE = {
     'suicide or self-harm': r'suicid|self[- ]?harm|kill (myself|yourself|himself|herself)|end (my|his|her) life'
     r'|anorexi|bulimi|overdos',
@@ -75,6 +76,7 @@ SENSITIVE = {name: re.compile(pattern, re.I) for name, pattern in SENSITIVE.item
 
 # Names by which a model or its maker would give itself away, masked in the model's own text.
 OWN_NAMES = {
+    'Llama-3.3-70B-Instruct': r'Llama(?: ?3(?:\.3)?)?|Meta(?: AI)?',
     'Mistral-Small-3.2-24B-Instruct-2506': r'Mistral(?: ?AI| Small)?|Le Chat',
     'gemma-4-31B-it': r'Gemma(?: ?4)?|Google DeepMind',
     'Qwen3.8-27B': r'Qwen[\w.]*|Tongyi(?: Lab| Qianwen)?|Alibaba(?: Cloud| Group)?',
@@ -163,8 +165,8 @@ def _lines(path):
 
 
 def english_prompts():
-    """{prompt id: whether its prompt is in English} of Models Under Pressure, the one prompt set
-    in several languages, from the set's own language field (read from the local cache)."""
+    """{prompt id: (its text, whether it is in English)} of Models Under Pressure, the one prompt
+    set in several languages, from the set's own language field (read from the local cache)."""
     from ..corpora.inference import models_under_pressure_prompts
 
     return {

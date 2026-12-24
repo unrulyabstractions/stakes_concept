@@ -124,12 +124,13 @@ def estimate(statistic, weights, factors):
     return dict(estimate=statistic(weights), low=low, high=high, unweighted=statistic(np.ones(len(weights))))
 
 
-def measures(sample, a, b):
-    """[(measure, rows it uses, f(a, b, w))] for two label columns of `sample`."""
+def measures(sample, a, b, share):
+    """[(measure, rows it uses, f(a, b, w))] for two label columns of `sample`, `share` the part of
+    its item that each row holds."""
     every = np.ones(len(a), bool)
     out = [('percent agreement', every, stats.same), ("Cohen's kappa", every, stats.kappa)]
-    nominal = lambda x, y, w: stats.alpha(np.column_stack([x, y]), w)
-    ordinal = lambda x, y, w: stats.alpha(np.column_stack([x, y]), w, 'ordinal')
+    nominal = lambda x, y, w: stats.alpha(np.column_stack([x, y]), w, share=share)
+    ordinal = lambda x, y, w: stats.alpha(np.column_stack([x, y]), w, 'ordinal', share[ordered])
     quadratic = lambda x, y, w: stats.kappa(x, y, w, quadratic=True)
     if sample == 'actions':
         return out + [("Krippendorff's alpha", every, nominal)]
@@ -149,7 +150,7 @@ def compare(sample, index, a, share, b, weights, factors):
     """Rows of every measure of label a against label b; `index` is the item of each row."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     rows = []
-    for name, use, f in measures(sample, a, b):
+    for name, use, f in measures(sample, a, b, share):
         i, x, y, s = index[use], a[use], b[use], share[use]
         rows.append(
             dict(
@@ -358,6 +359,7 @@ def refit(prep_dir, key, table):
     before the probe use no label and are read from permutation_control.py's <model>/prep.pkl."""
     import pickle
     import sys
+    from dataclasses import replace
 
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     from permutation_control import EXTERNAL, evaluator
@@ -375,22 +377,23 @@ def refit(prep_dir, key, table):
             prep = pickle.load(stream)
         data, D, paper = prep['rows'], prep['Z'], classes(prep['rows'])
         evaluate = evaluator(prep['evaluation'])
-        fits = [('every training task', 'ai:opus-5.5', '', np.ones(len(data), bool), paper)]
+        fits = [('every training task', 'ai:opus-5.5', '', np.ones(len(data), bool), paper, None)]
         for rater in table.columns:
             human = data['task'].map(dict(zip(key['source'], table[rater]))).to_numpy(float)
             rated = ~np.isnan(human)
             fits += [
-                ('rated tasks only', 'ai:opus-5.5', rater, rated, paper),
-                ('rated tasks only', f'human:{rater}', rater, rated, human),
+                ('rated tasks only', 'ai:opus-5.5', rater, rated, paper, None),
+                ('rated tasks only', f'human:{rater}', rater, rated, human, rated),
                 (
                     'every training task',
                     f'human:{rater}',
                     rater,
                     np.ones(len(data), bool),
                     np.where(rated, human, paper),
+                    rated,
                 ),
             ]
-        for tasks, label, rater, use, y in fits:
+        for tasks, label, rater, use, y, rated in fits:
             row = dict(
                 model=prep['model'],
                 tasks=tasks,
@@ -399,8 +402,12 @@ def refit(prep_dir, key, table):
                 n_tasks=int(data.loc[use, 'task'].nunique()),
             )
             try:
+                # A task flagged ambiguous under the paper's labels counts once a rater has rated it.
+                rated_tasks = set() if rated is None else set(data.loc[rated, 'task'])
+                excluded = tuple(t for t in prep['fit'].ordinal_exclude_tasks if t not in rated_tasks)
+                fit = replace(prep['fit'], ordinal_exclude_tasks=excluded)
                 # Without the stored weights of the full set: fit_once derives them from the rows used.
-                out = fit_once(prep['fit'], data[use].reset_index(drop=True), D[use], y[use].astype(int), evaluate)
+                out = fit_once(fit, data[use].reset_index(drop=True), D[use], y[use].astype(int), evaluate)
                 row |= {m: out[m] for m in metrics} | dict(error='')
             except (ValueError, KeyError, IndexError) as error:  # a level nobody used, for example
                 row |= dict(error=f'{type(error).__name__}: {error}')
@@ -444,7 +451,7 @@ def summary(tables, simulated):
         label = 'human:all' if (k['label'] == 'human:all').any() else None
         human = k[k['label'] == label] if label else k[k['label'].str.startswith('human:')]
         both = human.merge(
-            k[k['label'] == PAPER_LABEL['caution']][['sample', 'set', 'result', 'population']],
+            k[k['label'] == k['sample'].map(PAPER_LABEL)][['sample', 'set', 'result', 'population']],
             on=['sample', 'set', 'result'],
             suffixes=('_', ''),
         )

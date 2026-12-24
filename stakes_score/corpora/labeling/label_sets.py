@@ -81,14 +81,16 @@ def load_labels(task_set, judge=REFERENCE_JUDGE):
         )
     declined = set(declined_tasks(task_set, judge))
     missing = sorted(set(tasks) - set(labels["task"]) - declined)
+    unknown = sorted(set(labels["task"]) - set(tasks))
     both = sorted(declined & set(labels["task"]))
     bad = sorted(set(labels["stakes"]) - set(STAKES_LEVELS))
-    if missing or both or bad or labels["task"].duplicated().any():
+    if missing or unknown or both or bad or labels["task"].duplicated().any():
         raise ValueError(
-            f"{path.name}: tasks without a label {missing[:3]}, declined tasks with "
-            f"a label {both[:3]}, unknown levels {bad}, or a task labeled twice."
+            f"{path.name}: tasks without a label {missing[:3]}, labels of unknown tasks "
+            f"{unknown[:3]}, declined tasks with a label {both[:3]}, unknown levels {bad}, or a task "
+            "labeled twice."
         )
-    return labels[labels["task"].isin(tasks)].reset_index(drop=True)
+    return labels.reset_index(drop=True)
 
 
 def relabel(rows, labels, declined=()):

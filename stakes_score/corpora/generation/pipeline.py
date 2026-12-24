@@ -157,8 +157,8 @@ class Run:
         """[(messages, check)] -> one result per request, in order.
 
         check(reply text) -> (result, problems). A request with problems is asked again with
-        them listed, up to ATTEMPTS requests; then its last result is kept as it is. A request
-        the provider declines gets None at once.
+        them listed, up to ATTEMPTS requests; then its last readable result is kept as it is. A
+        request the provider declines is not asked again (None, if it had no readable result).
         """
         conversations = [messages for messages, _ in requests]
         results, pending = [None] * len(requests), list(range(len(requests)))
@@ -169,7 +169,7 @@ class Run:
             retry = []
             for i, reply in zip(pending, replies):
                 self.requests[step] += 1
-                if reply is None:
+                if reply is None or getattr(reply, "finish_reason", None) == "moderation":
                     self.refusals[step] += 1
                     continue
                 self.from_cache[step] += bool(getattr(reply, "cached", False))
@@ -436,6 +436,7 @@ class Builder:
             if any(task not in table for table in tables.values()):
                 del self.tasks[task]
                 self.dropped["no_framings"] += 1
+        self.ambiguous = [task for task in self.ambiguous if task in self.tasks]
         return tables
 
 

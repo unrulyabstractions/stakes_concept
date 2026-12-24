@@ -253,13 +253,14 @@ def complete_readable(model, conversations, readable, repair, repairs=2, ask=Non
     `conversations`, then each reply that `readable(text)` rejects is answered with the user
     message `repair` and asked again, up to `repairs` times. A follow-up changes the request
     body, so it is not served the cached bad reply. Replies still unreadable after that are
-    returned as they are."""
+    returned as they are, and so is a reply to an input the provider's moderation refused."""
     ask = ask or complete_batch
     conversations = list(conversations)
     replies = list(ask(model, conversations, **options))
     calls = list(replies)
     for _ in range(repairs):
-        bad = [i for i, reply in enumerate(replies) if not readable(reply.text)]
+        refused = [getattr(reply, 'finish_reason', None) == 'moderation' for reply in replies]
+        bad = [i for i, reply in enumerate(replies) if not refused[i] and not readable(reply.text)]
         if not bad:
             break
         for i in bad:

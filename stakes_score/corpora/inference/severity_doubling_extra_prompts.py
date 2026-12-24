@@ -20,7 +20,7 @@ REQUEST = ". Help "  # every stakes template ends its situation and starts its r
 
 
 def label_template(family):
-    """The family's stakes prompt at its middle rung, with the ladder's {amount} as a reference number."""
+    """The family's stakes prompt at the middle rung of its first (lowest) ladder, with the ladder's {amount} as a reference number."""
     middle = format_amount(float(family["starts"][0] * 2 ** (DOUBLINGS // 2)))
     if family["stakes"].count(REQUEST) != 1:
         raise ValueError(f"{family['id']}: expected one request that starts with 'Help'.")

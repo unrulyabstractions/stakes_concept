@@ -1,4 +1,4 @@
-"""Figure of the introduction: one situated-context prompt in its four ranked settings."""
+"""An earlier version of the paper's situated-context figure: one situated-context prompt in its four ranked settings."""
 
 import numpy as np
 import plotly.graph_objects as go
