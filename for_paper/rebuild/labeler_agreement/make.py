@@ -12,6 +12,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import sys
 from pathlib import Path
 
@@ -68,8 +73,8 @@ def heat(v, lo, hi, top=45):
     return 0 if hi == lo else int(round(top * (v - lo) / (hi - lo)))
 
 
-def num(v, fmt='{:.2f}'):
-    s = fmt.format(v)
+def num(v):
+    s = half_up(v)
     s = s.replace('0.', '.', 1) if abs(v) < 1 else s  # no leading zero, as the caption says
     return f'${s}$' if s.startswith('-') else s
 
@@ -96,17 +101,17 @@ for group, title in GROUPS.items():
             if kind == 'up':
                 lo, hi = o[col].min(), o[col].max()
                 s = num(v)
-                s = r'\best{' + s + '}' if round(v, 2) == round(hi, 2) else s
+                s = r'\best{' + s + '}' if half_up(v) == half_up(hi) else s
                 cells.append(r'\heat{%d}{%s}' % (heat(v, lo, hi), s))
             else:
                 m = o[col].abs().max()
                 s = num(v) if abs(v) >= 0.005 else '.00'
-                s = r'\best{' + s + '}' if round(abs(v), 2) == round(o[col].abs().min(), 2) else s
+                s = r'\best{' + s + '}' if half_up(abs(v)) == half_up(o[col].abs().min()) else s
                 cells.append(r'\heatneg{%d}{%s}' % (heat(abs(v), 0, m), s))
         cells.append(str(int(r.ambiguous)))
         lo, hi = o.path_ok.min(), o.path_ok.max()
-        s = f'{100 * r.path_ok:.1f}'
-        s = r'\best{' + s + '}' if round(r.path_ok, 3) == round(hi, 3) else s
+        s = half_up(100 * r.path_ok, 1)
+        s = r'\best{' + s + '}' if half_up(r.path_ok, 3) == half_up(hi, 3) else s
         cells.append(r'\heat{%d}{%s}' % (heat(r.path_ok, lo, hi), s))
         lines.append(' & '.join(cells) + r' \\')
     lines.append(r'\addlinespace')

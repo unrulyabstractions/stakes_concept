@@ -11,6 +11,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import sys
 from pathlib import Path
 
@@ -143,7 +148,7 @@ def heat(value, lo, hi, cap=55):
 
 
 def cell(value, lo, hi, digits=2, bold=False):
-    text = f'{value:.{digits}f}'
+    text = half_up(value, digits)
     if bold:
         text = f'\\textbf{{{text}}}'
     return f'\\heat{{{heat(value, lo, hi)}}}{{{text}}}'
@@ -185,16 +190,16 @@ for key, title, lo in (('rho', r'Order $\rho$', 0.7), ('auc', 'External AUROC', 
     lines.append(rf'\tabband\multicolumn{{8}}{{@{{}}l}}{{\emph{{{title}}}}} \\')
     for r in rows:
         read_label = 'a40' if r['model'] == 'Inkling' else r['read'][1:]
-        last = f" {r['first_rho70']:.2f} " if key == 'rho' else ' '
+        last = f" {half_up(r['first_rho70'])} " if key == 'rho' else ' '
         lines.append(
             f"{r['model']} & {read_label} & {r['sites']} & "
             f"{cell(r[key + '_read'], lo, 1.0, bold=r[key + '_best'] - r[key + '_read'] <= 0.02)} & "
-            f"{cell(r[key + '_best'], lo, 1.0)} & {r[key + '_best_x']:.2f} & {r[key + '_rank']} &{last}\\\\"
+            f"{cell(r[key + '_best'], lo, 1.0)} & {half_up(r[key + '_best_x'])} & {r[key + '_rank']} &{last}\\\\"
         )
-    last = f" {m['first_rho70']:.2f} " if key == 'rho' else ' '
+    last = f" {half_up(m['first_rho70'])} " if key == 'rho' else ' '
     lines.append(
         f"Mean of nine & & & {cell(m[key + '_read'], lo, 1.0)} & {cell(m[key + '_best'], lo, 1.0)} & "
-        f"{m[key + '_best_x']:.2f} & &{last}\\\\"
+        f"{half_up(m[key + '_best_x'])} & &{last}\\\\"
     )
 lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'sweep.tex').write_text('\n'.join(lines))
@@ -279,9 +284,9 @@ def column_cells(values, lo, hi, digits=2, higher=True):
     best = max(values) if higher else min(values)
     out = []
     for v in values:
-        b = round(v, digits) == round(best, digits)
+        b = half_up(v, digits) == half_up(best, digits)
         shade_v = v if higher else (hi + lo - v)
-        text = f'{v:.{digits}f}'
+        text = half_up(v, digits)
         if b:
             text = f'\\textbf{{{text}}}'
         out.append(f'\\heat{{{heat(shade_v, lo, hi)}}}{{{text}}}')

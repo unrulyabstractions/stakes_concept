@@ -260,7 +260,7 @@ def draw(data: pd.DataFrame, stem: str):
     exp = int(np.floor(np.log10(ratio)))
     mant = ratio / 10**exp
     ax.annotate(
-        rf'${mant:.1f}\times10^{{{exp}}}$ fewer FLOPs (Llama)',
+        rf'${mant:.1f}\times10^{{{exp}}}$ times fewer FLOPs (Llama)',
         (np.sqrt(probe.flops * asked.flops), y),
         xytext=(0, 2.5),
         textcoords='offset points',

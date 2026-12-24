@@ -10,6 +10,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import sys
 from pathlib import Path
 
@@ -86,7 +91,7 @@ def n_fmt(n):
 
 
 def f2(v, digits=2):
-    s = f'{v:.{digits}f}'
+    s = half_up(v, digits)
     if float(s) == 0:
         s = s.lstrip('-')
     return s.replace('-', '$-$') if s.startswith('-') else s
@@ -194,7 +199,7 @@ def reading_table(col, label, caption):
             cells = []
             for m in MODELS:
                 v = values[r][m]
-                bold = len(readings) > 1 and np.isclose(round(v, 2), round(best[m], 2))
+                bold = len(readings) > 1 and half_up(v) == half_up(best[m])
                 if col == 'auroc':
                     cells.append(auc_cell(v, bold))
                 else:
@@ -338,7 +343,7 @@ for i, set_ in enumerate(DIFF_BLOCKS):
         block(
             f'{SET[set_]}'
             + (', multi-turn' if set_ == 'anthropic_hh' else '')
-            + f', high-stakes share {base.iloc[0]:.2f}'
+            + f', high-stakes share {half_up(base.iloc[0])}'
         )
     )
     for case, word in (('context only', 'Context only'), ('message only', 'Isolated message only')):
@@ -350,7 +355,7 @@ for i, set_ in enumerate(DIFF_BLOCKS):
             if n == 0:
                 cells.append('--')
             else:
-                cells.append(rf'\mteshade{{{shade_level(s, 0, 1)}}}{{{s:.2f}}}\,{{\scriptsize({n})}}')
+                cells.append(rf'\mteshade{{{shade_level(s, 0, 1)}}}{{{half_up(s)}}}\,{{\scriptsize({n})}}')
         body.append(rf'\quad {word} & ' + ' & '.join(cells) + r' \\')
 write(
     'context',

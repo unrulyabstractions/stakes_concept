@@ -12,6 +12,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import os
 
 import matplotlib
@@ -49,7 +54,7 @@ PAIRS = [('olmo', 'gemma'), ('inkling', 'qwen4'), ('mistral', 'nemotron'), ('lla
 def f2(x, d=2):
     if pd.isna(x):
         return '--'
-    s = f'{x:.{d}f}'
+    s = half_up(x, d)
     if s.startswith('-'):
         s = '$-$' + s[1:]
     if s in ('$-$0.00', '$-$0.000'):

@@ -40,7 +40,7 @@ def test_present_models_fill_the_table_and_the_missing_ones_are_printed(tmp_path
     _write(tmp_path, _summary(gemma))
     t.main(['--out-root', str(tmp_path), '--csv', str(tmp_path / 's.csv'), '--paper', str(tmp_path)])
     text = (tmp_path / 'tables/ask_model/stated_preference.tex').read_text()
-    assert 'two of our nine models' in text and '@' not in text.replace('@{}', '')
+    assert 'two of our nine models and leaves out Inkling, Llama' in text and '@' not in text.replace('@{}', '')
     assert text.index('Gemma &') < text.index('Nemotron &')
     assert '0.95 [0.93, 0.97]' in text  # the interval whose replicates refit the Bradley-Terry scores
     printed = capsys.readouterr().out

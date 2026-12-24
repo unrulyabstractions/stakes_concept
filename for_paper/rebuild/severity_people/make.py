@@ -10,6 +10,11 @@ import pathlib as _rb_pl  # repo root from this file; paper and scratch folders 
 RB_REPO = _rb_pl.Path(__file__).resolve().parents[3]
 RB_PAPER = _rb_pl.Path(_rb_os.environ.get('STAKES_PAPER', str(RB_REPO.parent / 'papers' / 'stakes')))
 RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out' / 'rebuild_scratch')))
+import sys as _rb_sys
+
+_rb_sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 import sys
 from pathlib import Path
 
@@ -80,11 +85,11 @@ def gray(v, hi, text):
 
 
 def f3(v):
-    return f'{v:.3f}'.replace('-', '$-$')
+    return half_up(v, 3).replace('-', '$-$')
 
 
 def f2(v):
-    return f'{v:.2f}'.replace('-', '$-$')
+    return half_up(v).replace('-', '$-$')
 
 
 # ---------------------------------------------------------------- table 1: effects and shares
@@ -116,7 +121,7 @@ lines = [
     r'    Corner: the same share for the single pair that compares a grave harm to one person with a trivial harm to thousands of people.',
     r'    Agreeing: the same share for the nine pairs in which the prompt with the more severe harm also involves more people.',
     r'    Darker blue marks a larger severity effect or share, and darker gray marks a larger people effect or ratio.',
-    r'    Bold: the higher share of the stakes score and the arc length in that model.',
+    r'    Bold: the higher share of the stakes score and the arc length in that model, before rounding.',
     r'    The last two rows score each prompt by its length in words or characters.%',
     r'}',
     r'\label{tab:severity_people_effects}',
