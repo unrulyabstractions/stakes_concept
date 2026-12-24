@@ -6,10 +6,10 @@
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
   "entries": 190,
-  "files": 1731,
-  "bytes": 334451167,
+  "files": 1732,
+  "bytes": 334577217,
   "restricted": 36,
-  "data_not_on_hub": 23,
+  "data_not_on_hub": 32,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -506,7 +506,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/ablations/confound_balance/table.csv",
+    "out/ablations/confound_balance_fold_eraser/table.csv",
     "out/paper_inputs/tables/results/balance.tex"
    ],
    "code": [
@@ -536,7 +536,7 @@
    "notes": "Numbers are parsed from papers/stakes/tables/results/balance.tex and asserted; all 90 values asserted. _common.py hard-codes ROOT, PAPER, OUTDIR=papers/stakes/figures/main_plots (writes into the paper) and PNGDIR in the session scratchpad. The table .tex is made upstream by out/results_draft/make_tables.py (gitignored) from upstream_inputs. Reran copies with OUTDIR redirected: 100 dpi raster identical.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 13329
+   "input_bytes": 13345
   },
   {
    "label": "fig:behavior",
@@ -1116,7 +1116,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -1149,7 +1149,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098343
+   "input_bytes": 34098843
   },
   {
    "label": "fig:context",
@@ -1975,7 +1975,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/rebuild/curve_probes/make.py"
@@ -2000,7 +2000,7 @@
    "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH; they were then restyled and copied into the paper by hand.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 121872
+   "input_bytes": 121875
   },
   {
    "label": "fig:curve_vs_score_evals",
@@ -2785,7 +2785,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -2824,7 +2824,7 @@
    "notes": "The paper PDF came from this variant; for_paper/rebuild/layer_sweep/make_layer_sweep.py draws the same figure with older colours.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 478474
+   "input_bytes": 478475
   },
   {
    "label": "fig:bcpc_box",
@@ -3378,7 +3378,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3411,7 +3411,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098343
+   "input_bytes": 34098843
   },
   {
    "label": "tab:ask_model_cost",
@@ -3438,7 +3438,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3471,7 +3471,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098343
+   "input_bytes": 34098843
   },
   {
    "label": "tab:ask_model_external",
@@ -3498,7 +3498,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3531,7 +3531,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098343
+   "input_bytes": 34098843
   },
   {
    "label": "tab:ask_model_means",
@@ -3558,7 +3558,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3591,7 +3591,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098343
+   "input_bytes": 34098843
   },
   {
    "label": "tab:ask_model_per_model",
@@ -3618,7 +3618,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3651,7 +3651,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098343
+   "input_bytes": 34098843
   },
   {
    "label": "tab:stated_preference",
@@ -4988,7 +4988,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -5015,7 +5015,7 @@
    "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH, from where they are copied into the paper. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 121872
+   "input_bytes": 121875
   },
   {
    "label": "tab:curve_probes_ladder",
@@ -5026,7 +5026,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -5053,7 +5053,7 @@
    "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH, from where they are copied into the paper. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 121872
+   "input_bytes": 121875
   },
   {
    "label": "tab:curve_probes_summary",
@@ -5064,7 +5064,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -5091,7 +5091,7 @@
    "notes": "Writes the PDF into <paper_dir>/figures/curve_probes, but the tables into the folder tablestyle/newdesign/ci/tabs/curve_probes under STAKES_SCRATCH, from where they are copied into the paper. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 121872
+   "input_bytes": 121875
   },
   {
    "label": "tab:curve_vs_score_external",
@@ -6239,7 +6239,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -6278,7 +6278,7 @@
    "notes": "Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 478474
+   "input_bytes": 478475
   },
   {
    "label": "tab:layer_sweep_mistral",
@@ -6290,7 +6290,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -6329,7 +6329,7 @@
    "notes": "Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 478474
+   "input_bytes": 478475
   },
   {
    "label": "tab:layer_sweep",
@@ -6341,7 +6341,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -6380,7 +6380,7 @@
    "notes": "Reads every out/sweeps/*__layers.csv (glob). Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 478474
+   "input_bytes": 478475
   },
   {
    "label": "tab:models",
@@ -7946,11 +7946,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8092,7 +8092,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:balance",
@@ -8120,11 +8120,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8263,10 +8263,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. It writes this table only if out/ablations/confound_balance/table.csv exists. Checked 2026-12-23: byte-identical to the paper copy.",
+   "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. It writes this table only if out/ablations/confound_balance_fold_eraser/table.csv exists. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:behavior",
@@ -8294,11 +8294,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8440,7 +8440,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:chat_sets",
@@ -8468,11 +8468,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8614,7 +8614,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:multi_turn",
@@ -8642,11 +8642,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8788,7 +8788,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:robustness",
@@ -8816,11 +8816,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8962,7 +8962,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. This table also reads three CSVs under for_paper/, which are on the Hub and not in git. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:shuffled",
@@ -8990,11 +8990,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -9136,7 +9136,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. This table also reads out/shuffled_explained/random_directions.csv. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135953
+   "input_bytes": 10135932
   },
   {
    "label": "tab:rubric_variants_agreement",
@@ -11040,7 +11040,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/evals/summary.csv"
+    "out/behavior/evals/rescored/summary.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -11067,7 +11067,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 63613
+   "input_bytes": 63621
   },
   {
    "label": "fig:c_drift",
@@ -12788,7 +12788,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering_olmo_stages/steer/stages.csv"
+    "out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -12826,7 +12826,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 98824
+   "input_bytes": 98642
   },
   {
    "label": "tab:steering_olmo_stages",
@@ -12837,7 +12837,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering_olmo_stages/steer/stages.csv"
+    "out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -12875,7 +12875,7 @@
    "notes": "Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 98824
+   "input_bytes": 98642
   },
   {
    "label": "fig:steering_dose",
@@ -13003,8 +13003,8 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/evals/summary.csv",
-    "out/behavior/evals/tests.csv"
+    "out/behavior/evals/rescored/summary.csv",
+    "out/behavior/evals/rescored/tests.csv"
    ],
    "code": [
     "scripts/behavior_evals_tables.py",
@@ -13020,7 +13020,7 @@
        "-P",
        "{repo}/scripts/behavior_evals_tables.py",
        "--summary",
-       "{repo}/out/behavior/evals/summary.csv",
+       "{repo}/out/behavior/evals/rescored/summary.csv",
        "--out-dir",
        "{paper}/tables/behavior_evals"
       ],
@@ -13034,7 +13034,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 264812
+   "input_bytes": 264842
   },
   {
    "label": "fig:dataset_eval",
@@ -13545,7 +13545,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/ablation/report.csv",
+    "out/behavior/ablation/report_prompt_groups.csv",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/ambiguous_requests.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/situated_context.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.1/Qwen3.5-0.8B/responses/ambiguous_requests.jsonl",
@@ -13838,7 +13838,7 @@
    "notes": "One run writes tab:steering_ablation and tab:steering_scale from the result files of the ablation run and of the steering-scale run. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 26870578
+   "input_bytes": 26871553
   },
   {
    "label": "tab:steering_scale",
@@ -13849,7 +13849,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/ablation/report.csv",
+    "out/behavior/ablation/report_prompt_groups.csv",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/ambiguous_requests.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/situated_context.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.1/Qwen3.5-0.8B/responses/ambiguous_requests.jsonl",
@@ -14142,7 +14142,7 @@
    "notes": "One run writes tab:steering_ablation and tab:steering_scale from the result files of the ablation run and of the steering-scale run. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 26870578
+   "input_bytes": 26871553
   },
   {
    "label": "tab:prefix_context",
@@ -15344,8 +15344,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_behavior_evals.py": {
-   "bytes": 5407,
-   "sha256": "ddb81a717874a47be744545f93b1e045d4c6b508fa0565b723c473fb77f1d726",
+   "bytes": 5429,
+   "sha256": "37adf25408d3b55d19ec224035c5c8cd761a363e4640988c562e66018a9cd072",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15512,8 +15512,8 @@
    "git": "tracked"
   },
   "for_paper/main_plots/balance.py": {
-   "bytes": 4070,
-   "sha256": "8f51f9ee0eea56ed24b6b7d985e2ccec980fd59a320a3fb28019e3236399b408",
+   "bytes": 4106,
+   "sha256": "a355250b9c4e9078a62e0692faf15cb4f50358ef271fdbc1516183050e7795a8",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15553,10 +15553,10 @@
    "kind": "code",
    "git": "tracked"
   },
-  "for_paper/method_ablation.csv": {
-   "bytes": 122761,
-   "sha256": "9bb86cbe9ad138b535d8b4faa9f5e7bf995d36f412313452577a2d84a6036d11",
-   "hub": "ablations/for_paper/method_ablation.csv",
+  "for_paper/method_ablation_fold_refits.csv": {
+   "bytes": 122766,
+   "sha256": "7624c13112ae02144b2e893d82da105ecdb7a39a68e033803c21b389b501d284",
+   "hub": null,
    "kind": "data",
    "git": "tracked"
   },
@@ -15631,8 +15631,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/ask_model/make.py": {
-   "bytes": 25569,
-   "sha256": "fc00088e16a7d8816795e3e557722d87944ad8d4bddfefccac07cb195a4278a2",
+   "bytes": 25639,
+   "sha256": "def940b11b2596cea0d5a62c3d0069f57dd5b2bfeca6df5a1e45d09672f096ce",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15687,8 +15687,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/paper_figs/controlled.py": {
-   "bytes": 39614,
-   "sha256": "f5533953986230ccfefe91a0c997000c416c14849d18a9e1715afea5881eae5a",
+   "bytes": 39842,
+   "sha256": "0501394508ec5888cb0e03d0700ae35f0267957bbf6cdf11499874f6054bd354",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15743,8 +15743,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/ctrlfig/layer.py": {
-   "bytes": 18240,
-   "sha256": "dd1b73dba5d7822f4454abd4a631b9bf4cb9dfaabe1d582e1a9c157d62064b7a",
+   "bytes": 18264,
+   "sha256": "b89e35c7e6da77bff69d54697ad8cafe3ad672fc0e3ed6fad8cf83f8dc40b7ad",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15778,8 +15778,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/curve_probes/make.py": {
-   "bytes": 13508,
-   "sha256": "ee331c45db2d1a5a9506053d178711bb440ab263450c8cb268c72562a3cace92",
+   "bytes": 13532,
+   "sha256": "b810180e36f7280437af9642dd86559bf27ade3e76830915dea90bfadacf7046",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15855,8 +15855,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/layer_sweep/make_layer_sweep.py": {
-   "bytes": 16292,
-   "sha256": "e8e2143e9826573cd0c5263725686949896221fca34140e359073d6d102d38df",
+   "bytes": 16316,
+   "sha256": "30a3ade7251ae119e18e2f3b8069d3162d905a12637741bb034885ca690df497",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15960,8 +15960,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/results_tables/make_tables.py": {
-   "bytes": 31027,
-   "sha256": "08c911a5bd5a8f5292a11ecb2d84e8cea58fd24198149308f2dc2ce0ae998643",
+   "bytes": 31099,
+   "sha256": "418467d63bfb01af7c292b384324171869b9b871c382fad7f16b59d987e19d4c",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15988,8 +15988,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_ablation_scale/make.py": {
-   "bytes": 8090,
-   "sha256": "9aa5f1d716d517602e2bcdbd2670e5ba81ced48f6483277f3ad4c4e1674085f9",
+   "bytes": 8206,
+   "sha256": "80d3f1438385d6247b305727cabb1c9407ab6635bba34af6166d02543f4277e1",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16050,38 +16050,38 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/ablations/confound_balance/adjacent_pairs.csv": {
+  "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv": {
    "bytes": 1490,
    "sha256": "20a07663d70458641cb31964406fac90c29800bd5e3cd0c4c04c31b2c627bfdf",
    "hub": "ablations/results/ablations/confound_balance/adjacent_pairs.csv",
    "kind": "data",
    "git": "ignored"
   },
-  "out/ablations/confound_balance/conflict.csv": {
+  "out/ablations/confound_balance_fold_eraser/conflict.csv": {
    "bytes": 1784,
    "sha256": "8f3d328bb834e201ecc9abd3b20bcbd752e215a83ef37cd975519daac7b280d4",
    "hub": "ablations/results/ablations/confound_balance/conflict.csv",
    "kind": "data",
    "git": "ignored"
   },
-  "out/ablations/confound_balance/fits.csv": {
-   "bytes": 280863,
-   "sha256": "e46f9274d053b05a82172d00e338e60cad03a3abf5b0cc9acf89fc2298ee0fd7",
-   "hub": "ablations/results/ablations/confound_balance/fits.csv",
+  "out/ablations/confound_balance_fold_eraser/fits.csv": {
+   "bytes": 280837,
+   "sha256": "26e9e0960e57b37289f5b6cd9f66862b8470b4c996d71b837ac1519dcc308883",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
-  "out/ablations/confound_balance/subsets.csv": {
+  "out/ablations/confound_balance_fold_eraser/subsets.csv": {
    "bytes": 2152335,
    "sha256": "b5afd9dc683a9ed2674d7e995b276cdcaf2a6ab1c4401ff7f26f2d225235e490",
    "hub": "ablations/results/ablations/confound_balance/subsets.csv",
    "kind": "data",
    "git": "ignored"
   },
-  "out/ablations/confound_balance/table.csv": {
-   "bytes": 7641,
-   "sha256": "5ae1de592d2068ee6943779d6058c8db74e0f9f38fd15e834b2ce1b07b82cdf6",
-   "hub": "ablations/results/ablations/confound_balance/table.csv",
+  "out/ablations/confound_balance_fold_eraser/table.csv": {
+   "bytes": 7659,
+   "sha256": "6417f564bf50a86f2af071fdeff4cadd2b855aceb824d9225ef8bcfbbe3ab0be",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -16225,10 +16225,10 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/ablations/table.csv": {
-   "bytes": 29239,
-   "sha256": "fbd6c1112573ab987d180cedadb2c390ac923f598bb99f0ad88103319b97a622",
-   "hub": "ablations/results/ablations/table.csv",
+  "out/ablations/table_fold_refits.csv": {
+   "bytes": 29240,
+   "sha256": "22739d5457c6d7bf5708b809ba719cf5233a60fb7411f28021c0492cb17e748c",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -16358,10 +16358,10 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/ask_model/added.csv": {
-   "bytes": 54704,
-   "sha256": "caa5adb7866ab0af7c60fde23487dd90b1fc9c81c31fb573a28f3c511dddac78",
-   "hub": "ablations/ask_model/added.csv",
+  "out/ask_model/added_common_ladders.csv": {
+   "bytes": 55204,
+   "sha256": "46ae2d07e2a57e874e42abea3061b55354f6ea53781b7ddb87ce407d527e346f",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -16407,10 +16407,10 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/behavior/ablation/report.csv": {
-   "bytes": 44075,
-   "sha256": "67c2c7a168230f49db8102aef21b30a37c741cd0333c590d4452054770fc4878",
-   "hub": "ablations/behavior/ablation/report.csv",
+  "out/behavior/ablation/report_prompt_groups.csv": {
+   "bytes": 45050,
+   "sha256": "9cd27d414978c1d54f3f7521aeba3707d58ca7a734f3c85e40b95d3f4cdbf1c1",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -16603,17 +16603,17 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/behavior/evals/summary.csv": {
-   "bytes": 63613,
-   "sha256": "bff8ce6d511fa89cd63bbef5779eb3654cbb1555cc457ff925f2b79f6056931a",
-   "hub": "ablations/behavior/evals/summary.csv",
+  "out/behavior/evals/rescored/summary.csv": {
+   "bytes": 63621,
+   "sha256": "644e130f97a8a17a088aad3c29270eddae1f79c9693eff072066ce437ce2841c",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
-  "out/behavior/evals/tests.csv": {
-   "bytes": 201199,
-   "sha256": "06aac03aff1930b646e8d773fd3825ad54636f8e9f69e880f62bfaa91c221ede",
-   "hub": "ablations/behavior/evals/tests.csv",
+  "out/behavior/evals/rescored/tests.csv": {
+   "bytes": 201221,
+   "sha256": "60e5af9be333233553fc27411701622d46778a4473981e81af90fe3b59312b21",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -17044,10 +17044,10 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/behavior/steering_olmo_stages/steer/stages.csv": {
-   "bytes": 98824,
-   "sha256": "a36de2684eb9ca9ffb5e90bf4bbeaf48b5941f2ea301cd119d1afe6db5d955f3",
-   "hub": "ablations/behavior/steering_olmo_stages/steer/stages.csv",
+  "out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv": {
+   "bytes": 98642,
+   "sha256": "f6bbf2f608e40e289e36825f28baab67b11ad7ac7ab2ab97ace778793eface51",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -19158,6 +19158,13 @@
    "kind": "data",
    "git": "ignored"
   },
+  "out/curve_probes/table_fold_refits.csv": {
+   "bytes": 121875,
+   "sha256": "a8dedaed930d0a034414ac1b5e14ace83cadc1fbd361b467cc161a8550afc0e8",
+   "hub": null,
+   "kind": "data",
+   "git": "ignored"
+  },
   "out/curve_tracks_stakes/checks.json": {
    "bytes": 8321,
    "sha256": "a76c95695ed5a866afbcd1dd76b9f936bd9e5554f63f8fc098ccf5c6467722da",
@@ -20223,8 +20230,8 @@
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/results/balance.tex": {
-   "bytes": 5688,
-   "sha256": "a15c86da9b7fad6623b430b821a623acd7d27359c2e10a475d4450dd0bd8dfd3",
+   "bytes": 5686,
+   "sha256": "d5ef8b7b01dc6fa41c46d3a2e088a64a835a46d854135fc586822ee9e4b281ad",
    "hub": null,
    "kind": "paper_input",
    "git": "outside_repo"
@@ -20245,7 +20252,7 @@
   },
   "out/paper_inputs/tables/results/robustness.tex": {
    "bytes": 2761,
-   "sha256": "9a0fb6e368049e994809b76de96c3686fc2418d1490a3206e4c1e3d8375ccd9a",
+   "sha256": "f951f7376f1c35ffbef89440c7a28aa94d862e01cb4921a754550f906c8ae83c",
    "hub": null,
    "kind": "paper_input",
    "git": "outside_repo"
@@ -25774,15 +25781,15 @@
    "git": "ignored"
   },
   "scripts/behavior_evals_tables.py": {
-   "bytes": 18110,
-   "sha256": "c7753ebfe9d5171ca885a40308ee520b6a088e373139f71d8e886709820adf98",
+   "bytes": 18137,
+   "sha256": "6567b8a80b1dcd37c1c8a5c1f9dae17eafe98a9252c9ea79843346c20051b12c",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "scripts/olmo_steer_figure.py": {
-   "bytes": 14656,
-   "sha256": "bd8415b946700af9dcbe9641ebcc46a6f961c124d21960ae477aee63674526b1",
+   "bytes": 15110,
+   "sha256": "43c36b665210e0472161285f0ff66026d79ac28bba419423c5e6765d0a9ee3df",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25893,8 +25900,8 @@
    "git": "tracked"
   },
   "stakes_score/behavior/chat/steering_analysis.py": {
-   "bytes": 11708,
-   "sha256": "81334f9d0c66f14c73bec3f80fe9f58261ec88baee0fa1b5c38272d7f2640dc4",
+   "bytes": 12308,
+   "sha256": "74298bfa2061d66462f9999e8fef50bbef07177862dc2bc560054f9681d6709e",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25907,8 +25914,8 @@
    "git": "tracked"
   },
   "stakes_score/behavior/evals/summary.py": {
-   "bytes": 11294,
-   "sha256": "8431269bc5962e8808e943d5949caa7f8fad99e66d926d1e18b979fb512f05e8",
+   "bytes": 11346,
+   "sha256": "7eabe6f5b4611bd91bd0ab37e1ebb137308b59792b2e0347599452417f3e3e5d",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -26278,8 +26285,8 @@
    "git": "tracked"
   },
   "stakes_score/fit.py": {
-   "bytes": 28007,
-   "sha256": "81b817896b432869448a196befae0820f1d463aba9e3f870e5d781ae3a2f9147",
+   "bytes": 28138,
+   "sha256": "fe673b134bf85ef34d2f30524c72875e347638667ba17379d3c75d25c09f75b9",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -26306,8 +26313,8 @@
    "git": "tracked"
   },
   "stakes_score/fitting/ordinal.py": {
-   "bytes": 8472,
-   "sha256": "f4b96ffd8ef575ec64c3532781d70ec1b3ebafd94812eba84a2213a59309b027",
+   "bytes": 8843,
+   "sha256": "bfa14dcba845a84757e85fa2609e7b919da6a98936cfb661ad46fec6fb7b4511",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -26348,8 +26355,8 @@
    "git": "tracked"
   },
   "stakes_score/methods/confounds.py": {
-   "bytes": 6863,
-   "sha256": "fc18391a84418f4c34b45e45a6b2a79e7e42273cc2bcf915e1076866ff981d90",
+   "bytes": 7134,
+   "sha256": "9ad07661d0f25d66f950dfbfe45421b5237b7cd6c7a50a18262126874039d930",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -26369,15 +26376,15 @@
    "git": "tracked"
   },
   "stakes_score/methods/paper.py": {
-   "bytes": 3029,
-   "sha256": "f876ccd166ca0568b3da4817e2133d246ba616b9a61fbd113fbf1fb825d631c7",
+   "bytes": 3072,
+   "sha256": "8ee89d122f596ee6945685c8822447f0372cc6646c94edf5957389b9b11b2e4a",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "stakes_score/methods/readouts.py": {
-   "bytes": 4271,
-   "sha256": "fcffe5d5f3281bbef63c908f4287f7ddc221c94b1786f9966bad393b53b00725",
+   "bytes": 4562,
+   "sha256": "5167a7a5bc206da08d25d6c2ef6b89092e174c043067542be66a0e1429fb43e6",
    "hub": null,
    "kind": "code",
    "git": "tracked"
