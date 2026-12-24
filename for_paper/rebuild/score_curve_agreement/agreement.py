@@ -1,4 +1,7 @@
-"""Agreement between the stakes probe's score (eta) and position along the BCPC curve (arc length), per model."""
+"""Agreement between the stakes probe's score (eta) and position along the BCPC curve (arc length), per model.
+
+Writes agreement.csv and the two figures under STAKES_SCRATCH/score_curve_agreement. make_table.py reads the copy of
+agreement.csv in out/score_curve_agreement, so copy a new one there before you rebuild the table."""
 
 import os as _rb_os
 import pathlib as _rb_pl  # repo root from this file; paper and scratch folders from the environment
@@ -17,7 +20,7 @@ from scipy.stats import spearmanr
 from sklearn.metrics import cohen_kappa_score
 import sys
 
-sys.path.insert(0, str(RB_REPO / 'for_paper' / 'rebuild'))
+sys.path[:0] = [str(RB_REPO / 'for_paper' / 'rebuild'), str(RB_REPO)]
 from nine_models.style import STAKES_LEVELS, INK
 from stakes_score.fitting.bcpc import Bcpc
 
@@ -25,7 +28,7 @@ R, OUT = str(RB_REPO / 'out' / 'paper_tables') + '/', str(RB_SCRATCH / 'score_cu
 _rb_os.makedirs(OUT, exist_ok=True)
 MODELS = json.load(open(RB_REPO / 'out/score_curve_agreement/models.json'))
 checks = json.load(open(RB_REPO / 'out/curve_tracks_stakes/checks.json'))
-rows, conf = [], {}
+rows = []
 for name, path in MODELS.items():
     b = R + path + '/'
     model = Bcpc.from_arrays(dict(np.load(b + 'bcpc/model.npz')))
@@ -41,6 +44,8 @@ for name, path in MODELS.items():
     r2 = 1 - ((eta - A @ w) ** 2).sum() / ((eta - eta.mean()) ** 2).sum()
     probe_lvl = np.searchsorted(O['thresholds'], eta)  # level the probe assigns
     ca = model.arc_length(model.centroids)  # centroid positions on the curve
+    assert np.all(np.diff(ca) > 0), name
+    class_eta = np.array([eta[lab == k].mean() for k in range(7)])
     curve_lvl = np.searchsorted((ca[1:] + ca[:-1]) / 2, arc)  # nearest centroid along the curve
     within = [spearmanr(eta[lab == k], arc[lab == k])[0] for k in range(7)]
     agree = checks[name]['spearman_arc_score_by_corpus']
@@ -51,7 +56,7 @@ for name, path in MODELS.items():
             within_class_rho_mean=float(np.mean(within)),
             within_class_rho_min=float(np.min(within)),
             r2_score_from_bcpc=r2,
-            centroid_order_same=bool(np.all(np.diff(ca) > 0) and np.all(np.diff(model.centroids @ w[1:]) > 0)),
+            centroid_order_same=bool(np.all(np.diff(class_eta) > 0)),
             level_kappa_quadratic=cohen_kappa_score(probe_lvl, curve_lvl, weights='quadratic'),
             level_exact_agree=float((probe_lvl == curve_lvl).mean()),
             level_within_one=float((abs(probe_lvl - curve_lvl) <= 1).mean()),
@@ -59,7 +64,6 @@ for name, path in MODELS.items():
             **{f'eval_{k}': v for k, v in agree.items()},
         )
     )
-    conf[name] = pd.crosstab(probe_lvl, curve_lvl).reindex(index=range(7), columns=range(7), fill_value=0).to_numpy()
 T = pd.DataFrame(rows)
 T.to_csv(OUT + 'agreement.csv', index=False)
 print(
@@ -80,11 +84,10 @@ print(
     .to_string()
 )
 
-import os
 from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
 
 SLATE, SLATE_LIGHT, PAPER_INK, GREY, TABNEG = '#3B5B85', '#8FA2BD', '#2D2C28', '#8E8D86', '#B5473A'
-FIG_DIRS = [OUT] + ([os.environ['PAPER_FIG_DIR'] + '/readout/'] if os.environ.get('PAPER_FIG_DIR') else [])
+FIG_DIRS = [OUT] + ([_rb_os.environ['PAPER_FIG_DIR'] + '/readout/'] if _rb_os.environ.get('PAPER_FIG_DIR') else [])
 plt.rcParams.update({'font.family': 'Helvetica Neue', 'font.size': 7})
 # Figure A: training-set agreement per model, four measures.
 fig, ax = plt.subplots(1, 1, figsize=(3.25, 2.75))  # one column: models are rows

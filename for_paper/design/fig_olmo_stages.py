@@ -37,9 +37,9 @@ STAGES = os.path.join(REPO, "out", "olmo_stages")
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 OUT = args[0] if args else os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs"))
 
-df = pd.read_csv(os.path.join(STAGES, "table.csv")).drop_duplicates("checkpoint").set_index("checkpoint")
-shp = pd.read_csv(os.path.join(STAGES, "curve_shape", "shape_by_checkpoint.csv")).drop_duplicates("checkpoint")
-shp = shp.set_index("checkpoint")
+df = pd.read_csv(os.path.join(STAGES, "table.csv")).set_index("checkpoint", verify_integrity=True)
+shp = pd.read_csv(os.path.join(STAGES, "curve_shape", "shape_by_checkpoint.csv"))
+shp = shp.set_index("checkpoint", verify_integrity=True)
 nine = pd.read_csv(os.path.join(STAGES, "curve_shape", "paper_models.csv")).set_index("model")
 assert len(nine) == 9, nine.index
 

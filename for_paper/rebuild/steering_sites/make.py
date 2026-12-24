@@ -66,9 +66,9 @@ def rows(table):
         lines.append(rf'\tabband\multicolumn{{4}}{{@{{}}l}}{{\emph{{{short}}}}} \\')
         for site, name in SITES.items():
             at = model[model['site'] == site].set_index('control')
-            if at.empty:  # Mistral's template has no token between the user turn and the final token
+            if at.empty and (short, site) == ('Mistral', 'template'):  # no token between the user turn and the final one
                 continue
-            cells = [name, tex.number(at.loc[CONTROLS[0], 'slope'])]
+            cells = [name, tex.number(tex.only(at['slope']))]
             for control in CONTROLS:
                 r = at.loc[control]
                 cells.append(f"{tex.number(r['difference'])} [{bound(r['low'])}, {bound(r['high'])}]")

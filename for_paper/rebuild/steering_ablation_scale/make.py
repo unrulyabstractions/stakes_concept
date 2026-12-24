@@ -158,6 +158,8 @@ def scale():
         lines = [band(4, title)]
         for name, slug in models.items():
             rating, probe = table.loc[(slug, 'expected')], table.loc[(slug, 'score_mean_removed')]
+            if rating['size'] != probe['size']:
+                raise ValueError(f"{slug}: doses {rating['size']} and {probe['size']}")
             doses[describe(name)] = rating['size']
             prompts |= {r['prompts'] for r in (rating, probe) if r['prompts']}
             cells = [name, tex.number(rating['digit_mass']), slope(rating, 'unreadable'), slope(probe, 'no reply')]

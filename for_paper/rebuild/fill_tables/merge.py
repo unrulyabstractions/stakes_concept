@@ -30,16 +30,22 @@ SHORT = dict(zip(ORDER, ['Gemma', 'Mistral', 'Muse', 'Qwen3.8', 'Llama', 'Nemotr
 
 
 def load(src, sec):
+    if not (SRC[src] / sec / 'values.json').is_file():
+        return {}
     return json.loads((SRC[src] / sec / 'values.json').read_text())['values']
 
 
-def merge(a, b):
+def merge(a, b, path=()):
+    """Both trees in one. A model that two sources hold must have the same values in both. The summaries over models
+    differ between sources, because each covers its own models; the tables do not read them, and `a` keeps its own."""
     if isinstance(a, dict) and isinstance(b, dict):
-        return {k: merge(a[k], b[k]) if k in a and k in b else a.get(k, b.get(k)) for k in {**a, **b}}
+        return {k: merge(a[k], b[k], path + (k,)) if k in a and k in b else a.get(k, b.get(k)) for k in {**a, **b}}
+    if a != b and set(ORDER) & set(path):
+        raise ValueError(f'two sources give {"/".join(map(str, path))} the values {a!r} and {b!r}')
     return a
 
 
-SECS = sorted(p.name for p in SRC['old'].iterdir() if p.is_dir())
+SECS = sorted({p.name for src in SRC.values() for p in src.iterdir() if (p / 'values.json').is_file()})
 V = {}
 for s in SECS:
     V[s] = merge(merge(load('old', s), load('llama', s)), load('new', s))

@@ -33,7 +33,7 @@ def get(sec, path, m):
     return c[0][1][m]
 
 
-def num(x, d=2, pct=False, tex=True):
+def num(x, d=2, pct=False):
     x = float(x) * (100 if pct else 1)
     q = Decimal(repr(round(x, 9))).quantize(Decimal(1).scaleb(-d), ROUND_HALF_UP)
     s = f'{abs(q)}'
@@ -292,7 +292,6 @@ def write():
         for k, l in enumerate(ls):
             if '& Gemma & Mistral & Muse & Qwen' in l:
                 l = l.split('&')[0].rstrip() + ' & ' + ' & '.join(NINE) + r' \\'
-                l = l if not l.startswith(' &') else l
             l = (
                 l.replace('{@{}lcccc@{}}', '{@{}lccccccccc@{}}')
                 .replace('{@{}lrrrr@{}}', '{@{}lrrrrrrrrr@{}}')
@@ -410,6 +409,7 @@ def refill(name):
 def refresh():
     for name in [a for a in sys.argv[2:] if a != '-v'] or [*COL, *ROW]:
         was, new = (T / f'{name}.tex').read_text(), refill(name)
+        assert was.count('\n') == new.count('\n'), name
         (T / f'{name}.tex').write_text(new)
         print(name, sum(a != b for a, b in zip(was.split('\n'), new.split('\n'))), 'lines changed')
 
@@ -418,6 +418,7 @@ def stale():
     strip = lambda x: re.sub(r' +', ' ', x)
     for name in [a for a in sys.argv[2:] if a != '-v'] or [*COL, *ROW]:
         was, new = (T / f'{name}.tex').read_text().split('\n'), refill(name).split('\n')
+        assert len(was) == len(new), name
         bad = [(a, b) for a, b in zip(was, new) if strip(a) != strip(b)]
         print(name, len(bad), 'lines differ')
         if '-v' in sys.argv:

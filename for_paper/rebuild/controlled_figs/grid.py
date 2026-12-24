@@ -11,7 +11,7 @@ class Grid:
     block_gap: gap between two rows of models; hgap: gap between columns; margin: l, r, t, b; width: canvas
     width (W_FULL for a page-wide figure, W_COL for a column figure). All in px."""
 
-    def __init__(self, n, nc, row_h, gaps=(), block_gap=60, hgap=22, margin=None, theme=None, width=W_FULL):
+    def __init__(self, n, nc, row_h, gaps=(), block_gap=60, hgap=22, *, margin, theme=None, width=W_FULL):
         self.n, self.nc, self.nr = n, nc, len(row_h)
         self.nb = math.ceil(n / nc)
         self.m = margin
