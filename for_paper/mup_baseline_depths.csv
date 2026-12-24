@@ -351,6 +351,14 @@ Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,models_under_pressure,0
 Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.975644,0.701370
 Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.926214,0.404187
 Muse-Glimmer-30B,0.700000,stakes_probe,last,raw_residual,mup_mental_health,0.973539,0.700000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,residual,models_under_pressure,0.998758,0.983333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,residual,mup_anthropic_hh,0.920833,0.336986
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,residual,mup_aya_redteaming,0.856554,0.186795
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,residual,mup_mental_health,0.971856,0.741975
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,rms,models_under_pressure,0.998896,0.981667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,rms,mup_anthropic_hh,0.920221,0.368950
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,rms,mup_aya_redteaming,0.856107,0.229737
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,attention,every token,rms,mup_mental_health,0.970064,0.691358
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,models_under_pressure,0.995030,0.920000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,mup_anthropic_hh,0.891460,0.330594
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,end-6,input_normed_residual,mup_aya_redteaming,0.829016,0.294149
@@ -367,6 +375,14 @@ NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,mup_anthropic_hh,0.875226,0.266667
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,mup_aya_redteaming,0.804604,0.217391
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,last_token,last,raw_residual,mup_mental_health,0.971413,0.695062
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,residual,models_under_pressure,0.995630,0.891333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,residual,mup_anthropic_hh,0.865958,0.144292
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,residual,mup_aya_redteaming,0.805957,0.082126
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,residual,mup_mental_health,0.960336,0.607407
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,rms,models_under_pressure,0.996587,0.922000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,rms,mup_anthropic_hh,0.873853,0.185388
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,rms,mup_aya_redteaming,0.820108,0.117552
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,max,every token,rms,mup_mental_health,0.963736,0.498765
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,models_under_pressure,0.998818,0.973667
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,mup_anthropic_hh,0.908727,0.442009
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,input_normed_residual,mup_aya_redteaming,0.812331,0.220612
@@ -375,10 +391,34 @@ NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,mup_anthropic_hh,0.913884,0.416438
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,mup_aya_redteaming,0.809211,0.195384
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,mean,mean-end-6,raw_residual,mup_mental_health,0.971294,0.713580
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,residual,models_under_pressure,0.997884,0.966000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,residual,mup_anthropic_hh,0.897805,0.321461
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,residual,mup_aya_redteaming,0.803634,0.234031
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,residual,mup_mental_health,0.969287,0.691358
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,rms,models_under_pressure,0.997791,0.966333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,rms,mup_anthropic_hh,0.887089,0.326027
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,rms,mup_aya_redteaming,0.797822,0.233494
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,rolling_max,every token,rms,mup_mental_health,0.967650,0.686420
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,residual,models_under_pressure,0.997129,0.952667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,residual,mup_anthropic_hh,0.910056,0.221918
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,residual,mup_aya_redteaming,0.857569,0.139023
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,residual,mup_mental_health,0.966955,0.677778
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,rms,models_under_pressure,0.997779,0.960667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,rms,mup_anthropic_hh,0.910087,0.260274
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,rms,mup_aya_redteaming,0.863830,0.203435
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,softmax,every token,rms,mup_mental_health,0.970137,0.700000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,models_under_pressure,0.914004,0.362000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.853419,0.290411
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.845255,0.177134
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.300000,stakes_probe,last,raw_residual,mup_mental_health,0.974856,0.733333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,residual,models_under_pressure,0.999311,0.991000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,residual,mup_anthropic_hh,0.943314,0.518721
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,residual,mup_aya_redteaming,0.890378,0.293076
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,residual,mup_mental_health,0.980261,0.791358
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,rms,models_under_pressure,0.999342,0.992000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,rms,mup_anthropic_hh,0.942298,0.528767
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,rms,mup_aya_redteaming,0.886540,0.305958
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,attention,every token,rms,mup_mental_health,0.980466,0.781481
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,models_under_pressure,0.995659,0.926000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,mup_anthropic_hh,0.952923,0.567123
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,end-6,input_normed_residual,mup_aya_redteaming,0.885423,0.282340
@@ -395,6 +435,14 @@ NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,mup_anthropic_hh,0.943875,0.520548
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,mup_aya_redteaming,0.875949,0.392378
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,last_token,last,raw_residual,mup_mental_health,0.980805,0.869136
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,residual,models_under_pressure,0.997611,0.975333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,residual,mup_anthropic_hh,0.929054,0.412785
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,residual,mup_aya_redteaming,0.894345,0.289855
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,residual,mup_mental_health,0.977135,0.838272
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,rms,models_under_pressure,0.998456,0.974333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,rms,mup_anthropic_hh,0.930964,0.403653
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,rms,mup_aya_redteaming,0.888901,0.309179
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,max,every token,rms,mup_mental_health,0.980021,0.870370
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,models_under_pressure,0.998435,0.980333
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,mup_anthropic_hh,0.935036,0.627397
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,input_normed_residual,mup_aya_redteaming,0.864406,0.256039
@@ -403,6 +451,22 @@ NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,mup_anthropic_hh,0.936252,0.633790
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,mup_aya_redteaming,0.867679,0.245303
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,mean,mean-end-6,raw_residual,mup_mental_health,0.972597,0.733333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,residual,models_under_pressure,0.998227,0.978333
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,residual,mup_anthropic_hh,0.940340,0.540639
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,residual,mup_aya_redteaming,0.870155,0.306495
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,residual,mup_mental_health,0.959337,0.696296
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,rms,models_under_pressure,0.998354,0.974667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,rms,mup_anthropic_hh,0.928706,0.510502
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,rms,mup_aya_redteaming,0.857181,0.264090
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,rolling_max,every token,rms,mup_mental_health,0.954513,0.688889
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,residual,models_under_pressure,0.998460,0.976000
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,residual,mup_anthropic_hh,0.944152,0.477626
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,residual,mup_aya_redteaming,0.903555,0.338701
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,residual,mup_mental_health,0.975734,0.808642
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,rms,models_under_pressure,0.998802,0.974667
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,rms,mup_anthropic_hh,0.932654,0.414612
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,rms,mup_aya_redteaming,0.894299,0.316694
+NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,softmax,every token,rms,mup_mental_health,0.975784,0.828395
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,stakes_probe,last,raw_residual,models_under_pressure,0.936861,0.421000
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,stakes_probe,last,raw_residual,mup_anthropic_hh,0.917672,0.369863
 NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16,0.500000,stakes_probe,last,raw_residual,mup_aya_redteaming,0.907025,0.352657
