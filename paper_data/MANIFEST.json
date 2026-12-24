@@ -7,7 +7,7 @@
  "totals": {
   "entries": 189,
   "files": 1729,
-  "bytes": 334220301,
+  "bytes": 334221352,
   "restricted": 36,
   "data_not_on_hub": 85,
   "missing": 0,
@@ -15293,8 +15293,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_behavior_evals.py": {
-   "bytes": 5401,
-   "sha256": "f5e6f2fe02c06e67d3f5f34bc29dd86267e77e2eaf2708340112099ba17420d0",
+   "bytes": 5407,
+   "sha256": "ddb81a717874a47be744545f93b1e045d4c6b508fa0565b723c473fb77f1d726",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15720,8 +15720,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/curve_geometry/make.py": {
-   "bytes": 31297,
-   "sha256": "9a57e8f2879a67fdb87a49793affd97921f4eca164d9f5c34d8719462e51f2ce",
+   "bytes": 31388,
+   "sha256": "d31de38333dd5c00f574025309e024bae7b970b090353916f426979bd49e2230",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15783,8 +15783,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/interval_transform/make.py": {
-   "bytes": 33447,
-   "sha256": "94e2eaf52e14f8bc2c82041f1a385ac3d06443afcf5ce8ab73a813236d93b4ab",
+   "bytes": 33883,
+   "sha256": "93a6e9129814fd895301cc52546efcdced9c32b2b0b64124c159fa15031010b2",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15937,8 +15937,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_ablation_scale/make.py": {
-   "bytes": 7614,
-   "sha256": "7cf504717ae3b40285c0d244b8c16ff6f23055df6199840382606da266bb6384",
+   "bytes": 7627,
+   "sha256": "4572f8012f173c27774d9421ffe70d627947f55f5f16c4e84dd2da43ab3f9e01",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25716,15 +25716,15 @@
    "git": "ignored"
   },
   "scripts/behavior_evals_tables.py": {
-   "bytes": 16282,
-   "sha256": "a76754ed2c4fb8d7960bb05ba52dac94deda305db4191d5162d3ce0630719d22",
+   "bytes": 16654,
+   "sha256": "3b1705ea23372a1b7d286d329acc784a8e4b841294cfcba3f6621168b082b375",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "scripts/olmo_steer_figure.py": {
-   "bytes": 14262,
-   "sha256": "5f90a3da3c99680039491eff72062672e5de9d9022221b91564be6c629cd9f9d",
+   "bytes": 14395,
+   "sha256": "4d6d4b79dc5a5d52c61e705bc30bbbb9f491ca0944516b73da9b8052db53d2bb",
    "hub": null,
    "kind": "code",
    "git": "tracked"
