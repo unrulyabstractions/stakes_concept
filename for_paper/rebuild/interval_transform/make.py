@@ -515,7 +515,7 @@ write(
         r'\textbf{Whether one monotone map links the arc length to the stakes probe.}',
         r'We regress the probe output $\eta_i$ on the arc length (0--1 centroid scale), either linearly or through $g_\lambda$ of Table~\ref{tab:it_curve}.',
         r'Training prompts: $\lambda$ fitted on all training prompts, and the held-out $R^2$ of maps fitted on half of the tasks (mean over 20 splits).',
-        r'Scenario prompts: $n$ held-out prompts from the doubling families with their control and labeling frames, and from the scenarios of \evalset{Stakes ladder} that state an amount.',
+        r'Scenario prompts: $n$ held-out prompts from the doubling families with their control and label frames, and from the scenarios of \evalset{Stakes ladder} that state an amount.',
         r'These prompts also include two small sets that vary the prompt length and wording. Training maps: $R^2$ of the maps fitted on the training prompts. Refit: we fit $\lambda$ and the line on a random half of these prompts and evaluate the fit on the remaining prompts (range of $\lambda$, mean $R^2$, 20 splits).%',
     ],
     'tab:it_link',

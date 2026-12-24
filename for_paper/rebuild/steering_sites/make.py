@@ -36,7 +36,8 @@ TABLE = r'''
     In the other rows, we steer only some tokens at the block that our probe uses: the final token, the chat-template tokens before it, or the tokens of the user turn.
     In the row \emph{User, mean}, we steer along the direction of the probe that we refit on the mean activation over the tokens of the user's message.
     The chat template of Mistral places no token between the user turn and the final token.
-    A lower bound shown as $-$0.00 lies just below zero.%
+    A lower bound shown as $-$0.00 lies just below zero.
+    The stakes direction is the variant of Appendix~\ref{app:steering_protocol}.%
 }
 \label{tab:steering_sites}
 \footnotesize

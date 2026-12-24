@@ -54,7 +54,8 @@ ABLATION_TABLE = r'''
     \emph{Stakes:} the effect of removing the stakes direction.
     \emph{Random:} the effects of removing each of the @randoms@ random directions, one per line.
     \emph{Minus random:} the effect of removing the stakes direction minus the mean effect of removing a random direction.
-    The self-rating is on the scale from 1 to 7, and caution from 0 to 3.%
+    The self-rating is on the scale from 1 to 7, and caution from 0 to 3.
+    The stakes direction is the variant of Appendix~\ref{app:steering_protocol}.%
 }
 \label{tab:steering_ablation}
 \footnotesize
@@ -79,7 +80,8 @@ SCALE_TABLE = r'''
     A rating is unreadable when this mass is far below 1.
     The probe is the mean stakes score over the tokens of the reply, with the direct contribution of the steering vector removed.
     The replies end at @limit@ tokens.
-    A lower bound shown as 0.000 lies above zero.%
+    A lower bound shown as 0.000 lies above zero.
+    The stakes direction is the variant of Appendix~\ref{app:steering_protocol}.%
 }
 \label{tab:steering_scale}
 \footnotesize
