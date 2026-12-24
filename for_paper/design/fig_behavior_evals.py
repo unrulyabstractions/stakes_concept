@@ -1,6 +1,6 @@
 """Fig. fig:behavior_evals: five behavior evals under a push along the stakes direction, beyond random pushes.
 
-Reads out/behavior/evals/summary.csv (written by `behavior_evals.py analyze` over the eight models). One panel
+Reads out/behavior/evals/rescored/summary.csv (written by `behavior_evals.py analyze` over the eight models). One panel
 per eval, each with its headline outcome. Each row is one model; the two marks are the readout slope minus the
 mean equal-norm control slope and minus the mean equal-SD control slope, in percentage points per unit dose,
 with the 95% cluster bootstrap interval. A filled mark has a Holm-adjusted p below 0.05 over the eight models.
@@ -23,7 +23,7 @@ from matplotlib.lines import Line2D
 from for_paper.design import theme as T
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / 'out' / 'behavior' / 'evals' / 'summary.csv'
+SRC = ROOT / 'out' / 'behavior' / 'evals' / 'rescored' / 'summary.csv'
 PAPER = Path(os.environ.get('STAKES_PAPER', str(ROOT.parent / 'papers' / 'stakes')))
 OUT = str(PAPER / 'figures' / 'new' / 'behavior_evals')
 SHORT = {

@@ -275,8 +275,9 @@ def figure(table, name, models, path):
 
 
 def run(out_dir, models, resamples=analysis.RESAMPLES):
-    out_dir = Path(out_dir)
+    results = Path(out_dir) / analysis.RESULTS
     table = build(out_dir, models, resamples=resamples)
-    table.to_csv(out_dir / 'summary.csv', index=False)
-    paths = [figure(table, name, models, out_dir / 'figures' / name) for name in HEADLINE]
+    results.mkdir(exist_ok=True)
+    table.to_csv(results / 'summary.csv', index=False)
+    paths = [figure(table, name, models, results / 'figures' / name) for name in HEADLINE]
     return table, paths

@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 190 entries and 1731 files (334.5 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 190 entries and 1732 files (334.6 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
@@ -21,7 +21,7 @@ The manifest lists 190 entries and 1731 files (334.5 MB) in the folder `results/
 | `fig:cross_model_headline` | `figures/cross_model/headline.pdf` | script | `for_paper/design/fig_cross_model.py` | 53 (0.6 MB) |  |
 | `fig:headline` | `figures/introduction/headline_steering.pdf` | script | `for_paper/headline/make_headline_geo.py` | 127 (18.1 MB) |  |
 | `fig:pipeline` | `figures/introduction/pipeline_overview.pdf` | script | `for_paper/figure1_v2/make_figure1.py` | 4 (48 kB) |  |
-| `fig:context_thirst` | `figures/introduction/situated_context_thirst.pdf` | script | `for_paper/design/fig_context_thirst.py` | 63 (0.7 MB) |  |
+| `fig:context_thirst` | `figures/introduction/situated_context_thirst.pdf` | script | `for_paper/design/fig_context_thirst.py` | 63 (0.8 MB) |  |
 | `fig:balance` | `figures/main_plots/balance.pdf` | script | `for_paper/main_plots/balance.py` | 4 (23 kB) |  |
 | `fig:behavior` | `figures/main_plots/behavior.pdf` | script | `for_paper/main_plots/behavior.py` | 5 (0.1 MB) |  |
 | `fig:multi_turn` | `figures/main_plots/multi_turn.pdf` | script | `for_paper/main_plots/multi_turn.py` | 5 (0.7 MB) |  |

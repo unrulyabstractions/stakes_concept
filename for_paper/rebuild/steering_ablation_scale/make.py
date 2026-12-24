@@ -1,7 +1,7 @@
 """Two tables of app/steering.tex: removing the stakes direction, and steering across sizes and training stages.
 
 Reads:
-  out/behavior/ablation/report.csv          the effect of each removal (behavior_ablate.py report)
+  out/behavior/ablation/report_prompt_groups.csv  the effect of each removal (behavior_ablate.py report)
   out/steer_scale/summary.csv, by_dose.csv  the slopes, the digit mass and the directions of each model
                                             (scripts/steer_scale_analysis.py)
   out/behavior/steering_scale/all/test      the replies of the scale study, for their length limit
@@ -20,7 +20,7 @@ import pandas as pd
 
 from for_paper.rebuild import latex_table as tex
 
-ABLATION = REPO / 'out' / 'behavior' / 'ablation' / 'report.csv'
+ABLATION = REPO / 'out' / 'behavior' / 'ablation' / 'report_prompt_groups.csv'
 SCALE = REPO / 'out' / 'steer_scale'
 REPLIES = REPO / 'out' / 'behavior' / 'steering_scale' / 'all' / 'test'
 WORDS = ('zero', 'one', 'two', 'three', 'four', 'five')
@@ -49,7 +49,8 @@ ABLATION_TABLE = r'''
 \centering
 \caption{%
     \textbf{Removing the stakes direction.}
-    The effect is the mean over prompts of the outcome with the direction removed minus the outcome with nothing removed, with its 95\% bootstrap interval over prompts.
+    The effect is the mean over prompts of the outcome with the direction removed minus the outcome with nothing removed, with its 95\% bootstrap interval over prompt groups.
+    A reply without a caution rating is left out of the effect of its own condition only.
     \emph{None:} the outcome with nothing removed.
     \emph{Stakes:} the effect of removing the stakes direction.
     \emph{Random:} the effects of removing each of the @randoms@ random directions, one per line.

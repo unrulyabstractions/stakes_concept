@@ -1,12 +1,12 @@
 """Readout ablations: other readouts of the paper's principal coordinates.
 
 ordinal-bcpc   the ordinal probe on the BCPC scores (the K - 1 between-class axes) in place of
-               all the principal coordinates
+               all the principal coordinates; the folds that choose lambda each fit their own axes
 lda            the leading discriminant of weighted linear discriminant analysis of the stakes
                classes, signed so catastrophic scores above very_low
 linear         ridge regression of the level index (1 .. K), lambda chosen by the task-grouped
-               cross-validation of the ordinal probe, on held-out weighted squared error, over
-               ordinal.COARSE_GRID only (no refinement around its minimum)
+               cross-validation of the ordinal probe, on held-out weighted squared error: the
+               coarse grid, then the same refinement around its minimum
 arc-length     the BCPC curve's arc length of each row (the paper's geometry, used as a score)
 """
 
@@ -25,7 +25,13 @@ def ordinal_bcpc(X, rows, fit):
     """The ordinal probe on the BCPC scores of the principal coordinates."""
     stages = fit_pca(fit, rows, X)
     geometry = fit_bcpc(fit, rows, stages.Z, stages.weights)
-    probe, info = select_probe(fit, rows, geometry.scores(stages.Z), classes(rows))
+
+    def fold_scores(mask):
+        weights = np.zeros(len(rows))
+        weights[mask] = register_weights(rows.loc[mask])
+        return fit_bcpc(fit, rows, stages.Z, weights).scores(stages.Z)
+
+    probe, info = select_probe(fit, rows, geometry.scores(stages.Z), classes(rows), refit=fold_scores)
     weight = geometry.components @ probe.coef
     readout = Linear(weight, probe.intercept - geometry.mean @ weight)
     return linear_scorer(stages, readout, info)
@@ -73,14 +79,16 @@ def linear(X, rows, fit):
     Z, y = stages.Z, classes(rows).astype(np.float64)
     fold = ordinal.task_folds(y, rows['task'])
     test_weights = register_weights(rows)
-    loss = np.zeros(len(ordinal.COARSE_GRID))
-    for k in range(int(fold.max()) + 1):
-        test = fold == k
-        w = test_weights[test] / test_weights[test].sum()
-        for j, lam in enumerate(ordinal.COARSE_GRID):
-            model = ridge(Z, y, ordinal_weights(fit, rows, mask=~test), lam)
-            loss[j] += w @ (model.score(Z[test]) - y[test]) ** 2
-    lam = float(ordinal.COARSE_GRID[np.argmin(loss)])
+
+    def best(grid):
+        loss = np.zeros(len(grid))
+        for k in range(int(fold.max()) + 1):
+            test = fold == k
+            w, train = test_weights[test] / test_weights[test].sum(), ordinal_weights(fit, rows, mask=~test)
+            loss += [w @ (ridge(Z, y, train, lam).score(Z[test]) - y[test]) ** 2 for lam in grid]
+        return float(grid[np.argmin(loss)])
+
+    lam = best(best(ordinal.COARSE_GRID) * ordinal.REFINE_STEPS)
     return linear_scorer(stages, ridge(Z, y, ordinal_weights(fit, rows), lam), dict(lam=lam))
 
 

@@ -115,6 +115,12 @@ def slopes(rows, outcome):
     return rows.groupby(['id', 'direction'])[['dose', outcome]].apply(slope).unstack('direction')
 
 
+def shared_doses(rows):
+    """The rows at the doses that every direction has, so that every slope is a fit on the same doses."""
+    doses = set.intersection(*(set(g) for _, g in rows.groupby('direction')['dose']))
+    return rows[rows['dose'].isin(doses)]
+
+
 def holm(p):
     """Holm's step-down adjusted p values."""
     p = np.asarray(p, float)
@@ -123,6 +129,16 @@ def holm(p):
     out = np.empty(len(p))
     out[order] = np.minimum(adjusted, 1)
     return out
+
+
+def cluster_bootstrap(values, clusters, resamples=RESAMPLES, seed=0):
+    """(number of clusters, the mean of `values` in every resample) of a bootstrap that resamples whole
+    `clusters` (Series: prompt id -> cluster) of the Series `values`, one value per prompt id."""
+    groups = values.groupby(clusters.reindex(values.index).to_numpy()).agg(['sum', 'count'])
+    total, count = groups['sum'].to_numpy(), groups['count'].to_numpy()
+    n = len(groups)
+    draws = np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), size=resamples)
+    return n, draws @ total / (draws @ count)
 
 
 def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0, control='equal norm'):
@@ -137,11 +153,7 @@ def contrast(table, direction, clusters, resamples=RESAMPLES, seed=0, control='e
     if table.empty or not controls:
         return dict(prompts=0)
     difference = table[direction] - table[controls].mean(axis=1)
-    groups = difference.groupby(clusters.reindex(difference.index).to_numpy()).agg(['sum', 'count'])
-    total, count = groups['sum'].to_numpy(), groups['count'].to_numpy()
-    n = len(groups)
-    draws = np.random.default_rng(seed).multinomial(n, np.full(n, 1 / n), size=resamples)
-    boot = draws @ total / (draws @ count)
+    n, boot = cluster_bootstrap(difference, clusters, resamples, seed)
     tail = min((boot <= 0).sum(), (boot >= 0).sum())
     random = table[controls].mean().to_numpy()
     own, k = float(table[direction].mean()), len(random)

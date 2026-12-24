@@ -287,7 +287,7 @@ def test_the_steering_study_resumes_and_writes_one_tidy_table(stand_in, capsys):
 
     analyze = ['analyze', '--models', BASE, TUNED, '--resamples', '50', '--max-new-tokens', '6', *out]
     assert olmo_stage_steer.main(analyze) == 0 and 'no caution ratings' in capsys.readouterr().out
-    table = pd.read_csv(folder / 'stages.csv')
+    table = pd.read_csv(folder / steer_stages.TABLE)
     assert set(table['measure']) == {'self_rating_slope', 'incoherent_share'}
     slopes = table[table['measure'] == 'self_rating_slope']
     assert set(slopes['dataset']) == {'tests', *steer_ask.DATASETS} and set(slopes['control']) == {
@@ -295,8 +295,8 @@ def test_the_steering_study_resumes_and_writes_one_tidy_table(stand_in, capsys):
         'equal sds',
     }
     assert (table['measure'] == 'incoherent_share').sum() == 2 * 9 * 2
-    # the slope is the least-squares slope of the stored ratings over the five doses
-    dose = {'readout_-0.2': -1, 'readout_-0.1': -0.5, 'unsteered': 0, 'readout_+0.1': 0.5, 'readout_+0.2': 1}
+    # the slope is the least-squares slope of the stored ratings over the three doses that every direction has
+    dose = {'readout_-0.2': -1, 'unsteered': 0, 'readout_+0.2': 1}
     mean = [
         np.mean([r['expected'] for r in steer_ask.read_cell(folder / 'ask' / c / BASE / 'harmless.jsonl')])
         for c in dose
@@ -316,10 +316,10 @@ def test_the_steering_study_resumes_and_writes_one_tidy_table(stand_in, capsys):
         ratings.parent.mkdir(parents=True, exist_ok=True)
         pd.DataFrame(dict(id=ids, caution=level)).to_csv(ratings, index=False)
     assert olmo_stage_steer.main(analyze) == 0
-    table = pd.read_csv(folder / 'stages.csv')
+    table = pd.read_csv(folder / steer_stages.TABLE)
     caution = table[(table['measure'] == 'caution_slope') & (table['dataset'] == 'tests')]
     assert list(caution['checkpoint']) == [BASE, TUNED] and set(caution['control']) == {'equal norm'}
-    assert caution['slope'].to_numpy() == pytest.approx(0.8) and caution['random_slope'].to_numpy() == pytest.approx(0)
+    assert caution['slope'].to_numpy() == pytest.approx(1) and caution['random_slope'].to_numpy() == pytest.approx(0)
     capsys.readouterr()
     judge = ['judge', '--study', 'steer', '--models', BASE, *out]
     assert olmo_stage_steer.main([*judge, '--estimate']) == 0

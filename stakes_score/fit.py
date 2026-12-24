@@ -223,10 +223,11 @@ def fit_pca(fit, rows, X, multiplicity=None, weigh=register_weights):
     return Projected(pca_mean, pca_components, rows, Z, weights, multiplicity)
 
 
-def select_lambda(fit, rows, Z, y, weigh=register_weights, n_classes=None):
+def select_lambda(fit, rows, Z, y, weigh=register_weights, n_classes=None, refit=None):
     """(lambda sweep records, {lambda: full-data ordinal probe}, chosen lambda) of classes y
     (1 .. n_classes, default max(y)) on coordinates Z: cross-validation grouped by task
-    (ordinal.select), rows weighted by `weigh` without fit.ordinal_exclude_tasks."""
+    (ordinal.select), rows weighted by `weigh` without fit.ordinal_exclude_tasks. `refit` refits a
+    supervised transform of the coordinates inside each fold (ordinal.cross_validate)."""
     fold = ordinal.task_folds(y, rows['task'])
     return ordinal.select(
         Z,
@@ -235,6 +236,7 @@ def select_lambda(fit, rows, Z, y, weigh=register_weights, n_classes=None):
         lambda mask: ordinal_weights(fit, rows, mask=mask, weigh=weigh),
         weigh(rows, None),
         n_classes or int(np.max(y)),
+        refit,
     )
 
 

@@ -2,7 +2,7 @@
 
 Numbers: parsed from tables/results/balance.tex, the bands 'Mean AUROC, four external datasets' and
 'Order correlation rho, all scenarios of the Stakes ladder set', rows All tasks, Random, Balanced, Linked, Confounds erased (2 x 5 x 9 = 90).
-Cross-check: out/ablations/confound_balance/table.csv (kinds full, random, balanced, linked, erased;
+Cross-check: out/ablations/confound_balance_fold_eraser/table.csv (kinds full, random, balanced, linked, erased;
 columns mean_auroc and ladder_all), each to the table's two decimals.
 Writes figures/main_plots/balance.pdf.
 """
@@ -32,7 +32,7 @@ KINDS = [
     ('Linked subsets', 'linked', 'Subsets linked\nto confounds'),
     ('Confounds erased', 'erased', 'Confounds erased'),
 ]
-C = pd.read_csv(f'{ROOT}/out/ablations/confound_balance/table.csv').set_index(['model', 'kind'])
+C = pd.read_csv(f'{ROOT}/out/ablations/confound_balance_fold_eraser/table.csv').set_index(['model', 'kind'])
 V = {}
 n = 0
 for band, col, _, _ in BANDS:
@@ -45,9 +45,9 @@ for band, col, _, _ in BANDS:
             close(x, C.loc[(LONG[m], kind), col], 0.0051, f'{m} {kind} {col}')
             n += 1
 assert n == 90
-assert V[('mean_auroc', 'erased')] == [0.85, 0.77, 0.86, 0.88, 0.86, 0.88, 0.90, 0.90, 0.85]
-assert V[('ladder_all', 'erased')] == [0.80, 0.48, 0.73, 0.61, 0.57, 0.54, 0.48, 0.74, 0.36]
-print('all 90 values match out/ablations/confound_balance/table.csv')
+assert V[('mean_auroc', 'erased')] == [0.87, 0.76, 0.87, 0.88, 0.88, 0.87, 0.90, 0.90, 0.86]
+assert V[('ladder_all', 'erased')] == [0.72, 0.47, 0.54, 0.54, 0.59, 0.39, 0.43, 0.53, 0.36]
+print('all 90 values match out/ablations/confound_balance_fold_eraser/table.csv')
 
 # ---------------------------------------------------------------- draw
 fig, axes = plt.subplots(2, 1, figsize=(2.90, 3.35), sharey=True, gridspec_kw=dict(hspace=0.6))

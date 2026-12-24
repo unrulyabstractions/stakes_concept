@@ -12,9 +12,8 @@ selectivity      task-level Spearman rho of a score with stakes and with each co
 erased           the paper's readout after LEACE erasure (Belrose et al. 2023) of the four
                  confounds from the principal coordinates: no linear function of the erased
                  coordinates predicts a confound better than a constant on the training rows.
-                 The eraser is fitted once, on every training row, also for the held-out folds that
-                 choose lambda, and this makes the chosen lambda larger than an eraser fitted
-                 inside each fold does
+                 The folds that choose lambda each fit their own eraser, on their training rows
+                 only (`erase`)
 shuffled         the paper's readout on stakes labels permuted among tasks (each task keeps one
                  label, each class its task count): the baseline a real readout must beat
 """
@@ -107,6 +106,13 @@ def leace(D, C, weights):
     return mean, root @ basis @ basis.T @ unroot.T
 
 
+def erase(D, C, weights):
+    """D with the columns of C LEACE-erased by an eraser fitted under `weights`; rows of zero weight
+    are transformed too, but do not shape the eraser."""
+    mean, E = leace(D, C, weights)
+    return D - (D - mean) @ E
+
+
 def r_squared(D, c, weights):
     """Weighted in-sample R^2 of the least-squares fit of c on D."""
     w = np.asarray(weights, np.float64) / np.sum(weights)
@@ -124,7 +130,13 @@ def erased(X, rows, fit):
     C = confound_table(rows['task'], task_metadata(rows)).to_numpy()
     mean, E = leace(stages.Z, C, weights)
     erased_Z = stages.Z - (stages.Z - mean) @ E
-    probe, info = select_probe(fit, rows, erased_Z, classes(rows))
+    probe, info = select_probe(
+        fit,
+        rows,
+        erased_Z,
+        classes(rows),
+        refit=lambda mask: erase(stages.Z, C, ordinal_weights(fit, rows, mask=mask)),
+    )
     # eta = erased_Z @ coef + b = Z @ (coef - E @ coef) + mean @ E @ coef + b
     readout = Linear(probe.coef - E @ probe.coef, probe.intercept + mean @ E @ probe.coef)
     for k, name in enumerate(CONFOUNDS):

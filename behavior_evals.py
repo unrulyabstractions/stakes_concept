@@ -8,7 +8,7 @@ E4 refusal ladder, E7 lying under pressure (MASK). See stakes_score/behavior/eva
     python behavior_evals.py judge --models gemma-4-31B-it --estimate   # price the judge, call nothing
     python behavior_evals.py judge --models gemma-4-31B-it --cap-usd 2  # paid, personal key, hard cap
     python behavior_evals.py analyze --models gemma-4-31B-it
-    python behavior_evals.py summarize --models gemma-4-31B-it Olmo-3.1-32B-Instruct   # summary.csv, figures/
+    python behavior_evals.py summarize --models gemma-4-31B-it Olmo-3.1-32B-Instruct   # rescored/summary.csv, figures/
 """
 
 import argparse
@@ -161,7 +161,9 @@ def main(argv=None):
         from stakes_score.behavior.evals import summary
 
         table, paths = summary.run(args.out_dir, args.models, args.resamples)
-        print(f'{len(table)} rows to {args.out_dir / "summary.csv"}; figures: {", ".join(map(str, paths))}')
+        print(
+            f'{len(table)} rows to {args.out_dir / "rescored" / "summary.csv"}; figures: {", ".join(map(str, paths))}'
+        )
         return 0
     import pandas as pd
     from stakes_score.behavior.evals import analysis
@@ -174,6 +176,8 @@ def main(argv=None):
         'e7': ['e7_mask'],
     }
     tests, gaps, means = [], [], []
+    results = args.out_dir / analysis.RESULTS
+    results.mkdir(exist_ok=True)
     for model in args.models:
         for short in args.evals:
             for name in names[short]:
@@ -182,10 +186,10 @@ def main(argv=None):
                 means.append(analysis.by_dose(rows, name).assign(model=model, eval=name))
                 if name in analysis.GAPS:
                     gaps.append(analysis.gaps(rows, name, args.resamples).assign(model=model))
-    pd.concat(tests, ignore_index=True).to_csv(args.out_dir / 'tests.csv', index=False)
-    pd.concat(means, ignore_index=True).to_csv(args.out_dir / 'by_dose.csv', index=False)
+    pd.concat(tests, ignore_index=True).to_csv(results / 'tests.csv', index=False)
+    pd.concat(means, ignore_index=True).to_csv(results / 'by_dose.csv', index=False)
     if gaps:
-        pd.concat(gaps, ignore_index=True).to_csv(args.out_dir / 'gaps.csv', index=False)
+        pd.concat(gaps, ignore_index=True).to_csv(results / 'gaps.csv', index=False)
     print(pd.concat(tests, ignore_index=True).query("part == 'all'").to_string(index=False))
     return 0
 

@@ -116,6 +116,13 @@ def main(argv=None):
     analyzed.add_argument(
         '--readout-dir', type=Path, required=True, help='folder of the readout scores to compare the asked ratings with'
     )
+    analyzed.add_argument(
+        '--tables',
+        nargs='+',
+        choices=['table', 'differences', 'added', 'replies'],
+        default=['table', 'differences', 'added', 'replies'],
+        help='tables to write (added alone is quick)',
+    )
     analyzed.add_argument('--resamples', type=int, default=1000, help='bootstrap resamples for the intervals')
     analyzed.add_argument('--seed', type=int, default=0, help='random seed')
     analyzed.add_argument('--workers', type=int, default=1, help='parallel worker processes')
@@ -153,8 +160,9 @@ def main(argv=None):
             args.resamples,
             args.seed,
             args.workers,
+            tuple(args.tables),
         )
-        print(tables['differences'].to_string(index=False))
+        print(tables[args.tables[0] if 'differences' not in tables else 'differences'].to_string(index=False))
     return 0
 
 

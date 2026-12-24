@@ -10,6 +10,7 @@ from stakes_score import methods
 from stakes_score.config import FitConfig
 from stakes_score.corpora.training.task_set import STAKES_LEVELS, tasks
 from stakes_score.fit import classes, fit_pca, readout_model, select_lambda
+from stakes_score.fitting import ordinal
 from stakes_score.methods import confounds, generalization, labels, readouts
 from stakes_score.methods.paper import paper, select_probe
 from stakes_score.metrics import spearman
@@ -141,6 +142,44 @@ def test_erasure_removes_linear_confound_information(data):
     out = confounds.selectivity(scorer(X), rows)
     assert all(abs(out[f'rho_{name}']) < 0.1 for name in confounds.CONFOUNDS)
     assert out['rho_stakes'] > 0.3
+
+
+def test_every_fold_that_chooses_lambda_fits_its_own_eraser(data, monkeypatch):
+    """The eraser of a fold sees the training rows of the fold only, and the final eraser sees every row."""
+    rows, X = data
+    seen = []
+    leace = confounds.leace
+    monkeypatch.setattr(confounds, 'leace', lambda D, C, w: seen.append(w > 0) or leace(D, C, w))
+    fit = fit_config()
+    confounds.erased(X, rows, fit)
+    full, folds = seen[0], seen[1:]
+    fold = ordinal.task_folds(classes(rows), rows['task'])
+    assert full.sum() == len(rows) and len(folds) % (fold.max() + 1) == 0 and folds
+    for k, kept in enumerate(folds):
+        np.testing.assert_array_equal(kept, fold != k % (fold.max() + 1))
+
+
+def test_every_fold_that_chooses_lambda_fits_its_own_between_class_axes(data, monkeypatch):
+    rows, X = data
+    seen = []
+    fit_bcpc = readouts.fit_bcpc
+    monkeypatch.setattr(readouts, 'fit_bcpc', lambda f, r, Z, w: seen.append(np.asarray(w) > 0) or fit_bcpc(f, r, Z, w))
+    readouts.ordinal_bcpc(X, rows, fit_config())
+    fold = ordinal.task_folds(classes(rows), rows['task'])
+    assert seen[0].all() and len(seen) > 1
+    for k, kept in enumerate(seen[1:]):
+        np.testing.assert_array_equal(kept, fold != k % (fold.max() + 1))
+
+
+def test_the_ridge_lambda_is_refined_around_the_coarse_minimum(data, monkeypatch):
+    rows, X = data
+    tried = []
+    ridge = readouts.ridge
+    monkeypatch.setattr(readouts, 'ridge', lambda D, y, w, lam: tried.append(float(lam)) or ridge(D, y, w, lam))
+    chosen = readouts.linear(X, rows, fit_config()).info['lam']
+    coarse, refined = set(ordinal.COARSE_GRID), set(tried) - set(ordinal.COARSE_GRID)
+    assert coarse <= set(tried) and len(refined) >= 6
+    assert min(refined) <= chosen <= max(refined)
 
 
 def test_selectivity_partials_out_the_confounds(data):

@@ -81,6 +81,16 @@ def test_the_caption_reads_its_counts_and_omissions_from_the_rows(osf, table):
         osf.caption(rows)
 
 
+def test_the_caption_says_on_which_side_of_zero_a_hidden_lower_bound_lies(osf, table):
+    rows = osf.checkpoints(table)
+    assert 'uses the doses $-s$, $0$ and $s$' in '\n'.join(osf.caption(rows))
+    for low, side in ((0.004, 'above'), (-0.003, 'below')):
+        assert f'shown as 0.00 lies {side} zero' in '\n'.join(osf.caption(rows.assign(low=low)))
+    rows = rows.assign(low=[0.004, -0.003] * (len(rows) // 2) + [-0.2] * (len(rows) % 2))
+    with pytest.raises(ValueError, match='both sides'):
+        osf.caption(rows)
+
+
 def test_number_never_prints_a_negative_zero(osf):
     assert osf.number(-0.0004, 3) == '0.000'
     assert osf.number(float('nan'), 2) == '--'

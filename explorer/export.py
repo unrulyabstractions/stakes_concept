@@ -632,7 +632,7 @@ class Export:
 
     def behavior_evals(self):
         """The five behavior evals under steering: readout push minus each control, and the unsteered gaps."""
-        d = self.out / "behavior" / "evals"
+        d = self.out / "behavior" / "evals" / "rescored"
         summary = self.csv(d / "summary.csv")
         summary = summary.assign(model=summary["model"].map(SHORT))
         if summary["model"].isna().any():

@@ -1,16 +1,17 @@
 """Steering at every Olmo 3 32B training checkpoint: one figure and one table.
 
-Reads steer/stages.csv of olmo_stage_steer.py's `analyze` step (stakes_score/behavior/chat/steer_stages.py) and
+Reads steer/stages_shared_doses.csv of olmo_stage_steer.py's `analyze` step (stakes_score/behavior/chat/steer_stages.py) and
 refits nothing. Writes olmo_steer.pdf, olmo_steer.png and olmo_steer_table.tex to --out-dir. A checkpoint that the
 table lacks is left out of both, and one without caution ratings has no caution value.
 
     uv run --no-project --python .venv/bin/python --with matplotlib --with pandas python \\
-        scripts/olmo_steer_figure.py --table out/behavior/steering_olmo_stages/steer/stages.csv
+        scripts/olmo_steer_figure.py --table out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv
 
 Panels, all over the prompts of the two test sets ('tests') unless said otherwise:
   a  slope of the model's own rating of the stakes (1 to 7) on the signed dose, the largest dose scaled to 1:
      the stakes direction, and the range over the random directions of the control 'equal sds'. A bar that
-     leaves the axis ends in an arrow and its value.
+     leaves the axis ends in an arrow and its value. Every slope uses the doses -s, 0 and s, the only ones that
+     the random directions have.
   b  the same slope of the judged caution (0 to 3), minus its mean under the random directions, with the 95%
      bootstrap interval. steering_analysis has only the control 'equal norm' here, with two random directions.
   c  share of the unsteered replies that are incoherent, over every set replied to (the harmless one included).
@@ -253,6 +254,7 @@ def caption(rows):
         r"\emph{Slope:} the least-squares slope of the self-rating, which is the model's own rating of the stakes, "
         r'on the scale from 1 to 7, on the signed dose under the stakes direction, with the largest dose scaled to '
         rf'$1$, averaged over the {shared(rows, "prompts")} test prompts.',
+        r'Every slope in the table uses the doses $-s$, $0$ and $s$, where $s$ is the largest dose.',
         r'\emph{Random slopes:} the smallest and the largest of this slope over '
         f'{WORDS[ranked - 1]} random directions under the equal-SD control.',
         rf'\emph{{Rank:}} the rank of the stakes direction among these {WORDS[ranked]} directions, '
@@ -262,8 +264,11 @@ def caption(rows):
         r'with its 95\% bootstrap interval over prompt groups.',
         r'\emph{Incoherent:} the share of incoherent replies without steering.',
     ]
-    if ((rows['low'] > 0) & (rows['low'].round(2) == 0)).any():
-        lines.append('A lower bound shown as 0.00 lies above zero.')
+    hidden = rows.loc[rows['low'].map(lambda v: number(v, 2) == '0.00') & (rows['low'] != 0), 'low'] > 0
+    if hidden.nunique() > 1:
+        raise ValueError('lower bounds on both sides of zero are shown as 0.00')
+    if len(hidden):
+        lines.append(f'A lower bound shown as 0.00 lies {"above" if hidden.iloc[0] else "below"} zero.')
     missing = [name for order, name in OMITTED.items() if order not in set(rows['order'])]
     if missing:
         lines.append(f'The table omits {" and ".join(missing)}.')
@@ -308,7 +313,9 @@ def latex(rows):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--table', type=Path, default=ROOT / 'out/behavior/steering_olmo_stages/steer/stages.csv')
+    parser.add_argument(
+        '--table', type=Path, default=ROOT / 'out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv'
+    )
     parser.add_argument('--out-dir', type=Path, default=ROOT / 'for_paper' / 'olmo_steer')
     args = parser.parse_args(argv)
     rows = checkpoints(pd.read_csv(args.table))

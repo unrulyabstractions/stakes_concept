@@ -32,7 +32,7 @@ SCRIPTS = {  # script -> (its result files, {file it writes: the paper file, or 
     ),
     'for_paper/rebuild/steering_ablation_scale/make.py': (
         [
-            'out/behavior/ablation/report.csv',
+            'out/behavior/ablation/report_prompt_groups.csv',
             'out/steer_scale/summary.csv',
             'out/steer_scale/by_dose.csv',
             'out/behavior/steering_scale/all/test',

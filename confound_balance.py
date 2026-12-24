@@ -10,7 +10,8 @@ refitted, on task subsets of three kinds with the same number of tasks in every 
 If the readout rested on the confounds, balanced would score below random, and linked differently.
 
 Also per model, from the full training set:
-    full, erased      the paper's probe, and the probe after LEACE erasure of the confounds
+    full, erased      the paper's probe, and the probe after LEACE erasure of the confounds. Each fold
+                      that chooses lambda fits its own eraser on its training tasks
     conflict pairs    out-of-fold scores of task pairs in which the higher-stakes task (high or
                       above) affects at most a small group and the lower-stakes task (medium-low
                       or below) affects a community or more: the share ranked by stakes. A score
@@ -142,18 +143,19 @@ def _fit(job):
     kind, seed, names = job
     rows, D, fit = _P['rows'], _P['Z'], _P['fit']
     start = time.perf_counter()
-    transform = lambda A: A
+    transform, refit = (lambda A: A), None
     if names is not None:
         keep = rows['task'].isin(names).to_numpy()
         rows, D = rows.loc[keep].reset_index(drop=True), D[keep]
     if kind == 'erased':
         from stakes_score.fit import ordinal_weights
-        from stakes_score.methods.confounds import confound_table, leace
+        from stakes_score.methods.confounds import confound_table, erase, leace
 
         C = confound_table(rows['task']).to_numpy()
         mean, E = leace(D, C, ordinal_weights(fit, rows))
         transform = lambda A: A - (A - mean) @ E
-    _, fits, lam = select_lambda(fit, rows, transform(D), classes(rows), n_classes=N_CLASSES)
+        refit = lambda mask: erase(D, C, ordinal_weights(fit, rows, mask=mask))
+    _, fits, lam = select_lambda(fit, rows, transform(D), classes(rows), n_classes=N_CLASSES, refit=refit)
     probe = fits[lam]
     return dict(
         model=_P['model'],
@@ -215,7 +217,9 @@ def main(argv=None):
         default=ROOT / 'out/ablations/permutation',
         help='folder of the prepared fits shared with permutation_control.py',
     )
-    parser.add_argument('--out-dir', type=Path, default=ROOT / 'out/ablations/confound_balance', help='output folder')
+    parser.add_argument(
+        '--out-dir', type=Path, default=ROOT / 'out/ablations/confound_balance_fold_eraser', help='output folder'
+    )
     parser.add_argument('--models', nargs='*', help='models to run (default: all nine)')
     parser.add_argument('--subsets', type=int, default=50, help='balanced task subsets per kind')
     parser.add_argument('--workers', type=int, default=4, help='parallel worker processes')
