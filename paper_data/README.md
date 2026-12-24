@@ -128,3 +128,9 @@ The two `orphan` entries are `app:rubric` and `tab:null_frames`, which hold text
 On 2026-12-22 the two restricted figures also rebuilt visually the same on the author's machine, which holds their inputs.
 A difference that appears later comes from a hand edit in the paper or a script that changed since.
 The entry's notes say what is known about each one.
+
+Three entries came after this check: `tab:mup_depths` and `tab:stated_preference` are byte-identical to the paper, and `fig:label_noise` is visually the same.
+`fig:headline` now runs, from the stakes direction in `data/steering_nodefl/` and the replies in `out/behavior/steering_nodefl/`.
+`fig:steering_dose`, `tab:steering_protocol`, `tab:steering_tests` and `tab:steering_secondary` also read `out/behavior/steering_nodefl/`.
+These five differ from the paper until their files there are replaced.
+The script of `fig:steering_dose` and the script of the three tables stop unless all eight steered models are in, and `--partial` builds them from the models present.

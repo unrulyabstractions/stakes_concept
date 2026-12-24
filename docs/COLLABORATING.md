@@ -142,11 +142,14 @@ The scripts under `for_paper/rebuild/` find the repository from their own path, 
 
 | Experiment | Code | Outputs | Paper figures |
 |---|---|---|---|
-| Steering | `behavior_steer.py`, `stakes_score/behavior/chat/steering*.py`, `steer_ask.py` and `steer_probe.py` there; directions in `data/steering/` | `out/behavior/steering/` | `fig:steering_dose`, and `fig:headline` from `for_paper/headline/make_headline_geo.py` |
+| Steering | `behavior_steer.py`, `stakes_score/behavior/chat/steering*.py`, `steer_ask.py` and `steer_probe.py` there; stakes directions in `data/steering_nodefl/`, random directions in `data/steering/`; `for_paper/steering_runs.py` names the two result folders | `out/behavior/steering_nodefl/` (steered replies and analyses), `out/behavior/steering/` (unsteered replies and controls) | `fig:steering_dose`, and `fig:headline` from `for_paper/headline/make_headline_geo.py` |
 | Directional ablation | `behavior_ablate.py`, `stakes_score/behavior/chat/ablate.py`; the report is on branch `ablation` | `out/behavior/ablation/` | not in the paper yet |
 | Method, generator and judge ablations | `scripts/ablation_grid.py`, `evaluate.py`, `stakes_score/methods/` | `out/ablations/`, `out/results/` | `fig:robustness`, `fig:shuffled` and their tables |
 | Olmo 3 training stages | `configs/sites_olmo_stages.yaml`, the box step `olmo_stages`, `scripts/olmo_stages_analysis.py`, `scripts/olmo_stages_table.py`, `scripts/olmo_curve_shape.py` | `out/olmo_stages/` | `fig:olmo_stages` |
 | Rubric variants | `scripts/rubric_variants.py`, `stakes_score/rubric_refit.py`, `stakes_score/corpora/labeling/rubric_variants.py`; the tables by `scripts/rubric_variants_tables.py` | `out/rubric_variants/` | the `tab:rubric_variants_*` tables |
+| Pairwise comparisons of tasks | `stated_preference.py`; the table by `for_paper/stated_preference_table.py` | `out/stated_preference/` | `tab:stated_preference` |
+| Dedicated probes at three depths | `token_probes.py`, `mup_baseline.py`; the table by `for_paper/mup_depths_tex.py` | `out/token_probes/`, `out/mup_baseline_depths/` | `tab:mup_depths` |
+| Label noise of the curve | `python -m stakes_score.stability`; the figure by `for_paper/label_noise/make_label_noise.py` | `for_paper/label_noise/` | `fig:label_noise` |
 | Triage | `scripts/triage_simulation.py`; the figure by `for_paper/design/fig_triage.py` | `out/triage/` | `fig:mup_triage` |
 | Cross-model geometry | the analyses under `out/cross_model_registration/`, which come from the results dataset, and `for_paper/rebuild/cross_model/make.py`; the headline in `for_paper/design/fig_cross_model.py` | `out/cross_model_registration/`, `out/cross_model_paper/` | `fig:cross_model_headline`, `fig:cross_model_nulls` and the `tab:cross_model_*` tables |
 | Behavior in chat and agents | `behavior_chat.py`, `behavior_agent.py`, `stakes_score/behavior/` | `out/behavior/chat/`, `out/behavior/agent/` | `fig:behavior`, `fig:behavior_chat`, `fig:behavior_agent` |
