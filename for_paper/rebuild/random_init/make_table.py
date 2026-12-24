@@ -86,7 +86,8 @@ lines = [
     r'MUP TPR is the true-positive rate on Models Under Pressure at a 1\% false-positive rate. '
     r'Chance is $\rho = 0$, AUROC $= 0.5$ and TPR $= 0.01$. '
     r'Darker shading marks values further above chance. Untrained AUROCs that round to 0.60 or more are in bold red. '
-    r'\emph{Word count alone} scores each prompt by its number of words.%',
+    r'\emph{Word count alone} scores each prompt by its number of words. '
+    r'When every step of a scenario has the same number of words, we count its $\rho$ as zero, as in Table~\ref{tab:text_baselines_summary}.%',
     r'}',
     r'\label{tab:random_init}',
     r'\small',

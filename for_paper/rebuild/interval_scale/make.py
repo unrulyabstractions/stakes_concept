@@ -306,7 +306,7 @@ write(
         r'Gray values have a 95\% interval that includes zero.',
         r'\emph{Stakes:} the predicament states the amount.',
         r'\emph{Control:} the same amount and unit appear in a question about conversion, spelling or formatting.',
-        r'\emph{Net:} the score of each stakes prompt minus the score of its matched control prompt (or label prompt), centered within the scenario.',
+        r'\emph{Net:} the slope of the difference between the score of each stakes prompt and the score of its matched control prompt (or label prompt), which we center within the scenario.',
         r'\emph{Ratio:} the control slope divided by the stakes slope.',
         r'\emph{Rise, net:} the number of scenarios whose net slope is positive.',
         r'\emph{Label:} we hold all 24 predicaments at their middle step and add the number of each scenario as a reference number, so that only the number changes.',

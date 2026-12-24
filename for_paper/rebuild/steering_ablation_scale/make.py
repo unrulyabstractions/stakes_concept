@@ -78,9 +78,10 @@ SCALE_TABLE = r'''
     Each cell is the slope under the stakes direction minus the mean slope under the @randoms@ equal-norm random directions, with its 95\% bootstrap interval over prompt groups, on the @prompts@ test prompts.
     The largest dose $s$ is @doses@.
     \emph{Mass:} the probability that the model assigns to the digits 1 to 7 at its first answer token.
-    A rating is unreadable when this mass is far below 1.
-    The probe is the mean stakes score over the tokens of the reply, with the direct contribution of the steering vector removed.
+    We write \emph{unreadable} in place of a rating when this mass is far below 1.
+    \emph{Probe:} the mean stakes score over the tokens of the reply, with the direct contribution of the steering vector removed.
     The replies end at @limit@ tokens.
+    The Pretraining row uses the checkpoint after @step@ training steps.
     A lower bound shown as 0.000 lies above zero.
     The stakes direction is the variant of Appendix~\ref{app:steering_protocol}.%
 }
@@ -179,6 +180,7 @@ def scale():
             prompts=everywhere,
             doses=dose_text(doses),
             limit=reply_limit(slugs),
+            step=tex.thousands(int(SCALED['Olmo 3 and Olmo 3.1 32B stages'][1]['Pretraining'].split('-step')[1])),
         ),
     )
 

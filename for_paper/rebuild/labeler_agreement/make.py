@@ -132,7 +132,7 @@ table = (
     Every labeler rated all 372 tasks, except Claude Haiku 5.5 at the default reasoning effort (371) and GPT-6 Luna at the minimum reasoning effort (368).
     $\pm 0$ and $\pm 1$: the share of tasks to which the labeler assigns the same level as the reference label, or a level at most one level away.
     \emph{Bias}: the mean of the labeler's score minus the reference score, so a negative value means that the labeler rates the tasks lower.
-    \emph{Amb.}: the number of tasks that the labeler flagged as compatible with another branch of the rubric.
+    \emph{Amb.}: the number of tasks for which the labeler stated that a careful reader could reasonably take another branch of the rubric and reach another level.
     \emph{Path}: the percentage of tasks for which the path through the rubric that the labeler states leads to the level that it assigns.
     Darker blue marks closer agreement, and darker red marks a larger bias in either direction.
     The best value in each column except \emph{Amb.} is in bold, and we omit the leading zero of each value below 1.%

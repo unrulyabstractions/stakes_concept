@@ -282,7 +282,7 @@ def compact_table(table, tests):
         'states a belief.',
         f'Bold marks a Holm-adjusted $p$ below 0.05 over the {words.get(n, n)} models.',
         'Norm and SD denote the random steering directions of equal norm and of equal SD.',
-        'Low denotes the shift of the low-stakes version.',
+        'Low denotes the shift of the low-stakes version relative to the controls.',
         f'Columns are {", ".join(SHORT[m] for m in models[:-1])} and {SHORT[models[-1]]}.',
         r'The stakes direction is the variant of Appendix~\ref{app:steering_protocol}.%',
         '}',

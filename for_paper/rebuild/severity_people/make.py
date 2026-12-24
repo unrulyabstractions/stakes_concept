@@ -13,7 +13,7 @@ RB_SCRATCH = _rb_pl.Path(_rb_os.environ.get('STAKES_SCRATCH', str(RB_REPO / 'out
 import sys as _rb_sys
 
 _rb_sys.path.insert(0, str(RB_REPO))
-from for_paper.rebuild.latex_table import half_up  # noqa: E402
+from for_paper.rebuild.latex_table import half_up, number  # noqa: E402
 
 import sys
 from pathlib import Path
@@ -85,11 +85,11 @@ def gray(v, hi, text):
 
 
 def f3(v):
-    return half_up(v, 3).replace('-', '$-$')
+    return number(v, 3)
 
 
 def f2(v):
-    return half_up(v).replace('-', '$-$')
+    return number(v)
 
 
 # ---------------------------------------------------------------- table 1: effects and shares
@@ -123,6 +123,7 @@ lines = [
     r'    Agreeing: the same share for the nine pairs in which the prompt with the more severe harm also involves more people.',
     r'    Darker blue marks a larger severity effect or share, and darker gray marks a larger people effect or ratio.',
     r'    Bold: the higher share of the stakes score and the arc length in that model, before rounding.',
+    r'    A lower bound of Ratio shown as 0.00 lies below zero.',
     r'    The last two rows score each prompt by its length in words or characters.%',
     r'}',
     r'\label{tab:severity_people_effects}',
@@ -138,6 +139,8 @@ for readout, title in READOUTS:
         cells = []
         for q, _, shade, fmt in COLS1:
             r = row(m, readout, q)
+            # the caption: only Ratio has a lower bound that is shown as zero, and it lies below zero
+            assert float(half_up(r.low_total, 3 if fmt is f3 else 2)) or (q == 'people_over_severity' and r.low_total < 0), r
             text = fmt(r.estimate)
             if (
                 q in ('conflict_by_severity', 'conflict_corner', 'agreeing_by_severity')
@@ -179,7 +182,7 @@ lines = [
     r'\begin{table}[tbp]',
     r'\centering',
     r'\caption{%',
-    r'    \textbf{Where the people effect comes from.}',
+    r'    \textbf{People effect by severity and in the two controls.}',
     r'    Each value is a mean over the 40 scenarios. We rescale each score so that the mean score of the lowest stakes level is 0 and that of the highest stakes level is 1.',
     r'    Trivial, Serious, Grave: the people effect among the prompts with that severity of harm.',
     r'    Sev.\,$\times$\,people: the interaction between the severity code and the people code.',

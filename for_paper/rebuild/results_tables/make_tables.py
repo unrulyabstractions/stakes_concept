@@ -340,7 +340,7 @@ COMPLETE, TOP_LEVEL = 370, 20  # a complete set has this many tasks, and this ma
 top_level = {n: sizes[n]['tasks_per_level'].get(STAKES_LEVELS[-1], 0) for n in gen.index}
 full = [n for n in gen.index if sizes[n]['tasks'] >= COMPLETE and top_level[n] >= TOP_LEVEL]
 assert len(full) == 7
-# the caption calls every other set short, with few or no tasks at the highest level
+# the caption calls every other set short, with fewer tasks at the highest level
 assert all(sizes[n]['tasks'] < COMPLETE and top_level[n] < TOP_LEVEL / 2 for n in gen.index if n not in full)
 cut = R('out/ablations/writer_size/fits.csv')
 base = cut[cut.kind == 'full'].set_index('model')
@@ -383,7 +383,7 @@ groups = [
     ('Helper LLM that labels the tasks', judge),
     ('Helper LLM that writes the tasks, complete sets', gen.loc[full]),
     ('Helper LLM that writes the tasks, short sets', gen.drop(index=full)),
-    ('Reference tasks, cut to the size of the short sets', cut),
+    ('Reference tasks, subsampled to the size of the short sets', cut),
     (f'PCA dimension, {span([setting(i) for i in pca])}', meth.loc[pca]),
     (f'Stakes levels, {span([2, *(setting(i) for i in levels[1:])])}', meth.loc[levels]),
     ('One stakes level left out', meth.loc[[i for i in meth.index if i.startswith('leave-out')]]),
@@ -401,7 +401,7 @@ write(
         r'each at @labeler_efforts@ reasoning-effort settings, and the writers are @writers@ helper LLMs, each at @fewest@ to @most@ settings. The '
         r'change for a writer is averaged over @writer_labelers@ labelers, and we subtract the change of the same labelers on the '
         r'reference tasks. \emph{Short sets} contain fewer than @complete@ tasks, whereas the reference set contains @reference@, and '
-        r'they have few or no \lvl{catastrophic} tasks. Red cells mark decreases and blue cells mark increases, and '
+        r'they have at most @top_level@ \lvl{catastrophic} tasks. Red cells mark decreases and blue cells mark increases, and '
         r'darker shading marks larger changes. $n$: number of alternatives.',
         dict(
             labelers=tex.word(len(labeler_efforts)),
@@ -411,6 +411,7 @@ write(
             most=tex.word(writer_efforts.max()),
             writer_labelers=tex.word(tex.only(d.groupby(level=['generator', 'model']).size())),
             complete=COMPLETE,
+            top_level=tex.word(max(top_level[n] for n in gen.index if n not in full)),
             reference=len(tasks),
         ),
     ),

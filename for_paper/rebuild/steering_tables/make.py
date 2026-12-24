@@ -106,7 +106,7 @@ SECONDARY_TABLE = r'''
     \textbf{@title@}
     \emph{Slope:} the slope on the signed dose under the stakes direction, with the largest dose scaled to $1$, averaged over the @prompts@ test prompts.
     The other two columns give this slope minus the mean slope under the random directions of each control, with its 95\% bootstrap interval over prompt groups.
-    The self-rating is on the scale from 1 to 7.@probe@%
+    The rating is on the scale from 1 to 7.@probe@%
 }
 \label{tab:steering_secondary}
 \footnotesize
@@ -224,7 +224,7 @@ def secondary(models, with_probe=True):
                 cells.append(f"{tex.number(r['difference'], digits)} {tex.interval(r['low'], r['high'], digits)}")
             lines.append(' & '.join(cells) + r' \\')
         blocks.append('\n'.join(lines))
-    title, probe = 'Self-rating under steering.', ''
+    title, probe = "The model's own rating of the stakes under steering.", ''
     if with_probe:
         title = 'Self-rating and the probe on the replies under steering.'
         probe = (

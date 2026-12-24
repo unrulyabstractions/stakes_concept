@@ -219,7 +219,7 @@ t1 = (
 \centering
 \caption{%
     \textbf{The model's own rating of the stakes compared with the stakes probe, averaged over the nine models.}
-    We compute each metric on the same prompts, once with the stakes score and once with each of the model's own ratings in its place.
+    Except for the scenarios and sets named below, we compute each metric on the same prompts, once with the stakes score and once with each of the model's own ratings in its place.
     \emph{Definition} and \emph{Levels} are the two wordings of the question.
     \emph{Expected} (exp.) is the mean digit under the model's probabilities over the seven digits, and \emph{digit} is the digit that the greedy reply states.
     Within a row, darker shading marks a better value, and the best value before rounding is in bold.

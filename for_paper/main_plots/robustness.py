@@ -20,7 +20,7 @@ ROWS = [
     ('Helper LLM that labels the tasks', 'Labeler'),
     ('Helper LLM that writes the tasks, complete sets', 'Writer, complete sets'),
     ('Helper LLM that writes the tasks, short sets', 'Writer, short sets'),
-    ('Reference tasks, cut to the size of the short sets', 'Original tasks, cut\nto short-set size'),
+    ('Reference tasks, subsampled to the size of the short sets', 'Original tasks, cut\nto short-set size'),
     ('Stakes levels, 2--5', 'Stakes levels, 2 to 5'),
 ]
 T = {}
