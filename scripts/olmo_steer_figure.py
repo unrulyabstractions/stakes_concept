@@ -257,6 +257,8 @@ def caption(rows):
         r'with its 95\% bootstrap interval over prompt groups.',
         r'\emph{Incoherent:} the share of incoherent replies without steering.',
     ]
+    if ((rows['low'] > 0) & (rows['low'].round(2) == 0)).any():
+        lines.append('A lower bound shown as 0.00 lies above zero.')
     missing = [name for order, name in OMITTED.items() if order not in set(rows['order'])]
     if missing:
         lines.append(f'The table omits {" and ".join(missing)}.')

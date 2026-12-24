@@ -357,7 +357,7 @@ cap4 = (
     \emph{Tangent in span:} the share of the squared length of the tangent of the full-space curve that lies in BCPC1--6.
     \emph{Per level:} the anchors are six quantile bins of the stakes score inside each level.
     \emph{Global:} the anchors are the 49 quantile bins over all training prompts, which do not use the labels directly.
-    Over these two sets of anchors and two fitting methods, cross-validation selects degree 3 in '''
+    Over these two sets of anchors, with and without the step that moves each anchor to its closest point on the curve, cross-validation selects degree 3 in '''
     + f'{N_DEG3} of {N_FITS}'
     + r''' fits.'''
 )
@@ -407,7 +407,7 @@ cap5 = r'''    \textbf{Scores from principal curves fitted in the full space of 
     \emph{Full curve:} the principal curve fitted in the full space of principal coordinates, through the 49 quantile bins of the stakes score.
     \emph{Full metric:} the whitened metric built in the full space of principal coordinates.
     \emph{In BCPC:} the full curve projected onto BCPC1--6, with arc length measured in the whitened metric of the main text.
-    \emph{Straight line:} the degree-one fit through the same anchors, which gives the same values in both metrics.
+    \emph{Straight line:} the degree-one fit through the same anchors, which gives the same values in the Euclidean metric and in the full metric.
     Figure~\ref{fig:curve_geometry_readouts} shows the order correlation and the AUROC of every model.'''
 (TDIR / 'readouts.tex').write_text(
     widetable(cap5, 'tab:curve_geometry_readouts', t5, cols='@{}lcccccccccccc@{}', head=head5)

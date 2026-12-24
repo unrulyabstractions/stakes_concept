@@ -179,6 +179,10 @@ for m in MODELS:
             abs(g['exp'] - P.loc[m, 'U_heldhalf_exp']) < 1e-12
             and abs(g['isotonic'] - P.loc[m, 'U_heldhalf_isotonic']) < 1e-12
         )
+# the text: on task halves, Exp, PL and the Box-Cox power lower the unevenness of the score only in Gemma, the logit in no model
+half = fo[fo.readout == 'score'].groupby(['model', 'family']).U_heldout_half.mean().unstack()
+for fam, lowered in (('exp', ['Gemma']), ('isotonic', ['Gemma']), ('boxcox', ['Gemma']), ('logit', [])):
+    assert sorted(half.index[half[fam] < half['identity']]) == lowered, (fam, half[fam] - half['identity'])
 write(
     'heldout',
     [

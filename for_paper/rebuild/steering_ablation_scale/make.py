@@ -31,7 +31,7 @@ SCALED = {  # block -> (how the caption names one of its models, {row: model})
         lambda row: f'the Qwen3.5 {row} model',
         {size: f'Qwen3.5-{size}' for size in ('0.8B', '2B', '4B', '9B', '27B')},
     ),
-    'Olmo 3 32B stages': (
+    'Olmo 3 and Olmo 3.1 32B stages': (
         lambda row: f'the Olmo {row.lower()} checkpoint',
         {
             'Pretraining': 'Olmo-3-1125-32B-stage1-step656000',
