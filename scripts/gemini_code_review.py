@@ -9,7 +9,13 @@ DIR/work, runs one review per share in parallel and writes DIR/<share>.txt. The 
 The paper folder is $STAKES_PAPER (default: ../papers/stakes beside this repository).
 Exit 1 when a review wrote no output.
 """
-import argparse, json, os, pathlib, shutil, subprocess, sys
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 PAPER = pathlib.Path(os.environ.get('STAKES_PAPER', REPO.parent / 'papers' / 'stakes'))

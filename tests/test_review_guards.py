@@ -1,19 +1,16 @@
 """Guards of the table and analysis scripts: each refuses inputs that would change a printed number without notice."""
 
-import json
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from scripts import agent_turns, mup_train_refit, olmo_stages_analysis, random_init_table
-from stakes_score import models
 
 
 @pytest.fixture
 def merge(monkeypatch, tmp_path):
     """for_paper/rebuild/fill_tables/merge.py without its module-level reads of the result folders."""
-    import importlib.util
     from pathlib import Path
 
     path = Path(__file__).resolve().parents[1] / 'for_paper' / 'rebuild' / 'fill_tables' / 'merge.py'
