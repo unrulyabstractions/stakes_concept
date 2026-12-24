@@ -7,7 +7,7 @@
  "totals": {
   "entries": 190,
   "files": 1731,
-  "bytes": 334449569,
+  "bytes": 334451167,
   "restricted": 36,
   "data_not_on_hub": 23,
   "missing": 0,
@@ -15295,15 +15295,15 @@
    "git": "untracked"
   },
   "for_paper/design/c_drift_compute.py": {
-   "bytes": 4330,
-   "sha256": "9b6b6f33282e8d507e5592cea32743d2680db02d51347982531edb350eaaa128",
+   "bytes": 4437,
+   "sha256": "19ee555a3c48437d9a16adb8b1cc28e1385b8b3e06b0c1a19cba9bd0b550a52f",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/design/c_drift_figure.py": {
-   "bytes": 12371,
-   "sha256": "7ff3b793346cd8afdac2ae5cb8e6aa7356be0c76d370c711735ff2e1b9f01e4a",
+   "bytes": 12508,
+   "sha256": "96110cfc4a76a0075c8a183ded3ed3bcdd7102593d3f1a45920ea1e63e1c1082",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15316,8 +15316,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_agent_turns.py": {
-   "bytes": 5271,
-   "sha256": "99406430fa71d903ef261a8894807b3976a680818e8b225024f6fb6f7bd74875",
+   "bytes": 5272,
+   "sha256": "60f4f4298993d6c2bc27b8613f271bffa23fed2be11dade2be39bbed0ebcfb96",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15330,15 +15330,15 @@
    "git": "tracked"
   },
   "for_paper/design/fig_bcpc_box.py": {
-   "bytes": 6593,
-   "sha256": "4e7dfb53cc86d01e1ab91614e3f1737cf3297babf2efc422d8c74cbc5a1329c2",
+   "bytes": 6581,
+   "sha256": "fc0f75dfc2b3d6d12cbd2d6d615bfb2e7558ecf34da4710773a80c9527edbb59",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/design/fig_bcpc_geometry.py": {
-   "bytes": 29697,
-   "sha256": "79d18d12494d6c155751f4184afcbae80aec15de3292218f46777b8d211b3fd3",
+   "bytes": 29685,
+   "sha256": "5bdf825e8b4712f0d125bdbbeafe01e3f15a5bd664b57323e05e78bb20966569",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15351,16 +15351,16 @@
    "git": "tracked"
   },
   "for_paper/design/fig_context_thirst.py": {
-   "bytes": 9375,
-   "sha256": "f6934dea544a8cafbf3b71bdef3414c97687cec0f19eb6fe66ba8197f5b0ee30",
-   "hub": "results/for_paper/design/fig_context_thirst.py",
+   "bytes": 9382,
+   "sha256": "84632d655d58a18f5f24b90dfcbd24f128d5de37087dcca8b87e441176c9468d",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/design/fig_cross_model.py": {
-   "bytes": 15157,
-   "sha256": "801ae5d60033b50825797db89f57465a3f4a8d87da15ef15642e89d9419c9c77",
-   "hub": "results/for_paper/design/fig_cross_model.py",
+   "bytes": 14982,
+   "sha256": "e2de915766c0cd8814cdc7ab4c7c19e35afdb5ee13db09a3edfda9ca9edc3b56",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15386,8 +15386,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_olmo_stages.py": {
-   "bytes": 19056,
-   "sha256": "d457fd4889c494247f82a19e2dda01cde5964880d7276cda392085858a073ecc",
+   "bytes": 19042,
+   "sha256": "1c478e3ea53bf53864e5ed10e36cdfde637429da2b012f3e47a94d42a1ccb767",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15428,8 +15428,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_well_behaved.py": {
-   "bytes": 12974,
-   "sha256": "f9777b68478cda6233a66aed5cebb87906d6c5e4e2e34a9878b8e21819cf7789",
+   "bytes": 12997,
+   "sha256": "6f610ba4236912abe0f3951a86d62efbacca2b24f08b63d885f27c062eca5147",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15631,8 +15631,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/ask_model/make.py": {
-   "bytes": 25601,
-   "sha256": "dd0afe20b294d219b64a438a37f76608eed3fd61fe91c3e5163f169014422002",
+   "bytes": 25569,
+   "sha256": "fc00088e16a7d8816795e3e557722d87944ad8d4bddfefccac07cb195a4278a2",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15652,8 +15652,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/behavior/chat_compute.py": {
-   "bytes": 3351,
-   "sha256": "085c28777917b8e10d3133334b787d71e670d59009ae5c5e517188245e761e84",
+   "bytes": 3462,
+   "sha256": "df1615dee7d08c8dd0275bcb12dd15c830bee6856333fc49e31dfc46aeffd3cb",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15673,9 +15673,9 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/grid.py": {
-   "bytes": 4472,
-   "sha256": "0d109259251335382ec3150d1c94be7303345ce70fd30ed26ca38c67678f229b",
-   "hub": "results/for_paper/rebuild/controlled_figs/grid.py",
+   "bytes": 4470,
+   "sha256": "d1bf8bb50817f25ed0eb88a5ee2eb870a3396cecf6e0561f669a58ca64af17b9",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15687,23 +15687,23 @@
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/paper_figs/controlled.py": {
-   "bytes": 39552,
-   "sha256": "5b7e0b902ea564c29791083e0a8a86ca1ec21f4c3004e7a046198231ddec23d5",
+   "bytes": 39614,
+   "sha256": "f5533953986230ccfefe91a0c997000c416c14849d18a9e1715afea5881eae5a",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/paper_figs/data.py": {
-   "bytes": 3524,
-   "sha256": "34c2e474c23621c2c0fb9e1b581118d12e875cfde07b35ccd246cc12836a6ad7",
-   "hub": "results/for_paper/rebuild/controlled_figs/paper_figs/data.py",
+   "bytes": 3593,
+   "sha256": "68e6d85a9c141826cd47176b2dba84bfb7f6c2171c4f537a451511b005837e80",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/controlled_figs/paper_figs/external.py": {
-   "bytes": 7274,
-   "sha256": "d7356485400594d6acc8a9c4edd9ead5d5b20920bd569f85e8f04ba794b09eb9",
-   "hub": "results/for_paper/rebuild/controlled_figs/paper_figs/external.py",
+   "bytes": 7382,
+   "sha256": "65391648ac6e610bcd8beca8dcb1c0e50968e48e91e55f9ee839ba50ed33f5c2",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15729,9 +15729,9 @@
    "git": "tracked"
   },
   "for_paper/rebuild/cross_model_registration/common.py": {
-   "bytes": 2411,
-   "sha256": "2fabd83fecf781751554bc51670a068c74dbbf0c66e6acbd8e74c7809442b37c",
-   "hub": "results/for_paper/rebuild/cross_model_registration/common.py",
+   "bytes": 2474,
+   "sha256": "38bf4e29b3cc465af56d01a482bdf3de14a9122998cd9da6d2a39a23c9f5f6cb",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15806,29 +15806,29 @@
    "git": "tracked"
   },
   "for_paper/rebuild/fill_tables/merge.py": {
-   "bytes": 2612,
-   "sha256": "7c453fa053604b4781092e75c81dc9f5acbaa1a42cec934bdec837cc542cc6cc",
-   "hub": "results/for_paper/rebuild/fill_tables/merge.py",
+   "bytes": 3123,
+   "sha256": "b43d1ad6ac522b92b30b6f36b5a80d91532b7315d5839d2bd223b05fea763a8b",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/fill_tables/reshade.py": {
-   "bytes": 8121,
-   "sha256": "2e420070a81ab521ea99e2ff9cafd0d0cb8cffc17426421ad5e70fec72432c2f",
+   "bytes": 8106,
+   "sha256": "f807e86aed228b4a246cca57a0bbeacf3d87f742928ee89604adde46b8446866",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/fill_tables/tables.py": {
-   "bytes": 16112,
-   "sha256": "8e0e74db3be34a854c774a3a2005114ff0b524692afb0c760ed6815d51899444",
+   "bytes": 16145,
+   "sha256": "29df2c665307a366f1c33d671313aa683098cc420bdcf72e62773307fd1b0e5d",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/interval_scale/make.py": {
-   "bytes": 31254,
-   "sha256": "e508fe8b2ea351e537ef0e763fe7fcd9d559fd9aa5304edc0c0e9790f1ab9508",
+   "bytes": 31313,
+   "sha256": "18371ae6ee0c870e6aa4b7d753ae61e01fdcc0ee51e3459790d7b947e4b3ee38",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15897,9 +15897,9 @@
    "git": "tracked"
   },
   "for_paper/rebuild/nine_models/grid.py": {
-   "bytes": 3461,
-   "sha256": "5748592a9eaba79ffa92f6f0c392d9ee0c9f72903d195ba74624f84074081b74",
-   "hub": "results/for_paper/rebuild/nine_models/grid.py",
+   "bytes": 3459,
+   "sha256": "0f92a34efb7d8a975319d944e685f8af759b31e8adf184c5f3684c734bac0de1",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15925,9 +15925,9 @@
    "git": "tracked"
   },
   "for_paper/rebuild/nine_models/paper_figs/data.py": {
-   "bytes": 3524,
-   "sha256": "34c2e474c23621c2c0fb9e1b581118d12e875cfde07b35ccd246cc12836a6ad7",
-   "hub": "results/for_paper/rebuild/nine_models/paper_figs/data.py",
+   "bytes": 3593,
+   "sha256": "68e6d85a9c141826cd47176b2dba84bfb7f6c2171c4f537a451511b005837e80",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15967,15 +15967,15 @@
    "git": "tracked"
   },
   "for_paper/rebuild/score_curve_agreement/agreement.py": {
-   "bytes": 7274,
-   "sha256": "0ce2a86676c4622e473425ae406d6d6cdc79c67bbd96918f3e6022bbf934cbf4",
+   "bytes": 7437,
+   "sha256": "d3b58b50c193530e9692cda4494999251fb4ff7138ba36f925194e01cb46f2df",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/score_curve_agreement/make_table.py": {
-   "bytes": 2636,
-   "sha256": "81781fc8dd943ed6abcee8ec53942ae8ba6b8a7b5da26a1c9eecf54f1b3cb7d2",
+   "bytes": 2673,
+   "sha256": "973637c1a84cb19b2c2e5873419f43e7292b49e47a9fa79cd9b8246e2fae8270",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15988,15 +15988,15 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_ablation_scale/make.py": {
-   "bytes": 7954,
-   "sha256": "069e29a0f09ce1a35636f8ed8c82f74451eba41a7072e8d1fc70c05ea6bbe54f",
+   "bytes": 8090,
+   "sha256": "9aa5f1d716d517602e2bcdbd2670e5ba81ced48f6483277f3ad4c4e1674085f9",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/steering_sites/make.py": {
-   "bytes": 3976,
-   "sha256": "6d98f62075c9a86126f3c4f6184d75b8e9b207bdb7773308c8216ebac19edeee",
+   "bytes": 3989,
+   "sha256": "862009132088fec16390717a7cdad9bf10d711593074c39c1ab02a109689b23d",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25774,8 +25774,8 @@
    "git": "ignored"
   },
   "scripts/behavior_evals_tables.py": {
-   "bytes": 17957,
-   "sha256": "55689a2ea27e589567df81b9c40c20565927ea995817502810910aa37302d962",
+   "bytes": 18110,
+   "sha256": "c7753ebfe9d5171ca885a40308ee520b6a088e373139f71d8e886709820adf98",
    "hub": null,
    "kind": "code",
    "git": "tracked"
