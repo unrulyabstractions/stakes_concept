@@ -1,12 +1,15 @@
 """Fig. fig:steering_dose: caution under a push along the stakes direction, beyond the random pushes, per model.
 
-Reads out/behavior/steering/all/tests.csv (the primary rows: readout, test sets together, caution as
-rated) and claims.csv (Holm over the models), written by `behavior_steer.py analyze`. One panel per
+Reads tests.csv (the primary rows: readout, test sets together, caution as
+rated) and claims.csv (Holm over the models) of for_paper/steering_runs.py's STEERED, written by
+`behavior_steer.py analyze`. One panel per
 control (equal norm, equal SDs). Each row is one model: the mean over prompts of the readout slope
 minus the mean random slope, with its 95% bootstrap interval over prompt groups. A filled dot marks a
 model whose claim holds after Holm's correction; a hollow dot one whose claim does not.
 
-Run:  PYTHONPATH=$PWD .venv/bin/python for_paper/design/fig_steering_models.py [out_stem]
+Run:  PYTHONPATH=$PWD .venv/bin/python for_paper/design/fig_steering_models.py [out_stem] [--partial]
+
+A model of SHORT without its analysis is an error; --partial draws the models that are in.
 """
 
 from __future__ import annotations
@@ -14,15 +17,14 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from for_paper import steering_runs
 from for_paper.design import theme as T
 
-ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "out" / "behavior" / "steering" / "all"
+SRC = steering_runs.STEERED
 OUT = os.path.join(
     os.environ.get("DESIGN_FIGS", os.path.join(tempfile.gettempdir(), "stakes_design", "figs")), "steering_models"
 )
@@ -36,10 +38,10 @@ SHORT = {
     "Llama-3.3-70B-Instruct": "Llama",
     "Muse-Glimmer-30B": "Muse",
 }
-CONTROLS = [("equal norm", "Random push of equal norm"), ("equal sds", "Random push of equal SD")]
+CONTROLS = [("equal norm", "Random push of equal norm"), ("equal sds", "Random push of the SD control")]
 
 
-def load():
+def load(partial: bool = False):
     t = pd.read_csv(SRC / "tests.csv")
     c = pd.read_csv(SRC / "claims.csv")
     p = t[
@@ -50,14 +52,14 @@ def load():
         & (t.reading == "as rated")
     ]
     assert set(p.model) == set(c.model) and len(p) == 2 * len(c), (len(p), len(c))
-    assert len(c) >= 7, len(c)
+    assert set(c.model) <= set(SHORT) and (partial or len(c) == len(SHORT)), sorted(set(SHORT) - set(c.model))
     sig = dict(zip(c.model, c.readout_beats_both & (c.p_holm < 0.05)))
     return p, c, sig
 
 
-def main(stem: str = OUT) -> None:
+def main(stem: str = OUT, partial: bool = False) -> None:
     T.use()
-    p, c, sig = load()
+    p, c, sig = load(partial)
     norm = p[p.control == "equal norm"].set_index("model")
     order = norm.difference.sort_values().index.tolist()  # largest at the top
     ys = np.arange(len(order))
@@ -72,7 +74,8 @@ def main(stem: str = OUT) -> None:
             ax.plot([r.low, r.high], [y, y], color=col, lw=1.1, solid_capstyle="butt", zorder=2)
             ax.plot(r.difference, y, "o", ms=T.MS + 0.6, mfc=col if filled else T.SURFACE, mec=col, mew=1.0, zorder=3)
         ax.axvline(0, color=T.INK_3, lw=T.LW_REF, ls=T.DASH_REF, zorder=1)
-        ax.set_xlim(-0.05, 0.6)
+        assert d.low.min() > -0.1 and d.high.max() < 0.65, (d.low.min(), d.high.max())
+        ax.set_xlim(-0.1, 0.65)
         ax.set_xticks([0, 0.2, 0.4, 0.6], ["0", "0.2", "0.4", "0.6"])
         ax.set_title(title, fontsize=T.FS_LABEL, fontweight="bold", color=T.INK, pad=3)
         ax.set_yticks(ys, [SHORT[m] for m in order])
@@ -102,4 +105,5 @@ def main(stem: str = OUT) -> None:
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:2])
+    words = [w for w in sys.argv[1:] if w != "--partial"]
+    main(*words[:1], partial="--partial" in sys.argv)
