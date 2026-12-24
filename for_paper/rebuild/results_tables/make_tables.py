@@ -216,16 +216,16 @@ print(
 )
 
 # 2. confound balance
-if (M / 'out/ablations/confound_balance/table.csv').is_file():
-    f = R('out/ablations/confound_balance/fits.csv')
+if (M / 'out/ablations/confound_balance_fold_eraser/table.csv').is_file():
+    f = R('out/ablations/confound_balance_fold_eraser/fits.csv')
     f['m'] = f.model.map(SHORT)
-    c = R('out/ablations/confound_balance/conflict.csv')
+    c = R('out/ablations/confound_balance_fold_eraser/conflict.csv')
     c['m'] = c.model.map(SHORT)
     c = c.set_index('m')
     g = f.groupby(['kind', 'm']).mean(numeric_only=True)
     G = lambda kind, k: g.loc[kind][k].to_dict()
     # what the caption says of the subsets: how many there are, and how stakes correlate with people affected
-    subsets = R('out/ablations/confound_balance/subsets.csv').groupby('kind')
+    subsets = R('out/ablations/confound_balance_fold_eraser/subsets.csv').groupby('kind')
     people = subsets.rho_people_affected.mean().map('{:.2f}'.format)
     rho_all = spearman([t['stakes_score'] for t in tasks.values()], confound_table(tasks).people_affected)
     body = []
@@ -251,7 +251,7 @@ if (M / 'out/ablations/confound_balance/table.csv').is_file():
         (r'Order correlation $\rho$, other scenarios', 'ladder_stakes'),
     ):
         body += block(title, line('All tasks', G('full', k)), line('Confounds erased', G('erased', k)))
-    ap = R('out/ablations/confound_balance/adjacent_pairs.csv')
+    ap = R('out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv')
     ap['m'] = ap.model.map(SHORT)
     A = ap.set_index('m')
     body += block(
@@ -320,7 +320,7 @@ gen = gen.drop(index='opus-5.5', level='generator').sub(gen.loc[('opus-5.5', 'op
 d = gen - labelers.reindex(gen.index.droplevel('generator')).to_numpy()
 assert d.notna().all().all()
 gen = d.groupby(level='generator').mean()
-meth = summary(wide('for_paper/method_ablation.csv', ['method']), 'paper')
+meth = summary(wide('for_paper/method_ablation_fold_refits.csv', ['method']), 'paper')
 fits = {
     (k, m): json.loads((M / f'out/results/{m}__opus-5.5__opus-5.5__{k}__last__paper/row.json').read_text())
     for k in (0.4, 0.6, 0.7, 0.8)

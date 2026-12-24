@@ -8,7 +8,7 @@ import pytest
 import ask_model
 from scripts.box import wave
 from stakes_score import asking, asking_analysis, corpora, cot, decoding, fit, models
-from stakes_score.metrics import REFERENCE, SCORE
+from stakes_score.metrics import REFERENCE, SCORE, spearman, with_rung
 from tests import synthetic
 from tests.test_decoding import tokenizer  # noqa: F401 - the Qwen3 0.6B ChatTokenizer fixture
 
@@ -243,7 +243,7 @@ def rated(tmp_path_factory):
 def test_analyze_writes_four_tables_with_paired_intervals_and_the_readouts_gain(rated):
     fits, asked, frames = rated
     tables = asking_analysis.analyze(['M'], fits, asked, resamples=60)
-    assert {p.name for p in asked.glob('*.csv')} == {f'{name}.csv' for name in tables}
+    assert {p.name for p in asked.glob('*.csv')} == {f'{name}.csv' for name in asking_analysis.FILES.values()}
     table = tables['table']
     assert list(table['reading']) == ['readout', 'expected', 'digit', 'readout', 'expected', 'digit']
     assert table.loc[0, 'ladder_rho'] == pytest.approx(table.loc[3, 'ladder_rho'])
@@ -277,6 +277,23 @@ def test_a_rating_that_is_the_readout_differs_by_nothing_and_gains_nothing(rated
         assert (r['difference'], r['lower'], r['upper'], r['resamples']) == (0, 0, 0, 10)
     for r in asking_analysis.added_information(frames, frames, 50, 0):
         assert r['gain'] == pytest.approx(0, abs=1e-3)
+
+
+def test_a_ladder_without_a_rho_leaves_both_means(rated):
+    """A rating that is constant on some ladders has no rho there. The gain compares both models on the ladders
+    that remain, so it is the mean of the per-ladder gains."""
+    _, _, frames = rated
+    ladders = frames[REFERENCE]['template_id'].unique()
+    flat = frames[REFERENCE]['template_id'].isin(ladders[::3])
+    asked = frames[REFERENCE].assign(**{SCORE: frames[REFERENCE][SCORE].where(~flat, 0.5)})
+    (row,) = asking_analysis.added_information({REFERENCE: frames[REFERENCE]}, {REFERENCE: asked}, 50, 0)
+    assert row['ladders'] == len(ladders) - len(ladders[::3])
+    assert row['gain'] == pytest.approx(row['asked_and_readout'] - row['asked_alone'])
+    kept = {REFERENCE: frames[REFERENCE][~flat]}
+    alone = np.mean(
+        [spearman(g['rung'], g[SCORE]) for _, g in with_rung(kept[REFERENCE], 'template_id').groupby('template_id')]
+    )
+    assert row['asked_alone'] == pytest.approx(alone)
 
 
 def test_a_readout_of_pure_noise_adds_nothing(rated):

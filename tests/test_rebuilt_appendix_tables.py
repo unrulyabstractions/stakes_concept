@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 FONT = Path('/System/Library/Fonts/HelveticaNeue.ttc')  # the figure theme's
-STAGES = 'out/behavior/steering_olmo_stages/steer/stages.csv'
+STAGES = 'out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv'
 # script: (arguments, inputs, {file under the output folder: file under the paper's tables/}, draws a figure too)
 RUNS = {
     'for_paper/rebuild/text_baselines/make.py': (

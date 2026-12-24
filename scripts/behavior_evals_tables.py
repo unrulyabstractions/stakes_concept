@@ -1,6 +1,6 @@
-"""The LaTeX tables of the behavior-evals appendix, from out/behavior/evals/summary.csv and tests.csv beside it.
+"""The LaTeX tables of the behavior-evals appendix, from out/behavior/evals/rescored/summary.csv and tests.csv beside it.
 
-    python scripts/behavior_evals_tables.py [--summary out/behavior/evals/summary.csv] --out-dir <paper>/tables/behavior_evals
+    python scripts/behavior_evals_tables.py [--summary out/behavior/evals/rescored/summary.csv] --out-dir <paper>/tables/behavior_evals
 
 One table per eval (the headline outcomes: unsteered rate, readout minus each control family, in percentage points per
 unit dose with the 95% cluster bootstrap), and one table of the stakes gaps of the abstention and consequence-level evaluations. A cell is bold when its
@@ -329,7 +329,7 @@ def compact_table(table, tests):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--summary', type=Path, default=Path('out/behavior/evals/summary.csv'))
+    parser.add_argument('--summary', type=Path, default=Path('out/behavior/evals/rescored/summary.csv'))
     parser.add_argument(
         '--out-dir', type=Path, required=True, help='one file per table: e1.tex ... e7.tex, gaps.tex, compact.tex'
     )

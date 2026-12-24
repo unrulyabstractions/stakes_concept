@@ -123,12 +123,14 @@ def test_sources_and_data_name_no_local_paths(tmp_data, tmp_path):
     assert ex.leak_check() > 0
 
 
-@pytest.mark.skipif(not (ROOT / "out" / "behavior" / "evals" / "summary.csv").exists(), reason="no behavior evals")
+@pytest.mark.skipif(
+    not (ROOT / "out" / "behavior" / "evals" / "rescored" / "summary.csv").exists(), reason="no behavior evals"
+)
 def test_behavior_evals_keep_every_row_of_the_summary(tmp_path, monkeypatch):
     monkeypatch.setattr(E, "DATA", tmp_path / "data")
     E.Export(ROOT, None).behavior_evals()
     b = read(tmp_path / "data" / "behavior_evals.js")
-    src = pd.read_csv(ROOT / "out" / "behavior" / "evals" / "summary.csv")
+    src = pd.read_csv(ROOT / "out" / "behavior" / "evals" / "rescored" / "summary.csv")
     assert len(b["summary"]) == len(src)
     assert {r["model"] for r in b["summary"]} <= set(E.MAIN)
     assert np.allclose([r["estimate"] for r in b["summary"]], src["estimate"], equal_nan=True)

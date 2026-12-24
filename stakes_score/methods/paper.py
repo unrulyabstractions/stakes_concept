@@ -64,10 +64,10 @@ def uniform_weights(rows, multiplicity=None):
     return count / count.sum()
 
 
-def select_probe(fit, rows, Z, y, weigh=register_weights):
+def select_probe(fit, rows, Z, y, weigh=register_weights, refit=None):
     """(ordinal probe at the cross-validated lambda, info) of classes y (1 .. K) on Z, as the
-    paper selects it (fit.select_lambda)."""
-    _, fits, lam = select_lambda(fit, rows, Z, y, weigh)
+    paper selects it (fit.select_lambda); `refit` as there."""
+    _, fits, lam = select_lambda(fit, rows, Z, y, weigh, refit=refit)
     return fits[lam], dict(lam=float(lam), converged=bool(fits[lam].converged), n_classes=int(np.max(y)))
 
 

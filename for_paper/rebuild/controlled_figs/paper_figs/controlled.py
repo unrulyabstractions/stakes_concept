@@ -680,6 +680,17 @@ ROLE_SWAP_SPEC = [
 ]
 
 
+def role_swap_gaps(scores: pd.DataFrame) -> pd.Series:
+    """Score of the printed order minus the swapped order, per pair: the higher-stakes order of a stakes pair, and
+    the first order of a control pair (its row names the two things in that order)."""
+    wide = scores.pivot_table(
+        index=["template_id", M + "is_control"], columns=M + "variant", values=SCORE
+    ).reset_index()
+    is_control = wide[M + "is_control"].astype(bool)
+    gap = np.where(is_control, wide["first"] - wide["second"], wide["higher"] - wide["lower"])
+    return pd.Series(gap, index=wide["template_id"])
+
+
 def build_role_swap(
     cache_dir: pathlib.Path = CACHE_DIR,
     out_dir: pathlib.Path = DEFAULT_OUT_DIR,
@@ -700,16 +711,7 @@ def build_role_swap(
     is_ctrl = [c for _, _, c in ROLE_SWAP_SPEC]
     y_idx = list(range(len(order)))
 
-    gaps = {}
-    for lbl, mdir in models:
-        wide = (
-            load_scores(mdir, "severity_role_swap")
-            .pivot_table(index=["template_id", M + "is_control"], columns=M + "variant", values=SCORE)
-            .reset_index()
-        )
-        ctrl_flag = wide[M + "is_control"].astype(bool)
-        g = np.where(ctrl_flag, wide["second"] - wide["first"], wide["higher"] - wide["lower"])
-        gaps[lbl] = pd.Series(g, index=wide["template_id"]).reindex(order)
+    gaps = {lbl: role_swap_gaps(load_scores(mdir, "severity_role_swap")).reindex(order) for lbl, mdir in models}
 
     # Wide horizontal_spacing + compact left margin completely eliminates header collisions!
     g = Grid(
@@ -761,7 +763,7 @@ def build_role_swap(
             type="line", x0=0.0, x1=0.0, y0=-0.5, y1=3.5, line=dict(color=SPINE, width=1.1), layer="above", **g.at(i)
         )
 
-        bar_colors = [TABNEG if v < 0 else (PAPER_GREY if c else TABHEAT) for v, c in zip(vals, is_ctrl)]
+        bar_colors = [PAPER_GREY if c else TABNEG if v < 0 else TABHEAT for v, c in zip(vals, is_ctrl)]
         fig.add_trace(
             go.Bar(
                 x=vals,

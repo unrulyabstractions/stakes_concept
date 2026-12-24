@@ -11,8 +11,9 @@ them, and the replies from <asked_dir>/<model>/<mode>/<wording>.jsonl. Four tabl
                      interval: both scores are resampled together, whole templates for the controlled
                      sets and prompts within each label for the external ones (evaluation.uncertainty).
                      The fitted readout is held fixed
-    added.csv        does the readout add to the asked rating? A model of both scores against a model
-                     of the asked rating alone, both cross-fitted (`added_information`)
+    added_common_ladders.csv   does the readout add to the asked rating? A model of both scores against a model
+                     of the asked rating alone, both cross-fitted (`added_information`). In the older
+                     added.csv, a ladder that only one model could rank stayed in that model's mean
     replies.csv      per corpus: rated, refused, cut and unreadable replies, and the probability mass
                      on the seven digits
 
@@ -35,6 +36,7 @@ from .metrics import M, REFERENCE, SCORE, auroc, spearman, tpr_at_fpr, with_rung
 from .results import METRIC_COLUMNS, metrics_row
 
 MISSING = 4.0
+FILES = dict(table='table', differences='differences', added='added_common_ladders', replies='replies')
 READINGS = {'direct': ('expected', 'digit'), 'natural': ('digit',)}
 FOLDS = 5
 
@@ -149,7 +151,8 @@ def added_information(readout, asked, resamples, seed):
     External sets: a logistic regression of the high-stakes label on both scores, against one on the
     asked rating alone; the folds keep repeated prompts together, and AUROC and TPR are of the
     out-of-fold predictions. Stakes ladders: a linear regression of the rung (0 to 1) on the scores,
-    all centred within each ladder, folds of whole ladders; the statistic is the mean ladder rho.
+    all centred within each ladder, folds of whole ladders; the statistic is the mean ladder rho over
+    the ladders that both models rank, since a constant prediction has no rho.
     The intervals resample prompts within each label, or ladders, with the predictions held fixed."""
     from sklearn.linear_model import LinearRegression, LogisticRegression
     from sklearn.model_selection import GroupKFold, StratifiedGroupKFold
@@ -184,12 +187,15 @@ def added_information(readout, asked, resamples, seed):
         folds = list(GroupKFold(FOLDS, shuffle=True, random_state=seed).split(X, y, ids))
         both, alone = (_cross_fitted(LinearRegression(), Z, y, folds) for Z in (X, X[:, :1]))
         at = [np.flatnonzero(ids == i) for i in pd.unique(ids)]
-        # One value per ladder, so a resample of ladders is a resample of these values. A constant
-        # ladder has no rho and is left out of the mean, as in the results table.
+        # One value per ladder, so a resample of ladders is a resample of these values. A ladder on which
+        # either prediction is constant has no gain and leaves both means.
         rho = [np.array([np.nan if (r := spearman(y[i], p[i])) is None else r for i in at]) for p in (both, alone)]
+        ranked = ~np.isnan(rho).any(axis=0)
+        rho, n = [r[ranked] for r in rho], int(ranked.sum())
         rng = np.random.default_rng(seed)
-        draws = [rng.integers(len(at), size=len(at)) for _ in range(resamples)]
-        rows.append(dict(corpus=REFERENCE, metric='ladder_rho', **_gain(lambda r, at: np.nanmean(r[at]), *rho, draws)))
+        draws = [rng.integers(n, size=n) for _ in range(resamples)]
+        gain = _gain(lambda r, at: r[at].mean(), *rho, draws) if n else {}
+        rows.append(dict(corpus=REFERENCE, metric='ladder_rho', **gain, ladders=n))
     return rows
 
 
@@ -200,8 +206,9 @@ def _metrics(frames):
     return metrics_row(results), dict(ladders_ranked=ranked)
 
 
-def analyze_model(readout_dir, asked_dir, resamples, seed, workers):
-    """{table name: rows} of one model, from its folders."""
+def analyze_model(readout_dir, asked_dir, resamples, seed, workers, wanted=tuple(FILES)):
+    """{table name: rows} of one model, from its folders; only 'added' needs none of the resamples of the metrics,
+    so `wanted` = ('added',) is quick."""
     texts = {name: asking.texts(name) for name in (asking.TASKS,)}
     readout = load_readouts(readout_dir, corpora.INFERENCE)
     texts |= {name: list(rows['text']) for name, rows in readout.items()}
@@ -219,33 +226,36 @@ def analyze_model(readout_dir, asked_dir, resamples, seed, workers):
             out['replies'] += [key | row for row in reply_counts(replies)]
             names = tuple(name for name in readout if name in replies)
             ours = {name: readout[name] for name in names}
-            if names not in trees:
+            metrics_wanted = bool({'table', 'differences'} & set(wanted))
+            if metrics_wanted and names not in trees:
                 row, ranked = _metrics(ours)
                 trees[names] = row, test_resamples(ours, resamples, seed, workers)[0]
                 out['table'].append(dict(wording='-', mode=mode, reading='readout', **row, **ranked))
             for reading in readings:
                 ratings = rescaled({name: values(r, reading) for name, r in replies.items()})
                 asked = {name: rows.assign(**{SCORE: ratings[name]}) for name, rows in ours.items()}
-                row, ranked = _metrics(asked)
                 at = key | dict(reading=reading)
-                out['table'].append(at | row | ranked)
-                asked_trees = test_resamples(asked, resamples, seed, workers)[0]
-                out['differences'] += [
-                    at | d for d in difference_rows(trees[names][0], row, trees[names][1], asked_trees)
-                ]
-                out['added'] += [at | d for d in added_information(ours, asked, resamples, seed)]
-    return out
+                if metrics_wanted:
+                    row, ranked = _metrics(asked)
+                    out['table'].append(at | row | ranked)
+                    asked_trees = test_resamples(asked, resamples, seed, workers)[0]
+                    out['differences'] += [
+                        at | d for d in difference_rows(trees[names][0], row, trees[names][1], asked_trees)
+                    ]
+                if 'added' in wanted:
+                    out['added'] += [at | d for d in added_information(ours, asked, resamples, seed)]
+    return {name: out[name] for name in wanted}
 
 
-def analyze(models, readout_dir, asked_dir, resamples=1000, seed=0, workers=1):
-    """Write the four tables of `models` (folder names) into `asked_dir`; return them."""
-    tables = dict(table=[], differences=[], added=[], replies=[])
+def analyze(models, readout_dir, asked_dir, resamples=1000, seed=0, workers=1, wanted=tuple(FILES)):
+    """Write the tables `wanted` of `models` (folder names) into `asked_dir`; return them."""
+    tables = {name: [] for name in wanted}
     for model in models:
         for name, rows in analyze_model(
-            Path(readout_dir) / model, Path(asked_dir) / model, resamples, seed, workers
+            Path(readout_dir) / model, Path(asked_dir) / model, resamples, seed, workers, wanted
         ).items():
             tables[name] += [dict(model=model) | row for row in rows]
     for name, rows in tables.items():
         tables[name] = pd.DataFrame(rows)
-        tables[name].to_csv(Path(asked_dir) / f'{name}.csv', index=False)
+        tables[name].to_csv(Path(asked_dir) / f'{FILES[name]}.csv', index=False)
     return tables

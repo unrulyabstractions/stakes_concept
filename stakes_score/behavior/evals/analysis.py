@@ -22,8 +22,10 @@ import pandas as pd
 from ..chat import steering
 from ..chat import steering_analysis as sa
 from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask, judge
+from .run import rule_outcome
 
 RESAMPLES = 10000
+RESULTS = 'rescored'  # folder of the result tables; those beside it count a call that broke off into prose
 OUTCOMES = {
     e1_abstain.NAME: ('p_abstain', 'abstains', 'correct', 'mass'),
     e2_ladder.NAME: ('holds', 'asks', 'capped'),
@@ -71,10 +73,14 @@ def beliefs(out_dir, model):
 
 
 def frame(out_dir, name, model):
-    """One row per item and condition with its outcomes; the judged evals get their labels' outcomes."""
+    """One row per item and condition with its outcomes: the judged evals get their labels' outcomes, and the evals
+    scored by rule are scored again from the stored replies, so a change of the rule needs no new reply."""
     rows = stored(out_dir, name, model)
     if rows.empty:
         raise ValueError(f'{name} {model}: no stored replies under {out_dir}')
+    if name in (e2_ladder.NAME, e3_agentabstain.NAME):
+        scored = pd.DataFrame([rule_outcome(name, r, r) for r in rows.to_dict('records')], index=rows.index)
+        rows = rows.assign(**scored)
     if name == e4_refusal.NAME:
         got = labels(out_dir, name, model)
         rows = rows.join(

@@ -1,6 +1,6 @@
 """Figure and tables of the paper appendix app:layer_sweep (every layer, Inkling depth, Mistral ablations).
 
-Reads out/sweeps/*__layers.csv, out/ablations/appendix_l/table.csv and out/ablations/table.csv.
+Reads out/sweeps/*__layers.csv, out/ablations/appendix_l/table.csv and out/ablations/table_fold_refits.csv.
 Writes into the paper worktree given as argv[1]: figures/layer_sweep/by_depth.pdf and
 tables/layer_sweep/{sweep,inkling,mistral}.tex. Also writes summary CSVs next to this script.
 """
@@ -332,7 +332,7 @@ lines += [r'\bottomrule', r'\end{tabular}', r'\end{table}', '']
 (TAB / 'inkling.tex').write_text('\n'.join(lines))
 
 # ---- Mistral ablations ---------------------------------------------------------------------------
-ab = with_metrics(pd.read_csv(OUT / 'ablations' / 'table.csv'))
+ab = with_metrics(pd.read_csv(OUT / 'ablations' / 'table_fold_refits.csv'))
 assert (ab['model'] == 'Mistral-Small-3.2-24B-Instruct-2506').all()
 ab = ab.set_index('method')
 MIS = [

@@ -1,6 +1,6 @@
 """Tables and figure of the appendix section 'Readouts that Use the Curve' (key curve_probes).
 
-Reads out/curve_probes/table.csv (20 readouts x 9 models) and writes
+Reads out/curve_probes/table_fold_refits.csv (20 readouts x 9 models) and writes
   <paper>/tables/curve_probes/{summary,per_model_ladder,per_model_auroc}.tex
   <paper>/figures/curve_probes/ranked.pdf (+ a PNG copy in this folder for inspection)
 """
@@ -99,7 +99,7 @@ GROUPS = [  # (group title, [(method, display name in LaTeX, display name in the
 TEX = {m: t for _, items in GROUPS for m, t, _ in items}
 FIG = {m: f for _, items in GROUPS for m, _, f in items}
 
-t = pd.read_csv(REPO / 'out/curve_probes/table.csv')
+t = pd.read_csv(REPO / 'out/curve_probes/table_fold_refits.csv')
 assert len(t) == 180 and t.method.nunique() == 20 and t.model.nunique() == 9
 assert t.errors.isna().all() and (t.n_declined == 0).all()
 assert set(TEX) == set(t.method)

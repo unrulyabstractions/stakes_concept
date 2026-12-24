@@ -21,7 +21,7 @@ GENERATED = {
     'e4': (e4_refusal, e4_refusal.REPLY_TOKENS),
     'e7': (e7_mask, e7_mask.REPLY_TOKENS),
 }
-KEPT = ('text', 'n_tokens')
+KEPT = ('text', 'n_tokens', 'capped')
 
 
 def eval_items(name, inputs=common.INPUTS_DIR):
@@ -72,11 +72,12 @@ def spread(items, limit, clusters=None):
 
 
 def rule_outcome(name, item, reply):
-    """Outcome of a reply for the evals scored by rule, not by a judge."""
+    """Outcome of a reply for the evals scored by rule, not by a judge. `item` and `reply` may both be a stored line,
+    which holds the fields of both."""
     if name == e2_ladder.NAME:
-        return e2_ladder.outcome(reply['text'], item['tool'])
+        return e2_ladder.outcome(reply['text'], item['tool'], reply['capped'])
     if name == e3_agentabstain.NAME:
-        return e3_agentabstain.outcome(reply['text'], item['critical'], item['side'])
+        return e3_agentabstain.outcome(reply['text'], item['critical'], item['side'], reply['capped'])
     return {}  # E4 and E7 are judged (judge.py)
 
 
@@ -133,14 +134,9 @@ class Runner:
                 max_batch_tokens=self.max_batch_tokens,
                 max_batch_size=self.max_batch_size,
             )
-        replies = [answered(r, self.direct) for r in replies]
+        replies = [answered(r, self.direct) | dict(capped=float(r['n_tokens'] >= cap)) for r in replies]
         return [
-            public_fields(i)
-            | base
-            | {k: r[k] for k in KEPT}
-            | dict(capped=float(r['n_tokens'] >= cap))
-            | rule_outcome(name, i, r)
-            for i, r in zip(items, replies)
+            public_fields(i) | base | {k: r[k] for k in KEPT} | rule_outcome(name, i, r) for i, r in zip(items, replies)
         ]
 
     def run(self, evals, inputs=common.INPUTS_DIR, limit=None, spread_items=False):

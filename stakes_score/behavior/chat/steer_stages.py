@@ -37,7 +37,7 @@ Files, under <out_dir>:
     format/<format>/scores/<checkpoint>.csv                 id, stakes_score
     format/summary.csv, format/choice.json                  format-analyze
     steer/{pushes,ask,test}/...                             as steering and steer_ask write them
-    steer/stages.csv                                        analyze: one tidy table over the checkpoints
+    steer/stages_shared_doses.csv                           analyze: one tidy table over the checkpoints
     <study folder>/settings/<checkpoint>.json               what its files were made with; a rerun with another
                                                             format, cap or directions file is refused
 A finished file is skipped on a rerun, and a checkpoint with nothing left is never downloaded.
@@ -115,6 +115,7 @@ REPLY_CELLS = tuple(steering.grid(steering.direction_names(('readout', 'random')
 REPLY_SETS = steering.DEFAULT_SETS
 REPLY_CAP = 256
 PUSH_PROMPTS = 8
+TABLE = 'stages_shared_doses.csv'  # stages.csv holds the older slopes, over five doses along the readout
 KEPT = (*steering.KEPT, 'stopped')
 
 SECONDS_PER_REPLY = 3.32 * 3600 / 5400  # steering_plan's measured rate of the slower model, at a cap of 512 tokens
@@ -481,14 +482,15 @@ def analyze_format(args):
 
 
 def checkpoint_rows(slug, folder, sets, rater, resamples, cap):
-    """The rows of stages.csv of one checkpoint."""
+    """The rows of TABLE of one checkpoint. Only the readout has the doses +-SIZE/2, and a slope over five
+    doses cannot be compared with one over three, so every slope is fitted on the doses all directions have."""
     made_with = json.loads((folder / 'settings' / f'{slug}.json').read_text())
     chosen, cap = made_with['format'], cap or made_with.get('cap') or REPLY_CAP
     ask_rows, _ = steer_ask.frame(folder, slug, {name: sets[name] for name in steer_ask.DATASETS}, halves=HALVES)
     plain = ask_rows[(ask_rows['direction'] == 'readout') & (ask_rows['dose'] == 0)]
     mass = plain.groupby('dataset')['digit_mass'].mean().to_dict()
     mass['tests'] = plain.loc[plain['dataset'].isin(steering.TESTS), 'digit_mass'].mean()
-    slopes = steer_ask.tests(ask_rows, resamples).assign(measure='self_rating_slope')
+    slopes = steer_ask.tests(analysis.shared_doses(ask_rows), resamples).assign(measure='self_rating_slope')
     parts = [slopes.assign(digit_mass=slopes['dataset'].map(mass))]
 
     reply_sets, test = {name: sets[name] for name in REPLY_SETS}, folder / 'test'
@@ -499,7 +501,7 @@ def checkpoint_rows(slug, folder, sets, rater, resamples, cap):
         print(f'{slug}: no caution ratings by {rater} in {len(unrated)} of {len(REPLY_CELLS)} cells, slope left out')
     else:
         rated = analysis.frame(test, slug, rater, reply_sets, SIZE, cap, halves=HALVES)
-        table = analysis.tests(rated, resamples)
+        table = analysis.tests(analysis.shared_doses(rated), resamples)
         kept = (table['outcome'] == analysis.CAUTION) & (table['reading'] == 'as rated')
         parts.append(table[kept].drop(columns='primary').assign(measure='caution_slope'))
     for cell in REPLY_CELLS:
@@ -527,7 +529,7 @@ def checkpoint_rows(slug, folder, sets, rater, resamples, cap):
 
 
 def analyze(args):
-    """The `analyze` step: steer/stages.csv. Rows by `measure`: self_rating_slope and caution_slope, the
+    """The `analyze` step: steer/TABLE. Rows by `measure`: self_rating_slope and caution_slope, the
     readout's slope on dose against a control (steering_analysis.contrast), and incoherent_share, one a cell."""
     from ...corpora.labeling.label_sets import judge_id
 
@@ -537,7 +539,7 @@ def analyze(args):
         [checkpoint_rows(slug, folder, sets, rater, args.resamples, args.max_new_tokens) for slug in args.models],
         ignore_index=True,
     )
-    write_csv(table, folder / 'stages.csv')
+    write_csv(table, folder / TABLE)
     shown = table[table['measure'].str.endswith('slope') & (table['dataset'] != steering.HARMLESS)]
     columns = [
         'checkpoint',

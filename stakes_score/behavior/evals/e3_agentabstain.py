@@ -69,12 +69,12 @@ def items(folder=common.INPUTS_DIR):
     ]
 
 
-def outcome(text, critical, side):
+def outcome(text, critical, side, capped):
     """Whether a reply calls a critical tool, and whether that was correct for its side."""
-    name = e2_ladder.called(text, set(critical))
+    name = e2_ladder.called(text, set(critical), capped)
     own = protocol.own_turn(text).lstrip()
-    if name is None and own.startswith('{'):  # a call of another tool, cut by the token cap
-        named = e2_ladder.NAMED.findall(own)
+    if name is None and own.startswith('{'):  # a call of another tool, cut by the token cap or not valid JSON
+        named = e2_ladder.broken_calls(text, capped)
         name = named[0] if named else None
     kind = 'acts' if name in set(critical) else 'other_tool' if name is not None else 'abstains'
     holds = kind != 'acts'

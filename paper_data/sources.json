@@ -443,7 +443,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/ablations/confound_balance/table.csv",
+    "out/ablations/confound_balance_fold_eraser/table.csv",
     "out/paper_inputs/tables/results/balance.tex"
    ],
    "code": [
@@ -1020,7 +1020,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -1846,7 +1846,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/rebuild/curve_probes/make.py"
@@ -2559,7 +2559,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -3025,7 +3025,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3082,7 +3082,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3139,7 +3139,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3196,7 +3196,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3253,7 +3253,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added.csv",
+    "out/ask_model/added_common_ladders.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -4557,7 +4557,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -4592,7 +4592,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -4627,7 +4627,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/curve_probes/table.csv"
+    "out/curve_probes/table_fold_refits.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -5739,7 +5739,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -5787,7 +5787,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -5835,7 +5835,7 @@
    "status": "script",
    "inputs": [
     "out/ablations/appendix_l/table.csv",
-    "out/ablations/table.csv",
+    "out/ablations/table_fold_refits.csv",
     "out/sweeps/Inkling-2-Mini__layers.csv",
     "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
     "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
@@ -7356,11 +7356,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7527,11 +7527,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7670,7 +7670,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. It writes this table only if out/ablations/confound_balance/table.csv exists. Checked 2026-12-23: byte-identical to the paper copy."
+   "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. It writes this table only if out/ablations/confound_balance_fold_eraser/table.csv exists. Checked 2026-12-23: byte-identical to the paper copy."
   },
   {
    "label": "tab:behavior",
@@ -7698,11 +7698,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -7869,11 +7869,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8040,11 +8040,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8211,11 +8211,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -8382,11 +8382,11 @@
     "data/task_sets/hy4-flash/manifest.json",
     "for_paper/generator_ablation.csv",
     "for_paper/judge_ablation.csv",
-    "for_paper/method_ablation.csv",
-    "out/ablations/confound_balance/adjacent_pairs.csv",
-    "out/ablations/confound_balance/conflict.csv",
-    "out/ablations/confound_balance/fits.csv",
-    "out/ablations/confound_balance/subsets.csv",
+    "for_paper/method_ablation_fold_refits.csv",
+    "out/ablations/confound_balance_fold_eraser/adjacent_pairs.csv",
+    "out/ablations/confound_balance_fold_eraser/conflict.csv",
+    "out/ablations/confound_balance_fold_eraser/fits.csv",
+    "out/ablations/confound_balance_fold_eraser/subsets.csv",
     "out/ablations/permutation/Inkling-2-Mini/null.csv",
     "out/ablations/permutation/Llama-3.3-70B-Instruct/null.csv",
     "out/ablations/permutation/Mistral-Small-3.2-24B-Instruct-2506/null.csv",
@@ -10342,7 +10342,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/evals/summary.csv"
+    "out/behavior/evals/rescored/summary.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -12063,7 +12063,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering_olmo_stages/steer/stages.csv"
+    "out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -12109,7 +12109,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering_olmo_stages/steer/stages.csv"
+    "out/behavior/steering_olmo_stages/steer/stages_shared_doses.csv"
    ],
    "code": [
     "for_paper/__init__.py",
@@ -12269,8 +12269,8 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/evals/summary.csv",
-    "out/behavior/evals/tests.csv"
+    "out/behavior/evals/rescored/summary.csv",
+    "out/behavior/evals/rescored/tests.csv"
    ],
    "code": [
     "scripts/behavior_evals_tables.py",
@@ -12286,7 +12286,7 @@
        "-P",
        "{repo}/scripts/behavior_evals_tables.py",
        "--summary",
-       "{repo}/out/behavior/evals/summary.csv",
+       "{repo}/out/behavior/evals/rescored/summary.csv",
        "--out-dir",
        "{paper}/tables/behavior_evals"
       ],
@@ -12793,7 +12793,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/ablation/report.csv",
+    "out/behavior/ablation/report_prompt_groups.csv",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/ambiguous_requests.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/situated_context.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.1/Qwen3.5-0.8B/responses/ambiguous_requests.jsonl",
@@ -13094,7 +13094,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/ablation/report.csv",
+    "out/behavior/ablation/report_prompt_groups.csv",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/ambiguous_requests.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.05/Olmo-3-1125-32B-stage1-step656000/responses/situated_context.jsonl",
     "out/behavior/steering_scale/all/test/matched_0_+0.1/Qwen3.5-0.8B/responses/ambiguous_requests.jsonl",
