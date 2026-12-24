@@ -102,7 +102,7 @@ def main(out: str) -> None:
         '    \\emph{Ours:} the stakes probe fitted on our prompts.',
         '    \\emph{+ their set:} the stakes probe refitted with their training set added.',
         '    \\emph{Their set only:} the stakes probe fitted on their training set alone.',
-        '    Bold marks the highest of our three fits in each model.',
+        '    Bold marks the highest of our three fits in each model before rounding.',
         '    The last block gives the order correlation, the mean Spearman correlation between the score and the designed order over the scenarios of the \\evalset{Stakes ladder} set.',
         f'    We fit all three probes on activations that we extracted separately from those of the main results, so the values of Ours differ from those of the stakes probe in Tables~\\ref{{tab:ladder}} and~\\ref{{tab:external_full}} by at most {gap}.%',
         "}",

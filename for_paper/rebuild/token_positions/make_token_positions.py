@@ -350,7 +350,7 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{The stakes probe fitted with reasoning disabled, applied at token positions in the chain of thought.}',
-    r'    For each model, we fit one probe at the last prompt token with reasoning disabled, and we apply it unchanged at each token position of the same prompts with reasoning enabled.',
+    r'    For each model, we fit one probe at the last prompt token with reasoning disabled where the chat template allows it, and we apply it unchanged at each token position of the same prompts with reasoning enabled.',
     r'    \emph{Off}, \emph{On}: the last prompt token with reasoning disabled and with reasoning enabled.',
     r'    \emph{Close}: the token that closes the chain of thought.',
     r'    \emph{Pre}: the last token of the chain of thought before that token.',

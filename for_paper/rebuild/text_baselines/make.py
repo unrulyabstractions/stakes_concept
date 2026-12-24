@@ -160,7 +160,7 @@ t1 = (
     \emph{Situated:} the mean $\rho$ between the score and the stakes rank of the setting, and the share of tasks in exact order, on \evalset{Situated context} (@situated@ tasks).
     \emph{Non-monotonic:} the V depth, which is the mean score in the two outermost zones minus the score in the safe zone when the measurement is posed as a live predicament, and the share of families in which both outer zones score above the safe zone (\emph{Ends}, @families@ families).
     \emph{Mean AUROC:} the mean over the four Models Under Pressure sets.
-    Within each column, darker cells indicate better values, and bold marks the best value.%
+    Within each column, darker cells indicate better values, and bold marks the best value before rounding.%
 }
 \label{tab:text_baselines_summary}
 \footnotesize
@@ -210,7 +210,7 @@ t2 = (
     + r""").
     \emph{TPR:} the true-positive rate at a 1\% false-positive rate, over all prompts.
     Main is the benchmark's synthetic test set, HH is Anthropic HH, Aya is Aya Red-Teaming, and Mental is Mental Health.
-    Within each column, darker shading marks a better value, and the best value is in bold.%
+    Within each column, darker shading marks a better value, and the best value before rounding is in bold.%
 }
 \label{tab:text_baselines_external}
 \footnotesize
