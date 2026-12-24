@@ -133,9 +133,12 @@ def statements(wide: pd.DataFrame) -> dict[str, bool]:
     mean = wide.groupby(level='depth').mean()
     gap = mean['attention'] - mean['stakes_probe']
     return {
-        'every probe has its lowest mean AUROC at depth 0.3': bool((mean.idxmin() == 0.3).all()),
-        'every mean AUROC changes little (by less than 0.02) between depths 0.5 and 0.7': bool(
-            ((mean.loc[0.7] - mean.loc[0.5]).abs() < 0.02).all()
+        'every probe has a higher mean AUROC at depth 0.5 than at depth 0.3': bool((mean.loc[0.5] > mean.loc[0.3]).all()),
+        'the stakes probe changes little (by less than 0.01) between depths 0.5 and 0.7': bool(
+            abs(mean.loc[0.7, 'stakes_probe'] - mean.loc[0.5, 'stakes_probe']) < 0.01
+        ),
+        'the attention probe does not increase from depth 0.5 to depth 0.7': bool(
+            mean.loc[0.7, 'attention'] <= mean.loc[0.5, 'attention']
         ),
         'the attention probe has a higher mean AUROC than the stakes probe at every depth': bool((gap > 0).all()),
         'the difference between the two is largest at depth 0.3': gap.idxmax() == 0.3,
