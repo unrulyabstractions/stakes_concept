@@ -205,7 +205,7 @@ write(
         ['Transfer of random directions, 95th percentile of the mean AUROC'],
         line('Covariance with random task labels', rand['task_label_covariance']),
         line('Uniform in the principal coordinates', rand['raw_isotropic']),
-        line('Equal weight on every principal axis', rand['whitened_isotropic']),
+        line('Equal variance from every principal axis', rand['whitened_isotropic']),
     ],
 )
 print(
