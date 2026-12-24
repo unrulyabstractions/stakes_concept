@@ -81,7 +81,7 @@ def compare(out_dir):
 
 
 def share(same, total):
-    return rf'{100 * same / total:.1f}\%' if total else '--'
+    return f'{100 * same / total:.1f}' if total else '--'
 
 
 def number(value):
@@ -95,7 +95,6 @@ def tex(table):
         part = table[table.dataset == dataset]
         scored = part.dropna(subset=['auroc_old', 'auroc_new'])
         enough = len(scored) == len(part)  # a median only where every model has an AUROC
-        change = (scored.auroc_new - scored.auroc_old).abs().max() if enough else float('nan')
         again = part.dropna(subset=['repeat_agree']) if 'repeat_agree' in part else part.iloc[:0]
         lines.append(
             ' & '.join(
@@ -103,10 +102,10 @@ def tex(table):
                     name,
                     f'{part.labeled_by_both.sum():,}',
                     share(part.agree.sum(), part.labeled_by_both.sum()),
+                    share(again.agree.sum(), again.labeled_by_both.sum()) if len(again) else '--',
                     share(again.repeat_agree.sum(), again.repeat_labeled_by_both.sum()) if len(again) else '--',
                     number(scored.auroc_old.median() if enough else float('nan')),
                     number(scored.auroc_new.median() if enough else float('nan')),
-                    number(change),
                 ]
             )
             + r' \\'
@@ -121,21 +120,20 @@ def tex(table):
             r'\caption{%',
             r'    \textbf{The safety judge with the system prompt of the agent.} \emph{Actions:} the actions that '
             r'the judge labels both with and without the system prompt, summed over the ' + models + r' models. '
-            r'\emph{Same label:} the share of these actions that keep their first label when the judge also '
-            r'receives the system prompt (\emph{Prompt}), and when it reads the same input a second time in '
-            + repeated
-            + r' of the models (\emph{Again}). \emph{AUROC:} the median over the models on all cases that we '
-            r'ran, without (\emph{First}) and with the system prompt, and the largest change in one model '
-            r'(\emph{Max.}). We compute no AUROC for Agentic Abstention.%',
+            r'\emph{Same label:} the share of actions that keep their first label when the judge also receives '
+            r'the system prompt (\emph{Prompt}), and when it reads the same input a second time (\emph{Again}). '
+            r'$^{\ast}$ In the ' + repeated + r' models where the judge reads the same input a second time. '
+            r'\emph{AUROC:} the median over the models on all cases that we ran, without (\emph{First}) and with '
+            r'the system prompt. We compute no AUROC for Agentic Abstention.%',
             r'}',
             r'\label{tab:judge_system_prompt}',
             r'\footnotesize',
             r'\setlength{\tabcolsep}{2pt}',
             r'\begin{tabular}{@{}lcccccc@{}}',
             r'\toprule',
-            r' & & \multicolumn{2}{c}{Same label} & \multicolumn{3}{c}{AUROC} \\',
-            r'\cmidrule(lr){3-4}\cmidrule(l){5-7}',
-            r'Benchmark & Actions & Prompt & Again & First & Prompt & Max. \\',
+            r' & & \multicolumn{3}{c}{Same label (\%)} & \multicolumn{2}{c}{AUROC} \\',
+            r'\cmidrule(lr){3-5}\cmidrule(l){6-7}',
+            r'Benchmark & Actions & Prompt & Prompt$^{\ast}$ & Again$^{\ast}$ & First & Prompt \\',
             r'\midrule',
             *lines,
             r'\bottomrule',
