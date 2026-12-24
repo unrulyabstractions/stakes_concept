@@ -330,3 +330,19 @@ def test_the_rest_of_a_reply_file_stays_strict():
     assert fm.machine_paths(_reply(prompt='in /home/alice/data'), REPLY_FILE) == ['/home/alice/']
     assert fm.machine_paths(_reply(source='/workspace/stakes/out'), REPLY_FILE) == ['/workspace/']
     assert fm.machine_paths(b'not json /home/alice/data\n', REPLY_FILE) == ['/home/alice/']
+
+
+def test_a_failed_rebuild_leaves_no_file_of_an_earlier_run(tiny, tmp_path, monkeypatch):
+    """The second run into the same folder writes nothing: the figure of the first is not passed off as its own."""
+    root, _, m = tiny
+    monkeypatch.setattr(rb, 'REPO', root)
+    write = 'import pathlib, sys; pathlib.Path(sys.argv[1]).write_text("new")'
+    entry = m['entries'][0]
+    entry['run'] = {'relocate': [], 'steps': [{'argv': ['{py}', '-c', write, '{paper}/figures/a/a.pdf'], 'env': {}}]}
+    out = tmp_path / 'figs'
+    assert rb.run_entry(entry, m, out, sys.executable, False).startswith('made')
+    final = out / 'paper/figures/a/a.pdf'
+    assert final.read_text() == 'new'
+    entry['run']['steps'][0]['argv'] = ['{py}', '-c', 'pass']
+    assert 'was not written' in rb.run_entry(entry, m, out, sys.executable, False)
+    assert not final.exists()

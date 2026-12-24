@@ -45,6 +45,11 @@ def tokens(tokenizer, text):
     return len(tokenizer(text, add_special_tokens=False)['input_ids'])
 
 
+def rough_tokens(text):
+    """The tokens of `text` without a tokenizer: a quarter of its bytes, as mup_train.cache_probe counts them."""
+    return len(text.encode()) / 4
+
+
 def dry_run(prompts, sample):
     from stakes_score import llm
     from stakes_score.llm.estimate import input_tokens_bound
@@ -56,7 +61,7 @@ def dry_run(prompts, sample):
         tokenizer = AutoTokenizer.from_pretrained(STAND_IN_TOKENIZER, local_files_only=True)
     except Exception as error:  # noqa: BLE001 (the count is optional)
         tokenizer = None
-        print(f'no local tokenizer ({error!r}); byte bound only')
+        print(f'no local tokenizer ({error!r}); a token is counted as four bytes')
     system = mup_train.INSTRUCTIONS
     print(
         f'system block: {len(system.encode()):,} bytes'
@@ -67,14 +72,14 @@ def dry_run(prompts, sample):
         conversation = mup_train.messages(prompt['text'])
         user = conversation[1]['content']
         counted = tokens(tokenizer, user) if tokenizer else None
-        user_tokens.append(counted if counted is not None else len(user.encode()))
+        user_tokens.append(counted if counted is not None else rough_tokens(user))
         print(
             f'  {prompt["id"]}: user turn {len(user.encode()):,} bytes, '
             f'{counted if counted is not None else "-"} tokens; request bound '
             f'{input_tokens_bound(conversation):,} tokens'
         )
     n = len(prompts)
-    system_tokens = tokens(tokenizer, system) if tokenizer else len(system.encode())
+    system_tokens = tokens(tokenizer, system) if tokenizer else rough_tokens(system)
     mean_user = sum(user_tokens) / len(user_tokens)
     print(f'{n:,} prompts; mean user turn {mean_user:.0f} tokens over the sample')
     for name, price in (('synchronous', chosen.price), ('batch', chosen.batch_price)):

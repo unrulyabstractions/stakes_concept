@@ -34,8 +34,8 @@ WORDS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
 
 
 def word(n):
-    """A count up to ten as a word, for a caption."""
-    return WORDS[n]
+    """A count for a caption: a word up to ten, a numeral above."""
+    return WORDS[n] if n < len(WORDS) else str(n)
 
 
 def listed(names):

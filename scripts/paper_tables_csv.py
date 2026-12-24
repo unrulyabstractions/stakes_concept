@@ -5,7 +5,8 @@
 
 --table19 gets the layout of the paper's "Complete readout on the external datasets": one row
 per set and metric (AUROC, TPR at 1% FPR, rho over all prompts and within the high and low
-labels, gap, AUROC per language), intervals as "0.91 [0.87, 0.94]". --tables-dir gets one CSV per
+labels, gap, AUROC per language), intervals as "0.91 [0.87, 0.94]". A number below 0.01, and a p value
+below 0.1, keeps up to four significant digits. --tables-dir gets one CSV per
 other table of <manuscript>/<section>/values.json, flattened: one row per path inside the table,
 one column per model; a value that names no model is repeated in every model's column.
 A missing value is written as "missing", never as an empty cell, and reported.
@@ -34,21 +35,29 @@ METRICS = (
 MISSING = 'missing'
 
 
-def fmt(value):
-    """'0.91 [0.87, 0.94]' for an interval, '0.25' for a number, the text of anything else."""
+def fmt(value, small=0.01):
+    """'0.91 [0.87, 0.94]' for an interval, '0.25' for a number, the text of anything else. A number below
+    `small` has four significant digits, since two decimals would hide its size or its sign."""
     if isinstance(value, dict) and 'value' in value:
         if value['value'] is None:
             return MISSING
+        point = fmt(value['value'], small)
         if value.get('lower') is None or value.get('upper') is None:
-            return f'{value["value"]:.2f}'
-        return f'{value["value"]:.2f} [{value["lower"]:.2f}, {value["upper"]:.2f}]'
+            return point
+        return f'{point} [{fmt(value["lower"], small)}, {fmt(value["upper"], small)}]'
     if isinstance(value, bool) or value is None:
         return MISSING if value is None else str(value)
     if isinstance(value, float):
-        return f'{value:.4g}' if abs(value) < 0.01 and value != 0 else f'{value:.2f}'
+        return f'{value:.4g}' if 0 < abs(value) < small else f'{value:.2f}'
     if isinstance(value, (list, tuple)):
-        return '; '.join(fmt(v) for v in value)
+        return '; '.join(fmt(v, small) for v in value)
     return str(value)
+
+
+def is_p(path):
+    """Whether the row `path` ('cosine_fit / p') holds p values."""
+    name = path.rsplit(' / ', 1)[-1]
+    return name in ('p', 'p_value') or name.startswith('p_')
 
 
 def table19(values, models):
@@ -90,7 +99,7 @@ def generic(table, models):
             cells[path] = {}
             order.append(path)
         for m in [model] if model else models:
-            cells[path][m] = fmt(value)
+            cells[path][m] = fmt(value, 0.1 if is_p(path) else 0.01)
     rows = [[path] + [cells[path].get(m, MISSING) for m in models] for path in order]
     return ['row'] + list(models), rows
 

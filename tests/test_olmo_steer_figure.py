@@ -107,3 +107,8 @@ def test_main_writes_the_figure_and_the_table(osf, table, tmp_path):
         'olmo_steer.png',
         'olmo_steer_table.tex',
     }
+
+
+def test_the_caption_writes_counts_above_ten_as_numerals(osf, table):
+    text = '\n'.join(osf.caption(osf.checkpoints(table.assign(of=table['of'].replace(6, 12)))))
+    assert 'over 11 random directions' in text and 'among these 12 directions' in text
