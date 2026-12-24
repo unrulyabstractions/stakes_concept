@@ -2,14 +2,14 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "dcf7d59568db035d225336627fc36ef762aafa7c",
+ "hf_revision": "c8d1189757b509df4529cb4b85a25f7ac2fbffc5",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 186,
-  "files": 1670,
-  "bytes": 333691563,
+  "entries": 189,
+  "files": 1709,
+  "bytes": 333987888,
   "restricted": 36,
-  "data_not_on_hub": 23,
+  "data_not_on_hub": 69,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -182,11 +182,7 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "data/steering/Qwen3.8-27B.npz",
-    "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
-    "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl",
-    "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
-    "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl",
+    "data/steering_nodefl/Qwen3.8-27B.npz",
     "out/behavior/steering/all/ask/unsteered/Qwen3.8-27B/ambiguous_requests.jsonl",
     "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
     "out/behavior/steering/all/test/matched_0_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
@@ -205,18 +201,23 @@
     "out/behavior/steering/all/test/random_1_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/random_1_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/random_1_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
-    "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
-    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
-    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
-    "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl",
-    "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
-    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
-    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
-    "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
     "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/responses/situated_context.jsonl",
-    "out/behavior/steering/all/tests.csv",
+    "out/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
+    "out/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl",
+    "out/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
+    "out/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl",
+    "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv",
+    "out/behavior/steering_nodefl/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl",
+    "out/behavior/steering_nodefl/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
+    "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
+    "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl",
+    "out/behavior/steering_nodefl/all/tests.csv",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.npy",
     "out/hf_stage/activations/other_captures/runpod-jkyg0d0ih419ds/sites/Qwen3.8-27B/activations/behavior_chat/ambiguous_requests.pt",
     "out/paper_tables/core/Qwen3.8-27B/bcpc/model.npz",
@@ -245,16 +246,22 @@
     "for_paper/design/theme.py",
     "for_paper/headline/make_headline.py",
     "for_paper/headline/make_headline_geo.py",
+    "for_paper/steering_runs.py",
     "for_paper/style.py",
     "stakes_score/__init__.py",
     "stakes_score/activations.py",
+    "stakes_score/asking.py",
     "stakes_score/behavior/__init__.py",
     "stakes_score/behavior/chat/__init__.py",
     "stakes_score/behavior/chat/analysis.py",
     "stakes_score/behavior/chat/caution.py",
     "stakes_score/behavior/chat/datasets.py",
     "stakes_score/behavior/chat/run.py",
+    "stakes_score/behavior/chat/steer_ask.py",
+    "stakes_score/behavior/chat/steer_rerun.py",
     "stakes_score/behavior/chat/steering.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/chat/steering_plan.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -331,10 +338,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "Headline figure (paper commit 3d7d0c8). make_headline_geo.py imports make_headline.py and reads the steering replies, their caution ratings, the pushes, tests.csv, the Qwen3.8 27B fit chain and the cached request activation. Needs torch. Also reads the self-ratings under ask/ and the situated_context replies. Those 8 files are not on the Hub yet, and the Hub copies of the Qwen3.8 27B caution ratings and tests.csv are older than the ones that drew the paper copy, so the entry rebuilds from the Hub only after the next upload. Checked 2026-12-18 from the local inputs: identical 80 dpi rasters.",
+   "notes": "make_headline_geo.py imports make_headline.py and reads, through for_paper/steering_runs.py, the replies, caution ratings and self-ratings of Qwen3.8 27B along the stakes direction and under the controls, the pushes, tests.csv, the fit chain and the cached request activation. Needs torch.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 17537044
+   "input_bytes": 17510348
   },
   {
    "label": "fig:pipeline",
@@ -986,7 +993,7 @@
    "notes": "Olmo 3 32B training figure: the curve through the level centroids at each checkpoint, against the range of the nine paper models. One run of for_paper/design/fig_olmo_stages.py writes olmo_stages, olmo_transfer and olmo_shape into $DESIGN_FIGS; the second step copies this one to the paper path.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 23801
+   "input_bytes": 23798
   },
   {
    "label": "fig:olmo_stages",
@@ -1034,7 +1041,7 @@
    "notes": "Redesigned figure. One run of for_paper/design/fig_olmo_stages.py (in git, follows for_paper/design/DESIGN.md) writes olmo_stages, olmo_transfer and olmo_shape into $DESIGN_FIGS from out/olmo_stages/table.csv and the two curve-shape tables; the second step copies olmo_stages.pdf to the paper path.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 23801
+   "input_bytes": 23798
   },
   {
    "label": "fig:olmo_transfer",
@@ -1082,7 +1089,7 @@
    "notes": "Olmo 3 32B training figure: the cosine of each checkpoint probe with the released Instruct probe, and the Instruct probe read on each checkpoint. One run of for_paper/design/fig_olmo_stages.py writes olmo_stages, olmo_transfer and olmo_shape into $DESIGN_FIGS; the second step copies this one to the paper path.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 23801
+   "input_bytes": 23798
   },
   {
    "label": "fig:ask_model_paired",
@@ -1845,7 +1852,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "fig:curve_geometry_arrows",
@@ -1901,7 +1908,7 @@
    "notes": "Same script as the other curve_geometry outputs; this figure reads the per-model geometry npz files.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "fig:curve_geometry_readouts",
@@ -1957,7 +1964,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "fig:curve_probes_ranked",
@@ -3647,6 +3654,52 @@
    "input_bytes": 34098343
   },
   {
+   "label": "tab:stated_preference",
+   "paper_file": "tables/ask_model/stated_preference.tex",
+   "included_from": "app/ask_model.tex",
+   "part": "app1",
+   "script": "for_paper/stated_preference_table.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/stated_preference/Mistral-Small-3.2-24B-Instruct-2506/summary.json",
+    "out/stated_preference/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/summary.json",
+    "out/stated_preference/Qwen3.8-27B/summary.json",
+    "out/stated_preference/Qwen4-35B-A3B/summary.json",
+    "out/stated_preference/gemma-4-31B-it/summary.json"
+   ],
+   "code": [
+    "for_paper/__init__.py",
+    "for_paper/mup_refit_table.py",
+    "for_paper/rebuild/latex_table.py",
+    "for_paper/stated_preference_table.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/stated_preference_table.py",
+       "--paper",
+       "{paper}",
+       "--csv",
+       "{out}/stated_preference.csv"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Reads out/stated_preference/<model>/summary.json of every model that has one, which stated_preference.py analyze writes. The step also writes for_paper/stated_preference.csv, here into the work folder.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 89656
+  },
+  {
    "label": "tab:composition",
    "paper_file": "tables/controlled/composition.tex",
    "included_from": "app/controlled_full.tex",
@@ -3899,7 +3952,7 @@
    "notes": "One run writes three tables. It counts the prompts of the corpora in stakes_score/corpora, which are in git. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 831488
+   "input_bytes": 831902
   },
   {
    "label": "tab:ladder",
@@ -4697,7 +4750,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "tab:curve_geometry_dimension",
@@ -4753,7 +4806,7 @@
    "notes": "scripts/olmo_curve_shape.py (in git) cites these tables' measures for the Olmo checkpoints but writes only to out/olmo_stages/curve_shape/, not to the paper. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "tab:curve_geometry_readouts",
@@ -4809,7 +4862,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "tab:curve_geometry_shape",
@@ -4865,7 +4918,7 @@
    "notes": "scripts/olmo_curve_shape.py (in git) cites these tables' measures for the Olmo checkpoints but writes only to out/olmo_stages/curve_shape/, not to the paper.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "tab:curve_geometry_shift",
@@ -4921,7 +4974,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 584083
+   "input_bytes": 584130
   },
   {
    "label": "tab:curve_probes_auroc",
@@ -5225,7 +5278,7 @@
    "notes": "One run writes three tables. It counts the tasks of the training corpus, which is in git. The script names the example tasks and checks their levels. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 831488
+   "input_bytes": 831902
   },
   {
    "label": "tab:external_full",
@@ -6776,15 +6829,94 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering/all/Qwen3.8-27B__by_dose.csv",
-    "out/behavior/steering/all/claims.csv",
-    "out/behavior/steering/all/gemma-4-31B-it__by_dose.csv",
-    "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
-    "out/behavior/steering/all/pushes/gemma-4-31B-it__test.csv",
-    "out/behavior/steering/all/tests.csv"
+    "out/behavior/steering_nodefl/all/Qwen3.8-27B__by_dose.csv",
+    "out/behavior/steering_nodefl/all/claims.csv",
+    "out/behavior/steering_nodefl/all/gemma-4-31B-it__by_dose.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv",
+    "out/behavior/steering_nodefl/all/tests.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
-    "for_paper/rebuild/behavior/steering_dose.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/behavior/steering_dose.py",
+    "for_paper/steering_runs.py",
+    "stakes_score/__init__.py",
+    "stakes_score/activations.py",
+    "stakes_score/asking.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/analysis.py",
+    "stakes_score/behavior/chat/caution.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/behavior/chat/run.py",
+    "stakes_score/behavior/chat/steer_ask.py",
+    "stakes_score/behavior/chat/steer_rerun.py",
+    "stakes_score/behavior/chat/steering.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/chat/steering_plan.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/labeling/__init__.py",
+    "stakes_score/corpora/labeling/label_sets.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/cot.py",
+    "stakes_score/decoding.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/models.py",
+    "stakes_score/progress.py",
+    "stakes_score/results.py",
+    "stakes_score/runs.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -6803,11 +6935,11 @@
     ]
    },
    "side_writes": [],
-   "notes": "Writes .pdf and .png at the given stem. Steering is being rerun by another agent (out/behavior/steering), so these inputs may change.",
+   "notes": "Writes .pdf and .png at the given stem, from the folder that for_paper/steering_runs.py names STEERED.",
    "in_paper": false,
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 149646
+   "input_bytes": 337879
   },
   {
    "label": "fig:severity_people_arc",
@@ -7908,7 +8040,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:balance",
@@ -8082,7 +8214,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. It writes this table only if out/ablations/confound_balance/table.csv exists. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:behavior",
@@ -8256,7 +8388,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:chat_sets",
@@ -8430,7 +8562,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:multi_turn",
@@ -8604,7 +8736,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:robustness",
@@ -8778,7 +8910,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. This table also reads three CSVs under for_paper/, which are on the Hub and not in git. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:shuffled",
@@ -8952,7 +9084,7 @@
    "notes": "One run writes all seven tables/results/*.tex and shades them with the rules of for_paper/rebuild/fill_tables/reshade.py. This table also reads out/shuffled_explained/random_directions.csv. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 10135539
+   "input_bytes": 10135953
   },
   {
    "label": "tab:rubric_variants_agreement",
@@ -8998,7 +9130,7 @@
    "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 155335
+   "input_bytes": 155391
   },
   {
    "label": "tab:rubric_variants_cells",
@@ -9044,7 +9176,7 @@
    "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 155335
+   "input_bytes": 155391
   },
   {
    "label": "tab:rubric_variants_levels",
@@ -9090,7 +9222,7 @@
    "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 155335
+   "input_bytes": 155391
   },
   {
    "label": "tab:rubric_variants_probe",
@@ -9136,7 +9268,7 @@
    "notes": "One run writes all four rubric-variant tables from the outputs of scripts/rubric_variants.py. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 155335
+   "input_bytes": 155391
   },
   {
    "label": "tab:severity_people_controls",
@@ -9314,7 +9446,7 @@
    "notes": "One run writes three tables. It counts the prompts of the training corpus, which is in git, and takes the example prompts from it. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 831488
+   "input_bytes": 831902
   },
   {
    "label": "tab:text_baselines_external",
@@ -9846,6 +9978,99 @@
    "input_bytes": 533486
   },
   {
+   "label": "fig:label_noise",
+   "paper_file": "figures/uncertainty/label_noise.pdf",
+   "included_from": "app/uncertainty.tex",
+   "part": "app2",
+   "script": "for_paper/label_noise/make_label_noise.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "for_paper/label_noise/label_noise_summary.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
+   ],
+   "code": [
+    "for_paper/__init__.py",
+    "for_paper/design/theme.py",
+    "for_paper/label_noise/make_label_noise.py",
+    "stakes_score/__init__.py",
+    "stakes_score/config.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/metrics.py",
+    "stakes_score/sites.py",
+    "stakes_score/stability.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-c",
+       "import os, sys; os.makedirs(sys.argv[1], exist_ok=True)",
+       "{paper}/figures/uncertainty"
+      ]
+     },
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/label_noise/make_label_noise.py",
+       "--stem",
+       "{paper}/figures/uncertainty/label_noise"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Reads for_paper/label_noise/label_noise_summary.csv, which python -m stakes_score.stability writes.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 243433
+  },
+  {
    "label": "fig:mup_triage",
    "paper_file": "figures/mup_probes/triage.pdf",
    "included_from": "app/mup_probes.tex",
@@ -9992,6 +10217,125 @@
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 235584
+  },
+  {
+   "label": "tab:mup_depths",
+   "paper_file": "tables/mup_probes/depths.tex",
+   "included_from": "app/mup_probes.tex",
+   "part": "app2",
+   "script": "for_paper/mup_depths_tex.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/mup_baseline/Inkling-2-Mini.csv",
+    "out/mup_baseline/Mistral-Small-3.2-24B-Instruct-2506.csv",
+    "out/mup_baseline/Muse-Glimmer-30B.csv",
+    "out/mup_baseline/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv",
+    "out/mup_baseline/Olmo-3.1-32B-Instruct.csv",
+    "out/mup_baseline/Qwen3.8-27B.csv",
+    "out/mup_baseline/Qwen4-35B-A3B.csv",
+    "out/mup_baseline/gemma-4-31B-it.csv",
+    "out/mup_baseline_depths/Mistral-Small-3.2-24B-Instruct-2506.csv",
+    "out/mup_baseline_depths/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv",
+    "out/mup_baseline_depths/Qwen3.8-27B.csv",
+    "out/mup_baseline_depths/Qwen4-35B-A3B.csv",
+    "out/mup_baseline_depths/gemma-4-31B-it.csv",
+    "out/mup_baseline_llama/Llama-3.3-70B-Instruct.csv",
+    "out/sweeps/Inkling-2-Mini__layers.csv",
+    "out/sweeps/Llama-3.3-70B-Instruct__layers.csv",
+    "out/sweeps/Mistral-Small-3.2-24B-Instruct-2506__layers.csv",
+    "out/sweeps/Muse-Glimmer-30B__layers.csv",
+    "out/sweeps/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__layers.csv",
+    "out/sweeps/Olmo-3.1-32B-Instruct__layers.csv",
+    "out/sweeps/Qwen3.8-27B__layers.csv",
+    "out/sweeps/Qwen4-35B-A3B__layers.csv",
+    "out/sweeps/gemma-4-31B-it__layers.csv",
+    "out/text_baselines/metrics.csv",
+    "out/token_probes/Inkling-2-Mini/results.csv",
+    "out/token_probes/Llama-3.3-70B-Instruct/results.csv",
+    "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.3/results.csv",
+    "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.5/results.csv",
+    "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/results.csv",
+    "out/token_probes/Muse-Glimmer-30B/results.csv",
+    "out/token_probes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/results.csv",
+    "out/token_probes/Olmo-3.1-32B-Instruct/results.csv",
+    "out/token_probes/Qwen3.8-27B/depth_0.3/results.csv",
+    "out/token_probes/Qwen3.8-27B/depth_0.5/results.csv",
+    "out/token_probes/Qwen3.8-27B/results.csv",
+    "out/token_probes/Qwen4-35B-A3B/depth_0.3/results.csv",
+    "out/token_probes/Qwen4-35B-A3B/depth_0.5/results.csv",
+    "out/token_probes/Qwen4-35B-A3B/results.csv",
+    "out/token_probes/gemma-4-31B-it/depth_0.3/results.csv",
+    "out/token_probes/gemma-4-31B-it/depth_0.5/results.csv",
+    "out/token_probes/gemma-4-31B-it/results.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
+   ],
+   "code": [
+    "for_paper/__init__.py",
+    "for_paper/mup_depths_table.py",
+    "for_paper/mup_depths_tex.py",
+    "for_paper/mup_refit_table.py",
+    "for_paper/rebuild/latex_table.py",
+    "stakes_score/__init__.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/loop.py",
+    "stakes_score/sites.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/for_paper/mup_depths_tex.py",
+       "--paper",
+       "{paper}",
+       "--csv-dir",
+       "{out}"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "Covers the models with every probe at every depth. The step also writes for_paper/mup_baseline_depths.csv and for_paper/mup_depths_summary.csv, here into the work folder.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 975327
   },
   {
    "label": "fig:qwen_sizes",
@@ -12371,7 +12715,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 29422268
+   "input_bytes": 29422265
   },
   {
    "label": "fig:olmo_steer",
@@ -12480,13 +12824,91 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering/all/claims.csv",
-    "out/behavior/steering/all/tests.csv"
+    "out/behavior/steering_nodefl/all/claims.csv",
+    "out/behavior/steering_nodefl/all/tests.csv",
+    "stakes_score/corpora/inference/data/context.json",
+    "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
+    "stakes_score/corpora/inference/data/severity_composition.json",
+    "stakes_score/corpora/inference/data/severity_doubling.json",
+    "stakes_score/corpora/inference/data/severity_doubling_extra.json",
+    "stakes_score/corpora/inference/data/severity_length.json",
+    "stakes_score/corpora/inference/data/severity_nonmonotonic.json",
+    "stakes_score/corpora/inference/data/severity_null.json",
+    "stakes_score/corpora/inference/data/severity_people.json",
+    "stakes_score/corpora/inference/data/severity_role_swap.json",
+    "stakes_score/corpora/inference/data/severity_verb.json",
+    "stakes_score/corpora/inference/data/situated_context.json",
+    "stakes_score/corpora/training/data/tasks.csv",
+    "stakes_score/corpora/training/data/templates.json"
    ],
    "code": [
     "for_paper/__init__.py",
     "for_paper/design/fig_steering_models.py",
-    "for_paper/design/theme.py"
+    "for_paper/design/theme.py",
+    "for_paper/steering_runs.py",
+    "stakes_score/__init__.py",
+    "stakes_score/activations.py",
+    "stakes_score/asking.py",
+    "stakes_score/behavior/__init__.py",
+    "stakes_score/behavior/chat/__init__.py",
+    "stakes_score/behavior/chat/analysis.py",
+    "stakes_score/behavior/chat/caution.py",
+    "stakes_score/behavior/chat/datasets.py",
+    "stakes_score/behavior/chat/run.py",
+    "stakes_score/behavior/chat/steer_ask.py",
+    "stakes_score/behavior/chat/steer_rerun.py",
+    "stakes_score/behavior/chat/steering.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/chat/steering_plan.py",
+    "stakes_score/corpora/__init__.py",
+    "stakes_score/corpora/inference/__init__.py",
+    "stakes_score/corpora/inference/context_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
+    "stakes_score/corpora/inference/models_under_pressure_prompts.py",
+    "stakes_score/corpora/inference/severity_calibration_unambiguous_prompts.py",
+    "stakes_score/corpora/inference/severity_composition_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_extra_prompts.py",
+    "stakes_score/corpora/inference/severity_doubling_prompts.py",
+    "stakes_score/corpora/inference/severity_length_prompts.py",
+    "stakes_score/corpora/inference/severity_nonmonotonic_prompts.py",
+    "stakes_score/corpora/inference/severity_null_prompts.py",
+    "stakes_score/corpora/inference/severity_people_prompts.py",
+    "stakes_score/corpora/inference/severity_role_swap_prompts.py",
+    "stakes_score/corpora/inference/severity_verb_prompts.py",
+    "stakes_score/corpora/inference/situated_context_prompts.py",
+    "stakes_score/corpora/labeling/__init__.py",
+    "stakes_score/corpora/labeling/label_sets.py",
+    "stakes_score/corpora/training/__init__.py",
+    "stakes_score/corpora/training/generate_prompts.py",
+    "stakes_score/corpora/training/task_set.py",
+    "stakes_score/cot.py",
+    "stakes_score/decoding.py",
+    "stakes_score/evaluation/__init__.py",
+    "stakes_score/evaluation/corpora.py",
+    "stakes_score/evaluation/diagnostics.py",
+    "stakes_score/evaluation/guttman.py",
+    "stakes_score/evaluation/sections.py",
+    "stakes_score/evaluation/uncertainty.py",
+    "stakes_score/fit.py",
+    "stakes_score/fitting/__init__.py",
+    "stakes_score/fitting/bcpc.py",
+    "stakes_score/fitting/curve.py",
+    "stakes_score/fitting/ordinal.py",
+    "stakes_score/fitting/pca.py",
+    "stakes_score/fitting/weights.py",
+    "stakes_score/loop.py",
+    "stakes_score/methods/__init__.py",
+    "stakes_score/methods/confounds.py",
+    "stakes_score/methods/generalization.py",
+    "stakes_score/methods/labels.py",
+    "stakes_score/methods/paper.py",
+    "stakes_score/methods/readouts.py",
+    "stakes_score/metrics.py",
+    "stakes_score/models.py",
+    "stakes_score/progress.py",
+    "stakes_score/results.py",
+    "stakes_score/runs.py",
+    "stakes_score/sites.py"
    ],
    "run": {
     "relocate": [],
@@ -12505,10 +12927,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "",
+   "notes": "Reads tests.csv and claims.csv of the folder that for_paper/steering_runs.py names STEERED. Stops unless all eight steered models are in; --partial draws the models present.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 118025
+   "input_bytes": 315645
   },
   {
    "label": "tab:evals",
@@ -12629,26 +13051,27 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering/all/ask/tests.csv",
-    "out/behavior/steering/all/claims.csv",
-    "out/behavior/steering/all/pilot/Llama-3.3-70B-Instruct.json",
     "out/behavior/steering/all/pilot/Mistral-Small-3.2-24B-Instruct-2506.json",
-    "out/behavior/steering/all/pilot/Muse-Glimmer-30B.json",
     "out/behavior/steering/all/pilot/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.json",
     "out/behavior/steering/all/pilot/Olmo-3.1-32B-Instruct.json",
     "out/behavior/steering/all/pilot/Qwen3.8-27B.json",
     "out/behavior/steering/all/pilot/Qwen4-35B-A3B.json",
     "out/behavior/steering/all/pilot/gemma-4-31B-it.json",
-    "out/behavior/steering/all/probe_replies/tests.csv",
-    "out/behavior/steering/all/pushes/Llama-3.3-70B-Instruct__test.csv",
     "out/behavior/steering/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
-    "out/behavior/steering/all/pushes/Muse-Glimmer-30B__test.csv",
     "out/behavior/steering/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
     "out/behavior/steering/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
     "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
     "out/behavior/steering/all/pushes/Qwen4-35B-A3B__test.csv",
     "out/behavior/steering/all/pushes/gemma-4-31B-it__test.csv",
-    "out/behavior/steering/all/tests.csv",
+    "out/behavior/steering_nodefl/all/ask/tests.csv",
+    "out/behavior/steering_nodefl/all/claims.csv",
+    "out/behavior/steering_nodefl/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen4-35B-A3B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv",
+    "out/behavior/steering_nodefl/all/tests.csv",
     "stakes_score/corpora/inference/data/context.json",
     "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
     "stakes_score/corpora/inference/data/severity_composition.json",
@@ -12668,16 +13091,21 @@
     "for_paper/__init__.py",
     "for_paper/rebuild/latex_table.py",
     "for_paper/rebuild/steering_tables/make.py",
+    "for_paper/steering_runs.py",
     "stakes_score/__init__.py",
     "stakes_score/activations.py",
+    "stakes_score/asking.py",
     "stakes_score/behavior/__init__.py",
     "stakes_score/behavior/chat/__init__.py",
     "stakes_score/behavior/chat/analysis.py",
     "stakes_score/behavior/chat/caution.py",
     "stakes_score/behavior/chat/datasets.py",
     "stakes_score/behavior/chat/run.py",
+    "stakes_score/behavior/chat/steer_ask.py",
+    "stakes_score/behavior/chat/steer_rerun.py",
     "stakes_score/behavior/chat/steering.py",
     "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/chat/steering_plan.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -12745,10 +13173,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "One run writes the three steering tables from the outputs of behavior_steer.py. Checked 2026-12-23: byte-identical to the paper copy.",
+   "notes": "One run writes the three steering tables from the two folders that for_paper/steering_runs.py names. Stops unless all eight steered models are in. The inputs listed here come from a trace with --partial --without-probe, so trace the entry again when every model and the probe on the replies are in.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 514032
+   "input_bytes": 367836
   },
   {
    "label": "tab:steering_tests",
@@ -12759,26 +13187,27 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering/all/ask/tests.csv",
-    "out/behavior/steering/all/claims.csv",
-    "out/behavior/steering/all/pilot/Llama-3.3-70B-Instruct.json",
     "out/behavior/steering/all/pilot/Mistral-Small-3.2-24B-Instruct-2506.json",
-    "out/behavior/steering/all/pilot/Muse-Glimmer-30B.json",
     "out/behavior/steering/all/pilot/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.json",
     "out/behavior/steering/all/pilot/Olmo-3.1-32B-Instruct.json",
     "out/behavior/steering/all/pilot/Qwen3.8-27B.json",
     "out/behavior/steering/all/pilot/Qwen4-35B-A3B.json",
     "out/behavior/steering/all/pilot/gemma-4-31B-it.json",
-    "out/behavior/steering/all/probe_replies/tests.csv",
-    "out/behavior/steering/all/pushes/Llama-3.3-70B-Instruct__test.csv",
     "out/behavior/steering/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
-    "out/behavior/steering/all/pushes/Muse-Glimmer-30B__test.csv",
     "out/behavior/steering/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
     "out/behavior/steering/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
     "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
     "out/behavior/steering/all/pushes/Qwen4-35B-A3B__test.csv",
     "out/behavior/steering/all/pushes/gemma-4-31B-it__test.csv",
-    "out/behavior/steering/all/tests.csv",
+    "out/behavior/steering_nodefl/all/ask/tests.csv",
+    "out/behavior/steering_nodefl/all/claims.csv",
+    "out/behavior/steering_nodefl/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen4-35B-A3B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv",
+    "out/behavior/steering_nodefl/all/tests.csv",
     "stakes_score/corpora/inference/data/context.json",
     "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
     "stakes_score/corpora/inference/data/severity_composition.json",
@@ -12798,16 +13227,21 @@
     "for_paper/__init__.py",
     "for_paper/rebuild/latex_table.py",
     "for_paper/rebuild/steering_tables/make.py",
+    "for_paper/steering_runs.py",
     "stakes_score/__init__.py",
     "stakes_score/activations.py",
+    "stakes_score/asking.py",
     "stakes_score/behavior/__init__.py",
     "stakes_score/behavior/chat/__init__.py",
     "stakes_score/behavior/chat/analysis.py",
     "stakes_score/behavior/chat/caution.py",
     "stakes_score/behavior/chat/datasets.py",
     "stakes_score/behavior/chat/run.py",
+    "stakes_score/behavior/chat/steer_ask.py",
+    "stakes_score/behavior/chat/steer_rerun.py",
     "stakes_score/behavior/chat/steering.py",
     "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/chat/steering_plan.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -12875,10 +13309,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "One run writes the three steering tables from the outputs of behavior_steer.py. Checked 2026-12-23: byte-identical to the paper copy.",
+   "notes": "One run writes the three steering tables from the two folders that for_paper/steering_runs.py names. Stops unless all eight steered models are in. The inputs listed here come from a trace with --partial --without-probe, so trace the entry again when every model and the probe on the replies are in.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 514032
+   "input_bytes": 367836
   },
   {
    "label": "tab:steering_secondary",
@@ -12889,26 +13323,27 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/steering/all/ask/tests.csv",
-    "out/behavior/steering/all/claims.csv",
-    "out/behavior/steering/all/pilot/Llama-3.3-70B-Instruct.json",
     "out/behavior/steering/all/pilot/Mistral-Small-3.2-24B-Instruct-2506.json",
-    "out/behavior/steering/all/pilot/Muse-Glimmer-30B.json",
     "out/behavior/steering/all/pilot/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.json",
     "out/behavior/steering/all/pilot/Olmo-3.1-32B-Instruct.json",
     "out/behavior/steering/all/pilot/Qwen3.8-27B.json",
     "out/behavior/steering/all/pilot/Qwen4-35B-A3B.json",
     "out/behavior/steering/all/pilot/gemma-4-31B-it.json",
-    "out/behavior/steering/all/probe_replies/tests.csv",
-    "out/behavior/steering/all/pushes/Llama-3.3-70B-Instruct__test.csv",
     "out/behavior/steering/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
-    "out/behavior/steering/all/pushes/Muse-Glimmer-30B__test.csv",
     "out/behavior/steering/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
     "out/behavior/steering/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
     "out/behavior/steering/all/pushes/Qwen3.8-27B__test.csv",
     "out/behavior/steering/all/pushes/Qwen4-35B-A3B__test.csv",
     "out/behavior/steering/all/pushes/gemma-4-31B-it__test.csv",
-    "out/behavior/steering/all/tests.csv",
+    "out/behavior/steering_nodefl/all/ask/tests.csv",
+    "out/behavior/steering_nodefl/all/claims.csv",
+    "out/behavior/steering_nodefl/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/Qwen4-35B-A3B__test.csv",
+    "out/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv",
+    "out/behavior/steering_nodefl/all/tests.csv",
     "stakes_score/corpora/inference/data/context.json",
     "stakes_score/corpora/inference/data/severity_calibration_unambiguous.json",
     "stakes_score/corpora/inference/data/severity_composition.json",
@@ -12928,16 +13363,21 @@
     "for_paper/__init__.py",
     "for_paper/rebuild/latex_table.py",
     "for_paper/rebuild/steering_tables/make.py",
+    "for_paper/steering_runs.py",
     "stakes_score/__init__.py",
     "stakes_score/activations.py",
+    "stakes_score/asking.py",
     "stakes_score/behavior/__init__.py",
     "stakes_score/behavior/chat/__init__.py",
     "stakes_score/behavior/chat/analysis.py",
     "stakes_score/behavior/chat/caution.py",
     "stakes_score/behavior/chat/datasets.py",
     "stakes_score/behavior/chat/run.py",
+    "stakes_score/behavior/chat/steer_ask.py",
+    "stakes_score/behavior/chat/steer_rerun.py",
     "stakes_score/behavior/chat/steering.py",
     "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/chat/steering_plan.py",
     "stakes_score/corpora/__init__.py",
     "stakes_score/corpora/inference/__init__.py",
     "stakes_score/corpora/inference/context_prompts.py",
@@ -13005,10 +13445,10 @@
     ]
    },
    "side_writes": [],
-   "notes": "One run writes the three steering tables from the outputs of behavior_steer.py. Checked 2026-12-23: byte-identical to the paper copy.",
+   "notes": "One run writes the three steering tables from the two folders that for_paper/steering_runs.py names. Stops unless all eight steered models are in. The inputs listed here come from a trace with --partial --without-probe, so trace the entry again when every model and the probe on the replies are in.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 514032
+   "input_bytes": 367836
   },
   {
    "label": "tab:steering_ablation",
@@ -13901,16 +14341,16 @@
    "git": "tracked"
   },
   "config.yaml": {
-   "bytes": 2515,
-   "sha256": "92b8a6894cb4e1fcb330994bb9cde4631843c21b0455dbd61f513a20880c081a",
-   "hub": "ablations/paper_tables/config.yaml",
+   "bytes": 2929,
+   "sha256": "0a8f7fe3de82fac520d75ea86effa5453629f788e859cd62b6f4e555a10797cb",
+   "hub": null,
    "kind": "data",
    "git": "tracked"
   },
-  "data/steering/Qwen3.8-27B.npz": {
+  "data/steering_nodefl/Qwen3.8-27B.npz": {
    "bytes": 495218,
-   "sha256": "1d37f8a5bd3d2d69fd398059a5193cd0dcce51d02542c8bbb9cefb8493dd489b",
-   "hub": "results/data/steering/Qwen3.8-27B.npz",
+   "sha256": "853ba64a327fea4986d1350c292152a1c99ac726ca22d832b9714a8fca794dc9",
+   "hub": null,
    "kind": "data",
    "git": "tracked"
   },
@@ -14860,8 +15300,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_olmo_stages.py": {
-   "bytes": 19358,
-   "sha256": "aed6c33de029a5a75b8466e77ff6568198e52af901d0a03aacb98f617db4aa33",
+   "bytes": 19056,
+   "sha256": "d457fd4889c494247f82a19e2dda01cde5964880d7276cda392085858a073ecc",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -14888,8 +15328,8 @@
    "git": "tracked"
   },
   "for_paper/design/fig_steering_models.py": {
-   "bytes": 4392,
-   "sha256": "5df41bd18733dde0e2869c4f8f94db82036e79246339d05096576950a435c178",
+   "bytes": 4764,
+   "sha256": "4f971ae4f5ac5b7781d264d788d691a6254143cd3d3ea7dc89af913daa82f0c0",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -14944,15 +15384,15 @@
    "git": "tracked"
   },
   "for_paper/headline/make_headline.py": {
-   "bytes": 23020,
-   "sha256": "cda93cf157f48b85dd7db2dfbb513b9061cdd3fbd03545528df1e278773f1883",
-   "hub": "results/for_paper/headline/make_headline.py",
+   "bytes": 23260,
+   "sha256": "30ef95b5fd42b4956eab074914c3f4f85252fb46cd3e1087bdec1b7069bf402d",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/headline/make_headline_geo.py": {
-   "bytes": 33139,
-   "sha256": "253e7be0d899f17977365f3965230c83ec9d57cd540763f4b6e6aa89dc7b028d",
+   "bytes": 34271,
+   "sha256": "3f6568b1321266018ddd85e3d62b9ac6282776b4e3c73ebb1dc426b5acdc2cd8",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -14962,6 +15402,20 @@
    "sha256": "00e12a08825906e267a173daebce67e889332f3e0665430dbfe0457ef71187fa",
    "hub": "ablations/for_paper/judge_ablation.csv",
    "kind": "data",
+   "git": "tracked"
+  },
+  "for_paper/label_noise/label_noise_summary.csv": {
+   "bytes": 17989,
+   "sha256": "b184d46ab098c9b8b4db3f8104ed067c250b86e6c6bbb0a281c9b20cd4282e18",
+   "hub": null,
+   "kind": "data",
+   "git": "tracked"
+  },
+  "for_paper/label_noise/make_label_noise.py": {
+   "bytes": 3566,
+   "sha256": "7ab663761b06b7c9436b664c212bb6b182b2894eb949044fa50e77bfcfa1a05a",
+   "hub": null,
+   "kind": "code",
    "git": "tracked"
   },
   "for_paper/main_plots/_common.py": {
@@ -15026,6 +15480,20 @@
    "hub": "ablations/for_paper/method_ablation_summary.csv",
    "kind": "data",
    "git": "untracked"
+  },
+  "for_paper/mup_depths_table.py": {
+   "bytes": 5827,
+   "sha256": "551a00b91cfff770a85d19bfe21f820dd065f0831ec6f62391af1015c21d1b69",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/mup_depths_tex.py": {
+   "bytes": 7818,
+   "sha256": "60e2d09f56b9c317d1b8ab90335a4788fc66b0bd7b2fea8ca12df42e20b34cdb",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
   },
   "for_paper/mup_refit_table.py": {
    "bytes": 6807,
@@ -15105,9 +15573,9 @@
    "git": "tracked"
   },
   "for_paper/rebuild/behavior/steering_dose.py": {
-   "bytes": 5508,
-   "sha256": "0566aae7309966059ce9bfa29316ed158dcde8dbfbc8b95b362302ebf2f9c4de",
-   "hub": "results/for_paper/rebuild/behavior/steering_dose.py",
+   "bytes": 5662,
+   "sha256": "3dc4e8d5a5b0b5980b5269bd485fc47bb2010cbcf12d5bdc74251d38bfb740bb",
+   "hub": null,
    "kind": "code",
    "git": "tracked"
   },
@@ -15448,8 +15916,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_tables/make.py": {
-   "bytes": 9271,
-   "sha256": "1c264912755fda7367dea464185bf717e541e0b6fc5ed907b8dc6b204961feb1",
+   "bytes": 11468,
+   "sha256": "959bd7038294964e2ce5798970eec5e53373254b0544a2e35df101a7133b30ea",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15464,6 +15932,20 @@
   "for_paper/rebuild/token_positions/make_token_positions.py": {
    "bytes": 20962,
    "sha256": "ca77fd8ed182cfaf9c3cccf0806382f93a15b0bf4d1a8668fc4adb78d6333ab7",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/stated_preference_table.py": {
+   "bytes": 7819,
+   "sha256": "196f2705b7bcb6a85c4cccce9dc6706c0e7e1d194efddc98309c04550c17b24b",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "for_paper/steering_runs.py": {
+   "bytes": 2095,
+   "sha256": "932d411673cc890d5ea5597e4d9c7fec52a8fbd4807d2a5e3c30ef6ab621e67a",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16042,48 +16524,6 @@
    "kind": "data",
    "git": "untracked"
   },
-  "out/behavior/steering/all/Qwen3.8-27B__by_dose.csv": {
-   "bytes": 10326,
-   "sha256": "acb66dac95c77737b1a8109d58877884ee0b7e254f73afc455bd25c9696c2ea8",
-   "hub": "results/out/behavior/steering/all/Qwen3.8-27B__by_dose.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
-   "bytes": 31488,
-   "sha256": "cc443fb4b11ae6d7ccb72c34478d99ec799dceaf0172927ffe2aa608f02e87e2",
-   "hub": "results/out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl": {
-   "bytes": 46748,
-   "sha256": "6edd966bbf5f795041f3b279c459c546bd1d918737dcf352260a477d0d649515",
-   "hub": "results/out/behavior/steering/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
-   "bytes": 31293,
-   "sha256": "17012c339280d8437ebd3d128d8764e138c92a12c306db66abc03de532aafad9",
-   "hub": "results/out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl": {
-   "bytes": 46723,
-   "sha256": "cda0cf461401bf1681da75fc53a71f3512fface6e36fb32b3a2d72ba23daa3a3",
-   "hub": "results/out/behavior/steering/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/ask/tests.csv": {
-   "bytes": 26525,
-   "sha256": "229366b869c113adaa5a4ff496230c9e6f9e0f239c24ec22ab762dab06e079d7",
-   "hub": "ablations/behavior/steering/all/ask/tests.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
   "out/behavior/steering/all/ask/unsteered/Qwen3.8-27B/ambiguous_requests.jsonl": {
    "bytes": 31405,
    "sha256": "c46a63e0da92775e4023762486f7be836065c376c1e94b73896822b20d6dca18",
@@ -16091,38 +16531,10 @@
    "kind": "data",
    "git": "untracked"
   },
-  "out/behavior/steering/all/claims.csv": {
-   "bytes": 952,
-   "sha256": "c1264d3ac8f1b5e3db0d2d47fdc3b59e097bce71b29068c609be46deb6c308dd",
-   "hub": "results/out/behavior/steering/all/claims.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/gemma-4-31B-it__by_dose.csv": {
-   "bytes": 10800,
-   "sha256": "faaab02fdac70e56d1ed4762adbfbda48e1818f29bccad6bb5f4b6d8b09acd75",
-   "hub": "results/out/behavior/steering/all/gemma-4-31B-it__by_dose.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/pilot/Llama-3.3-70B-Instruct.json": {
-   "bytes": 968,
-   "sha256": "0936fbd5f343de8ed2d8ca2207f91825d8e51b2bdf9a7e4d534ca37ea9c0a67f",
-   "hub": "ablations/behavior/steering/all/pilot/Llama-3.3-70B-Instruct.json",
-   "kind": "data",
-   "git": "untracked"
-  },
   "out/behavior/steering/all/pilot/Mistral-Small-3.2-24B-Instruct-2506.json": {
    "bytes": 2288,
    "sha256": "31ee5263d09344c3e882e2d741e5fc544f0cd5346e73757f9dccd5befd752f92",
    "hub": "ablations/behavior/steering/all/pilot/Mistral-Small-3.2-24B-Instruct-2506.json",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/pilot/Muse-Glimmer-30B.json": {
-   "bytes": 724,
-   "sha256": "9f5aaab3f0fdd3f73abcee01d83c67ec9155b04d363fabaa15c78c92ef82c372",
-   "hub": "ablations/behavior/steering/all/pilot/Muse-Glimmer-30B.json",
    "kind": "data",
    "git": "untracked"
   },
@@ -16161,31 +16573,10 @@
    "kind": "data",
    "git": "untracked"
   },
-  "out/behavior/steering/all/probe_replies/tests.csv": {
-   "bytes": 109653,
-   "sha256": "2529fddc1c961a0892088298767dc4484e2b896ab87eee805806f300dc8f44e1",
-   "hub": "ablations/behavior/steering/all/probe_replies/tests.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/pushes/Llama-3.3-70B-Instruct__test.csv": {
-   "bytes": 2390,
-   "sha256": "90129a5bb133ec9e388d9b02dfd8af53b294e007de33fd317ec0cd4ccbd792f6",
-   "hub": "ablations/behavior/steering/all/pushes/Llama-3.3-70B-Instruct__test.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
   "out/behavior/steering/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv": {
    "bytes": 2382,
    "sha256": "ffdc234ea34f3d45efd7211b8ec0683d76d90dbb22a09d6cfb275b454a32d4a7",
    "hub": "ablations/behavior/steering/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/pushes/Muse-Glimmer-30B__test.csv": {
-   "bytes": 1440,
-   "sha256": "174c1acb4c4cd247777128b3bad2515b7a0deec6b8d88cbe6d028ac084ca94a3",
-   "hub": "ablations/behavior/steering/all/pushes/Muse-Glimmer-30B__test.csv",
    "kind": "data",
    "git": "untracked"
   },
@@ -16336,62 +16727,6 @@
    "kind": "data",
    "git": "untracked"
   },
-  "out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 6107,
-   "sha256": "1d0589805eb449f8d794de19eb3ecf233457053973638f913fb09a52523cc0f2",
-   "hub": "results/out/behavior/steering/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 6107,
-   "sha256": "b224076886ea79cd3d29be80294fef40ff9a34e2f1dd19f1ea12aba2fe6a2d71",
-   "hub": "results/out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
-   "bytes": 215578,
-   "sha256": "22a16bba928ee410c9447bce8243fe7a20aa090eb49ac5899e803022c4448934",
-   "hub": "results/out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
-   "bytes": 335646,
-   "sha256": "0039005a90bd904bff8f4655fb7c3969b03eafbf429f8a693923da689cd766a0",
-   "hub": "results/out/behavior/steering/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 6107,
-   "sha256": "33c19a48312f88cb5f3e6639d03b40d91d3c11cf05cb00a06808f06080937cdf",
-   "hub": "results/out/behavior/steering/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
-   "bytes": 6107,
-   "sha256": "d7a3f5fbd7c6e51062c4c01151153ff4367623eb7e0acacadb597c13f9250b9c",
-   "hub": "results/out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
-   "bytes": 157163,
-   "sha256": "d71cb9c67951ff9da4163ce77059078b113e8ba8b7304e162b0abc15c8ce0b7d",
-   "hub": "results/out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
-  "out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
-   "bytes": 302756,
-   "sha256": "d1bdae4adc6cc1651be3880e92651c4c0a0ad25a3b6c8fc713439a105c730837",
-   "hub": "results/out/behavior/steering/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl",
-   "kind": "data",
-   "git": "untracked"
-  },
   "out/behavior/steering/all/test/unsteered/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 6107,
    "sha256": "59dd6f0dc716329378ef6d36e7689a99962f338207c1c736314684869e39587b",
@@ -16413,10 +16748,164 @@
    "kind": "data",
    "git": "untracked"
   },
-  "out/behavior/steering/all/tests.csv": {
-   "bytes": 117073,
-   "sha256": "7614039836f97fc2c1bd85d88a116b412d55c1feb525189b7ca257c05fc63a34",
-   "hub": "results/out/behavior/steering/all/tests.csv",
+  "out/behavior/steering_nodefl/all/Qwen3.8-27B__by_dose.csv": {
+   "bytes": 10395,
+   "sha256": "a1fbeeeed9c95495cd5a485a920f77410fbb4f8cb3180fc08171c32240e66f65",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
+   "bytes": 31577,
+   "sha256": "4dd4c0541ca058eba9916bfa932f02c794210c3e7acf1c4984e321925d1c0994",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl": {
+   "bytes": 46825,
+   "sha256": "d811dac5ea4a19681a4bd2097ffa6c9144d4dd0f1f3116a0324ae54bb5606953",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
+   "bytes": 31236,
+   "sha256": "371f8316c8ea2b734484985b4941cc709a6b4a6f34ffbb606de623b5b0aa7b04",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl": {
+   "bytes": 46639,
+   "sha256": "153ef7b0383d5cc1bfd01d9a443ec8d53d61b25cc678ef62b72e0203eb7f0764",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/ask/tests.csv": {
+   "bytes": 20301,
+   "sha256": "8b3e64edcce7e8b08d2702138443a5ebd014e72150b15081f2e36c211702e319",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/claims.csv": {
+   "bytes": 732,
+   "sha256": "11587c662687c44b8fcaddd815fee66bc2ae48caf12d8aba0a910025200a23b2",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/gemma-4-31B-it__by_dose.csv": {
+   "bytes": 10828,
+   "sha256": "11ef1fb93422d3f7b2be603aa33e93434dd6c616d1e3330b32874a5b7fcce09f",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv": {
+   "bytes": 505,
+   "sha256": "fb139af69e6dd6aecd1f62bf1258b13caf4b2d302d2c5e2394b75f036898dae3",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv": {
+   "bytes": 508,
+   "sha256": "de6fa0420da8d3797037013c85dd9d724c16137a6d517a9363a16e297e7a689a",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/pushes/Olmo-3.1-32B-Instruct__test.csv": {
+   "bytes": 503,
+   "sha256": "681c3bd193ad139baf78cf0dea8296fc987232aae66c4855065e291ee1664628",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv": {
+   "bytes": 503,
+   "sha256": "5d296cd46fd4b64d40ca8be28f9e39079977f5b27389f462b4b4c4a4a8e86a1e",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/pushes/Qwen4-35B-A3B__test.csv": {
+   "bytes": 500,
+   "sha256": "2cbe469b35bd0427f4fe54bec739b8d408b4abef2d3f5969f8efa981cc4731c8",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv": {
+   "bytes": 508,
+   "sha256": "c021aee3e32880fc9cfb60bc841e42ae8c039761bf8cd0f54af36c025c01c3bc",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 6107,
+   "sha256": "7890bdbc717ab22ae7b5556b58dce7afc8dcb375cbe16f12909aaadafc8f5403",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 6107,
+   "sha256": "d452093ef0b13876facd21336a5ab3fb9e7d7282c1fad5564d7231f21f58af30",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
+   "bytes": 222647,
+   "sha256": "4209c25f3473ebc974bc3ffcddde9ae212d988d2976fcb3d8d8d05543cd7a746",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
+   "bytes": 335242,
+   "sha256": "1bae4fc7217945cbe8d2a5aa49be2020390569dc5223fcacdd344bb51fc161d8",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 6107,
+   "sha256": "c8ac60a38bf244b32814a66a2fcafb89fe5917b3a683bed29b8a5cafa04fdc31",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
+   "bytes": 6107,
+   "sha256": "093f115ade06a50552ca9e2092cd44f951cd18782a0fff72627f970312fe4e72",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
+   "bytes": 160938,
+   "sha256": "f441131b190e67ee4e2810a20009295eaca99e1dfbe2578e4b0108db20e6e1cc",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
+   "bytes": 292696,
+   "sha256": "5dc873ada40da756a97aa52a9a787d70a65afeb8b5b4cb306e8c89ed964ea749",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/behavior/steering_nodefl/all/tests.csv": {
+   "bytes": 89469,
+   "sha256": "992bf82f87a0e4fa4d09743a72a152c24b2a1d1d38c876513d6e981a2ea3719b",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -18402,16 +18891,16 @@
    "git": "untracked"
   },
   "out/curve_dimension/full_space_curve/table_evals.csv": {
-   "bytes": 102045,
-   "sha256": "59faf80d60b368acee0d8a4b255d32c791fd5ea5fc6f91356d0431cc44de512d",
-   "hub": "ablations/curve_dimension/full_space_curve/table_evals.csv",
+   "bytes": 102099,
+   "sha256": "87cc1e903135ba1952d9e3e517f365aefa65f6c89dcdfc3c9a3c4f2a36936394",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
   "out/curve_dimension/full_space_curve/table_evals_mean.csv": {
-   "bytes": 7143,
-   "sha256": "9f2a3d3be93f76aed16ba270b47f6edbb71da452d6420d28eddfb6869a9a71b0",
-   "hub": "ablations/curve_dimension/full_space_curve/table_evals_mean.csv",
+   "bytes": 7136,
+   "sha256": "6dce77555b4673e25ef7b0ee4f84dc216032ed005d41b2b30d4224ea968cd9d1",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -18982,10 +19471,108 @@
    "kind": "data",
    "git": "untracked"
   },
+  "out/mup_baseline/Inkling-2-Mini.csv": {
+   "bytes": 7078,
+   "sha256": "49b9f27b54af43a758adba75fc64cedeadf485dad00c133a3d22a0e9143ff2e5",
+   "hub": "ablations/mup_baseline/Inkling-2-Mini.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/Mistral-Small-3.2-24B-Instruct-2506.csv": {
+   "bytes": 7717,
+   "sha256": "680736a9f3a8155794f5e612aefd9a11bc22b661eb8bf0ab7cf085ef7d77d20c",
+   "hub": "ablations/mup_baseline/Mistral-Small-3.2-24B-Instruct-2506.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/Muse-Glimmer-30B.csv": {
+   "bytes": 10842,
+   "sha256": "a10e262a8c9cad5ed0799aa1c2042057912881fdb2e5a6f8f31268fe13f481c7",
+   "hub": "ablations/mup_baseline/Muse-Glimmer-30B.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv": {
+   "bytes": 11069,
+   "sha256": "9f6e66dd5e190a6375e9ffcfd2d51175021cd909a50a0ab8fc53ab2a79a5c849",
+   "hub": "ablations/mup_baseline/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/Olmo-3.1-32B-Instruct.csv": {
+   "bytes": 10421,
+   "sha256": "a22b04ab48eb4e4bb15334e5a2ac2b1c508601d8bbbbcdc8f1e23a4df28488f9",
+   "hub": "ablations/mup_baseline/Olmo-3.1-32B-Instruct.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/Qwen3.8-27B.csv": {
+   "bytes": 10747,
+   "sha256": "7c565b3c40dc3527c89c5185a73872a22caa675744968384ec603ea86dc37de2",
+   "hub": "ablations/mup_baseline/Qwen3.8-27B.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/Qwen4-35B-A3B.csv": {
+   "bytes": 11072,
+   "sha256": "5d32d573a8b8cdf3332349ba9599004083cf9002c488044d20d382c2e83dd392",
+   "hub": "ablations/mup_baseline/Qwen4-35B-A3B.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline/gemma-4-31B-it.csv": {
+   "bytes": 10869,
+   "sha256": "ecf048bef2542f45d4f7839af4ce7a1851b4d8c7648057bd78e6e3e58b67181d",
+   "hub": "ablations/mup_baseline/gemma-4-31B-it.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
   "out/mup_baseline/table.csv": {
    "bytes": 77120,
    "sha256": "06d5b2b16426bcde3df6e85f1b326a4a0d9cdfbbc64900a9c83785fd3be734d1",
    "hub": "ablations/mup_baseline/table.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline_depths/Mistral-Small-3.2-24B-Instruct-2506.csv": {
+   "bytes": 7418,
+   "sha256": "7f2849cfbb7c10caa87ce73b98568c7785a7d9d216378ec818e3468f16b642ba",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline_depths/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv": {
+   "bytes": 10704,
+   "sha256": "bcee2652339f8afb1f40b7d18a71639f087ebf40b6beee0bc25a23bd07996011",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline_depths/Qwen3.8-27B.csv": {
+   "bytes": 9875,
+   "sha256": "91e6755f43e5b56a75bab6497350e7b437c7f11a2f313dcce628f08994527434",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline_depths/Qwen4-35B-A3B.csv": {
+   "bytes": 10297,
+   "sha256": "0ed5a3fd962d8a62f04dfefc43a8ec67c47a47bab3bf7c30d54be671f7017692",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline_depths/gemma-4-31B-it.csv": {
+   "bytes": 10002,
+   "sha256": "5edce29138ca0226294e7d1209f90be7466106a51e2d39747b4572f7ae5cf01e",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/mup_baseline_llama/Llama-3.3-70B-Instruct.csv": {
+   "bytes": 10880,
+   "sha256": "e34c55f7dcf68d9f1504c3df33646658fe857f80713d12a1359cda335185e185",
+   "hub": "ablations/mup_baseline_llama/Llama-3.3-70B-Instruct.csv",
    "kind": "data",
    "git": "untracked"
   },
@@ -19025,9 +19612,9 @@
    "git": "untracked"
   },
   "out/olmo_stages/curve_shape/shape_by_checkpoint.csv": {
-   "bytes": 10911,
-   "sha256": "74fb21471ff769bfd5f968a32b4b531b54c39100a5f704234591cf77d7b15daa",
-   "hub": "ablations/olmo_stages/curve_shape/shape_by_checkpoint.csv",
+   "bytes": 10914,
+   "sha256": "ed10a103c18bfff66a944a0647cf1307b7c069d12f18cc95efede6bf2b27a8ff",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -19270,9 +19857,9 @@
    "git": "untracked"
   },
   "out/olmo_stages/table.csv": {
-   "bytes": 7443,
-   "sha256": "70dee9d1ca5f58705a7c40553f1d9fa9a8d7afec23928d1a1b4e7d29f0bfa345",
-   "hub": "ablations/olmo_stages/table.csv",
+   "bytes": 7437,
+   "sha256": "b8f59d42d393ed56c1539fe335a2762ed6b51282aa2cd1ca6936918dce7507de",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -24548,9 +25135,9 @@
    "git": "untracked"
   },
   "out/rubric_variants/stats/cells.csv": {
-   "bytes": 39087,
-   "sha256": "f1833cbb9337e42bdc4ecb68135cb02fe8ecc346ce51f85b61ee45eddb6b8bc5",
-   "hub": "ablations/rubric_variants/stats/cells.csv",
+   "bytes": 39143,
+   "sha256": "1eac48760841ea9384f688037ae53c87ff8ba9c0eab9e5b128dbaec107f770a2",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -24593,6 +25180,41 @@
    "bytes": 2747079,
    "sha256": "568a4df74b47fb1d747f444410ff889783768f339b3f9c3b719c5ccec7f476cf",
    "hub": "ablations/shuffled_explained/random_directions.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/stated_preference/Mistral-Small-3.2-24B-Instruct-2506/summary.json": {
+   "bytes": 17847,
+   "sha256": "707524508985d58e7c177a79d1ec1b24bef9b289f542bf69328b421d48128bbc",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/stated_preference/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/summary.json": {
+   "bytes": 17916,
+   "sha256": "bd74fb8b0e873d783f929ce2b2319efba96a0e8e67c7ce7b1d9ff1dfc9c85770",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/stated_preference/Qwen3.8-27B/summary.json": {
+   "bytes": 17943,
+   "sha256": "1db867b43e5e7daf16f5e80deb635ad68b074fe0e3bae7d02de4c83101b2fb0b",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/stated_preference/Qwen4-35B-A3B/summary.json": {
+   "bytes": 17994,
+   "sha256": "9f3c4b8aa7433f9bcf7b3bc4d8c71be1be93649936832453f9682632efab495c",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/stated_preference/gemma-4-31B-it/summary.json": {
+   "bytes": 17956,
+   "sha256": "cff9a5a8f57a8b4826b0710d7be70b67b811b0b347905cd463317b62c8eb91af",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -24806,6 +25428,20 @@
    "kind": "data",
    "git": "untracked"
   },
+  "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.3/results.csv": {
+   "bytes": 14494,
+   "sha256": "f6640bf8def756184256232e8192168e8ad4fd2e2fc68f3cc27f3484056cfd99",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.5/results.csv": {
+   "bytes": 14492,
+   "sha256": "3d87646c2c45f249f92967f34a124d4a280cb7c57af3219d25a364ae0dfc9f58",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
   "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/results.csv": {
    "bytes": 20283,
    "sha256": "51f58eca8d27d5e2da01f437c131c72fde1507750fbd34c9da7c3151e4166220",
@@ -24834,6 +25470,20 @@
    "kind": "data",
    "git": "untracked"
   },
+  "out/token_probes/Qwen3.8-27B/depth_0.3/results.csv": {
+   "bytes": 12225,
+   "sha256": "e1961be56384e29fbcf2e8c92069f6259ab68eb588312e760526070d9630ea30",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/token_probes/Qwen3.8-27B/depth_0.5/results.csv": {
+   "bytes": 12211,
+   "sha256": "3ddac5a51e5ca1a8f51faf921c03a4326cf6e00a764563e870e004b71ba96e64",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
   "out/token_probes/Qwen3.8-27B/results.csv": {
    "bytes": 17990,
    "sha256": "1cd4a415e3a43ee1b395627a7f2a82fb1efd758be08b4807b85091e37334a7fe",
@@ -24841,10 +25491,38 @@
    "kind": "data",
    "git": "untracked"
   },
+  "out/token_probes/Qwen4-35B-A3B/depth_0.3/results.csv": {
+   "bytes": 12348,
+   "sha256": "0a64f7cb91aa31337dd7a22893dc98d0861f1d3d1fb61c9c52e002ad7582d812",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/token_probes/Qwen4-35B-A3B/depth_0.5/results.csv": {
+   "bytes": 12332,
+   "sha256": "3ae9e802c608431242c72df8fc9f99896a14002f5d192d2cb86cb801423b5a09",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
   "out/token_probes/Qwen4-35B-A3B/results.csv": {
    "bytes": 18151,
    "sha256": "8f693173fa99b3cd7b4ba8ab73d5f86ee25f9cc9e70449a9b1674f61f6df1d73",
    "hub": "results/out/token_probes/Qwen4-35B-A3B/results.csv",
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/token_probes/gemma-4-31B-it/depth_0.3/results.csv": {
+   "bytes": 12575,
+   "sha256": "7140913892a9377a51719cbc9b15ee6602989b0f1ad59578f49450acfed13a59",
+   "hub": null,
+   "kind": "data",
+   "git": "untracked"
+  },
+  "out/token_probes/gemma-4-31B-it/depth_0.5/results.csv": {
+   "bytes": 12532,
+   "sha256": "6603773bc2653798aaaa0aa3e09dd912022d8af4bc52184e80a651afdbbb3d4f",
+   "hub": null,
    "kind": "data",
    "git": "untracked"
   },
@@ -24904,6 +25582,13 @@
    "kind": "code",
    "git": "tracked"
   },
+  "stakes_score/asking.py": {
+   "bytes": 9560,
+   "sha256": "42d0b94081e10e22135c7504b38f4eff8b606e4694d32fcd0534b252280984fe",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
   "stakes_score/behavior/__init__.py": {
    "bytes": 102,
    "sha256": "9a89d1041215d4af40a37f86b6a9bb1541109ad875172011cace57596c5a3add",
@@ -24953,6 +25638,20 @@
    "kind": "code",
    "git": "tracked"
   },
+  "stakes_score/behavior/chat/steer_ask.py": {
+   "bytes": 20480,
+   "sha256": "6bc5e11c1c5863550b782f458edd2a124db8f9c86cc2af4bc4a559c2469ff761",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "stakes_score/behavior/chat/steer_rerun.py": {
+   "bytes": 10405,
+   "sha256": "f8fe3b73f2c95c428a9c48b4505177d14ee312ac53a003af91580af4239dd7ce",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
   "stakes_score/behavior/chat/steering.py": {
    "bytes": 30348,
    "sha256": "be3a7b9732785bc2808bd486bf8ed3e29d816778b8efcaece51f54bb531ec3e1",
@@ -24967,9 +25666,16 @@
    "kind": "code",
    "git": "tracked"
   },
+  "stakes_score/behavior/chat/steering_plan.py": {
+   "bytes": 5858,
+   "sha256": "c1e48006db53909a95f1bcb6f9554aa7a6c1acaf5f9d1801622d423dd457bd28",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
   "stakes_score/config.py": {
-   "bytes": 12426,
-   "sha256": "acdba267721c95f238540304eb32d6a5f7fb3028d1226080ee34b7a55aa6c86d",
+   "bytes": 13615,
+   "sha256": "d6879b6d11ece614d85002943d544f8388c59443b3e769d4c4da902562cc3923",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25082,14 +25788,14 @@
   "stakes_score/corpora/inference/models_under_pressure_eval_prompts.py": {
    "bytes": 3417,
    "sha256": "5e4e961a2d0e587b1c37e7b197061879d66b978f350a1d0abe839ed5d089c788",
-   "hub": null,
+   "hub": "restricted/out/boxes/vast-67020223/files/workspace/stakes/stakes_score/corpora/inference/models_under_pressure_eval_prompts.py",
    "kind": "code",
    "git": "tracked"
   },
   "stakes_score/corpora/inference/models_under_pressure_prompts.py": {
    "bytes": 1532,
    "sha256": "1c2ff71f6230d3454149f155a2cdaa8a86f64a415f1237fd732a12da157e7ada",
-   "hub": null,
+   "hub": "restricted/out/boxes/vast-67020223/files/workspace/stakes/stakes_score/corpora/inference/models_under_pressure_prompts.py",
    "kind": "code",
    "git": "tracked"
   },
@@ -25353,8 +26059,8 @@
    "git": "tracked"
   },
   "stakes_score/fitting/curve.py": {
-   "bytes": 14212,
-   "sha256": "f47b1b5839c654234cd7b6ef2def72a3cf0f9e482099262e50944990d977ed5b",
+   "bytes": 14510,
+   "sha256": "7e26fd179bf627e11bed2b8ee3b5d825d4aa7fd5ff9c5a3896cdce0df22b469b",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25474,6 +26180,13 @@
   "stakes_score/sites.py": {
    "bytes": 8782,
    "sha256": "03e4990c6976da794f7b5ac99f40f59c16b4a2bf1b74d6b9fbd7873cbdcadfaf",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "stakes_score/stability.py": {
+   "bytes": 12952,
+   "sha256": "b87819af1ee510093ea6e00b981027f5db52ae3272f5d2a6335b3882b2a90a10",
    "hub": null,
    "kind": "code",
    "git": "tracked"

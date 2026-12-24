@@ -14,15 +14,15 @@ The plots show the same results as the paper figures in a plainer form.
 | `01_geometry_and_probe` | How do the activations arrange the stakes levels? | `fig:bcpc_geometry`, `fig:bcpc_box`, `fig:arc_hist`, `fig:agreement_training`, `fig:curve_vs_readout` |
 | `02_reading_stakes_from_the_curve` | Does the position on the curve read stakes as well as the probe? | `fig:agreement_eval`, `fig:curve_vs_score_evals`, `fig:curve_probes_ranked`, `fig:curve_geometry_readouts`, `fig:curve_geometry_context` (top panel), `fig:curve_geometry_arrows` |
 | `03_controlled_evaluation_sets` | Does the score follow the situation when one factor changes? | `fig:ladders_savings`, `fig:nonmonotonic`, `fig:context`, `fig:context_thirst`, `fig:role_swap`, `fig:length`, `fig:verb`, `tab:composition`, `fig:severity_people_score`, `fig:severity_people_arc` |
-| `04_external_datasets_and_baselines` | Does the score work on datasets of other groups? | `fig:mup_auroc`, `fig:mup_box`, `fig:mup_triage`, `fig:text_baselines_differences`, `tab:mup_refit` |
-| `05_robustness_and_ablations` | How much do the choices of the pipeline matter? | `fig:balance`, `fig:shuffled`, `fig:robustness`, `fig:labeler_bias`, `fig:layer_sweep`, `fig:token_positions`, `tab:rubric_variants_probe`, `tab:random_init` |
+| `04_external_datasets_and_baselines` | Does the score work on datasets of other groups? | `fig:mup_auroc`, `fig:mup_box`, `fig:mup_triage`, `fig:text_baselines_differences`, `tab:mup_refit`, `tab:mup_depths` |
+| `05_robustness_and_ablations` | How much do the choices of the pipeline matter? | `fig:balance`, `fig:shuffled`, `fig:label_noise`, `fig:robustness`, `fig:labeler_bias`, `fig:layer_sweep`, `fig:token_positions`, `tab:rubric_variants_probe`, `tab:random_init` |
 | `06_model_size_and_training` | When does the geometry appear? | `fig:qwen_sizes`, `fig:olmo_stages`, `fig:olmo_transfer`, `fig:olmo_shape` |
 | `07_cross_model_agreement` | Do the models share one shape? | `fig:cross_model_headline`, `fig:cross_model_nulls` |
 | `08_interval_scale_and_transforms` | Does each doubling of an amount move the score equally? | `fig:is_amounts`, `fig:it_transforms` |
 | `09_behavior_in_chat_and_agents` | Does the score go with what the model does next? | `fig:behavior`, `fig:behavior_chat`, `fig:behavior_agent`, `fig:agent_turns` |
-| `10_steering` | Does a push along the stakes direction change behavior? | `fig:steering_dose`, the figure of `fig_behavior_evals.py`, the dose panel of the headline figure, and the appendix results by site, size and training stage |
+| `10_steering` | Does a push along the stakes direction change behavior? | `fig:steering_dose`, `tab:steering_tests`, `tab:steering_secondary`, the figure of `fig_behavior_evals.py`, the dose panel of the headline figure, and the appendix results by site, size and training stage |
 | `11_conversations_and_prefix_context` | Does the score work in conversations and after a long text? | `fig:multi_turn`, `fig:mte_length`, `fig:mte_trajectory`, and the prefix-context figures |
-| `12_reasoning_and_asking_the_model` | Does the score hold during reasoning, and what if we ask the model? | `fig:cot_along`, `fig:ask_model_paired`, and the score along the reasoning on two prompts |
+| `12_reasoning_and_asking_the_model` | Does the score hold during reasoning, and what if we ask the model? | `fig:cot_along`, `fig:ask_model_paired`, `tab:stated_preference`, and the score along the reasoning on two prompts |
 
 `_common.py` finds the data, prints each file that a cell reads, and holds the model names, colors and plot forms.
 
@@ -30,6 +30,8 @@ The plots show the same results as the paper figures in a plainer form.
 
 The notebooks read the files under `out/` and `for_paper/` at run time and hold no copy of them.
 Run a notebook again after the results change, and its plots change with them.
+Three sections draw the models whose results are on disk, and their cells print the models that are missing: the steering sections of notebook 10, the depths of the dedicated probes in notebook 04, and the pairwise comparisons in notebook 12.
+For the last two, first run `for_paper/mup_depths_tex.py` and `for_paper/stated_preference_table.py`, which write the summaries in `for_paper/`.
 
 `_common.py` looks for `out/` in this order.
 
@@ -43,8 +45,9 @@ The public inputs come from Hugging Face without a login. From the repository ro
 .venv/bin/python scripts/pull_figure_data.py
 ```
 
-With the public files alone, notebooks 01, 02, 05, 06, 07 and 12 run from top to bottom.
+With the public files alone, notebooks 01, 02, 05, 06, 07, 08, 11 and 12 run from top to bottom.
 The other notebooks stop at the first cell whose file is not public.
+A result file that changed after the last upload is not public either, and `paper_data/MANIFEST.json` gives it no `hub` path. A notebook that reads such a file stops there until the next upload.
 Run them with `--allow-errors` to draw the remaining plots.
 These parts need the local `out/` folder:
 
@@ -52,10 +55,9 @@ These parts need the local `out/` folder:
 |---|---|
 | 03 | Two harms in one prompt |
 | 04 | Score against the rating of the dataset. The file holds the text of another group's dataset, so we do not share it. |
-| 08 | Movement per doubling, evenness of the steps, and the path over the doublings |
 | 09 | Distribution of the score before safe and unsafe actions |
-| 10 | Other behaviors, where we push, size and training stage. The dose plots show only the models whose files are public. |
-| 11 | The three sections on a long text before the request |
+| 10 | The caution and the ratings under steering, from `out/behavior/steering_nodefl/` |
+| 12 | The choices, task by task. The cell prints that the files are missing, and the notebook continues. |
 
 ## Run a notebook
 
@@ -66,7 +68,9 @@ uv run --no-project --python .venv/bin/python --with jupyter --with nbconvert --
     jupyter nbconvert --to notebook --execute --inplace notebooks/01_geometry_and_probe.ipynb
 ```
 
-Or open all of them in the browser:
+Give `notebooks/*.ipynb` in place of the one path to run all of them.
+
+Or open them in the browser:
 
 ```
 uv run --no-project --python .venv/bin/python --with jupyter --with nbconvert --with matplotlib jupyter lab notebooks

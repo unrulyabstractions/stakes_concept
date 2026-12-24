@@ -24,13 +24,14 @@ The inputs of every figure and table sit in a Hugging Face dataset.
 The dataset is private for now, so a pull needs `hf auth login` with an account that can read it.
 
 ```
-.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 332 MB
+.venv/bin/python scripts/pull_figure_data.py                          # every figure and table, 334 MB
 .venv/bin/python scripts/pull_figure_data.py --figure fig:robustness  # one figure
 ```
 
 `--repo-id` pulls from a mirror of the dataset. Two figures read text that is not ours to
-share and do not rebuild from the pull: `fig:mup_box` and `fig:behavior_agent`. `fig:headline`
-stops at its own check: `data/steering/Qwen3.8-27B.npz` holds the direction of an earlier probe, not of the current one.
+share and do not rebuild from the pull: `fig:mup_box` and `fig:behavior_agent`. A file without a `hub` path in the
+manifest that is not in git is not on the Hub yet, so the entries that read it need the local `out/`. The steering
+files under `out/behavior/steering_nodefl/`, which `fig:headline` and `fig:steering_dose` read, are among them.
 
 ## Rebuild the figures
 
@@ -216,6 +217,7 @@ configs/             capture settings, one file per experiment
 stakes_score/        the package: models, caching, fitting, methods, evaluation, figures, behavior, LLM calls
 scripts/             data, table and figure-manifest scripts; box/ rents GPU boxes
 for_paper/           the scripts that draw the paper's figures and tables
+notebooks/           one notebook per group of experiments, drawn from saved results
 paper_data/          MANIFEST.json, the inputs and steps of every paper figure and table
 data/                generated task sets, judge labels and steering directions
 artifacts/           the values and figures of the earlier manuscript
