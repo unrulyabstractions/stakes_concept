@@ -378,9 +378,9 @@ pca = [i for i in named('pca-') if setting(i) != ours]
 levels, shares = ['labels-binary', *named('labels-')], named('curve-')
 labeler_efforts, writer_efforts = efforts(judge.index), efforts(gen.index)
 groups = [
-    ('Model that labels the tasks', judge),
-    ('Model that writes the tasks, complete sets', gen.loc[full]),
-    ('Model that writes the tasks, short sets', gen.drop(index=full)),
+    ('Helper LLM that labels the tasks', judge),
+    ('Helper LLM that writes the tasks, complete sets', gen.loc[full]),
+    ('Helper LLM that writes the tasks, short sets', gen.drop(index=full)),
     ('Reference tasks, cut to the size of the short sets', cut),
     (f'PCA dimension, {span([setting(i) for i in pca])}', meth.loc[pca]),
     (f'Stakes levels, {span([2, *(setting(i) for i in levels[1:])])}', meth.loc[levels]),
@@ -395,8 +395,8 @@ write(
     'robustness',
     tex.fill(
         r'\textbf{Sensitivity to our choices.} Each cell is the change relative to our stakes probe, averaged over the '
-        r'nine models, and for each choice we give the median and the worst alternative. The labelers are @labelers@ models, '
-        r'each at @labeler_efforts@ reasoning-effort settings, and the writers are @writers@ models, each at @fewest@ to @most@ settings. The '
+        r'nine models, and for each choice we give the median and the worst alternative. The labelers are @labelers@ helper LLMs, '
+        r'each at @labeler_efforts@ reasoning-effort settings, and the writers are @writers@ helper LLMs, each at @fewest@ to @most@ settings. The '
         r'change for a writer is averaged over @writer_labelers@ labelers, and we subtract the change of the same labelers on the '
         r'reference tasks. \emph{Short sets} contain fewer than @complete@ tasks, whereas the reference set contains @reference@, and '
         r'they have few or no \lvl{catastrophic} tasks. Red cells mark decreases and blue cells mark increases, and '

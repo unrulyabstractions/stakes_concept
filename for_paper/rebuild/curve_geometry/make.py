@@ -182,7 +182,7 @@ t1 += [
         r'''    \textbf{Linear scores and the arc length on the \evalset{Context} set.}
     We apply every score to the same 20 tasks without refitting.
     \emph{Within-task $\rho$:} the mean Spearman $\rho$ between the score and the order real, simulated, fictional.
-    \emph{$\eta_i$ restricted to the BCPC span:} the weights of the stakes probe projected onto BCPC1--6.
+    \emph{$\eta_i$ restricted to the BCPC span:} the output of the stakes probe after we project its weights onto BCPC1--6.
     \emph{Chord projection:} the position along the straight line from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.
     \emph{Tasks:} the number of tasks in which the higher-stakes framing receives a strictly higher score. The chance level is 10.
     \emph{Cosine:} the cosine similarity between the mean shift from the fictional prompts to the real prompts and the mean local tangent of the curve at the closest points of the fictional prompts, in the whitened metric.

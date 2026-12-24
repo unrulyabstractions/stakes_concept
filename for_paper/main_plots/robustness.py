@@ -17,9 +17,9 @@ from _common import CRIMSON, COBALT, GREY, INK, ROOT, SPINE, FS, close, open_axe
 
 rows = parse_table('robustness')
 ROWS = [
-    ('Model that labels the tasks', 'Labeler'),
-    ('Model that writes the tasks, complete sets', 'Writer, complete sets'),
-    ('Model that writes the tasks, short sets', 'Writer, short sets'),
+    ('Helper LLM that labels the tasks', 'Labeler'),
+    ('Helper LLM that writes the tasks, complete sets', 'Writer, complete sets'),
+    ('Helper LLM that writes the tasks, short sets', 'Writer, short sets'),
     ('Reference tasks, cut to the size of the short sets', 'Original tasks, cut\nto short-set size'),
     ('Stakes levels, 2--5', 'Stakes levels, 2 to 5'),
 ]
