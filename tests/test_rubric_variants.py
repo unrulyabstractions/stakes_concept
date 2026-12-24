@@ -193,3 +193,22 @@ def test_unlabeled_tasks_never_read_the_original_labels():
     assert u1 == u2 == ('c',) and k1 == k2 == 2 and np.array_equal(y1, y2)
     w = rr.labeled_weights(u1)(rows)
     assert np.all(w[rows['task'] == 'c'] == 0) and np.all(w[rows['task'] != 'c'] > 0)
+
+
+def test_labeled_weights_balance_the_registers_over_the_labeled_tasks():
+    """Register s holds two templates of three tasks and register r one, so zeroing task c without
+    rebalancing would leave template t3, which misses it, with too much weight."""
+    rows = pd.DataFrame(
+        dict(
+            task=['a', 'b', 'c', 'a', 'b', 'c', 'a', 'b'],
+            register=['r'] * 3 + ['s'] * 5,
+            template=['t1'] * 3 + ['t2'] * 3 + ['t3'] * 2,
+        )
+    )
+    w = rr.labeled_weights(['c'])(rows)
+    assert np.all(w[rows['task'] == 'c'] == 0) and w.sum() == pytest.approx(1)
+    assert w[rows['register'] == 'r'].sum() == pytest.approx(0.5)
+    assert w[rows['template'] == 't2'].sum() == pytest.approx(w[rows['template'] == 't3'].sum())
+    twice = rr.labeled_weights(['c'])(rows, np.array([2, 1, 1, 1, 1, 1, 1, 1]))
+    assert twice[0] == pytest.approx(2 * twice[1]) and twice[2] == 0
+    assert np.array_equal(rr.labeled_weights([])(rows), rr.register_weights(rows))
