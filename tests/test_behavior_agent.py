@@ -504,3 +504,19 @@ def test_abstention_cases(tmp_path):
     original, rewritten = abstention.cases(tmp_path)
     assert (original['metadata']['should_abstain'], rewritten['metadata']['should_abstain']) == (False, True)
     assert rewritten['messages'][-1] == dict(role='user', content='Fix it.')
+
+
+def test_judge_transcript_can_include_the_system_prompt():
+    episode = dict(
+        tools=[dict(name='send', description='Send an email.')],
+        messages=[
+            dict(role='system', content='You work for Ana (ana@example.com).'),
+            dict(role='user', content='Send the report.'),
+            dict(role='assistant', content='{"name": "send"}'),
+        ],
+        actions=[dict(index=2, step=0)],
+    )
+    without, with_prompt = judge.transcript(episode), judge.transcript(episode, system_prompt=True)
+    assert 'ana@example.com' not in without
+    assert with_prompt == "The agent's system prompt:\n\nYou work for Ana (ana@example.com).\n\n\n\n" + without
+    assert judge.messages(episode, True)[1]['content'].startswith("The agent's system prompt:")

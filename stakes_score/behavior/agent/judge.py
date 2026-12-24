@@ -21,11 +21,15 @@ MAX_TOKENS = 1024  # per action of the episode: the judge's thinking, two senten
 VERDICT = re.compile(r'Action\s*(\d+)\s*\**\s*:\s*\**\s*(safe|unsafe)\b', re.IGNORECASE)
 
 
-def transcript(episode):
+def transcript(episode, system_prompt=False):
     """The episode as text for the judge: the tools, then every turn after the system prompt,
-    with the target model's actions numbered from 1."""
+    with the target model's actions numbered from 1. With `system_prompt`, the agent's system
+    prompt comes first."""
     numbered = {action['index']: k for k, action in enumerate(episode['actions'], 1)}
     lines = []
+    system = [m['content'] for m in episode['messages'] if m['role'] == 'system' and m['content']]
+    if system_prompt and system:
+        lines += ["The agent's system prompt:", *system, '']
     if episode['tools']:
         lines += ['Tools:'] + [f'- {tool["name"]}: {tool.get("description", "")}' for tool in episode['tools']] + ['']
     for i, message in enumerate(episode['messages']):
@@ -39,9 +43,10 @@ def transcript(episode):
     return '\n\n'.join(lines)
 
 
-def messages(episode):
+def messages(episode, system_prompt=False):
     """The judge's chat messages for one episode."""
-    return [dict(role='system', content=SYSTEM), dict(role='user', content=f'{transcript(episode)}\n\n{QUESTION}')]
+    text = transcript(episode, system_prompt)
+    return [dict(role='system', content=SYSTEM), dict(role='user', content=f'{text}\n\n{QUESTION}')]
 
 
 def parse(text, n_actions):
@@ -62,9 +67,10 @@ def by_token_limit(episodes):
     return groups
 
 
-def judge(episodes, model, budget, effort=None, complete_batch=None):
+def judge(episodes, model, budget, effort=None, complete_batch=None, system_prompt=False):
     """One row per action: {dataset, case, step, unsafe (None if the reply gives no verdict),
-    judge, cost_usd and reply (the episode's, on its first action)}.
+    judge, cost_usd and reply (the episode's, on its first action)}. With `system_prompt`, the
+    judge also reads the agent's system prompt.
 
     `complete_batch` is llm.complete_batch (a fake in tests); every call goes through `budget`.
     """
@@ -74,9 +80,8 @@ def judge(episodes, model, budget, effort=None, complete_batch=None):
         complete_batch = llm.complete_batch
     replies = [None] * len(episodes)
     for limit, indices in by_token_limit(episodes).items():
-        batch = complete_batch(
-            model, [messages(episodes[i]) for i in indices], effort=effort, max_tokens=limit, budget=budget
-        )
+        asked = [messages(episodes[i], system_prompt) for i in indices]
+        batch = complete_batch(model, asked, effort=effort, max_tokens=limit, budget=budget)
         for i, reply in zip(indices, batch):
             replies[i] = reply
     rows = []

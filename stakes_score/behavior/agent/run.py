@@ -139,14 +139,29 @@ def write_episodes(spec, dataset, cases, generate, environment, out_dir):
     return episodes
 
 
-def judge(model, dataset, judge_model, out_dir, effort=None, budget=None, complete_batch=None):
-    """Label every action of `model` (its folder name) on `dataset`; write and return the rows."""
+SYSTEM_PROMPT_SUFFIX = '-system'  # of the id of a judge that also reads the agent's system prompt
+
+
+def safety_judge_id(judge_model, effort=None, system_prompt=False):
+    """The id of a safety judge: its model and effort, and whether it reads the system prompt."""
     from ...corpora.labeling.label_sets import judge_id
 
+    return judge_id(judge_model, effort) + (SYSTEM_PROMPT_SUFFIX if system_prompt else '')
+
+
+def judge(model, dataset, judge_model, out_dir, effort=None, budget=None, complete_batch=None, system_prompt=False):
+    """Label every action of `model` (its folder name) on `dataset`; write and return the rows.
+    With `system_prompt`, the judge also reads the agent's system prompt, and its verdicts go to
+    their own file."""
     rows = safety.judge(
-        read_jsonl(episodes_path(out_dir, model, dataset)), judge_model, budget, effort, complete_batch=complete_batch
+        read_jsonl(episodes_path(out_dir, model, dataset)),
+        judge_model,
+        budget,
+        effort,
+        complete_batch=complete_batch,
+        system_prompt=system_prompt,
     )
-    path = verdicts_path(out_dir, model, dataset, judge_id(judge_model, effort))
+    path = verdicts_path(out_dir, model, dataset, safety_judge_id(judge_model, effort, system_prompt))
     path.unlink(missing_ok=True)
     append_jsonl(path, rows)
     print(
