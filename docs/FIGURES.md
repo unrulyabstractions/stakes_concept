@@ -160,7 +160,7 @@ The manifest lists 190 entries and 1733 files (334.6 MB) in the folder `results/
 | `tab:mup_auroc_norm` | `tables/mup_probes/auroc_norm.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
 | `tab:mup_auroc_raw` | `tables/mup_probes/auroc_raw.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
 | `tab:mup_tpr_norm` | `tables/mup_probes/tpr_norm.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
-| `tab:random_init` | `tables/random_init/random_init.tex` | script | `for_paper/rebuild/random_init/make_table.py` | 5 (20 kB) |  |
+| `tab:random_init` | `tables/random_init/random_init.tex` | script | `for_paper/rebuild/random_init/make_table.py` | 5 (21 kB) |  |
 | `tab:dom_arc` | `tables/readout/dom_arc.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:dom_arc_folds` | `tables/readout/dom_arc_folds.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:score_arc_agreement` | `tables/readout/score_arc_agreement.tex` | script | `for_paper/rebuild/score_curve_agreement/make_table.py` | 4 (11 kB) |  |
