@@ -236,8 +236,10 @@ ABBREVIATED = {
 
 def task_split(tests):
     """The rows of tests.csv for the two kinds of AgentAbstain task, in the columns of summary.csv that a cell needs."""
+    # Holm's method covers the printed models, so a further model in tests.csv cannot change the adjusted p values.
     rows = tests[
-        (tests['eval'] == 'e3_agentabstain')
+        tests['model'].isin(ORDER)
+        & (tests['eval'] == 'e3_agentabstain')
         & (tests['outcome'] == 'holds')
         & tests['part'].isin(['side=act', 'side=abstain'])
     ]

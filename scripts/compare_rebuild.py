@@ -48,6 +48,7 @@ def table_numbers(text: str) -> list[str]:
     text = '\n'.join(line for line in text.splitlines() if not line.lstrip().startswith(DEFINITION))
     for pat in STYLE:
         text = pat.sub('', text)
+    text = re.sub(r'\$-\s*(\d[\d.]*)\$', r'-\1', text).replace('$-$', '-')  # the two ways a table prints a minus sign
     return NUM.findall(text)
 
 

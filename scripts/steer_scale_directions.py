@@ -69,10 +69,8 @@ def build(slug, folder, reference, out_dir=OUT, controls=CONTROLS):
     """Write <out_dir>/<slug>.npz and return its check: cosine with the reference fit, norm, SD ratio."""
     from stakes_score.behavior.chat import steering
     from stakes_score.config import load_config
-    from stakes_score.fitting import bcpc
     from stakes_score.runs import RunSpec
 
-    bcpc.REQUIRE_ORDER = False  # as the stage study fitted its checkpoints
     arrays = steering.directions(RunSpec(slug), load_config(ROOT / 'config.yaml').fit, folder, n_random=controls)
     out_dir.mkdir(parents=True, exist_ok=True)
     np.savez(out_dir / f'{slug}.npz', **arrays)

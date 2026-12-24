@@ -115,9 +115,9 @@ def main():
     want = a.only.split(',') if a.only else [*SHARES, 'data']
     out = pathlib.Path(a.out)
     work = out / 'work'
-    (work / 'paper').mkdir(parents=True)
+    (work / 'paper').mkdir(parents=True, exist_ok=True)
     for d in ('sections', 'app', 'tables'):
-        shutil.copytree(PAPER / d, work / 'paper' / d)
+        shutil.copytree(PAPER / d, work / 'paper' / d, dirs_exist_ok=True)
     jobs = {}
     for name in want:
         if name == 'data':

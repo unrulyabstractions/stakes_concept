@@ -16,7 +16,7 @@ The position sites final, template and user reuse the paper's directions in data
 The captures are found under the main checkout's out/boxes. Each model is checked: the readout of depth_0.7,
 refitted here from the every-block capture, must have a cosine above MIN_COSINE with the paper's readout, which was
 fitted on another capture of the same site. The printed line gives it, with the cosines of the random directions,
-the ratio of the two norms, and each site's block, norm and readout SD.
+the ratio of the two norms, and each site's norm and readout SD.
 """
 
 from __future__ import annotations

@@ -270,12 +270,13 @@ def main(argv=None) -> int:
         for (_, es), r in zip(runs, results)
     ]
     status_file = out / 'status.json'
+    earlier = json.loads(status_file.read_text()) if status_file.is_file() else []
     if a.only and a.tsv.is_file():
         fresh = {(e['label'], e['paper_file']) for _, es in runs for e in es}
         with open(a.tsv, newline='') as fh:
             rows += [r for r in list(csv.reader(fh, delimiter='\t'))[1:] if (r[0], r[1]) not in fresh]
         new = {tuple(s['entries']) for s in status}
-        status += [s for s in json.loads(status_file.read_text()) if tuple(s['entries']) not in new]
+        status += [s for s in earlier if tuple(s['entries']) not in new]
     rows.sort(key=lambda r: (r[1], r[0], r[2]))
     with open(a.tsv, 'w', newline='') as fh:
         w = csv.writer(fh, delimiter='\t', lineterminator='\n')

@@ -90,7 +90,10 @@ def probe_aurocs(model, main=MAIN):
     if tokens.exists():
         t = pd.read_csv(tokens)
         frames.append(t.groupby(['test_set', 'probe', 'input'], as_index=False)['auroc'].mean())
-    for table in sorted((main / 'out').glob('mup_baseline*/table.csv')):
+    for folder in ('mup_baseline', 'mup_baseline_llama'):  # mup_baseline_depths holds probes of other blocks
+        table = main / 'out' / folder / 'table.csv'
+        if not table.exists():
+            continue
         t = pd.read_csv(table)
         t = t[(t['model'] == model) & (t['position'] != 'last')]
         frames.append(t[['test_set', 'probe', 'input', 'auroc']])

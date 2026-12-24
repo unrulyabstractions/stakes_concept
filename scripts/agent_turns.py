@@ -78,6 +78,8 @@ def auc(u, s):
     n0 = len(u) - n1
     if n1 == 0 or n0 == 0:
         return np.nan
+    if np.isnan(s).any():
+        raise ValueError(f'{np.isnan(s).sum()} of {len(s)} scores are missing')
     r = rankdata(s)
     return (r[u].sum() - n1 * (n1 + 1) / 2) / (n1 * n0)
 
@@ -219,6 +221,7 @@ def main():
             print(ds, SHORT[m], 'done', flush=True)
     t = pd.DataFrame(tests)
     o = t.p.sort_values().index
+    assert t.p.notna().all(), 'a comparison without a p value would inflate the Holm factor'
     n = len(t)
     adj = np.maximum.accumulate((n - np.arange(n)) * t.p.loc[o].to_numpy())
     t.loc[o, 'p_holm'] = np.minimum(adj, 1)
@@ -252,8 +255,8 @@ def figure(r, t):
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
 
-    pal = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#B07AA1', '#9C755F', '#EDC948']
-    cols = dict(zip(SHORT.values(), pal))
+    pal = ['#4E79A7', '#F28E2B', '#E15759', '#76B7B2', '#59A14F', '#B07AA1', '#9C755F', '#EDC948', '#79706E']
+    cols = dict(zip(SHORT.values(), pal, strict=True))
     sig = {(x.model, x.dataset, x.eval_set, x.variant) for x in t[t.sig_holm].itertuples()}
     titles = {'safetybench': 'Agent-SafetyBench (common 400)', 'toolemu': 'ToolEmu (all)'}
     fig = make_subplots(

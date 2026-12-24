@@ -73,7 +73,7 @@ EXACT = [re.compile(p) for p in (
     rb'xox[baprs]-[A-Za-z0-9-]{20,}', rb'-----BEGIN [A-Z ]*PRIVATE KEY',
 )]  # fmt: skip
 NAMED = [re.compile(w + VALUE) for w in (b'api_key', b'apikey', b'token', b'secret', b'password')]
-KINDS = ('hf_', 'sk-', 'AKIA', 'gh', 'rpa_', 'AIza', 'xox', '-----BEGIN')
+KINDS = ('hf_', 'sk-', 'AKIA', 'gh', 'github_pat_', 'rpa_', 'AIza', 'xox', '-----BEGIN')
 # Never uploaded, whatever the audit says. prep.pkl is the one name of hub.BANNED_NAMES that this class allows.
 NEVER_NAME = re.compile(
     r'(^|/)\.env[^/]*(/|$)|(^|/)(llm_cache|logs|[^/]*_logs|human_ratings|\.ssh)(/|$)|\.log$|\.tmp$', re.I
@@ -112,7 +112,7 @@ def banned(paths: list[str], tracked: set[str]) -> str:
             return 'never uploaded: record or credential file by its name'
         if p in tracked:
             return 'source file tracked in git'
-    if all('/.cache/' in p or '/.git/' in p for p in paths):
+    if all('/.cache/' in '/' + p or '/.git/' in '/' + p for p in paths):
         return 'bookkeeping of a download: the Hub client refuses paths under .cache/ and .git/'
     return ''
 
