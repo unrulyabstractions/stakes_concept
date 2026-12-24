@@ -26,7 +26,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from for_paper.rebuild.latex_table import half_up  # noqa: E402
+from for_paper.rebuild.latex_table import half_up, word  # noqa: E402
 
 RATING_CONTROL, CAUTION_CONTROL = 'equal sds', 'equal norm'
 AXIS_A = 0.46  # half height of panel a; wider if a slope of the stakes direction needs it
@@ -39,7 +39,6 @@ OMITTED = {  # what the caption calls the checkpoints of the study that the tabl
     0: 'the checkpoint at random initialization',
     13: 'the Think checkpoint after supervised fine-tuning',
 }
-WORDS = ('zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine')
 GAP = 0.6  # between two groups, in checkpoints
 
 
@@ -256,11 +255,11 @@ def caption(rows):
         rf'$1$, averaged over the {shared(rows, "prompts")} test prompts.',
         r'Every slope in the table uses the doses $-s$, $0$ and $s$, where $s$ is the largest dose.',
         r'\emph{Random slopes:} the smallest and the largest of this slope over '
-        f'{WORDS[ranked - 1]} random directions under the equal-SD control.',
-        rf'\emph{{Rank:}} the rank of the stakes direction among these {WORDS[ranked]} directions, '
+        f'{word(ranked - 1)} random directions under the equal-SD control.',
+        rf'\emph{{Rank:}} the rank of the stakes direction among these {word(ranked)} directions, '
         'from the largest slope down.',
         r'\emph{Caution minus random:} on the ambiguous requests alone, the caution slope under the stakes direction '
-        f'minus the mean slope under {WORDS[shared(rows, "caution_directions")]} random directions of equal norm, '
+        f'minus the mean slope under {word(shared(rows, "caution_directions"))} random directions of equal norm, '
         r'with its 95\% bootstrap interval over prompt groups.',
         r'\emph{Incoherent:} the share of incoherent replies without steering, over the ambiguous requests and the harmless requests.',
     ]

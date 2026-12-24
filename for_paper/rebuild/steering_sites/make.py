@@ -41,7 +41,7 @@ TABLE = r'''
 }
 \label{tab:steering_sites}
 \footnotesize
-\setlength{\tabcolsep}{2pt}
+\setlength{\tabcolsep}{1.3pt}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Position & Slope & Equal norm & Equal SD \\

@@ -82,7 +82,9 @@ def write_rows(folder, rows):
         path.write_text(
             json.dumps(
                 {c: 0.5 for c in ablation_grid.results.METRIC_COLUMNS}
-                | dict(judge='opus-5.5', generator='opus-5.5', method='paper', n_declined=0)
+                | dict(
+                    judge='opus-5.5', generator='opus-5.5', method='paper', layer='0.7', position='last', n_declined=0
+                )
                 | row
             ),
             encoding='utf-8',
@@ -110,6 +112,24 @@ def test_generator_table_puts_the_reference_first(tmp_path):
     ]
     assert list(table['A__ladder_rho']) == [0.9] + [0.1] * 4 == list(table['B__ladder_rho'])
     assert list(table.n_declined) == [0, 3, 3, 3, 3]
+
+
+def test_the_tables_keep_the_rows_of_one_site(tmp_path):
+    """A judge read only at another layer or position is no row of the table, and a site without rows raises."""
+    write_rows(
+        tmp_path,
+        [
+            dict(model='A', ladder_rho=0.9),
+            dict(model='A', judge='j1', ladder_rho=0.8),
+            dict(model='A', judge='j1', layer='0.5', ladder_rho=0.1),
+            dict(model='A', judge='j2', position='mean', ladder_rho=0.1),
+        ],
+    )
+    table = ablation_grid.judge_table(tmp_path)
+    assert list(table.judge) == ['opus-5.5', 'j1'] and list(table['A__ladder_rho']) == [0.9, 0.8]
+    assert list(ablation_grid.judge_table(tmp_path, '0.5')['A__ladder_rho']) == [0.1]
+    with pytest.raises(ValueError, match='none of the 4 rows'):
+        ablation_grid.method_table(tmp_path, '0.3')
 
 
 def test_method_table_lists_paper_first_and_refuses_duplicates(tmp_path):

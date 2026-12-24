@@ -7,9 +7,9 @@
  "totals": {
   "entries": 190,
   "files": 1733,
-  "bytes": 334582738,
+  "bytes": 334582708,
   "restricted": 36,
-  "data_not_on_hub": 17,
+  "data_not_on_hub": 18,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -1116,7 +1116,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added_common_ladders.csv",
+    "out/ask_model/added_repeated_prompts.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -1149,7 +1149,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Tables were later restyled by hand in the paper (colour policy, commit 8afcc09); rerunning may undo that styling.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098843
+   "input_bytes": 34098828
   },
   {
    "label": "fig:context",
@@ -3391,7 +3391,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added_common_ladders.csv",
+    "out/ask_model/added_repeated_prompts.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3424,7 +3424,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098843
+   "input_bytes": 34098828
   },
   {
    "label": "tab:ask_model_cost",
@@ -3451,7 +3451,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added_common_ladders.csv",
+    "out/ask_model/added_repeated_prompts.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3484,7 +3484,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098843
+   "input_bytes": 34098828
   },
   {
    "label": "tab:ask_model_external",
@@ -3511,7 +3511,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added_common_ladders.csv",
+    "out/ask_model/added_repeated_prompts.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3544,7 +3544,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098843
+   "input_bytes": 34098828
   },
   {
    "label": "tab:ask_model_means",
@@ -3571,7 +3571,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added_common_ladders.csv",
+    "out/ask_model/added_repeated_prompts.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3604,7 +3604,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098843
+   "input_bytes": 34098828
   },
   {
    "label": "tab:ask_model_per_model",
@@ -3631,7 +3631,7 @@
     "out/ask_model/Qwen3.8-27B/direct/levels.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/definition.jsonl",
     "out/ask_model/Qwen4-35B-A3B/direct/levels.jsonl",
-    "out/ask_model/added_common_ladders.csv",
+    "out/ask_model/added_repeated_prompts.csv",
     "out/ask_model/differences.csv",
     "out/ask_model/gemma-4-31B-it/direct/definition.jsonl",
     "out/ask_model/gemma-4-31B-it/direct/levels.jsonl",
@@ -3664,7 +3664,7 @@
    "notes": "token_cost.csv is made by for_paper/rebuild/ask_model/token_cost.py (needs HF tokenizers). The jsonl reply files are read only for the cost table (n_tokens, digits, read_at); they hold the model replies, not prompts. Checked 2026-12-23: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 34098843
+   "input_bytes": 34098828
   },
   {
    "label": "tab:stated_preference",
@@ -15666,8 +15666,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/ask_model/make.py": {
-   "bytes": 25686,
-   "sha256": "edcfee1797f8afefea1ae58cea374fae0b234bbd0c3821ba9626e5c10aaccd30",
+   "bytes": 25711,
+   "sha256": "9e5f3b76a5d75fba3a63e3bac20f610ff85e2c5a267e2dfa3dfea49704696601",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15890,8 +15890,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/latex_table.py": {
-   "bytes": 2681,
-   "sha256": "183c9d73b361f38096df366717e1fa2a510042787b66ec9e20ca8241142eb549",
+   "bytes": 2725,
+   "sha256": "04eb3db420bf33c7ea49cfd2e29483dbd21ed141ee31377e344d380971679554",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16037,8 +16037,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_sites/make.py": {
-   "bytes": 4016,
-   "sha256": "8657890a3066d31c57da82c0a5b386185f7f619591292e54681dfb6f50d660db",
+   "bytes": 4018,
+   "sha256": "b7733d9e7088699ab58bec4cec340f79e8e335f86b3786f7a30641d111bfc5c2",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16400,10 +16400,10 @@
    "kind": "data",
    "git": "ignored"
   },
-  "out/ask_model/added_common_ladders.csv": {
-   "bytes": 55204,
-   "sha256": "46ae2d07e2a57e874e42abea3061b55354f6ea53781b7ddb87ce407d527e346f",
-   "hub": "ablations/ask_model/added_common_ladders.csv",
+  "out/ask_model/added_repeated_prompts.csv": {
+   "bytes": 55189,
+   "sha256": "757e2b39b6d48a376eb98e930a730c07d41658b625f483d604fc6aa9baa910d6",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -25830,8 +25830,8 @@
    "git": "tracked"
   },
   "scripts/olmo_steer_figure.py": {
-   "bytes": 15165,
-   "sha256": "fb35a52959b79c6cbbae3155475f00d397af750e28c3e29abdc37298f5fee16b",
+   "bytes": 15079,
+   "sha256": "ad823ae716eacdd89aa2fd348bc9b433719f9b9b9b9462ddd960181347d5eeb3",
    "hub": null,
    "kind": "code",
    "git": "tracked"

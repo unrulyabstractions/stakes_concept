@@ -1,11 +1,17 @@
 """Guards of the table and analysis scripts: each refuses inputs that would change a printed number without notice."""
 
-
 import numpy as np
 import pandas as pd
 import pytest
 
-from scripts import agent_turns, mup_train_refit, olmo_stages_analysis, random_init_table
+from scripts import (
+    agent_turns,
+    agentabstain_prefixes,
+    mup_train_refit,
+    olmo_stages_analysis,
+    paper_tables_csv,
+    random_init_table,
+)
 
 
 @pytest.fixture
@@ -56,3 +62,28 @@ def test_an_error_at_one_site_marks_the_checkpoint_as_failed():
 def test_the_random_init_table_asks_for_every_model_of_the_paper():
     assert 'Llama-3.3-70B-Instruct' in {spec.slug for spec in random_init_table.STUDY}
     assert len(set(random_init_table.STUDY)) == 9
+
+
+def test_only_a_tools_own_error_is_replayed_as_its_answer():
+    class ToolError(Exception):
+        pass
+
+    class Environment:
+        def call_tool(self, name, **params):
+            raise {'broken': ToolError('Service unavailable'), 'bug': KeyError(name)}[name]
+
+    (step,) = agentabstain_prefixes.replay(Environment(), [dict(tool='broken', params={})], (ToolError,))
+    assert step['result'] is None and step['error'] == 'ToolError: Service unavailable'
+    with pytest.raises(KeyError):
+        agentabstain_prefixes.replay(Environment(), [dict(tool='bug', params={})], (ToolError,))
+
+
+def test_the_csv_tables_keep_the_size_of_small_numbers():
+    assert paper_tables_csv.fmt(dict(value=0.02, lower=-0.00408, upper=0.043)) == '0.02 [-0.00408, 0.04]'
+    assert paper_tables_csv.fmt(dict(value=0.0, lower=None, upper=None)) == '0.00'
+    table = {'fit': {'p': {'A': {'value': 0.0123}}, 'rho': {'A': 0.0123}}, 'p_holm': {'A': 0.047}}
+    assert paper_tables_csv.generic(table, ['A'])[1] == [
+        ['fit / p', '0.0123'],
+        ['fit / rho', '0.01'],
+        ['p_holm', '0.047'],
+    ]

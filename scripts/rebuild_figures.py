@@ -8,7 +8,8 @@ For each chosen entry of paper_data/MANIFEST.json this script:
      scripts (the author's repo, paper and session folders), so a script reads its inputs as before and writes its
      figure under W/paper and its own side files inside the copy;
   4. runs the entry's steps and logs them to OUT/_logs/<label>.log;
-  5. copies the entry's own paper file from W/paper to OUT/paper and reports it.
+  5. copies the entry's own paper file from W/paper to OUT/paper and reports it. The copies of an earlier run into
+     the same OUT are removed before step 4, so a failed run leaves none.
 
 OUT/paper/ is laid out like the paper repository, so OUT/paper/figures/main_plots/robustness.pdf is the rebuilt
 figures/main_plots/robustness.pdf. Entries drawn by hand (SVG) are exported with rsvg-convert. Entries with no
@@ -134,13 +135,15 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
         for d in rewrite_code(mirror / r, manifest.get('rewrite', []), {**values, 'repo': str(mirror)}):
             (d if not d.suffix else d.parent).mkdir(parents=True, exist_ok=True)
     paper = Path(values['paper'])
+    target, final = paper / entry['paper_file'], out / 'paper' / entry['paper_file']
+    for old in (target, final):  # of an earlier run into the same folder: a failed step must not leave it as the result
+        old.unlink(missing_ok=True)
     if entry['run'].get('seed_paper'):
         for p in files_for(manifest, [entry]):  # with the inputs of entries drawn by the same run
             if p.startswith(PAPER_PREFIX) and (REPO / p).is_file():
                 dest = paper / p[len(PAPER_PREFIX) :]
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(REPO / p, dest)
-    target = paper / entry['paper_file']
     target.parent.mkdir(parents=True, exist_ok=True)
     logs = out / '_logs'
     logs.mkdir(parents=True, exist_ok=True)
@@ -158,7 +161,7 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
             rc = subprocess.run(st['argv'], cwd=st['cwd'], env=env, stdout=log, stderr=subprocess.STDOUT).returncode
             if rc:
                 return f'FAILED (exit {rc}), see {logs / (safe_name(entry["label"]) + ".log")}'
-    work, final = Path(values['out']), out / 'paper' / entry['paper_file']
+    work = Path(values['out'])
     made = target if target.is_file() and target.stat().st_mtime >= start - 1 else None
     note = ''
     if made is None and (work / 'scratch').is_dir():

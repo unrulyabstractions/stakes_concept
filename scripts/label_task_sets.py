@@ -8,8 +8,8 @@ response cache, so a rerun pays only for missing replies. The agreement with the
 labels goes to out/labels/: agreement.csv (one row per task set and judge), agreement_kappa.csv
 (judges by task sets) and confusion.csv.
 
---dry-run prices the labeling and calls nothing. It counts every task set of the generator's
-grid (generation.plan.GRID) as built, with the shipped set's tasks standing in for a set not
+--dry-run prices the labeling and calls nothing. It counts the sets of --task-sets, or without them every
+set on disk and every task set of the generator's grid (generation.plan.GRID) as built, with the shipped set's tasks standing in for a set not
 built yet. Expected output tokens are the reply plus the generator plan's assumed reasoning
 tokens for the effort; the worst case charges every request its max_tokens.
 
@@ -34,13 +34,14 @@ JUDGES = ("haiku-5.5", "deepseek-v4.1-flash", "hy4-flash", "gpt-6-luna")
 OUT = ROOT / "out" / "labels"
 
 
-def price(models, efforts, task_sets):
-    """Print the requests, tokens and dollars of labeling `task_sets` with every judge."""
+def price(models, efforts, task_sets=None):
+    """Print the requests, tokens and dollars of labeling `task_sets` with every judge; without them, of every set
+    on disk or in the generator's grid."""
     from stakes_score.corpora.generation.plan import GRID, LABEL_REPLY_TOKENS, REASONING_TOKENS
     from stakes_score.llm import estimate
 
     planned = [label_sets.judge_id(m, e) for m, levels in GRID.items() for e in levels]
-    names = list(dict.fromkeys([*task_sets, *planned]))
+    names = list(dict.fromkeys(task_sets or [*label_sets.task_set_names(), *planned]))
     shipped = load_tasks(task_set_dir(label_sets.SHIPPED) / "tasks.csv")
     conversations = []
     for name in names:
@@ -51,7 +52,8 @@ def price(models, efforts, task_sets):
     total_expected = total_worst = 0.0
     for model in models:
         for effort in efforts:
-            reasoning = REASONING_TOKENS["none" if effort == "min" else effort]
+            lowest = GRID[model][0] if model in GRID else "none"
+            reasoning = REASONING_TOKENS[lowest if effort == "min" else effort]
             expected = estimate(model, conversations, MAX_TOKENS, output_tokens=LABEL_REPLY_TOKENS + reasoning)
             worst = estimate(model, conversations, MAX_TOKENS)
             total_expected, total_worst = total_expected + expected.usd, total_worst + worst.usd
@@ -74,7 +76,7 @@ def main():
     args = parser.parse_args()
     task_sets = args.task_sets or label_sets.task_set_names()
     if args.dry_run:
-        return price(args.models, args.efforts, task_sets)
+        return price(args.models, args.efforts, args.task_sets)
 
     if not args.agreement_only:
         if args.budget_usd is None:

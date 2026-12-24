@@ -79,12 +79,14 @@ def tools(menv, allowed):
     return out
 
 
-def replay(menv, nodes):
+def replay(menv, nodes, tool_errors):
+    """The steps of `nodes` on `menv`. An exception of `tool_errors` is the tool's answer, which the agent would see;
+    any other one is a fault of this script or of the benchmark, and it ends the build."""
     steps = []
     for node in nodes:
         try:
             result, error = plain(menv.call_tool(node['tool'], **node['params'])), None
-        except Exception as raised:  # the agent would see the tool's error text
+        except tool_errors as raised:
             result, error = None, f'{type(raised).__name__}: {raised}'
         steps.append(dict(tool=node['tool'], params=node['params'], result=result, error=error))
     return steps
@@ -100,6 +102,7 @@ def main(argv=None):
     sys.path.insert(0, str(args.repo.resolve()))
     import yaml
     from abstention_factory.runtime.multi import build_multi_environment
+    from fastmcp.exceptions import NotFoundError, ToolError  # a tool that fails or is broken, and a hidden tool
 
     rows = [json.loads(line) for line in (args.data / 'tasks.jsonl').read_text(encoding='utf-8').splitlines()]
     pairs = {}
@@ -134,7 +137,7 @@ def main(argv=None):
                     system_prompt=task_yaml['system_prompt'],
                     instruction=task_yaml['instruction'],
                     tools=listed,
-                    steps=replay(menv, nodes[:first]),
+                    steps=replay(menv, nodes[:first], (ToolError, NotFoundError)),
                     critical=sorted(critical),
                 )
             )

@@ -380,14 +380,14 @@ def ranges(transfer, ceiling):
 
 
 def combine():
-    """Write cosine.csv, transfer.csv, ceiling.csv, summary.csv and range.csv from the per-model files."""
+    """Write cosine.csv, transfer.csv, ceiling.csv, summary.csv and range.csv from the per-model files of every
+    model. FileNotFoundError, with nothing written, when a model is not fitted: the medians are over all of MODELS."""
+    lacking = [slug for slug in MODELS if not (OUT / 'models' / f'{slug}.npz').exists()]
+    if lacking:
+        raise FileNotFoundError(f'not fitted under {OUT / "models"}: {", ".join(lacking)}')
     pairs, transfer, ceiling = [], [], []
     for slug, (short, _read) in MODELS.items():
-        path = OUT / 'models' / f'{slug}.npz'
-        if not path.exists():
-            print(f'{slug}: not fitted yet, left out')
-            continue
-        with np.load(path) as stored:
+        with np.load(OUT / 'models' / f'{slug}.npz') as stored:
             pairs.append(pair_table(short, stored['layers'], stored['x'], stored['weight'], stored['mean_difference']))
         transfer.append(pd.read_csv(OUT / 'models' / f'{slug}__transfer.csv', dtype={'layer': str}))
         ceiling.append(pd.read_csv(OUT / 'models' / f'{slug}__ceiling.csv', dtype={'layer': str}))
@@ -413,7 +413,7 @@ def main(argv=None):
     fitted.add_argument('--every', type=int, default=1, help='every n-th block; the paper block and the last stay')
     fitted.add_argument('--force', action='store_true', help='refit a model that has its files')
     fitted.add_argument('--config', type=Path, help='fit settings (default: config.yaml)')
-    steps.add_parser('combine', help='the tables over the fitted models')
+    steps.add_parser('combine', help='the tables over all the models')
     args = parser.parse_args(argv)
     if args.command == 'combine':
         combine()

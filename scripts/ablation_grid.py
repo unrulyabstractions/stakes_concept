@@ -15,7 +15,8 @@ appendix-l  the Appendix L layer names (loop.appendix_l) of a looped model, meth
 judges      generator opus-5.5 with every judge that has data/labels/opus-5.5__<judge>.csv,
             and the reference judge, method 'paper'
 Every grid row is at --layer (default 0.7) and --position (default last). The tables read the
-row.json files evaluate.py wrote under --results-dir, at any depth. generator-table puts the
+row.json files evaluate.py wrote under --results-dir, in any subfolder, and keep the rows at --layer
+and --position. generator-table puts the
 rows of --reference-dir first: the reference generator and judge, fitted on the same capture.
 """
 
@@ -107,6 +108,15 @@ def read_rows(results_dir):
     return pd.DataFrame(rows, columns=results.COLUMNS)
 
 
+def rows_at(results_dir, layer, position):
+    """The rows of `results_dir` read at `layer` and `position`; ValueError when there are none."""
+    rows = read_rows(results_dir)
+    kept = rows[(rows['layer'].astype(str) == str(layer)) & (rows['position'] == position)]
+    if kept.empty:
+        raise ValueError(f'{results_dir}: none of the {len(rows)} rows is at layer {layer}, position {position}.')
+    return kept
+
+
 def appendix_l_table(model_dir, results_dir, layer='0.7', position='last'):
     """One row per Appendix L option, in loop.appendix_l order; a missing run is an empty row."""
     rows = read_rows(results_dir)
@@ -148,29 +158,29 @@ def wide_table(rows, keys, order, metrics=tuple(results.METRIC_COLUMNS)):
     )
 
 
-def judge_table(results_dir):
+def judge_table(results_dir, layer='0.7', position='last'):
     """Rows = judge of the reference generator's tasks, the reference judge first."""
-    rows = read_rows(results_dir)
+    rows = rows_at(results_dir, layer, position)
     rows = rows[(rows['generator'] == GENERATOR) & (rows['method'] == 'paper')]
     return wide_table(rows, ['judge'], lambda j: (j != label_sets.REFERENCE_JUDGE, j))
 
 
-def generator_table(results_dir, reference_dir):
+def generator_table(results_dir, reference_dir, layer='0.7', position='last'):
     """Rows = (generator, judge), the reference pair of `reference_dir` first."""
-    reference = read_rows(reference_dir)
+    reference = rows_at(reference_dir, layer, position)
     reference = reference[
         (reference['generator'] == GENERATOR)
         & (reference['method'] == 'paper')
         & (reference['judge'] == label_sets.REFERENCE_JUDGE)
     ]
-    rows = read_rows(results_dir)
+    rows = rows_at(results_dir, layer, position)
     rows = pd.concat([reference, rows[rows['method'] == 'paper']], ignore_index=True)
     return wide_table(rows, ['generator', 'judge'], lambda k: (k[0] != GENERATOR, *k))
 
 
-def method_table(results_dir):
+def method_table(results_dir, layer='0.7', position='last'):
     """Rows = method on the reference tasks and labels, 'paper' first, then registry order."""
-    rows = read_rows(results_dir)
+    rows = rows_at(results_dir, layer, position)
     rows = rows[(rows['generator'] == GENERATOR) & (rows['judge'] == label_sets.REFERENCE_JUDGE)]
     names = method_names()
     return wide_table(rows, ['method'], lambda m: (m != 'paper', names.index(m)))
@@ -218,11 +228,11 @@ def main(argv=None):
         elif args.kind == 'generator-table':
             if args.reference_dir is None:
                 parser.error('generator-table takes --reference-dir.')
-            table = generator_table(args.results_dir, args.reference_dir)
+            table = generator_table(args.results_dir, args.reference_dir, args.layer, args.position)
         elif args.kind == 'method-table':
-            table = method_table(args.results_dir)
+            table = method_table(args.results_dir, args.layer, args.position)
         else:
-            table = judge_table(args.results_dir)
+            table = judge_table(args.results_dir, args.layer, args.position)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         table.to_csv(args.out, index=False)
     print(args.out)

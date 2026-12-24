@@ -730,6 +730,27 @@ def test_steer_read_args_and_the_replies_sent_to_the_probe_come_from_the_local_p
     assert wave.local_replies('org/model', None, False, None, empty) == []
 
 
+def test_a_study_of_other_directions_plans_and_sends_its_own_cells(tmp_path, steer_sets):
+    """A study that also steers along mean_difference and has no matched control: its grid, not the test grid's."""
+    from stakes_score.behavior.chat import steering
+
+    families = ['readout', 'mean_difference', 'random']
+    grid = steering.grid(steering.direction_names(families, 2), 0.1)
+    other = steering.grid(steering.direction_names(controls=2), 0.1)[-1]
+    done = [cell for cell in grid if cell[0] == 'mean_difference'][:1]
+    assert done and other[0] == 'matched_1'
+    folder = steer_folder(tmp_path, done=[*done, other])
+    words, hours = wave.steer_args('org/model', None, None, False, folder, 2, families=families)
+    here = [f'{steering.condition(*done[0])}:{n}' for n in ('ambiguous_requests', 'harmless')]
+    assert words == ['--size', '0.1', '--controls', '2', '--skip', *here]
+    assert hours == pytest.approx((len(grid) - 1) * 2 * 3.32 * 3600 / 5400 / 3600)
+    files = wave.local_replies('org/model', None, False, 2, folder, families=families)
+    assert {f.split('/')[0] for f in files} == {steering.condition(*done[0])}
+    study = dict(out='o', directions='d', sets=['harmless'], max_new_tokens=8, families=families)
+    for step in ('steer_pilot', 'steer', 'steer_ask', 'steer_probe'):
+        assert wave.study_words(study, step)[-4:] == ['--directions', *families]
+
+
 def test_the_probe_fit_is_the_one_of_the_model(tmp_path):
     for sub in ('core/model', 'other/elsewhere'):
         (tmp_path / sub / 'ordinal').mkdir(parents=True)

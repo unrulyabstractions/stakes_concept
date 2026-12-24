@@ -544,11 +544,12 @@ def steer_args(
     controls: int | None = None,
     halves: bool = True,
     names=None,
+    families=None,
 ) -> tuple[list[str], float]:
     """(the words added to `behavior_steer.py respond` for one box, its planned GPU hours) from this machine's
     steering out/ at `folder`: --shard, --size (given, or the local pilot's), --with-situated, --controls (when
-    given), and --skip of every condition and set of the shard whose replies are here. RuntimeError for a shard other
-    than 1 without a size."""
+    given), and --skip of every condition and set of the shard whose replies are here. `families`: a study's
+    direction families (default: the test grid's). RuntimeError for a shard other than 1 without a size."""
     from stakes_score.behavior.chat import steering, steering_plan
 
     folder = STEER_OUT if folder is None else folder
@@ -570,12 +571,12 @@ def steer_args(
     ]
     sets = steering.build(steer_sets(situated, names))
     seconds, _ = steering_plan.rate(slug)
-    names = steering.direction_names(controls=controls)
+    directions = steering.direction_names(families or steering.TEST_FAMILIES, controls)
     if size is None:
-        cells = steering.shard(steering.grid(names, 1.0, halves), index, count)
+        cells = steering.shard(steering.grid(directions, 1.0, halves), index, count)
         replies = steering_plan.pilot_replies() + len(cells) * sum(len(r) for r in sets.values())
         return words, replies * seconds / 3600
-    cells = steering.shard(steering.grid(names, size, halves), index, count)
+    cells = steering.shard(steering.grid(directions, size, halves), index, count)
     skip = steering_plan.done_parts(folder / 'test', slug, cells, sets)
     todo = steering.missing(folder / 'test', slug, cells, sets)
     replies = sum(len(r) for parts in todo.values() for r in parts.values())
@@ -694,7 +695,7 @@ def with_skips(words: list[str], more: list[str]) -> list[str]:
 
 def study_words(study: dict | None, step: str) -> list[str]:
     """The words a study adds to the box command of a steer step: the out and directions folders, the reply cap of
-    the steps that reply, the sets and directions of the steps that read, and the probe of steer_probe."""
+    the steps that reply, the sets of steer, the directions of every step, and the probe of steer_probe."""
     if not study:
         return []
     words = ['--out-dir', study['out'], '--directions-dir', study['directions']]
@@ -702,7 +703,7 @@ def study_words(study: dict | None, step: str) -> list[str]:
         words += ['--max-new-tokens', str(study['max_new_tokens'])]
     if step == 'steer':
         words += ['--datasets', *study['sets'], '--directions', *study['families']]
-    if step in ('steer_ask', 'steer_probe'):
+    if step in ('steer_pilot', 'steer_ask', 'steer_probe'):
         words += ['--directions', *study['families']]
     if step == 'steer_probe' and study.get('probe_from_directions'):
         words += ['--probe-from-directions']
@@ -737,9 +738,17 @@ def probe_fit(model: str, fits_dir=None):
 
 
 def local_replies(
-    model: str, size: float | None, situated: bool, controls: int | None, folder=None, halves: bool = True, names=None
+    model: str,
+    size: float | None,
+    situated: bool,
+    controls: int | None,
+    folder=None,
+    halves: bool = True,
+    names=None,
+    families=None,
 ) -> list[str]:
-    """The paths, under <folder>/test, of every reply file of the model's grid and steer's sets that is here."""
+    """The paths, under <folder>/test, of every reply file of the model's grid and steer's sets that is here.
+    `families`: as in steer_args."""
     from stakes_score.behavior.chat import steering
 
     folder = STEER_OUT if folder is None else folder
@@ -747,7 +756,8 @@ def local_replies(
     size = size or steering.chosen_size(folder / 'pilot', slug)
     if size is None:
         return []
-    directions = steering.direction_names(controls=steering.N_RANDOM if controls is None else controls)
+    controls = steering.N_RANDOM if controls is None else controls
+    directions = steering.direction_names(families or steering.TEST_FAMILIES, controls)
     out = []
     for cell in steering.grid(directions, size, halves):
         for name in steer_sets(situated, names):
@@ -774,7 +784,8 @@ def send_probe_inputs(
     if not (study and study.get('probe_from_directions')):
         fit = probe_fit(entry['model'])
         remote.send(entry, fit, f'/workspace/stakes/out/paper_tables/{fit.relative_to(FITS_DIR)}')
-    files = local_replies(entry['model'], size, situated, controls, folder, halves, names)
+    families = study['families'] if study else None
+    files = local_replies(entry['model'], size, situated, controls, folder, halves, names, families)
     if files:
         packed = subprocess.run(
             ['tar', '-czf', '-', '-C', str(folder / 'test'), *files],
@@ -1185,6 +1196,7 @@ def drive(args, box: dict) -> int:
                     args.steer_controls,
                     not args.steer_top_dose,
                     sets,
+                    study['families'] if study else None,
                 )
                 words += study_words(study, step)
                 if args.steer_skip:  # one --skip list: respond keeps only the last one given

@@ -143,3 +143,13 @@ def test_ranges_give_the_depths_around_the_paper_block(dad):
     assert (row['rho_from'], row['rho_to']) == (pytest.approx(0.65), pytest.approx(0.75))
     assert row['rho_blocks'] == 3
     assert spans.iloc[-1]['model'] == 'median'
+
+
+def test_combine_refuses_a_missing_model(dad, tmp_path, monkeypatch):
+    monkeypatch.setattr(dad, 'OUT', tmp_path)
+    monkeypatch.setattr(dad, 'MODELS', {'a': ('A', 'L1'), 'b': ('B', 'L1')})
+    (tmp_path / 'models').mkdir()
+    (tmp_path / 'models' / 'a.npz').write_bytes(b'')
+    with pytest.raises(FileNotFoundError, match=': b$'):
+        dad.combine()
+    assert not list(tmp_path.glob('*.csv'))

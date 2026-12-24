@@ -381,7 +381,7 @@ HOME_PAPER = str(REPO.parent / 'papers' / 'stakes') + '/'
 HOME_SESSION = ''
 
 PY = '{py}'
-FP_PKG = ['for_paper/__init__.py', 'for_paper/style.py', 'for_paper/grid.py', 'for_paper/build.py']
+FP_PKG = ['for_paper/__init__.py', 'for_paper/style.py', 'for_paper/grid.py']
 
 
 def _paper_figs_run(module_root: str, fn: str, pythonpath: str) -> dict:

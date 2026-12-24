@@ -199,11 +199,15 @@ class ModelFit:
 
 
 def labeled_weights(unlabeled):
-    """register_weights with the rows of the `unlabeled` tasks set to 0."""
+    """register_weights over the rows of the labeled tasks, so that they balance the registers; 0 on the rows of
+    the `unlabeled` tasks."""
     unlabeled = set(unlabeled)
 
     def weigh(rows, multiplicity=None):
-        return register_weights(rows, multiplicity) * ~rows['task'].isin(unlabeled).to_numpy()
+        labeled = ~rows['task'].isin(unlabeled).to_numpy()
+        if labeled.all():
+            return register_weights(rows, multiplicity)
+        return register_weights(rows, labeled * (1.0 if multiplicity is None else np.asarray(multiplicity, float)))
 
     return weigh
 
