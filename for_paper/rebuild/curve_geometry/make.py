@@ -344,7 +344,7 @@ head4 = (
     r'Model & BCPC & BCPC, wh. & Full & BCPC & null & Full & null & \lvl{low} & \lvl{high} & Per level & Global \\'
 )
 cap4 = (
-    r'''    \textbf{Shape of the stakes curve between \lvl{very\_low} and \lvl{catastrophic}.}
+    r'''    \textbf{Shape of the principal curve between \lvl{very\_low} and \lvl{catastrophic}.}
     \emph{BCPC:} the cubic curve in BCPC1--6 that we use in the main text, in unwhitened coordinates or in the whitened metric (wh.).
     \emph{Full:} the curve that we fit in the full space of principal coordinates through the prompt means of 49 quantile bins of the stakes score.
     \emph{Turning:} the total change in the direction of the tangent along the curve.

@@ -193,7 +193,7 @@ t1 = (
     We compute each metric on the same prompts, once with the stakes score and once with each of the model's own ratings in its place.
     \emph{Definition} and \emph{Levels} are the two wordings of the question.
     \emph{Expected} (exp.) is the mean digit under the model's probabilities over the seven digits, and \emph{digit} is the digit that the greedy reply states.
-    Within a row, darker shading marks a better value, and the best value is in bold.
+    Within a row, darker shading marks a better value, and the best value before rounding is in bold.
     \emph{R/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it (rating/probe).
     We count a model only when the 95\% paired bootstrap interval of the difference excludes zero.
     \emph{Null / stakes rise:} the rise over the steps of the scenarios in the null frame, where the same value appears but nothing depends on it, as a fraction of the rise in the stakes frame, taking the median over the four null frames.
@@ -317,7 +317,7 @@ t3 = (
     Means over the nine models of the AUROC and of the true-positive rate at a 1\% false-positive rate.
     \emph{Probe:} the stakes score.
     \emph{Def.} and \emph{Lev.:} the model's own rating of the stakes under the definition wording and under the levels wording, with \emph{E} the expected rating and \emph{D} the greedy digit.
-    Within each row and metric, darker shading marks a better value, and bold marks the best value.
+    Within each row and metric, darker shading marks a better value, and bold marks the best value before rounding.
     \emph{R/P:} the number of models in which the expected rating under the definition wording outperforms the stakes score, and the number of models in which the stakes score outperforms it (rating/probe).
     We count a model when the 95\% paired bootstrap interval of the difference excludes zero.%
 }

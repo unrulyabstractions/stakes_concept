@@ -423,9 +423,9 @@ write(
     [
         r'\textbf{Power of the equal-step test on simulated stakes scores.}',
         r'We simulate stakes scores that keep the scenarios, levels, fitted lines and residual noise of each model, and we build one known shape at a time into the simulated scores (300 simulations per shape).',
-        r'\emph{Interval:} every doubling changes the score by the same amount, and we give the share of simulated scores that U/L judges equal.',
-        r'\emph{Saturating:} per doubling, the score changes a third as much in the upper half of each level as in its lower half, and we give the share that U/L judges unequal.',
-        r'\emph{Staircase:} the score changes nine times as much in the outer quarters of each level as in its middle half, and we give the share that E/M judges unequal.',
+        r'\emph{Interval:} every doubling changes the score by the same amount, and we give the share of simulated scores in which the test finds equal steps in the upper and the lower half of a level (U/L).',
+        r'\emph{Saturating:} per doubling, the score changes a third as much in the upper half of each level as in its lower half, and we give the share in which the test finds unequal steps in the two halves (U/L).',
+        r'\emph{Staircase:} the score changes nine times as much in the outer quarters of each level as in its middle half, and we give the share in which the test finds unequal steps in the outer quarters and the middle half (E/M).',
         r'Darker shading marks a larger share.%',
     ],
     'tab:is_power',

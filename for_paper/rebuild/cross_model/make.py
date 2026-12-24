@@ -443,7 +443,7 @@ write(
     'blind',
     table(
         'tab:cross_model_blind',
-        '    \\textbf{Registration of two models\' activation clouds without prompt pairs.}\n'
+        '    \\textbf{Alignment of two models\' activation clouds without prompt pairs.}\n'
         '    Each cloud is the principal coordinates of one model, projected onto their top eight principal axes, centered and scaled.\n'
         '    We report medians over the 36 pairs of models.\n'
         '    \\emph{Point drift:} coherent point drift.\n'
@@ -453,7 +453,7 @@ write(
         '    \\emph{Reversed:} pairs of models whose level $\\rho$ is negative.',
         '@{}lcccc@{}',
         ' & & \\multicolumn{2}{c}{Prompt rank} & \\\\\n\\cmidrule(lr){3-4}\n'
-        'Registration & Level $\\rho$ & Held-out & Eval. sets & Reversed \\\\\n',
+        'Alignment & Level $\\rho$ & Held-out & Eval. sets & Reversed \\\\\n',
         rows,
         sep='2.5pt',
         wide=False,

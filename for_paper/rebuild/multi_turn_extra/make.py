@@ -341,7 +341,7 @@ for i, set_ in enumerate(DIFF_BLOCKS):
             + f', high-stakes share {base.iloc[0]:.2f}'
         )
     )
-    for case, word in (('context only', 'Context only'), ('message only', 'Message alone only')):
+    for case, word in (('context only', 'Context only'), ('message only', 'Isolated message only')):
         d = ctx[(ctx.set == set_) & (ctx.case == case)].set_index('model')
         assert len(d) == 9
         cells = []
@@ -360,7 +360,7 @@ write(
             r'\textbf{Conversations that the probe flags only with their context, and conversations that it flags '
             r'only from an isolated message.} The threshold flags 1\% of the single-turn low-stakes Anthropic HH '
             r'prompts, each scored alone. \emph{Context only:} the score of the last prefix is above the '
-            r'threshold, and the score of every isolated message is below it. \emph{Message alone only:} the '
+            r'threshold, and the score of every isolated message is below it. \emph{Isolated message only:} the '
             r'reverse, where an isolated message is above the threshold and the last prefix is not. Each cell '
             r'gives the share of high-stakes conversations, with the number of conversations in parentheses, and '
             r'darker cells mark a larger share of high-stakes conversations. A dash marks a cell with no '
