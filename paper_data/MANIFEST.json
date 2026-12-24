@@ -5,9 +5,9 @@
  "hf_revision": "2a3e8cb64c9d86590528aea45d3dfea6882350a5",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 189,
-  "files": 1729,
-  "bytes": 334221829,
+  "entries": 190,
+  "files": 1731,
+  "bytes": 334439264,
   "restricted": 36,
   "data_not_on_hub": 23,
   "missing": 0,
@@ -3784,7 +3784,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:context",
@@ -3868,7 +3868,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:eval_sets",
@@ -4039,7 +4039,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:length",
@@ -4123,7 +4123,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:nonmonotonic",
@@ -4207,7 +4207,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:role_swap",
@@ -4291,7 +4291,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:verb",
@@ -4375,7 +4375,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Values come from reproduce.py output (values.json per section); the script merges the four original models (artifacts/manuscript), Llama and the four newer models and types the cells into an existing table skeleton. Later restyled by hand (commit 80a2742/8afcc09).",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:cross_model_blind",
@@ -4991,7 +4991,9 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
-    "for_paper/rebuild/curve_probes/make.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/curve_probes/make.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -5027,7 +5029,9 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
-    "for_paper/rebuild/curve_probes/make.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/curve_probes/make.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -5063,7 +5067,9 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
-    "for_paper/rebuild/curve_probes/make.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/curve_probes/make.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -5365,7 +5371,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Cells filled from values.json. scripts/paper_tables_csv.py writes the same table as CSV (for_paper/table19_external_new_models.csv) and is in git.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:guttman",
@@ -5449,7 +5455,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Cells filled from values.json (reproduce.py / permutation_control.py output); skeleton hand-made.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:permutation",
@@ -5533,7 +5539,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. Cells filled from values.json (reproduce.py / permutation_control.py output); skeleton hand-made.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:is_drift",
@@ -5699,6 +5705,48 @@
    },
    "side_writes": [],
    "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 14115666
+  },
+  {
+   "label": "tab:is_arc_slope",
+   "paper_file": "tables/interval_scale/arc_slope.tex",
+   "included_from": "app/interval_scale.tex",
+   "part": "app1",
+   "script": "for_paper/rebuild/interval_scale/make.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/interval_scale/summary.csv",
+    "out/interval_scale_nine/drift.csv",
+    "out/interval_scale_nine/positions.csv",
+    "out/interval_scale_nine/power.csv",
+    "out/interval_scale_nine/slopes.csv",
+    "out/interval_scale_nine/summary.csv"
+   ],
+   "code": [
+    "for_paper/rebuild/interval_scale/make.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "{repo}/for_paper/rebuild/interval_scale/make.py",
+       "{paper}",
+       "{out}/interval_scale_numbers.json"
+      ],
+      "env": {
+       "STAKES_PAPER": "{paper}",
+       "STAKES_SCRATCH": "{out}/scratch"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-24: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 14115666
@@ -7639,6 +7687,8 @@
     "out/text_baselines/metrics.csv"
    ],
    "code": [
+    "for_paper/__init__.py",
+    "for_paper/rebuild/latex_table.py",
     "for_paper/rebuild/random_init/make_table.py"
    ],
    "run": {
@@ -7659,8 +7709,7 @@
     "seed_paper": true
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Two steps. scripts/random_init_table.py is in git; make_table.py takes the output FILE path (not the paper root). The last two inputs feed only the upstream step. Regenerated into scratch on 2026-12-18: all decimal values match the paper table.",
-   "paper_edited": true,
+   "notes": "make_table.py takes the output FILE path (not the paper root). The trained values come from out/text_baselines/metrics.csv, the untrained ones from out/ablations/random_init/table.csv, whose trained Inkling row is another extraction and is not printed. Checked 2026-12-24: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 12156
@@ -7747,7 +7796,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. `tables.py stale` compares this table with the values.json files.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:dom_arc_folds",
@@ -7831,7 +7880,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. `tables.py stale` compares this table with the values.json files.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:score_arc_agreement",
@@ -9806,8 +9855,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Takes no argument: writes into STAKES_PAPER (default ../papers/stakes). One run writes all three tables and both figures.",
-   "paper_edited": true,
+   "notes": "Takes no argument: writes into STAKES_PAPER (default ../papers/stakes). One run writes all three tables and both figures. Checked 2026-12-24: byte-identical to the paper copy.",
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 502956
@@ -9894,7 +9942,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. `tables.py stale` compares this table with the values.json files.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "tab:se_split",
@@ -9978,7 +10026,7 @@
    "notes": "tables.py fills the cells of tables that already exist (its `write` mode edits them in place, its `check` mode compares every cell with values.json). It edits the tables of the paper folder named by STAKES_PAPER (default ../papers/stakes), so it is not run automatically: copy the paper tables somewhere safe, set STAKES_PAPER to that copy, then run `tables.py write` and `tables.py check`. `tables.py stale` compares this table with the values.json files.",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 533481
+   "input_bytes": 533504
   },
   {
    "label": "fig:label_noise",
@@ -12955,10 +13003,13 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/evals/summary.csv"
+    "out/behavior/evals/summary.csv",
+    "out/behavior/evals/tests.csv"
    ],
    "code": [
-    "scripts/behavior_evals_tables.py"
+    "scripts/behavior_evals_tables.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/evals/summary.py"
    ],
    "run": {
     "relocate": [],
@@ -12983,7 +13034,7 @@
    "notes": "",
    "needs_restricted_data": [],
    "missing_inputs": [],
-   "input_bytes": 63613
+   "input_bytes": 264812
   },
   {
    "label": "fig:dataset_eval",
@@ -15727,8 +15778,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/curve_probes/make.py": {
-   "bytes": 13316,
-   "sha256": "23dba3129eaea8d3397f344a3977488ed7641f1cdd3632707bddfa0f2ff1c5ad",
+   "bytes": 13426,
+   "sha256": "52c8474b2ae0859a221b32fd5482cbcd4d0dea33cc40de87b0406759d03dda97",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15776,15 +15827,15 @@
    "git": "tracked"
   },
   "for_paper/rebuild/interval_scale/make.py": {
-   "bytes": 29292,
-   "sha256": "4a311b7ebc8dafa9436dfa1be1eb9941f82fab65a1af3db3ebfb1447066a73c7",
+   "bytes": 30899,
+   "sha256": "84e2c13f5377f0dcb1588b9a3f9c5e211cc1f73a14d05aa4d30d709a2878b515",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/interval_transform/make.py": {
-   "bytes": 33880,
-   "sha256": "356e9385d661ddd43145b545cff12ee1c0c960b05f33eb9d6bbc9367126f7fd4",
+   "bytes": 33897,
+   "sha256": "438741b8c6f58209e8fd3c9999533e0c19b7fa91ac70106ba878f0c51ef94c16",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15797,8 +15848,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/latex_table.py": {
-   "bytes": 2192,
-   "sha256": "7b592f86ad67dbfd09fb61783c1080829ecdc9967665c5c7f71aabc41e59ee16",
+   "bytes": 2658,
+   "sha256": "a3d516f3384d11f7424634dfe1c42248fb029439a214932e9a616ff5cad0d157",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15902,8 +15953,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/random_init/make_table.py": {
-   "bytes": 4578,
-   "sha256": "0421c2ffea054e4662588cbc4638eea82975185bf85c636959744a67a7c3659e",
+   "bytes": 5402,
+   "sha256": "b464e6e543a5ec760e8bd10aa2800837599a6b4b1a79b91c399b89e2614efc8d",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15951,22 +16002,22 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_tables/make.py": {
-   "bytes": 11909,
-   "sha256": "61454387e32fa1a87a1772cbf575555d80b1e595574be5879c3a923bf3dc5610",
+   "bytes": 12162,
+   "sha256": "16e3ecf21a174e619f67b27c9000ab1d374526277aaa9d66ccaf985f085db767",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/text_baselines/make.py": {
-   "bytes": 16959,
-   "sha256": "c5ec05cd6ef166c8a0bc234269f849bfc032a46d6ab3be3403ade607b54527e8",
+   "bytes": 16964,
+   "sha256": "ccae3b8fb4ebd639b897fc9a8a301f893080b659cb28354160ac3fd4570676e1",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/token_positions/make_token_positions.py": {
-   "bytes": 20962,
-   "sha256": "ca77fd8ed182cfaf9c3cccf0806382f93a15b0bf4d1a8668fc4adb78d6333ab7",
+   "bytes": 21183,
+   "sha256": "17ce260c9e2f3a8cb623949148729e394b3e20a5a84e9a9fc6634b0766218e78",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16556,6 +16607,13 @@
    "bytes": 63613,
    "sha256": "bff8ce6d511fa89cd63bbef5779eb3654cbb1555cc457ff925f2b79f6056931a",
    "hub": "ablations/behavior/evals/summary.csv",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/evals/tests.csv": {
+   "bytes": 201199,
+   "sha256": "06aac03aff1930b646e8d773fd3825ad54636f8e9f69e880f62bfaa91c221ede",
+   "hub": "ablations/behavior/evals/tests.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -20151,8 +20209,8 @@
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/readout/dom_arc.tex": {
-   "bytes": 2688,
-   "sha256": "91159d44302f28fccf8ca04b22e1194326c89772ea9021ae59235a4186522db8",
+   "bytes": 2711,
+   "sha256": "43534c36d79b26a150cd7885b14b5ec1cca8f0919bad0a2b028683289ff68825",
    "hub": null,
    "kind": "paper_input",
    "git": "outside_repo"
@@ -25716,15 +25774,15 @@
    "git": "ignored"
   },
   "scripts/behavior_evals_tables.py": {
-   "bytes": 16648,
-   "sha256": "e585684bc291e44316ce008fde912a3c01c4359490717606fe7d2b62e3e3e0f7",
+   "bytes": 17906,
+   "sha256": "ff32150308b67dbec7fe871f1a03eb99fb9d92d2b24900bf36ceb0db78c052df",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "scripts/olmo_steer_figure.py": {
-   "bytes": 14395,
-   "sha256": "4d6d4b79dc5a5d52c61e705bc30bbbb9f491ca0944516b73da9b8052db53d2bb",
+   "bytes": 14560,
+   "sha256": "b4372ce5e6fb4443e27c51252012698a424f645ef6026c9d7993a1c9cc8a0bbc",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -25844,6 +25902,13 @@
   "stakes_score/behavior/chat/steering_plan.py": {
    "bytes": 5858,
    "sha256": "c1e48006db53909a95f1bcb6f9554aa7a6c1acaf5f9d1801622d423dd457bd28",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "stakes_score/behavior/evals/summary.py": {
+   "bytes": 11287,
+   "sha256": "0786a5b6c94aa4ebe112ae5adebcecda0c003f451627b4c76ef6b1fb8fbb175c",
    "hub": null,
    "kind": "code",
    "git": "tracked"

@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 190 entries and 1731 files (334.4 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
@@ -103,9 +103,9 @@ The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/
 | `tab:curve_geometry_readouts` | `tables/curve_geometry/readouts.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
 | `tab:curve_geometry_shape` | `tables/curve_geometry/shape.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
 | `tab:curve_geometry_shift` | `tables/curve_geometry/shift.tex` | script | `for_paper/rebuild/curve_geometry/make.py` | 22 (0.6 MB) |  |
-| `tab:curve_probes_auroc` | `tables/curve_probes/auroc.tex` | script | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
-| `tab:curve_probes_ladder` | `tables/curve_probes/ladder.tex` | script | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
-| `tab:curve_probes_summary` | `tables/curve_probes/summary.tex` | script | `for_paper/rebuild/curve_probes/make.py` | 2 (0.1 MB) |  |
+| `tab:curve_probes_auroc` | `tables/curve_probes/auroc.tex` | script | `for_paper/rebuild/curve_probes/make.py` | 4 (0.1 MB) |  |
+| `tab:curve_probes_ladder` | `tables/curve_probes/ladder.tex` | script | `for_paper/rebuild/curve_probes/make.py` | 4 (0.1 MB) |  |
+| `tab:curve_probes_summary` | `tables/curve_probes/summary.tex` | script | `for_paper/rebuild/curve_probes/make.py` | 4 (0.1 MB) |  |
 | `tab:curve_vs_score_external` | `tables/curve_vs_score_evals/external.tex` | script | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `tab:curve_vs_score_evals` | `tables/curve_vs_score_evals/metrics.tex` | script, paper edited | `for_paper/rebuild/curve_vs_score_evals/make.py` | 20 (0.5 MB) |  |
 | `tab:severity_counts` | `tables/dataset/severity_counts.tex` | script | `for_paper/rebuild/dataset_tables/make.py` | 53 (1.1 MB) |  |
@@ -116,6 +116,7 @@ The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/
 | `tab:is_number` | `tables/interval_scale/number.tex` | script | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
 | `tab:is_power` | `tables/interval_scale/power.tex` | script | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
 | `tab:is_rise` | `tables/interval_scale/rise.tex` | script | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
+| `tab:is_arc_slope` | `tables/interval_scale/arc_slope.tex` | script | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
 | `tab:is_spacing` | `tables/interval_scale/spacing.tex` | script | `for_paper/rebuild/interval_scale/make.py` | 7 (14.1 MB) |  |
 | `tab:it_amounts` | `tables/interval_transform/amounts.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
 | `tab:it_curve` | `tables/interval_transform/curve.tex` | script | `for_paper/rebuild/interval_transform/make.py` | 22 (23.5 MB) |  |
@@ -159,10 +160,10 @@ The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/
 | `tab:mup_auroc_norm` | `tables/mup_probes/auroc_norm.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
 | `tab:mup_auroc_raw` | `tables/mup_probes/auroc_raw.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
 | `tab:mup_tpr_norm` | `tables/mup_probes/tpr_norm.tex` | script | `for_paper/rebuild/mup_probes/make.py` | 12 (0.3 MB) |  |
-| `tab:random_init` | `tables/random_init/random_init.tex` | script, paper edited | `for_paper/rebuild/random_init/make_table.py` | 3 (17 kB) |  |
+| `tab:random_init` | `tables/random_init/random_init.tex` | script | `for_paper/rebuild/random_init/make_table.py` | 5 (20 kB) |  |
 | `tab:dom_arc` | `tables/readout/dom_arc.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:dom_arc_folds` | `tables/readout/dom_arc_folds.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
-| `tab:score_arc_agreement` | `tables/readout/score_arc_agreement.tex` | script | `for_paper/rebuild/score_curve_agreement/make_table.py` | 4 (10 kB) |  |
+| `tab:score_arc_agreement` | `tables/readout/score_arc_agreement.tex` | script | `for_paper/rebuild/score_curve_agreement/make_table.py` | 4 (11 kB) |  |
 | `tab:agent_sets` | `tables/results/agent_sets.tex` | script | `for_paper/rebuild/results_tables/make_tables.py` | 140 (10.5 MB) |  |
 | `tab:balance` | `tables/results/balance.tex` | script | `for_paper/rebuild/results_tables/make_tables.py` | 140 (10.5 MB) |  |
 | `tab:behavior` | `tables/results/behavior.tex` | script | `for_paper/rebuild/results_tables/make_tables.py` | 140 (10.5 MB) |  |
@@ -183,7 +184,7 @@ The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/
 | `tab:text_baselines_wins` | `tables/text_baselines/wins.tex` | script | `for_paper/rebuild/text_baselines/make.py` | 41 (0.5 MB) |  |
 | `tab:cot_sites` | `tables/token_positions/cot_sites.tex` | script | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
 | `tab:token_positions_full (+ tab:token_positions_full_b)` | `tables/token_positions/full.tex` | script | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
-| `tab:token_positions` | `tables/token_positions/summary.tex` | script, paper edited | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
+| `tab:token_positions` | `tables/token_positions/summary.tex` | script | `for_paper/rebuild/token_positions/make_token_positions.py` | 12 (0.5 MB) |  |
 | `tab:refit_stability` | `tables/uncertainty/refit_stability.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `tab:se_split` | `tables/uncertainty/se_split.tex` | manual | `for_paper/rebuild/fill_tables/tables.py` | 65 (0.6 MB) |  |
 | `fig:label_noise` | `figures/uncertainty/label_noise.pdf` | script | `for_paper/label_noise/make_label_noise.py` | 50 (0.4 MB) |  |
@@ -207,7 +208,7 @@ The manifest lists 189 entries and 1729 files (334.2 MB) in the folder `results/
 | `fig:olmo_steer` | `figures/olmo_stages/olmo_steer.pdf` | script | `scripts/olmo_steer_figure.py` | 4 (0.1 MB) |  |
 | `tab:steering_olmo_stages` | `tables/steering/olmo_stages.tex` | script | `scripts/olmo_steer_figure.py` | 4 (0.1 MB) |  |
 | `fig:steering_dose` | `figures/results/steering_models.pdf` | script | `for_paper/design/fig_steering_models.py` | 83 (0.9 MB) |  |
-| `tab:evals` | `tables/behavior_evals/compact.tex` | script | `scripts/behavior_evals_tables.py` | 2 (80 kB) |  |
+| `tab:evals` | `tables/behavior_evals/compact.tex` | script | `scripts/behavior_evals_tables.py` | 5 (0.3 MB) |  |
 | `tab:steering_sites` | `tables/steering/sites.tex` | script | `for_paper/rebuild/steering_sites/make.py` | 4 (0.1 MB) |  |
 | `tab:steering_protocol` | `tables/steering/protocol.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
 | `tab:steering_tests` | `tables/steering/tests.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
