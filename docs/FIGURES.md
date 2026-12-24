@@ -129,7 +129,7 @@ The manifest lists 190 entries and 1731 files (334.4 MB) in the folder `results/
 | `tab:layer_sweep_inkling` | `tables/layer_sweep/inkling.tex` | script | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
 | `tab:layer_sweep_mistral` | `tables/layer_sweep/mistral.tex` | script | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
 | `tab:layer_sweep` | `tables/layer_sweep/sweep.tex` | script | `for_paper/rebuild/layer_sweep/make_layer_sweep.py` | 17 (0.5 MB) |  |
-| `tab:models` | `tables/models/models.tex` | script | `for_paper/rebuild/models_table/make.py` | 8 (55 kB) |  |
+| `tab:models` | `tables/models/models.tex` | script | `for_paper/rebuild/models_table/make.py` | 8 (56 kB) |  |
 | `fig:qwen_sizes` | `figures/qwen_sizes/qwen_sizes.pdf` | script | `for_paper/design/fig_qwen_sizes.py` | 13 (0.1 MB) |  |
 | `tab:qwen_sizes` | `tables/qwen_sizes/sizes.tex` | script | `for_paper/design/fig_qwen_sizes.py` | 13 (0.1 MB) |  |
 | `fig:dataset_eval` | `figures/dataset/dataset_eval.pdf` | drawn |  | 1 (7 kB) |  |
