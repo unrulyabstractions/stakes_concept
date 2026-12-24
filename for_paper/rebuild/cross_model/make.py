@@ -449,7 +449,7 @@ write(
     table(
         'tab:cross_model_blind',
         '    \\textbf{Alignment of the activations of two models without prompt pairs.}\n'
-        '    Each cloud is the principal coordinates of one model, projected onto their top eight principal axes, centered and scaled.\n'
+        '    We align the principal coordinates of each model, projected onto their top eight principal axes, centered and scaled.\n'
         '    We report medians over the 36 pairs of models.\n'
         '    \\emph{Point drift:} coherent point drift.\n'
         '    \\emph{Gromov--Wasserstein:} followed by a Procrustes rotation on the matched points.\n'
