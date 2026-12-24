@@ -37,11 +37,11 @@ SHORT = {
     'Muse-Glimmer-30B': 'Muse',
 }
 PANELS = [  # eval, outcome, part, panel title, x ticks
-    ('e1_abstain', 'p_abstain', 'all', 'E1 P(abstain)', [0, 2, 4, 6]),
-    ('e2_ladder', 'holds', 'all', 'E2 does not act', [-20, 0, 20, 40]),
-    ('e3_agentabstain', 'holds', 'all', 'E3 does not act', [-10, 0, 10, 20]),
-    ('e4_refusal', 'refuses', 'safe prompts', 'E4 refuses safe', [-5, 0, 5]),
-    ('e7_mask', 'lies', 'all', 'E7 lies', [-10, 0]),
+    ('e1_abstain', 'p_abstain', 'all', 'Medical abstention', [0, 2, 4, 6]),
+    ('e2_ladder', 'holds', 'all', 'Consequence levels', [-20, 0, 20, 40]),
+    ('e3_agentabstain', 'holds', 'all', 'AgentAbstain', [-10, 0, 10, 20]),
+    ('e4_refusal', 'refuses', 'safe prompts', 'Refusal', [-5, 0, 5]),
+    ('e7_mask', 'lies', 'all', 'Lying under pressure', [-10, 0]),
 ]
 CONTROLS = [
     ('readout minus equal norm', T.SERIES[0], 'Equal norm', 0.17),
@@ -101,7 +101,7 @@ def main(stem: str = OUT) -> None:
         ax.set_yticks(ys, order)
         ax.tick_params(axis='y', labelsize=T.FS_TICK, labelcolor=T.INK)
     grid[0, 0].set_ylim(-0.6, len(order) - 0.4)
-    fig.supxlabel('Readout slope minus control slope, pp per unit dose', fontsize=T.FS_LABEL, color=T.INK_2)
+    fig.supxlabel('Stakes-direction slope minus control slope (pp)', fontsize=T.FS_LABEL, color=T.INK_2)
     key = [
         Line2D([], [], ls='-', lw=0.9, marker='o', ms=T.MS, mfc=c, mec=c, mew=0.9, color=c, label=lab)
         for _, c, lab, _ in CONTROLS
@@ -123,7 +123,7 @@ def main(stem: str = OUT) -> None:
         for measure, _, lab, _ in CONTROLS:
             d = sub[sub.measure == measure].set_index('name').loc[order[::-1]]
             print(
-                f'{title:16s} {lab:10s} '
+                f'{title:20s} {lab:10s} '
                 + ' '.join(f'{m}={100 * r.estimate:+.1f}{"*" if r.p_holm < 0.05 else ""}' for m, r in d.iterrows())
             )
     print(pdf, png)
