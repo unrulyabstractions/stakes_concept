@@ -21,6 +21,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(RB_REPO))
+from for_paper.rebuild.latex_table import half_up  # noqa: E402
+
 REPO = pathlib.Path(str(RB_REPO))
 PAPER = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else str(RB_PAPER))
 HERE = pathlib.Path((str(RB_SCRATCH) + '/tablestyle/newdesign/ci/scripts'))
@@ -115,7 +118,7 @@ print(summary.sort_values('ladder_rho', ascending=False).round(4).to_string())
 
 
 def f2(x):
-    return f'{x:.2f}'.replace('-', '$-$')
+    return half_up(x).replace('-', '$-$')
 
 
 def f3(x):
@@ -184,7 +187,7 @@ def per_model(metric, label, caption, unit='probe'):
             for k, *_ in MODELS:
                 v = P[metric].loc[m, k]
                 s = f2(v)
-                if m != 'paper' and round(v, 2) > round(ref[k], 2):
+                if m != 'paper' and float(half_up(v)) > float(half_up(ref[k])):
                     s = r'\textbf{' + s + '}'
                 cells.append(s)
             out.append(rf'\quad {tex} & ' + ' & '.join(cells) + r' \\')

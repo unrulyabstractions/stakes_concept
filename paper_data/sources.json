@@ -4560,7 +4560,9 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
-    "for_paper/rebuild/curve_probes/make.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/curve_probes/make.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -4593,7 +4595,9 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
-    "for_paper/rebuild/curve_probes/make.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/curve_probes/make.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -4626,7 +4630,9 @@
     "out/curve_probes/table.csv"
    ],
    "code": [
-    "for_paper/rebuild/curve_probes/make.py"
+    "for_paper/__init__.py",
+    "for_paper/rebuild/curve_probes/make.py",
+    "for_paper/rebuild/latex_table.py"
    ],
    "run": {
     "relocate": [],
@@ -5232,6 +5238,45 @@
    },
    "side_writes": [],
    "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-23: byte-identical to the paper copy."
+  },
+  {
+   "label": "tab:is_arc_slope",
+   "paper_file": "tables/interval_scale/arc_slope.tex",
+   "included_from": "app/interval_scale.tex",
+   "part": "app1",
+   "script": "for_paper/rebuild/interval_scale/make.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/interval_scale/summary.csv",
+    "out/interval_scale_nine/drift.csv",
+    "out/interval_scale_nine/positions.csv",
+    "out/interval_scale_nine/power.csv",
+    "out/interval_scale_nine/slopes.csv",
+    "out/interval_scale_nine/summary.csv"
+   ],
+   "code": [
+    "for_paper/rebuild/interval_scale/make.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "{repo}/for_paper/rebuild/interval_scale/make.py",
+       "{paper}",
+       "{out}/interval_scale_numbers.json"
+      ],
+      "env": {
+       "STAKES_PAPER": "{paper}",
+       "STAKES_SCRATCH": "{out}/scratch"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "PDF to <paper_dir>; tables to the folder tablestyle/newdesign/ci/tabs/interval_scale under STAKES_SCRATCH, from where they are copied into the paper. Llama files are read only when present (power.csv only from the doubling run). Checked 2026-12-24: byte-identical to the paper copy."
   },
   {
    "label": "tab:is_spacing",
@@ -7064,6 +7109,8 @@
     "out/text_baselines/metrics.csv"
    ],
    "code": [
+    "for_paper/__init__.py",
+    "for_paper/rebuild/latex_table.py",
     "for_paper/rebuild/random_init/make_table.py"
    ],
    "run": {
@@ -7084,8 +7131,7 @@
     "seed_paper": true
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Two steps. scripts/random_init_table.py is in git; make_table.py takes the output FILE path (not the paper root). The last two inputs feed only the upstream step. Regenerated into scratch on 2026-12-18: all decimal values match the paper table.",
-   "paper_edited": true
+   "notes": "make_table.py takes the output FILE path (not the paper root). The trained values come from out/text_baselines/metrics.csv, the untrained ones from out/ablations/random_init/table.csv, whose trained Inkling row is another extraction and is not printed. Checked 2026-12-24: byte-identical to the paper copy."
   },
   {
    "label": "tab:dom_arc",
@@ -9159,8 +9205,7 @@
     ]
    },
    "side_writes": [],
-   "notes": "PAPER EDITED: after the script wrote this table, the paper copy was restyled by hand (colour values, group bands, cell shading and, in some tables, caption words). Every number equals the script's output, so scripts/compare_rebuild.py reports NUMBERS SAME. To change a number, rerun the script and carry the new cells into the paper copy; do not overwrite it. Takes no argument: writes into STAKES_PAPER (default ../papers/stakes). One run writes all three tables and both figures.",
-   "paper_edited": true
+   "notes": "Takes no argument: writes into STAKES_PAPER (default ../papers/stakes). One run writes all three tables and both figures. Checked 2026-12-24: byte-identical to the paper copy."
   },
   {
    "label": "tab:refit_stability",
@@ -12224,10 +12269,13 @@
    "function": null,
    "status": "script",
    "inputs": [
-    "out/behavior/evals/summary.csv"
+    "out/behavior/evals/summary.csv",
+    "out/behavior/evals/tests.csv"
    ],
    "code": [
-    "scripts/behavior_evals_tables.py"
+    "scripts/behavior_evals_tables.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/evals/summary.py"
    ],
    "run": {
     "relocate": [],

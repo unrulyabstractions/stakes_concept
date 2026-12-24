@@ -174,7 +174,7 @@ lines = [
     r'\centering',
     r'\caption{%',
     r'    \textbf{Stakes probe refitted at each token position.}',
-    r'    For each column, we refit the stakes probe on the activations of the training prompts at that position of the formatted prompt (with reasoning disabled, at block $\lfloor 0.7L \rfloor$).',
+    r'    For each column, we refit the stakes probe on the activations of the training prompts at that position of the formatted prompt (with reasoning disabled where the chat template allows it, at block $\lfloor 0.7L \rfloor$).',
     r'    We then score the evaluation prompts at the same position.',
     r'    $\rho$: the order correlation, the mean Spearman correlation over the scenarios of the \evalset{Stakes ladder} set.',
     r'    AUROC: mean over the four external test sets.',
@@ -258,7 +258,8 @@ for part, (models, label) in enumerate(
             r'    \textbf{Every token position, with one refit of the probe at each position: Gemma to Mistral.}',
             r'    Position end$-k$ is the token $k$ places before the final token.',
             r'    The token column gives the chat-template token at that position, and \emph{content} marks a token of the user content.',
-            r'    $\rho$: the order correlation. Ext.: the external AUROC. Both are as in Table~\ref{tab:token_positions}. MUP: the AUROC on the main Models Under Pressure test set alone.%',
+            r'    $\rho$: the order correlation. Ext.: the external AUROC. Both are as in Table~\ref{tab:token_positions}. MUP: the AUROC on the main Models Under Pressure test set alone.',
+            r'    As in Table~\ref{tab:token_positions}, the values of Inkling at the final token can differ slightly from those in Tables~\ref{tab:ladder} and~\ref{tab:external_full}.%',
         ]
     else:
         cap = [

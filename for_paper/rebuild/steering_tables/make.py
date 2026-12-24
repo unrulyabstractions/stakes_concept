@@ -104,15 +104,16 @@ SECONDARY_TABLE = r'''
 \centering
 \caption{%
     \textbf{@title@}
-    Each cell is the slope under the stakes direction minus the mean slope under the random directions, with its 95\% bootstrap interval over prompt groups, on the @prompts@ test prompts.
+    \emph{Slope:} the slope on the signed dose under the stakes direction, with the largest dose scaled to $1$, averaged over the @prompts@ test prompts.
+    The other two columns give this slope minus the mean slope under the random directions of each control, with its 95\% bootstrap interval over prompt groups.
     The self-rating is on the scale from 1 to 7.@probe@%
 }
 \label{tab:steering_secondary}
 \footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lcc@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lccc@{}}
 \toprule
-Model & Equal norm & Equal SD \\
+Model & Slope & Equal norm & Equal SD \\
 \midrule
 @rows@
 \bottomrule
@@ -213,9 +214,10 @@ def secondary(models, with_probe=True):
             (table['outcome'] == outcome) & (table['dataset'] == 'tests') & (table['direction'] == 'readout')
         ].set_index(['model', 'control'])
         # a table of one measure needs no band and no indent
-        lines = [rf'\tabband\multicolumn{{3}}{{@{{}}l}}{{\emph{{{title}}}}} \\'] if with_probe else []
+        lines = [rf'\tabband\multicolumn{{4}}{{@{{}}l}}{{\emph{{{title}}}}} \\'] if with_probe else []
         for short, slug in models.items():
-            cells = [rf'\quad {short}' if with_probe else short]
+            slope = tex.only(table.loc[(slug, control), 'slope'] for control in CONTROLS)
+            cells = [rf'\quad {short}' if with_probe else short, tex.number(slope, digits)]
             for control in CONTROLS:
                 r = table.loc[(slug, control)]
                 prompts[title, short, control] = r['prompts']

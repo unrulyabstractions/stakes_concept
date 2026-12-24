@@ -245,6 +245,8 @@ def caption(rows):
     ranked = shared(rows, 'of')  # the stakes direction and the random ones
     lines = [
         r'\textbf{Steering along the stakes direction of each training checkpoint of Olmo~3 32B and Olmo~3.1 32B.}',
+        r'We steer along the stakes direction itself, whereas Table~\ref{tab:steering_scale} uses the variant of '
+        r'Appendix~\ref{app:steering_protocol}.',
         r"\emph{Slope:} the least-squares slope of the self-rating, which is the model's own rating of the stakes, "
         r'on the scale from 1 to 7, on the signed dose under the stakes direction, with the largest dose scaled to '
         rf'$1$, averaged over the {shared(rows, "prompts")} test prompts.',
