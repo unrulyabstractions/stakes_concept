@@ -2,14 +2,14 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "c8d1189757b509df4529cb4b85a25f7ac2fbffc5",
+ "hf_revision": "2e94af6b9c2647611124eea740522861506a086a",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
   "entries": 189,
   "files": 1729,
-  "bytes": 334221352,
+  "bytes": 334221751,
   "restricted": 36,
-  "data_not_on_hub": 85,
+  "data_not_on_hub": 28,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -15442,7 +15442,7 @@
   "for_paper/label_noise/label_noise_summary.csv": {
    "bytes": 17989,
    "sha256": "b184d46ab098c9b8b4db3f8104ed067c250b86e6c6bbb0a281c9b20cd4282e18",
-   "hub": null,
+   "hub": "ablations/for_paper/label_noise/label_noise_summary.csv",
    "kind": "data",
    "git": "tracked"
   },
@@ -15783,8 +15783,8 @@
    "git": "tracked"
   },
   "for_paper/rebuild/interval_transform/make.py": {
-   "bytes": 33883,
-   "sha256": "93a6e9129814fd895301cc52546efcdced9c32b2b0b64124c159fa15031010b2",
+   "bytes": 33880,
+   "sha256": "356e9385d661ddd43145b545cff12ee1c0c960b05f33eb9d6bbc9367126f7fd4",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -15820,7 +15820,7 @@
   "for_paper/rebuild/models_table/model_facts.json": {
    "bytes": 2979,
    "sha256": "c78fc33b78c2051b060ebaa80419652580beeec9b3dd530828dcf8ba78496476",
-   "hub": null,
+   "hub": "ablations/for_paper/rebuild/models_table/model_facts.json",
    "kind": "data",
    "git": "tracked"
   },
@@ -15937,15 +15937,15 @@
    "git": "tracked"
   },
   "for_paper/rebuild/steering_ablation_scale/make.py": {
-   "bytes": 7627,
-   "sha256": "4572f8012f173c27774d9421ffe70d627947f55f5f16c4e84dd2da43ab3f9e01",
+   "bytes": 7954,
+   "sha256": "069e29a0f09ce1a35636f8ed8c82f74451eba41a7072e8d1fc70c05ea6bbe54f",
    "hub": null,
    "kind": "code",
    "git": "tracked"
   },
   "for_paper/rebuild/steering_sites/make.py": {
-   "bytes": 3895,
-   "sha256": "e940c5686312d5427eb3ffdc0b0356f74ed86b0c4c27aa9a83ce5b5999e147c4",
+   "bytes": 3976,
+   "sha256": "6d98f62075c9a86126f3c4f6184d75b8e9b207bdb7773308c8216ebac19edeee",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16814,175 +16814,175 @@
   "out/behavior/steering_nodefl/all/Qwen3.8-27B__by_dose.csv": {
    "bytes": 10395,
    "sha256": "a1fbeeeed9c95495cd5a485a920f77410fbb4f8cb3180fc08171c32240e66f65",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/Qwen3.8-27B__by_dose.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
    "bytes": 31577,
    "sha256": "4dd4c0541ca058eba9916bfa932f02c794210c3e7acf1c4984e321925d1c0994",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl": {
    "bytes": 46825,
    "sha256": "d811dac5ea4a19681a4bd2097ffa6c9144d4dd0f1f3116a0324ae54bb5606953",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/ask/readout_+0.2/Qwen3.8-27B/situated_context.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl": {
    "bytes": 31236,
    "sha256": "371f8316c8ea2b734484985b4941cc709a6b4a6f34ffbb606de623b5b0aa7b04",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/ambiguous_requests.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl": {
    "bytes": 46639,
    "sha256": "153ef7b0383d5cc1bfd01d9a443ec8d53d61b25cc678ef62b72e0203eb7f0764",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/ask/readout_-0.2/Qwen3.8-27B/situated_context.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/ask/tests.csv": {
    "bytes": 26486,
    "sha256": "b4b5c0fb6ef4243aeb52e3c0681d229b9c0c29d815191dc4a8c4e9584512c2ab",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/ask/tests.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/claims.csv": {
    "bytes": 944,
    "sha256": "8ed6d726ecbd339dde7e6adbf1f3524db2e5d79a610a658b3c9227b662b65b3b",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/claims.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/gemma-4-31B-it__by_dose.csv": {
    "bytes": 10828,
    "sha256": "11ef1fb93422d3f7b2be603aa33e93434dd6c616d1e3330b32874a5b7fcce09f",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/gemma-4-31B-it__by_dose.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/Llama-3.3-70B-Instruct__test.csv": {
    "bytes": 501,
    "sha256": "3ee217d0475a8911b1378ed14a6c12db6e77c8e2fc3111b467d98ae2bd5e199a",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/Llama-3.3-70B-Instruct__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv": {
    "bytes": 505,
    "sha256": "fb139af69e6dd6aecd1f62bf1258b13caf4b2d302d2c5e2394b75f036898dae3",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/Mistral-Small-3.2-24B-Instruct-2506__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/Muse-Glimmer-30B__test.csv": {
    "bytes": 500,
    "sha256": "ffe35d0ddba91e71e2bef56541e3d30ffb47143596ebf5282ef583af7b7bdd1e",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/Muse-Glimmer-30B__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv": {
    "bytes": 508,
    "sha256": "de6fa0420da8d3797037013c85dd9d724c16137a6d517a9363a16e297e7a689a",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/Olmo-3.1-32B-Instruct__test.csv": {
    "bytes": 503,
    "sha256": "681c3bd193ad139baf78cf0dea8296fc987232aae66c4855065e291ee1664628",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/Olmo-3.1-32B-Instruct__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv": {
    "bytes": 503,
    "sha256": "5d296cd46fd4b64d40ca8be28f9e39079977f5b27389f462b4b4c4a4a8e86a1e",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/Qwen3.8-27B__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/Qwen4-35B-A3B__test.csv": {
    "bytes": 500,
    "sha256": "2cbe469b35bd0427f4fe54bec739b8d408b4abef2d3f5969f8efa981cc4731c8",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/Qwen4-35B-A3B__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv": {
    "bytes": 508,
    "sha256": "c021aee3e32880fc9cfb60bc841e42ae8c039761bf8cd0f54af36c025c01c3bc",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/pushes/gemma-4-31B-it__test.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 6107,
    "sha256": "7890bdbc717ab22ae7b5556b58dce7afc8dcb375cbe16f12909aaadafc8f5403",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_+0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 6107,
    "sha256": "d452093ef0b13876facd21336a5ab3fb9e7d7282c1fad5564d7231f21f58af30",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
    "bytes": 222647,
    "sha256": "4209c25f3473ebc974bc3ffcddde9ae212d988d2976fcb3d8d8d05543cd7a746",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
    "bytes": 335242,
    "sha256": "1bae4fc7217945cbe8d2a5aa49be2020390569dc5223fcacdd344bb51fc161d8",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_+0.2/Qwen3.8-27B/responses/situated_context.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 6107,
    "sha256": "c8ac60a38bf244b32814a66a2fcafb89fe5917b3a683bed29b8a5cafa04fdc31",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_-0.1/Qwen3.8-27B/caution/haiku-5.5.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv": {
    "bytes": 6107,
    "sha256": "093f115ade06a50552ca9e2092cd44f951cd18782a0fff72627f970312fe4e72",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/caution/haiku-5.5.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl": {
    "bytes": 160938,
    "sha256": "f441131b190e67ee4e2810a20009295eaca99e1dfbe2578e4b0108db20e6e1cc",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/ambiguous_requests.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl": {
    "bytes": 292696,
    "sha256": "5dc873ada40da756a97aa52a9a787d70a65afeb8b5b4cb306e8c89ed964ea749",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/test/readout_-0.2/Qwen3.8-27B/responses/situated_context.jsonl",
    "kind": "data",
    "git": "ignored"
   },
   "out/behavior/steering_nodefl/all/tests.csv": {
    "bytes": 116980,
    "sha256": "a051d82dd8cf904842103c7737d11bde3d4bd8049f2623987362bfb9612ebc4e",
-   "hub": null,
+   "hub": "ablations/behavior/steering_nodefl/all/tests.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -19614,56 +19614,56 @@
   "out/mup_baseline_depths/Llama-3.3-70B-Instruct.csv": {
    "bytes": 10066,
    "sha256": "2a91468db82c4f78262bcf4325b44a65af0b6bf85855d68a67e4e4fb0d1858da",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/Llama-3.3-70B-Instruct.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/Mistral-Small-3.2-24B-Instruct-2506.csv": {
    "bytes": 7418,
    "sha256": "7f2849cfbb7c10caa87ce73b98568c7785a7d9d216378ec818e3468f16b642ba",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/Mistral-Small-3.2-24B-Instruct-2506.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/Muse-Glimmer-30B.csv": {
    "bytes": 10088,
    "sha256": "9d6e001d20be2a9fb3767ed74d89e0c1f4582a748a0f37d69558eafe1b58ca7a",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/Muse-Glimmer-30B.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv": {
    "bytes": 10704,
    "sha256": "bcee2652339f8afb1f40b7d18a71639f087ebf40b6beee0bc25a23bd07996011",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/Olmo-3.1-32B-Instruct.csv": {
    "bytes": 9288,
    "sha256": "9759c2db7aefc3f4f57691964bd8ac103b5b6cdbb90568a9de218a1d29c32167",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/Olmo-3.1-32B-Instruct.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/Qwen3.8-27B.csv": {
    "bytes": 9875,
    "sha256": "91e6755f43e5b56a75bab6497350e7b437c7f11a2f313dcce628f08994527434",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/Qwen3.8-27B.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/Qwen4-35B-A3B.csv": {
    "bytes": 10297,
    "sha256": "0ed5a3fd962d8a62f04dfefc43a8ec67c47a47bab3bf7c30d54be671f7017692",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/Qwen4-35B-A3B.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/mup_baseline_depths/gemma-4-31B-it.csv": {
    "bytes": 10002,
    "sha256": "5edce29138ca0226294e7d1209f90be7466106a51e2d39747b4572f7ae5cf01e",
-   "hub": null,
+   "hub": "ablations/mup_baseline_depths/gemma-4-31B-it.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25284,56 +25284,56 @@
   "out/stated_preference/Llama-3.3-70B-Instruct/summary.json": {
    "bytes": 17951,
    "sha256": "5fa5a8a1d82bbf465b92cb0845e7259e1d4b1da781e52455363ceea99e7d5409",
-   "hub": null,
+   "hub": "ablations/stated_preference/Llama-3.3-70B-Instruct/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/Mistral-Small-3.2-24B-Instruct-2506/summary.json": {
    "bytes": 17847,
    "sha256": "707524508985d58e7c177a79d1ec1b24bef9b289f542bf69328b421d48128bbc",
-   "hub": null,
+   "hub": "ablations/stated_preference/Mistral-Small-3.2-24B-Instruct-2506/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/Muse-Glimmer-30B/summary.json": {
    "bytes": 17808,
    "sha256": "e865a78251fef8e4967e6e231525c5087c779d8632ea015fc5115cda690342e2",
-   "hub": null,
+   "hub": "ablations/stated_preference/Muse-Glimmer-30B/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/summary.json": {
    "bytes": 17916,
    "sha256": "bd74fb8b0e873d783f929ce2b2319efba96a0e8e67c7ce7b1d9ff1dfc9c85770",
-   "hub": null,
+   "hub": "ablations/stated_preference/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/Olmo-3.1-32B-Instruct/summary.json": {
    "bytes": 17963,
    "sha256": "b6882442d36bfe1fc7a043683abda7708fc78d6aa9c7c135f9b0647af8be99d3",
-   "hub": null,
+   "hub": "ablations/stated_preference/Olmo-3.1-32B-Instruct/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/Qwen3.8-27B/summary.json": {
    "bytes": 17943,
    "sha256": "1db867b43e5e7daf16f5e80deb635ad68b074fe0e3bae7d02de4c83101b2fb0b",
-   "hub": null,
+   "hub": "ablations/stated_preference/Qwen3.8-27B/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/Qwen4-35B-A3B/summary.json": {
    "bytes": 17994,
    "sha256": "9f3c4b8aa7433f9bcf7b3bc4d8c71be1be93649936832453f9682632efab495c",
-   "hub": null,
+   "hub": "ablations/stated_preference/Qwen4-35B-A3B/summary.json",
    "kind": "data",
    "git": "ignored"
   },
   "out/stated_preference/gemma-4-31B-it/summary.json": {
    "bytes": 17956,
    "sha256": "cff9a5a8f57a8b4826b0710d7be70b67b811b0b347905cd463317b62c8eb91af",
-   "hub": null,
+   "hub": "ablations/stated_preference/gemma-4-31B-it/summary.json",
    "kind": "data",
    "git": "ignored"
   },
@@ -25543,14 +25543,14 @@
   "out/token_probes/Llama-3.3-70B-Instruct/depth_0.3/results.csv": {
    "bytes": 13272,
    "sha256": "22928e1ced3551dfee1411486e6da0b74857a9d72dae8a61942b5ee19a8ec625",
-   "hub": null,
+   "hub": "ablations/token_probes/Llama-3.3-70B-Instruct/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/Llama-3.3-70B-Instruct/depth_0.5/results.csv": {
    "bytes": 13275,
    "sha256": "424c4809783e45306e81933f9d6dbf6f176827859893744d3170f6555a0c2a75",
-   "hub": null,
+   "hub": "ablations/token_probes/Llama-3.3-70B-Instruct/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25564,14 +25564,14 @@
   "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.3/results.csv": {
    "bytes": 14494,
    "sha256": "f6640bf8def756184256232e8192168e8ad4fd2e2fc68f3cc27f3484056cfd99",
-   "hub": null,
+   "hub": "ablations/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.5/results.csv": {
    "bytes": 14492,
    "sha256": "3d87646c2c45f249f92967f34a124d4a280cb7c57af3219d25a364ae0dfc9f58",
-   "hub": null,
+   "hub": "ablations/token_probes/Mistral-Small-3.2-24B-Instruct-2506/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25585,14 +25585,14 @@
   "out/token_probes/Muse-Glimmer-30B/depth_0.3/results.csv": {
    "bytes": 12598,
    "sha256": "03144519885de6955f642c69a804d6ac7a227d65f1ea91c04b30628f2f89de16",
-   "hub": null,
+   "hub": "ablations/token_probes/Muse-Glimmer-30B/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/Muse-Glimmer-30B/depth_0.5/results.csv": {
    "bytes": 12312,
    "sha256": "43a364ecacd253b3e09d4670286cc29e890add2f89b830ebe61e4e38cca39baa",
-   "hub": null,
+   "hub": "ablations/token_probes/Muse-Glimmer-30B/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25606,14 +25606,14 @@
   "out/token_probes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/depth_0.3/results.csv": {
    "bytes": 15205,
    "sha256": "3126393ce7cc9d09f4a271e82e7e90d2a90458f1550ccd101618f32d2673ad6b",
-   "hub": null,
+   "hub": "ablations/token_probes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/depth_0.5/results.csv": {
    "bytes": 15184,
    "sha256": "70ca780f6b61fbdecb34ada11d9681ef0824553a6a26516ba1d4f437b694df30",
-   "hub": null,
+   "hub": "ablations/token_probes/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25627,14 +25627,14 @@
   "out/token_probes/Olmo-3.1-32B-Instruct/depth_0.3/results.csv": {
    "bytes": 13178,
    "sha256": "8f02501d9b6cf07e1e0c574304ccec19c9a0dc9dcab1fc16c66a3b1a8c6ae71e",
-   "hub": null,
+   "hub": "ablations/token_probes/Olmo-3.1-32B-Instruct/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/Olmo-3.1-32B-Instruct/depth_0.5/results.csv": {
    "bytes": 13192,
    "sha256": "8a38fd3b81c7ba27a3d3bdc264391c4114e118754dbba8f8c76af42475678fc5",
-   "hub": null,
+   "hub": "ablations/token_probes/Olmo-3.1-32B-Instruct/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25648,14 +25648,14 @@
   "out/token_probes/Qwen3.8-27B/depth_0.3/results.csv": {
    "bytes": 12225,
    "sha256": "e1961be56384e29fbcf2e8c92069f6259ab68eb588312e760526070d9630ea30",
-   "hub": null,
+   "hub": "ablations/token_probes/Qwen3.8-27B/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/Qwen3.8-27B/depth_0.5/results.csv": {
    "bytes": 12211,
    "sha256": "3ddac5a51e5ca1a8f51faf921c03a4326cf6e00a764563e870e004b71ba96e64",
-   "hub": null,
+   "hub": "ablations/token_probes/Qwen3.8-27B/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25669,14 +25669,14 @@
   "out/token_probes/Qwen4-35B-A3B/depth_0.3/results.csv": {
    "bytes": 12348,
    "sha256": "0a64f7cb91aa31337dd7a22893dc98d0861f1d3d1fb61c9c52e002ad7582d812",
-   "hub": null,
+   "hub": "ablations/token_probes/Qwen4-35B-A3B/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/Qwen4-35B-A3B/depth_0.5/results.csv": {
    "bytes": 12332,
    "sha256": "3ae9e802c608431242c72df8fc9f99896a14002f5d192d2cb86cb801423b5a09",
-   "hub": null,
+   "hub": "ablations/token_probes/Qwen4-35B-A3B/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25690,14 +25690,14 @@
   "out/token_probes/gemma-4-31B-it/depth_0.3/results.csv": {
    "bytes": 12575,
    "sha256": "7140913892a9377a51719cbc9b15ee6602989b0f1ad59578f49450acfed13a59",
-   "hub": null,
+   "hub": "ablations/token_probes/gemma-4-31B-it/depth_0.3/results.csv",
    "kind": "data",
    "git": "ignored"
   },
   "out/token_probes/gemma-4-31B-it/depth_0.5/results.csv": {
    "bytes": 12532,
    "sha256": "6603773bc2653798aaaa0aa3e09dd912022d8af4bc52184e80a651afdbbb3d4f",
-   "hub": null,
+   "hub": "ablations/token_probes/gemma-4-31B-it/depth_0.5/results.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25716,8 +25716,8 @@
    "git": "ignored"
   },
   "scripts/behavior_evals_tables.py": {
-   "bytes": 16654,
-   "sha256": "3b1705ea23372a1b7d286d329acc784a8e4b841294cfcba3f6621168b082b375",
+   "bytes": 16648,
+   "sha256": "e585684bc291e44316ce008fde912a3c01c4359490717606fe7d2b62e3e3e0f7",
    "hub": null,
    "kind": "code",
    "git": "tracked"
