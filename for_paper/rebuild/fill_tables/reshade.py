@@ -175,7 +175,7 @@ def rules(rows, labels):
     return found
 
 
-def refill(text, new, override=None):
+def refill(text, new):
     """The table with the cells `new` ([[cell, ...], ...], one list per value row), shaded by its own rules."""
     lines, rows = parse(text)
     labels = [lines[k].split(' & ')[0].strip() for k, _, _ in rows]

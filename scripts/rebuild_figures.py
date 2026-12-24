@@ -135,7 +135,7 @@ def run_entry(entry: dict, manifest: dict, out: Path, py: str, dry: bool) -> str
             (d if not d.suffix else d.parent).mkdir(parents=True, exist_ok=True)
     paper = Path(values['paper'])
     if entry['run'].get('seed_paper'):
-        for p in entry['inputs']:
+        for p in files_for(manifest, [entry]):  # with the inputs of entries drawn by the same run
             if p.startswith(PAPER_PREFIX) and (REPO / p).is_file():
                 dest = paper / p[len(PAPER_PREFIX) :]
                 dest.parent.mkdir(parents=True, exist_ok=True)

@@ -52,7 +52,7 @@ def build_mup_stakes_rating_box(
     if not models:
         return None
 
-    # Load official manuscript MUP AUROC & rho so panel headers match Table 19 & Page 21 prose verbatim!
+    # The AUROC and rho of the table, where values.json holds the model. They must match the plotted scores.
     manuscript_mup: dict[str, tuple[float, float]] = {}
     epath = REPO_ROOT / "artifacts" / "manuscript" / "08_external_datasets" / "values.json"
     if epath.exists():
@@ -72,13 +72,9 @@ def build_mup_stakes_rating_box(
         rating = df[RATING_COL].astype(int)
         vals = df[SCORE].to_numpy(dtype=float)
         y_bin = (rating >= 8).to_numpy()
-        metrics[lbl] = manuscript_mup.get(
-            lbl,
-            (
-                float(auroc(y_bin, vals)),
-                float(spearmanr(rating.to_numpy(), vals).statistic),
-            ),
-        )
+        metrics[lbl] = (float(auroc(y_bin, vals)), float(spearmanr(rating.to_numpy(), vals).statistic))
+        if not np.allclose(manuscript_mup.get(lbl, metrics[lbl]), metrics[lbl], rtol=0, atol=1e-4):
+            raise ValueError(f"{lbl}: {metrics[lbl]} of the plotted scores, {manuscript_mup[lbl]} in {epath}")
         stats[lbl] = {r: box_stats(vals[rating == r], np.ones(int((rating == r).sum()))) for r in sorted(X_POS)}
 
     lo_all = min(s["lower"] for d in stats.values() for s in d.values())

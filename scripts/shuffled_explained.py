@@ -1,6 +1,6 @@
 """Why do shuffled-label probes transfer? The shuffled-label control explained, one model at a time.
 
-    python scripts/shuffled_explained.py --refits 100 --workers 4
+    python scripts/shuffled_explained.py --refits 150 --workers 4
     python scripts/shuffled_explained.py --models Qwen3.8-27B --refits 4   # quick look
 
 Hypothesis under test: a probe fitted on shuffled task labels is heavily regularised, so it is close
@@ -227,6 +227,8 @@ def analyse_model(model, args):
     saved_hash = dict(zip(null['permutation'], null['labels']))
     hash_ok = all(saved_hash[i] == h for i, h in zip(refits['index'][1:], refits['hashes'][1:]))
     hash_ok &= refits['hashes'][0] == observed['labels']
+    if not hash_ok:
+        raise ValueError(f'{model}: the refitted permutations are not those of {perm_dir}')
 
     mean, evals, Q = eigenbasis(D, w)
     coefs = refits['coef']  # (n + 1, p); row 0 is the true probe
@@ -424,7 +426,7 @@ def scatter(probes, path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('--models', nargs='*', default=list(MODELS))
-    parser.add_argument('--refits', type=int, default=100, help='permutations refitted per model (the first n)')
+    parser.add_argument('--refits', type=int, default=150, help='permutations refitted per model (the first n)')
     parser.add_argument('--random', type=int, default=999, help='random directions per family and model')
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--workers', type=int, default=4)

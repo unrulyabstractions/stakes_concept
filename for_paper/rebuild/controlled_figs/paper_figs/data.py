@@ -27,12 +27,13 @@ from ..style import CACHE_DIR, CORE_MODELS_LIST, STAKES_LEVELS
 
 
 def core_model_dirs(cache_dir: pathlib.Path = CACHE_DIR) -> list[tuple[str, pathlib.Path]]:
-    """Return [(display_label, model_cache_dir), ...] for the 4 core paper models."""
+    """Return [(display_label, model_cache_dir), ...] for the nine paper models."""
     out = []
     for label, slug in CORE_MODELS_LIST:
         d = cache_dir / slug
-        if (d / "ordinal" / "training.parquet").exists():
-            out.append((label, d))
+        if not (d / "ordinal" / "training.parquet").exists():
+            raise FileNotFoundError(f"no probe fit of {label} in {d}")
+        out.append((label, d))
     return out
 
 

@@ -349,7 +349,8 @@ def plan_activations(now: float) -> dict[str, Path]:
 
 
 def digests(p: Path) -> tuple[int, str, str]:
-    """Size, sha256 (the Hub's name for an LFS file) and git blob sha1 (its name for a plain file)."""
+    """Size, sha256 (the Hub's name for an LFS file) and git blob sha1 (its name for a plain file). The sha1 is empty from
+    64 MiB on, where the Hub stores every file as LFS."""
     size = p.stat().st_size
     sha, blob = hashlib.sha256(), hashlib.sha1(b'blob %d\0' % size)
     with open(p, 'rb') as f:
@@ -357,7 +358,7 @@ def digests(p: Path) -> tuple[int, str, str]:
             sha.update(chunk)
             if size < 64 << 20:
                 blob.update(chunk)
-    return size, sha.hexdigest(), blob.hexdigest()
+    return size, sha.hexdigest(), blob.hexdigest() if size < 64 << 20 else ''
 
 
 def hash_plan(plan: dict[str, Path]) -> dict[Path, tuple[int, str, str]]:
@@ -399,7 +400,7 @@ def check_banned(plan: dict[str, Path]) -> None:
 
 def drop_link(p: Path) -> None:
     """Remove a hard link of the staging folder, never the last link to a file."""
-    if p.stat().st_nlink < 2:
+    if not p.is_symlink() and p.stat().st_nlink < 2:
         sys.exit(f'refusing: {p} is the last link to its content')
     p.unlink()
 

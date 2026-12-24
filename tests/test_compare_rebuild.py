@@ -40,3 +40,7 @@ def test_identical_and_missing(tmp_path):
     b.write_text(SCRIPT)
     assert cr.compare(a, b)[0] == 'SAME'
     assert cr.compare(a, tmp_path / 'none.tex')[0] == 'DIFFERENT'
+
+
+def test_a_lost_minus_sign_is_different():
+    assert cr.table_numbers('$-$0.19') == cr.table_numbers('$-0.19$') == ['-0.19'] != cr.table_numbers('0.19')

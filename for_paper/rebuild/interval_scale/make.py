@@ -456,6 +456,7 @@ for m in MODELS:
     for readout in ('stakes_score', 'arc_length'):
         a = fit[(fit.model == m) & (fit.readout == readout)]
         b = rb[(rb.model == m) & (rb.readout == readout)]
+        assert a.one_doubling.nunique() == 1, (m, readout)
         step = float(a.one_doubling.iloc[0])
         sd, big = float(a.sd.max()), float(a.largest.max())
         shift = float(a.mean_shift.abs().max())

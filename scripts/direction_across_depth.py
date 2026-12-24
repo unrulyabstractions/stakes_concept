@@ -27,7 +27,7 @@ Per model and block (the blocks and their names of out/sweeps/<slug>__layers.csv
              |cosine| of two random directions.
 
 Files, under out/direction_across_depth/:
-    models/<slug>.npz            layers, x, weight and mean_difference (blocks x hidden, float32), lam
+    models/<slug>.npz            layers, x, weight and mean_difference (blocks x hidden, float32), read
     models/<slug>__transfer.csv  one row per block
     models/<slug>__ceiling.csv   one row per ceiling block
     cosine.csv    model, layer_a, x_a, layer_b, x_b, cosine (the probe direction), cosine_mean_difference

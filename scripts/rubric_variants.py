@@ -245,7 +245,9 @@ def cmd_geometry(args):
 
     fit_config = load_config(ROOT / 'config.yaml').fit
     sets = label_sets(args.out)
-    for model in args.model or []:
+    if not args.model:
+        raise SystemExit('geometry: name at least one --model')
+    for model in args.model:
         path = args.out / 'refit' / f'{model}.json'
         saved = json.loads(path.read_text())
         found = sorted(PAPER_FITS.glob(f'{model}/pca/training.parquet')) + sorted(

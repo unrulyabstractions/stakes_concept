@@ -6,7 +6,7 @@ four settings ordered by ``stakes_rank`` (the authors' design order, not a resul
 models are equal thin grey lines; none is singled out, since no per-model difference here
 carries an uncertainty. Each is named at its right end with its rise (Desert minus Cinema,
 headed "Desert − Cinema"); rows follow the line ends, top to bottom. The shaded band is the min-max range
-of the nine models; the caption says so, and the figure carries no notes. The mean of the nine (the sibling cross_model figure's statistic) is the one dark
+of the nine models; the caption says so, and the figure carries no notes. The mean of the nine is the one dark
 line, its dots on the stakes ramp.
 
 Run: PYTHONPATH=$PWD uv run -q --no-project --with matplotlib --with numpy --with pandas
@@ -40,7 +40,7 @@ OUT = (
 
 SETTINGS = ("Cinema", "Train", "Flight", "Desert")
 RAMP_STEP = (1, 2, 4, 6)  # ordered ramp steps; step 0 is too faint on the band
-SHORT = dict(zip([lbl for lbl, _ in NINE_MODELS_LIST], T.MODELS))
+SHORT = {full: short for short, full in T.MODEL_FULL.items()}
 FS_COL = 7.0  # right-column names: one step above the floor at print
 HALF = 0.42  # half-width of a ramp cell; the x limits are the outer cell edges
 YLO, YHI = -0.21, 0.80
@@ -59,6 +59,7 @@ def load() -> dict[str, np.ndarray]:
         sub = sub.sort_values("rank")
         assert list(sub["rank"]) == [1, 2, 3, 4], (label, list(sub["rank"]))
         out[SHORT[label]] = sub[SCORE].to_numpy(dtype=float)
+    assert sorted(out) == sorted(T.MODELS), sorted(out)
     return out
 
 

@@ -518,7 +518,7 @@ def build_nonmonotonic(
     fig = g.fig
     g.titles([lbl.split()[0] for lbl in labels], size=9.5, shift=2)
 
-    # Load official manuscript V-depths so panel headers match Table 15 & prose to exact hundredth
+    # The V depths of the table, where values.json holds the model. They must match the plotted scores.
     manuscript_v = {}
     vpath = REPO_ROOT / "artifacts" / "manuscript" / "07_controlled_evaluation" / "values.json"
     if vpath.exists():
@@ -615,8 +615,9 @@ def build_nonmonotonic(
             **g.at(i),
         )
 
-        # Direct V-depth callout cleanly ABOVE y=1.00 synced with official Table 15 values.json!
-        v_depth = manuscript_v.get(lbl, 0.5 * (y_live[0] + y_live[-1]) - y_live[2])
+        v_depth = 0.5 * (y_live[0] + y_live[-1]) - y_live[2]
+        if abs(manuscript_v.get(lbl, v_depth) - v_depth) > 1e-4:
+            raise ValueError(f"{lbl}: V depth {v_depth} of the plotted scores, {manuscript_v[lbl]} in {vpath}")
         fig.add_annotation(
             x=2.0,
             y=1.1,

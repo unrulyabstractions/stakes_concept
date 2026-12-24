@@ -101,6 +101,7 @@ def main():
     args = ap.parse_args()
     jobs = [(s, *site) for s in args.models for site in sites_of(s)]
     print(f'{len(jobs)} sites', flush=True)
+    failed = 0
     with ProcessPoolExecutor(args.workers) as pool:
         futures = {pool.submit(fit_site, *j): j for j in jobs}
         for k, fut in enumerate(as_completed(futures), 1):
@@ -108,8 +109,11 @@ def main():
             try:
                 path, how = fut.result()
                 print(f'[{k}/{len(jobs)}] {how} {Path(path).name}', flush=True)
-            except Exception as exc:  # report and keep going; the figure step checks completeness
+            except Exception as exc:  # report, keep going, and exit 1 at the end
+                failed += 1
                 print(f'[{k}/{len(jobs)}] FAILED {j}: {exc!r}', flush=True)
+    if failed:
+        raise SystemExit(f'{failed} of {len(jobs)} sites failed')
 
 
 if __name__ == '__main__':

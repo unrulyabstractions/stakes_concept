@@ -22,6 +22,7 @@ KEYS = ['register', 'source_row', 'template_id', 'task']
 def model_dirs():
     paths = sorted(glob.glob(os.path.join(ROOT, 'out/paper_tables/**/bcpc/model.npz'), recursive=True))
     dirs = [os.path.dirname(os.path.dirname(p)) for p in paths]
+    assert len({os.path.basename(d) for d in dirs}) == len(dirs), f'two fits of one model: {dirs}'
     return {os.path.basename(d): d for d in dirs}
 
 
@@ -42,10 +43,9 @@ def load_bcpc(d):
     return Bcpc.from_arrays(dict(np.load(os.path.join(d, 'bcpc/model.npz'))))
 
 
-def preshape(X, w=None):
+def preshape(X):
     X = np.asarray(X, float)
-    w = np.full(len(X), 1 / len(X)) if w is None else np.asarray(w) / np.sum(w)
-    X = X - w @ X
+    X = X - np.full(len(X), 1 / len(X)) @ X
     return X / np.linalg.norm(X)
 
 
@@ -59,7 +59,7 @@ def procrustes(A, B, reflection=True):
         U = U.copy()
         U[:, -1] = -U[:, -1]
     R = U @ Vt
-    c = min(1.0, float(s.sum()))
+    c = float(np.clip(s.sum(), -1.0, 1.0))
     return np.sqrt(max(0.0, 1 - c * c)), float(np.arccos(c)), R, c
 
 
@@ -69,4 +69,4 @@ def pad(X, m):
 
 def random_orthogonal(m, rng):
     Q, R = np.linalg.qr(rng.standard_normal((m, m)))
-    return Q * np.sign(np.diag(R))
+    return Q * np.where(np.diag(R) < 0, -1.0, 1.0)

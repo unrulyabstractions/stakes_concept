@@ -341,11 +341,6 @@ def draw(XY, MXY, val):
     return fig
 
 
-def _mix(a, b):
-    ha, hb = a.lstrip('#'), b.lstrip('#')
-    return '#' + ''.join('%02X' % round((int(ha[k : k + 2], 16) + int(hb[k : k + 2], 16)) / 2) for k in (0, 2, 4))
-
-
 def title(fig, x_in, y_in, letter, text):
     """Bold lower-case letter, then the takeaway, at a fixed place in inches (theme sizes)."""
     W, H = fig.get_figwidth(), fig.get_figheight()
