@@ -7,6 +7,9 @@ Paid. One llm.Budget holds every call under --cap-usd, and a ledger beside the v
 earlier invocations spent, so the cap holds across restarts. The response cache keeps every reply, so
 a restart pays only for new requests. The verdicts go to verdicts/<judge>-system.jsonl; the files of
 the judge that did not read the system prompt stay as they are. The calls use the key in --key-env.
+
+--repeat asks the first judge again instead, without the system prompt and without the response cache,
+and writes verdicts/<judge>-repeat.jsonl: how often the judge changes its own label on the same input.
 """
 
 import argparse
@@ -36,6 +39,7 @@ def main():
     parser.add_argument('--key-env', default='OPENROUTER_API_KEY_OWN', help='environment variable of the key')
     parser.add_argument('--only', nargs='*', help='MODEL/DATASET pairs; default: all with episodes')
     parser.add_argument('--workers', type=int, default=8, help='requests in flight at once')
+    parser.add_argument('--repeat', action='store_true', help='the first judge again, uncached')
     args = parser.parse_args()
     todo = [tuple(p.split('/')) for p in args.only] if args.only else pairs(args.out_dir)
     if args.estimate:
@@ -55,9 +59,21 @@ def main():
     budget.spent_usd = spent
     complete_batch = partial(llm.complete_batch, key_env=args.key_env, workers=args.workers)
     label = run.safety_judge_id(args.safety_judge, args.effort, True)
+    if args.repeat:
+        complete_batch = partial(complete_batch, cache_dir=None)
+        label = run.safety_judge_id(args.safety_judge, args.effort) + '-repeat'
     for model, dataset in todo:
         try:
-            rows = run.judge(model, dataset, args.safety_judge, args.out_dir, args.effort, budget, complete_batch, True)
+            if args.repeat:
+                episodes = run.read_jsonl(run.episodes_path(args.out_dir, model, dataset))
+                rows = safety.judge(episodes, args.safety_judge, budget, args.effort, complete_batch)
+                path = run.verdicts_path(args.out_dir, model, dataset, label)
+                path.unlink(missing_ok=True)
+                run.append_jsonl(path, rows)
+            else:
+                rows = run.judge(
+                    model, dataset, args.safety_judge, args.out_dir, args.effort, budget, complete_batch, True
+                )
         finally:
             ledger.write_text(json.dumps(dict(spent_usd=budget.spent_usd, cap_usd=args.cap_usd, key_env=args.key_env)))
         print(f'{model}/{dataset}: {len(rows)} actions as {label}; spent ${budget.spent_usd:.4f}', flush=True)
