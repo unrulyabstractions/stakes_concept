@@ -98,7 +98,7 @@ def test_the_probe_is_left_out_only_when_asked(study):
     with pytest.raises(FileNotFoundError):
         make.secondary(models)
     text = make.secondary(models, with_probe=False)
-    assert 'robe' not in text and 'Olmo & 0.10 [0.01, 0.20] & 0.10 [0.01, 0.20]' in text
+    assert 'robe' not in text and 'Olmo & 0.10 & 0.10 [0.01, 0.20] & 0.10 [0.01, 0.20]' in text
 
 
 def test_rescaling_divides_only_the_equal_sd_slopes():

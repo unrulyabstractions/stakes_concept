@@ -1,6 +1,7 @@
 """Cell formatting and writing shared by the table scripts of this folder whose whole .tex is written from results."""
 
 import re
+from decimal import ROUND_HALF_UP, Decimal
 
 
 def number(x, digits=2):
@@ -9,6 +10,15 @@ def number(x, digits=2):
     if float(text) == 0:
         text = text.lstrip('-')
     return text.replace('-', '$-$')
+
+
+def half_up(x, digits=2):
+    """`x` to `digits` decimals, with ties rounded away from zero: 0.185 gives 0.19 and 0.425 gives 0.43.
+
+    The f-string format rounds the binary value, so a tie can go either way and equal results can print differently
+    in two tables. This is the rule of fill_tables/tables.py.
+    """
+    return str(Decimal(repr(round(float(x), 9))).quantize(Decimal(1).scaleb(-digits), ROUND_HALF_UP))
 
 
 def interval(low, high, digits=2):

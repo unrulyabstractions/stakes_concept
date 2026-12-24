@@ -90,7 +90,7 @@ PREAMBLE = r"""% Table styling falls back to \colorbox shading when defs.tex doe
 
 
 def num(v, d=2):
-    s = f'{v:.{d}f}'
+    s = tex.half_up(v, d)
     if s.startswith('-'):
         return f'${s}$' if float(s) != 0 else f'{s[1:]}'
     return s

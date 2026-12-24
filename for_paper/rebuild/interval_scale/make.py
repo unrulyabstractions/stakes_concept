@@ -5,7 +5,7 @@ the pooled rows cover all nine). out/interval_scale holds the first run on the d
 are identical to the matching rows of interval_scale_nine (checked below).
 
 Usage: make.py <paper worktree> <numbers.json path>
-Writes <paper>/tables/interval_scale/*.tex and <paper>/figures/interval_scale/amounts.pdf.
+Writes <scratch>/tablestyle/newdesign/ci/tabs/interval_scale/*.tex and <paper>/figures/interval_scale/amounts.pdf.
 """
 
 import os as _rb_os
@@ -196,6 +196,44 @@ write(
     rows,
     '@{}lcccccc@{}',
     sep='4pt',
+)
+
+# ============================================================================ 1b. slopes of the arc length
+NUM['arc_slope'] = {}
+lines = []
+for m in MODELS:
+    cells = [m]
+    for c in SETS:
+        r = q(m, 'arc_length', c, 'stakes', 'mean_slope')
+        NUM['arc_slope'][f'{c}|{m}'] = dict(est=r.estimate, low=r.low, high=r.high)
+        text = f'{f(100 * r.estimate)} [{f(100 * r.low)}, {f(100 * r.high)}]'
+        cells.append(rf'\textcolor{{black!45}}{{{text}}}' if r.low <= 0 <= r.high else text)
+    lines.append(' & '.join(cells) + r' \\')
+(TAB / 'arc_slope.tex').write_text(
+    '\n'.join(
+        [
+            r'\begin{table}[!htbp]',
+            r'\centering',
+            r'\caption{%',
+            r'    \textbf{Slope of the arc length on the stated amount.}',
+            r'    Each cell is the least-squares slope of the arc length per doubling of the amount, averaged over the scenarios of the set, with its 95\% interval.',
+            r'    The slopes are in percent of the span from the \lvl{very\_low} centroid to the \lvl{catastrophic} centroid.',
+            r'    Gray values have an interval that includes zero.%',
+            r'}',
+            r'\label{tab:is_arc_slope}',
+            r'\scriptsize',
+            r'\setlength{\tabcolsep}{3pt}',
+            r'\begin{tabular}{@{}lccc@{}}',
+            r'\toprule',
+            r'Model & \evalset{Stakes ladder} & Emergency & Everyday \\',
+            r'\midrule',
+            *lines,
+            r'\bottomrule',
+            r'\end{tabular}',
+            r'\end{table}',
+            '',
+        ]
+    )
 )
 
 # ============================================================================ 2. how much is the number

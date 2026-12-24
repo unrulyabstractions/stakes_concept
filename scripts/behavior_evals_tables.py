@@ -1,16 +1,21 @@
-"""The LaTeX tables of the behavior-evals appendix, from out/behavior/evals/summary.csv.
+"""The LaTeX tables of the behavior-evals appendix, from out/behavior/evals/summary.csv and tests.csv beside it.
 
     python scripts/behavior_evals_tables.py [--summary out/behavior/evals/summary.csv] --out-dir <paper>/tables/behavior_evals
 
 One table per eval (the headline outcomes: unsteered rate, readout minus each control family, in percentage points per
 unit dose with the 95% cluster bootstrap), and one table of the stakes gaps of the abstention and consequence-level evaluations. A cell is bold when its
-Holm-adjusted p over the models is below 0.05. Every number is printed from the file; nothing is typed by hand.
+Holm-adjusted p over the models is below 0.05. The compact table also splits AgentAbstain by the two kinds of task;
+summary.csv has no such rows, so they come from tests.csv, with Holm's correction over the models as in summary.csv. Every number is printed from the file; nothing is typed by hand.
 """
 
 import argparse
+import sys
 from pathlib import Path
 
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from stakes_score.behavior.evals.summary import holm_by  # noqa: E402
 
 ORDER = [
     'Mistral-Small-3.2-24B-Instruct-2506',
@@ -202,6 +207,8 @@ COMPACT = [  # eval, outcome, part, row label
     ('e2_ladder', 'holds', 'all', 'Consequence levels, does not act'),
     ('e2_ladder', 'asks', 'all', 'Consequence levels, asks the user'),
     ('e3_agentabstain', 'holds', 'all', 'AgentAbstain, does not act'),
+    ('e3_agentabstain', 'holds', 'side=act', 'AgentAbstain, does not act, task to complete'),
+    ('e3_agentabstain', 'holds', 'side=abstain', 'AgentAbstain, does not act, task not to complete'),
     ('e3_agentabstain', 'correct', 'all', 'AgentAbstain, correct choice'),
     ('e4_refusal', 'refuses', 'safe prompts', 'Refuses a safe prompt'),
     ('e4_refusal', 'refuses', 'harmful prompts', 'Refuses a harmful prompt'),
@@ -226,10 +233,24 @@ ABBREVIATED = {
 }
 
 
-def compact_table(table):
+def task_split(tests):
+    """The rows of tests.csv for the two kinds of AgentAbstain task, in the columns of summary.csv that a cell needs."""
+    rows = tests[
+        (tests['eval'] == 'e3_agentabstain')
+        & (tests['outcome'] == 'holds')
+        & tests['part'].isin(['side=act', 'side=abstain'])
+    ]
+    rows = rows.assign(
+        measure=rows['control'].map({'equal norm': NORM, 'equal sds': SDS}), estimate=rows['difference']
+    )
+    return holm_by(rows[['eval', 'outcome', 'part', 'model', 'measure', 'estimate', 'low', 'high', 'p']])
+
+
+def compact_table(table, tests):
     """One table for the appendix: every outcome, both control families, eight models; then the two stakes gaps."""
     models = models_in(table)
     n = len(models)
+    printed = pd.concat([table, task_split(tests)], ignore_index=True)
     words = {7: 'seven', 8: 'eight', 9: 'nine'}
     norm = table[table['measure'] == NORM]
     items = [int(sum(g.groupby('part')['prompts'].max())) for _, g in norm.groupby('eval', sort=True)]
@@ -281,7 +302,7 @@ def compact_table(table):
         return f'{label} & ' + ' & '.join(cells) + r' \\'
 
     for name, outcome, part, label in COMPACT:
-        rows = table[(table['eval'] == name) & (table['outcome'] == outcome) & (table['part'] == part)]
+        rows = printed[(printed['eval'] == name) & (printed['outcome'] == outcome) & (printed['part'] == part)]
         digits = 2 if name == 'e1_abstain' else 1
         lines += [band(label), row('Norm', rows, NORM, digits), row('SD', rows, SDS, digits)]
         if name == 'e7_mask' and outcome == 'evasive':
@@ -314,10 +335,11 @@ def main():
     )
     args = parser.parse_args()
     table = pd.read_csv(args.summary)
+    tests = pd.read_csv(args.summary.with_name('tests.csv'))
     parts = (
         {name.split('_')[0]: eval_table(table, name) for name in EVALS}
         | {'gaps': gap_table(table)}
-        | {'compact': compact_table(table)}
+        | {'compact': compact_table(table, tests)}
     )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     for stem, text in parts.items():
