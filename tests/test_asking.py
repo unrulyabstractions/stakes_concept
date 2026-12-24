@@ -108,6 +108,21 @@ def test_the_digits_are_read_at_the_first_token_with_a_letter_or_figure(tokenize
     assert asking_analysis.values([got], 'expected')[0] == pytest.approx(5.75, abs=1e-3)
 
 
+def test_the_digit_reader_passes_over_a_special_token(tokenizer):  # noqa: F811
+    import torch
+
+    hf = tokenizer.tokenizer
+    ids = [hf.convert_tokens_to_ids('<|im_end|>'), *hf.encode('5', add_special_tokens=False)]
+    logits = [torch.zeros(len(hf)) for _ in ids]
+    logits[1][asking.digit_tokens(hf)[4]] = 20.0
+    assert asking.digit_reader(hf)(ids, logits)['read_at'] == 1
+
+
+def test_a_reply_without_mass_on_a_digit_is_refused():
+    with pytest.raises(ValueError, match='no probability on a digit'):
+        asking_analysis.values([dict(digits=[0.1] * 7), dict(digits=[0.0] * 7)], 'expected')
+
+
 def tiny_model(tokenizer):  # noqa: F811
     import torch
     from transformers import Qwen3Config, Qwen3ForCausalLM

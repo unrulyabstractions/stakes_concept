@@ -62,6 +62,22 @@ def test_prompts_are_keyed_by_row_since_ids_repeat(tmp_path):
     assert [r['ids'] for r in rows][:2] == ['id0', 'id0'] and rows[0]['high'] and not rows[1]['high']
 
 
+def test_the_training_file_must_be_the_only_cached_snapshot(tmp_path):
+    def cached(revision):
+        path = tmp_path / mup_train.TRAIN_GLOB.replace('*', revision)
+        path.parent.mkdir(parents=True)
+        path.write_text('')
+        return path
+
+    with pytest.raises(FileNotFoundError):
+        mup_train.train_path(tmp_path)
+    only = cached('b')
+    assert mup_train.train_path(tmp_path) == only
+    cached('a')
+    with pytest.raises(ValueError, match='2 snapshots'):
+        mup_train.train_path(tmp_path)
+
+
 # ------------------------------------------------------------------ the labeling prompt
 
 

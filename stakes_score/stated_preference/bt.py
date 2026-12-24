@@ -91,7 +91,8 @@ def design(table, tasks, variants):
 
 def cross_validate(table, tasks, variants, ridge, folds, seed):
     """Held-out fit of 5-fold cross-validation over pairs (both orders held out together):
-    cross-entropy of the Bradley-Terry fit and of a position-only fit (s = 0), and the share of
+    cross-entropy of the Bradley-Terry fit and of its position bias alone (the same fit with every s
+    set to 0, not refitted), and the share of
     held-out pairs whose preferred task (averaged over both orders) the fit gets right."""
     first, second, group = design(table, tasks, variants)
     target = table['p_first'].to_numpy()

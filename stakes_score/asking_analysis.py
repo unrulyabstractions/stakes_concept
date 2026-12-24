@@ -70,6 +70,8 @@ def values(replies, reading):
         found = [asking.rating_of(r['text']) for r in replies]
         return np.array([MISSING if v is None else v for v in found], dtype=float)
     p = np.array([r['digits'] for r in replies], dtype=float)
+    if not (p.sum(1) > 0).all():
+        raise ValueError(f'{int((p.sum(1) == 0).sum())} replies put no probability on a digit.')
     return p @ asking.SCALE / p.sum(1)
 
 

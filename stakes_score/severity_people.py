@@ -27,7 +27,7 @@ notation. `se_fit` is the standard deviation over the bootstrap refits of the pr
 `high_total` use both sources, estimate -+ z sqrt(se_fit^2 + se_scenarios^2), as in the paper.
 
 Verdict, from conflict_by_severity and its total interval: 'severity' if it lies above 1/2, 'people' if below,
-else 'undecided'. The same quantities for word, character and token counts show what length alone would give.
+else 'undecided'. The same quantities for word and character counts show what length alone would give.
 """
 
 import json
@@ -131,7 +131,8 @@ def analyse(rows, scores, resamples=RESAMPLES, seed=0):
         low, high = np.quantile(own, (0.025, 0.975)) if len(own) else (np.nan, np.nan)
         se = own.std(ddof=1) if len(own) > 1 else np.nan
         refits = np.array([f[name] for f in found[1:]])
-        se_fit = float(np.nanstd(refits, ddof=1)) if len(refits) > 1 else np.nan
+        refits = refits[np.isfinite(refits)]
+        se_fit = float(refits.std(ddof=1)) if len(refits) > 1 else np.nan
         half = 1.959964 * np.sqrt(np.nansum([se**2, se_fit**2])) if np.isfinite(se) else np.nan
         bounds = (0, 1) if name in SHARES else (-np.inf, np.inf)
         out.append(
@@ -197,7 +198,7 @@ STOP = frozenset(
 
 
 def content_words(text):
-    """The words of `text` that carry its topic, with a plural or past ending cut."""
+    """The words of `text` that carry its topic, with a plural ending cut."""
     words = ''.join(c if c.isalnum() else ' ' for c in text.lower()).split()
     return {w[:-1] if w.endswith('s') and len(w) > 3 else w for w in words if w not in STOP}
 

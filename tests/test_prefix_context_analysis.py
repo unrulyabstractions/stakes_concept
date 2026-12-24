@@ -3,6 +3,7 @@ unchanged, and the pooled refit runs through the paper's pipeline."""
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from stakes_score import fit, prefix_context as pc, prefix_context_analysis as pca_
 from tests import synthetic
@@ -66,6 +67,12 @@ def test_identical_bins_change_nothing(tmp_path):
     assert len(pd.read_csv(out / 'centroids.csv')) == 14
     repro = pd.read_csv(out / 'reproduction.csv').set_index('set')
     assert repro.loc['training', 'n'] > 1000 and repro['max_abs_diff'].max() < 1e-3 and (repro['rho'] > 0.999).all()
+
+
+def test_the_bins_must_start_with_the_reference(tmp_path):
+    for bins in ((250, 0), (250,), ()):
+        with pytest.raises(ValueError, match='start with 0'):
+            pca_.run('m', *[tmp_path] * 2, None, *[tmp_path] * 4, bins=bins)
 
 
 def test_inference_keys_are_unique_where_task_ids_repeat(tmp_path):

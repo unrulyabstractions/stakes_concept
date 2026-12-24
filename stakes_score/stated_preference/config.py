@@ -70,6 +70,12 @@ def _text(value, where):
     return value
 
 
+def _level(value):
+    if _number(value, 'level', 0, 1, low_open=True) == 1:
+        raise ValueError('level must be below 1: the interval of level 1 has no end.')
+    return float(value)
+
+
 def _template(value, fields, where):
     used = {name for _, name, _, _ in string.Formatter().parse(_text(value, where)) if name is not None}
     if used != fields:
@@ -141,5 +147,5 @@ def load_settings(path):
         scale_variants=tuple(_scale_variant(*v) for v in _variants(rate['variants'], 'rate.variants')),
         rate_replicates=_replicates(rate['replicates'], 'rate.replicates'),
         rate_seed=_nonnegative_int(rate['seed'], 'rate.seed'),
-        level=_number(raw['level'], 'level', 0, 1, low_open=True),
+        level=_level(raw['level']),
     )

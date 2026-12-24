@@ -337,6 +337,7 @@ def test_the_settings_refuse_an_unknown_field_and_equal_labels(tmp_path):
         ('{kind} ({first} or {second})', '{kind} ({first})', 'exactly the fields'),
         ('[A, B]', '[A, A]', 'two distinct'),
         ('replicates: 1000', 'replicates: 1', 'at least 2'),
+        ('level: 0.95', 'level: 1.0', 'below 1'),
     ):
         path = tmp_path / 'settings.yaml'
         path.write_text(text.replace(old, new))

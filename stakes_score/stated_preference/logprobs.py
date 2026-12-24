@@ -26,7 +26,8 @@ SPACINGS = ('', ' ')
 
 
 def label_tokens(hf, labels):
-    """{label: sorted single-token ids} for each label; raises if a label has none or two labels share one."""
+    """{label: sorted ids} of `label` and of a space and `label`, each as the tokenizer encodes it alone, where that
+    is one token; raises if a label has none or two labels share one."""
     out, owner = {}, {}
     for label in labels:
         encoded = [hf.encode(spacing + label, add_special_tokens=False) for spacing in SPACINGS]

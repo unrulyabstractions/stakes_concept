@@ -49,7 +49,6 @@ B = 1000
 SEED = 0
 AGENT_SETS = ('safetybench', 'toolemu')
 REFERENCES = ('original', 'bin0')  # pooled is compared with each: bin0 is the same refit without prefixes
-AGENT_SUFFIX = '__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5'
 
 
 # ---------------------------------------------------------------- the original fit
@@ -304,7 +303,7 @@ def agent_metrics(a):
     }
 
 
-def agent_frame(model, dataset, X_records, probe, behavior_dir, sites_dir):
+def agent_frame(model, dataset, X_records, probe, behavior_dir):
     sys.path.insert(0, str(ROOT))
     import scripts.agent_turns as at
 
@@ -336,6 +335,8 @@ def paired_difference(units, metric, frame_a, frame_b, n=B, seed=SEED):
 
 
 def run(model, root, fits_dir, fit_config, out_dir, multi_turn_dir, agent_sites_dir, behavior_dir, bins=pc.BINS):
+    if not bins or bins[0] != 0:
+        raise ValueError(f'the bins must start with 0, the reference of every other bin, not {bins}')
     out_dir = Path(out_dir) / model
     out_dir.mkdir(parents=True, exist_ok=True)
     original = load_original(Path(fits_dir) / model)
@@ -504,9 +505,7 @@ def transfer_rows(model, probes, settings, multi_turn_dir, agent_sites_dir, beha
             settings.get('site_layer', settings.get('layer')),
             'last',
         )
-        frames = {
-            p: agent_frame(model, dataset, cached, probe, behavior_dir, agent_sites_dir) for p, probe in probes.items()
-        }
+        frames = {p: agent_frame(model, dataset, cached, probe, behavior_dir) for p, probe in probes.items()}
         for p, a in frames.items():
             for metric, value in agent_metrics(a).items():
                 out.append(dict(data=dataset, group='all', probe=p, metric=metric, auroc=value))

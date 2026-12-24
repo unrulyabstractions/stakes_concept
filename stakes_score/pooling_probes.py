@@ -107,8 +107,10 @@ def train(probe, tokens, y, fit_rows, validation_rows, seeds, residual, recipe=N
 
     recipe = recipe or RECIPES[probe]
     device, every = tokens.device, recipe['accumulate']
-    fit_rows, validation_rows = np.asarray(fit_rows), np.asarray(validation_rows)
-    labels = torch.tensor(np.asarray(y), dtype=torch.float32, device=device)
+    y, fit_rows, validation_rows = np.asarray(y), np.asarray(fit_rows), np.asarray(validation_rows)
+    if len(fit_rows) <= recipe['batch'] * (every - 1):
+        raise ValueError(f'{len(fit_rows)} training prompts make no step of {every} batches of {recipe["batch"]}.')
+    labels = torch.tensor(y, dtype=torch.float32, device=device)
     maps = initial(probe, tokens.values.shape[1], seeds).to(device).requires_grad_()
     optimizer = torch.optim.AdamW([maps], lr=recipe['lr'], weight_decay=recipe['weight_decay'])
     schedule = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, recipe['epochs'], recipe['final_lr'])
@@ -124,6 +126,7 @@ def train(probe, tokens, y, fit_rows, validation_rows, seeds, residual, recipe=N
             target = labels[torch.as_tensor(rows, device=device)]
             loss = cross_entropy(logits(probe, maps, x, mask), target, reduction='none')
             (loss.mean(1).sum() / every).backward()
+            # As in their code, the gradient summed so far is clipped after every batch.
             norm = maps.grad.flatten(1).norm(dim=1)
             maps.grad *= (recipe['clip'] / (norm + 1e-6)).clamp(max=1)[:, None, None]
             if step % every == 0:

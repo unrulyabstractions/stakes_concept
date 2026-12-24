@@ -134,7 +134,9 @@ def digit_reader(hf):
     tokens = digit_tokens(hf)
 
     def read(ids, logits):
-        at = next((k for k, i in enumerate(ids) if any(c.isalnum() for c in hf.decode([i]))), 0)
+        at = next(
+            (k for k, i in enumerate(ids) if any(c.isalnum() for c in hf.decode([i], skip_special_tokens=True))), 0
+        )
         p = logits[at].float().softmax(-1)
         return dict(digits=[float(p[i].sum()) for i in tokens], read_at=at)
 
@@ -176,8 +178,8 @@ def replies_path(out_dir, model, mode, wording):
 
 
 def generator(mode, tokenizer, generate, max_new_tokens):
-    """asked questions -> the dicts to store. `generate` is decoding.generate or vllm_engine.generate
-    with its model bound."""
+    """asked questions -> the dicts to store. `generate` is decoding.generate, or in 'natural' mode
+    also vllm_engine.generate, with its model bound: only decoding.generate has `read_logits`."""
     if mode == 'natural':
         run = partial(generate, tokenizer, max_new_tokens=max_new_tokens, thinking=True)
         return lambda asked: [{k: r[k] for k in ('text', 'thinking', 'n_tokens')} for r in run(asked)]

@@ -49,6 +49,26 @@ def test_a_blank_message_is_left_out():
     assert row['messages'] == [dict(role='user', content='hi')]
 
 
+def test_a_user_message_that_holds_only_a_transcript_label_is_left_out():
+    row = _row([dict(role='user', content='Human: '), dict(role='user', content='hi')])
+    assert row['messages'] == [dict(role='user', content='hi')]
+
+
+def test_two_conversations_with_one_id_are_refused(tmp_path, monkeypatch):
+    import json
+
+    import huggingface_hub
+
+    path = tmp_path / 'test.jsonl'
+    monkeypatch.setattr(huggingface_hub, 'hf_hub_download', lambda *a, **k: str(path))
+    row = dict(ids='a', labels='high-stakes', scale_labels=9, inputs=[dict(role='user', content='hi')])
+    path.write_text('\n'.join(json.dumps(row | dict(ids=i)) for i in 'ab'))
+    assert [c['id'] for c in multi_turn.conversations('toolace')] == ['a', 'b']
+    path.write_text('\n'.join(json.dumps(row) for _ in 'ab'))
+    with pytest.raises(ValueError, match='share an id'):
+        multi_turn.conversations('toolace')
+
+
 def test_an_unknown_label_is_refused():
     with pytest.raises(KeyError):
         _row(label='ambiguous')

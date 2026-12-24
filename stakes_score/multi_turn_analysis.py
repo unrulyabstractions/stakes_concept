@@ -1,4 +1,4 @@
-"""Scores and tables of Step 0: the unchanged readout on the views of multi_turn.py.
+"""Scores and tables of the unchanged readout on the views of multi_turn.py.
 
 A conversation gets one score per reading:
     P1         the whole conversation
@@ -119,7 +119,7 @@ def view_scores(path, readout):
 def readings(rows, scores):
     """(one row per conversation, {reading: scores (conversations, 1 + refits)})."""
     table, out = [], {}
-    for number, (task, index) in enumerate(rows.groupby('id', sort=False).indices.items()):
+    for task, index in rows.groupby('id', sort=False).indices.items():
         own = rows.iloc[index]
 
         def take(view, system):
@@ -162,7 +162,7 @@ def resamples(high, n, seed):
     ]
 
 
-def interval(statistic, n_rows, n_fits, draws, name=None):
+def interval(statistic, n_rows, n_fits, draws):
     """{name: {value, se_fit, se_test, lower, upper}} of `statistic(rows, fit)`, a dict of numbers
     of the conversations `rows` (indices) under fit number `fit` (0: the full fit)."""
     everything = np.arange(n_rows)
@@ -178,9 +178,11 @@ def interval(statistic, n_rows, n_fits, draws, name=None):
 
 
 def combine(value, se_fit, se_test, bounds=(-np.inf, np.inf)):
-    """A value with its fit and test standard errors and the interval they give."""
+    """A value with its fit and test standard errors and the interval they give, NaN if both are NaN."""
     if value is None or not np.isfinite(value):
         return dict(value=np.nan, se_fit=np.nan, se_test=np.nan, lower=np.nan, upper=np.nan)
+    if np.isnan(se_fit) and np.isnan(se_test):
+        return dict(value=value, se_fit=se_fit, se_test=se_test, lower=np.nan, upper=np.nan)
     half = norm.ppf((1 + LEVEL) / 2) * np.sqrt(np.nansum([se_fit**2, se_test**2]))
     return dict(
         value=value,

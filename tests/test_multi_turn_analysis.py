@@ -163,6 +163,12 @@ def test_the_interval_combines_both_parts_and_stays_in_range():
     assert cell['lower'] == pytest.approx(cell['value'] - 1.959964 * se) and cell['upper'] <= 1
 
 
+def test_a_value_without_any_standard_error_has_no_interval():
+    neither, one = mta.combine(0.5, np.nan, np.nan), mta.combine(0.5, np.nan, 0.1)
+    assert neither['value'] == 0.5 and np.isnan([neither['lower'], neither['upper']]).all()
+    assert one['upper'] == pytest.approx(0.5 + 1.959964 * 0.1)
+
+
 @pytest.mark.parametrize('cache, message', [(dict(layer=6), 'holds block 6'), (dict(dtype='float16'), 'dtype')])
 def test_a_cache_from_another_site_is_refused(cache, message):
     with pytest.raises(ValueError, match=message):
