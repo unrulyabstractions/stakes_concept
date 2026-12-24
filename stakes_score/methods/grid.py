@@ -24,6 +24,7 @@ An entry whose file exists is skipped unless --force.
 """
 
 import json
+import os
 import time
 import traceback
 from dataclasses import replace
@@ -72,7 +73,8 @@ def method_entry(spec, rows, X, evaluation, fit_config, task_table, results_dir)
 
 def runner_entry(spec, rows, X, evaluation, fit_config, task_table):
     """Refit the paper's method on each split of runner spec.method; the mean of the splits'
-    results rows with the held-out numbers."""
+    results rows with the held-out numbers. n_train_rows and n_train_tasks count the whole training
+    set, of which every split uses a part; an error names how many splits had it."""
     start = time.perf_counter()
     splits = RUNNERS[spec.method](rows, task_table)
     score, records, scorers = generalization.held_out(METHODS['paper'], X, rows, fit_config, splits)
@@ -88,7 +90,11 @@ def runner_entry(spec, rows, X, evaluation, fit_config, task_table):
     fit_seconds = time.perf_counter() - start
     folds = [scored(scorer, evaluation) for scorer in scorers.values()]
     fold_rows = [results.metrics_row(metrics) for metrics, _ in folds]
-    errors = {name: message for _, fold_errors in folds for name, message in fold_errors.items()}
+    messages = {}
+    for _, fold_errors in folds:
+        for name, message in fold_errors.items():
+            messages.setdefault(name, []).append(message)
+    errors = {name: f'{found[0]} ({len(found)} of {len(folds)} splits)' for name, found in messages.items()}
     row = results.make_row(
         spec, {}, errors, len(rows), rows['task'].nunique(), {name: len(r) for name, (r, _) in evaluation.items()}
     )
@@ -117,7 +123,10 @@ def rebuild_table(output_dir):
             if c in table
         ]
         table = table[first + [c for c in table.columns if c not in first]].sort_values('id')
-    table.to_csv(output_dir / 'table.csv', index=False)
+    # A name of its own per process, so parallel runs into one directory never share a file.
+    temporary = output_dir / f'table.csv.{os.getpid()}.tmp'
+    table.to_csv(temporary, index=False)
+    temporary.replace(output_dir / 'table.csv')
     return table
 
 

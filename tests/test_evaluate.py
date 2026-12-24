@@ -151,3 +151,29 @@ def test_generator_and_judge_resolve_to_their_caches_and_labels(synthetic_caches
             models_dir,
             tmp_path / 'results',
         )
+
+
+def test_failed_test_resamples_are_reported(monkeypatch, capsys):
+    """A metric that raises on a resample is counted, and its first traceback is printed."""
+    from stakes_score.evaluation import uncertainty
+
+    def broken(rows, context):
+        raise RuntimeError('planted failure')
+
+    rows = pd.DataFrame(dict(template_id=['a', 'b'], stakes_score=[0.0, 1.0]))
+    monkeypatch.setitem(uncertainty.METRICS, 'context', broken)
+    monkeypatch.setattr(uncertainty, 'resample_corpus', lambda frame, name, rng: (frame, {}))
+    trees, failed = uncertainty.test_resamples({'context': rows}, 3, 0, workers=1)
+    assert failed == {'context': 3} and trees == [{}, {}, {}]
+    assert 'planted failure' in capsys.readouterr().err
+
+
+def test_a_broken_section_is_reported(tmp_path, monkeypatch):
+    from stakes_score.evaluation import sections
+
+    def broken(store):
+        raise RuntimeError('planted failure')
+
+    monkeypatch.setattr(sections, 'SECTIONS', [('X', 'X', 'x.tex', 'x', broken), ('Y', 'Y', 'y.tex', 'y', lambda S: {})])
+    written, failed = sections.write(dict(models={}), tmp_path)
+    assert [path.name for path in written] == ['X', 'Y'] and failed == {'X': 'RuntimeError: planted failure'}

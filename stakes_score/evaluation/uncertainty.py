@@ -12,6 +12,7 @@ lower, upper   value -+ z(level) * se, clipped to the metric's range
 
 import sys
 import time
+import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
@@ -92,7 +93,8 @@ def _with_copies(reference, copies):
 
 def _test_chunk(frames, indices, seed):
     """([{corpus: metrics}], {corpus: failed count}) of the test resamples `indices`; resample i
-    draws from its own generator, so results do not depend on how resamples are split."""
+    draws from its own generator, so results do not depend on how resamples are split. The first
+    failure of a corpus prints its traceback."""
     trees, failed = [], {}
     for i in indices:
         rng, tree = np.random.default_rng([seed, i]), {}
@@ -104,6 +106,9 @@ def _test_chunk(frames, indices, seed):
             try:
                 tree[name] = METRICS[name](rows, context)
             except Exception:
+                if name not in failed:
+                    log(f'{name}: test resample {i} failed')
+                    traceback.print_exc()
                 failed[name] = failed.get(name, 0) + 1
         trees.append(tree)
     return trees, failed
@@ -226,6 +231,7 @@ def evaluate_model(model_dir, level, n_test, seed, workers):
         refit_trees.append(tree)
     log(f'{model_dir.name}: {n_test} test resamples on {workers} workers')
     test_trees, failed = test_resamples(frames, n_test, seed, workers)
+    errors.update({f'{name} (test resamples)': f'{count} of {n_test} failed' for name, count in failed.items()})
     block = None
     if refit_trees or test_trees:
         block = dict(

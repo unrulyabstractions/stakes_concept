@@ -92,6 +92,8 @@ def capture(folder, corpus, records, digest, model, tokenizer, block, call, max_
                     model(input_ids=batch['input_ids'], attention_mask=batch['attention_mask'], use_cache=False)
                 except activations._StopForward:
                     pass
+                if len(captured) != 1:
+                    raise RuntimeError(f'{corpus}: the hooked block ran {seen["calls"]} times, not {call}.')
                 acts = captured[0]
                 acts = acts[batch['attention_mask'].bool().to(acts.device)].float()
                 rms = acts.square().mean(1).sqrt()

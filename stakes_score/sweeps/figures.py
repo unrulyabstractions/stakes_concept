@@ -56,9 +56,9 @@ TITLES = [
     for metric in METRICS
 ]
 # Categorical slots in fixed order, one per model (checked for colour-vision deficiency); every
-# line also has its own marker symbol
+# line also has its own marker symbol. The colours repeat after seven models, the symbols after ten
 MODEL_COLORS = ('#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2')
-SYMBOLS = ('circle', 'square', 'diamond', 'triangle-up', 'x', 'star', 'hexagon')
+SYMBOLS = ('circle', 'square', 'diamond', 'triangle-up', 'x', 'star', 'hexagon', 'cross', 'triangle-down', 'pentagon')
 COLUMNS = 4
 PANEL = 340  # px per panel side
 
@@ -97,6 +97,7 @@ def depth_lines(layer_tables):
     _layout(figure, rows, COLUMNS, 'Every layer at the last token')
     for i, (model, table) in enumerate(sorted(layer_tables.items())):
         table = table.sort_values('depth')
+        color, symbol = MODEL_COLORS[i % len(MODEL_COLORS)], SYMBOLS[i % len(SYMBOLS)]
         for j, metric in enumerate(METRICS):
             figure.add_trace(
                 go.Scatter(
@@ -106,8 +107,8 @@ def depth_lines(layer_tables):
                     legendgroup=model,
                     showlegend=j == 0,
                     mode='lines+markers',
-                    line=dict(color=MODEL_COLORS[i], width=2),
-                    marker=dict(symbol=SYMBOLS[i], size=8, color=MODEL_COLORS[i]),
+                    line=dict(color=color, width=2),
+                    marker=dict(symbol=symbol, size=8, color=color),
                 ),
                 row=j // COLUMNS + 1,
                 col=j % COLUMNS + 1,

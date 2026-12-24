@@ -177,6 +177,9 @@ def main(argv=None):
     if 'guttman' in evaluated:
         status['guttman'] = f'evaluate {evaluated["guttman"]}'
         print(f'  guttman analyses: {status["guttman"]}')
+    for name in (name for name in evaluated if name.startswith('section ')):
+        status[name] = f'evaluate {evaluated[name]}'
+        print(f'  {name}: {status[name]}')
     if drawn is None:
         print('  figures: not drawn')
         return 1

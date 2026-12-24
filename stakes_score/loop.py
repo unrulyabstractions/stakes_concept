@@ -25,7 +25,7 @@ Layer names of a looped model, the values `RunSpec.layer` takes for it:
     <depth>-mean      that block averaged over its passes (hidden dims)
     <depth>-concat    that block concatenated over its passes (passes x hidden dims)
                       (also L<k>-mean and L<k>-concat)
-`appendix_l` gives the six options of the plan's Appendix L as such names.
+`appendix_l` gives, as such names, the seven candidate depths of the paper's layer-sweep appendix.
 """
 
 import math

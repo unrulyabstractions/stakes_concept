@@ -8,7 +8,7 @@ Every split holds out whole tasks, so no prompt of a held-out task is seen in tr
                 whole inside each fold, PCA included; `fixed_stages` is the
                 contrast that fits the PCA once on every task
     curve-<f>   the nested folds with each fold's training tasks subsampled to a share f within
-                every stakes class (at least MIN_TASKS per class)
+                every stakes class (at least MIN_TASKS per class), one draw per fold (SEED)
 
 held_out returns every row's held-out score (NaN if never held out), the held-out statistics
 and each split's scorer, so that the caller can also score the evaluation sets with every fold.
@@ -119,7 +119,8 @@ def held_out(method, X, rows, fit, splits):
 
 def fixed_stages(X, rows, fit):
     """Held-out score of every row under the nested folds with the PCA fitted once on
-    every task and only the ordinal probe refitted per fold: the contrast to nested CV."""
+    every task and only the ordinal probe refitted per fold: the contrast to nested CV. The score
+    is each fold's raw eta, not rescaled by its training percentiles as in `held_out`."""
     stages = fit_pca(fit, rows, X)
     score = np.full(len(rows), np.nan)
     for _, train, test in nested_splits(rows):

@@ -6,6 +6,7 @@ tokens after the user content of every prompt (for ChatML: <|im_end|> \\n <|im_s
 'end-<k>': k tokens before the final one. A template whose prompt, with thinking switched on,
 ends in a CoT open delimiter (<think> and the newline after it) also gets 'think-open' (that
 newline) and 'think-open-1' (the delimiter): read from that thinking prompt, not the paper's.
+These two only name tokens for chain_of_thought.py; sites.py has no reader for them.
 A capture config may list 'turn-change', which expands to the model's own turn-change positions.
 It may also list 'turn-end' and 'turn-mean', the sites of probes that read the prompt without its
 generation prompt: they expand to 'end-<k>' and 'mean-end-<k>', k the generation prompt's tokens.
@@ -162,7 +163,7 @@ def check(chat_tokenizer, texts):
 
 
 def main(names):
-    """Print the named positions of the models `names` (default: the paper's four) after checking
+    """Print the named positions of the models `names` (default: models.MODELS) after checking
     them on every corpus prompt."""
     from . import corpora, models
 

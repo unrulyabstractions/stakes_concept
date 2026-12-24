@@ -8,7 +8,8 @@ A sweep writes its configurations to <out_dir>/<model>/<sweep>_grid.yaml, runs
 `evaluate.py --grid` on it (rows already in the results table are reused unless --force), and
 collects their rows into <out_dir>/<model>__<sweep>.csv: the results-table columns plus
     block   the 0-based decoder block read
-    depth   block / number of blocks (the depth '0.7' is block floor(0.7 x blocks))
+    depth   block / number of blocks (the depth '0.7' is block floor(0.7 x blocks)); for a looped
+            model, application / number of applications in one forward pass
     label   the position's token as readable text (positions.py), or its name
 and for a looped model
     application   the block application read, counted through one forward pass
@@ -98,11 +99,12 @@ def run(sweep, model, models_dir, results_dir, out_dir=OUT_DIR, config=None, for
     table = pd.DataFrame(rows, columns=results.COLUMNS)
     if looped is None:
         table['block'] = [sites.layer_index(layer, num_layers) for layer in table['layer']]
+        table['depth'] = table['block'] / num_layers
     else:  # the last application a layer name reads, and its block and pass
         table['application'] = [loop.resolve(looped, layer)[0][-1] for layer in table['layer']]
         table['block'] = [looped.block(a)[0] for a in table['application']]
         table['loop_pass'] = [looped.block(a)[1] for a in table['application']]
-    table['depth'] = table['block'] / num_layers
+        table['depth'] = table['application'] / looped.num_applications
     labels = position_labels(model)
     table['label'] = [labels.get(name, name) for name in table['position']]
     path = Path(out_dir) / f'{model}__{sweep}.csv'

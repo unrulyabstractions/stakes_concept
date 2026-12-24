@@ -12,15 +12,15 @@ curve is refitted on the noisy labels, and the refit's arc length is scored on t
                              (rho of the clean-label class means' arc lengths against the levels). p = 0 is the
                              clean fit, once per scheme.
     label_noise_summary.csv  one row per (model, scheme, p), and per (scheme, p) as model 'mean of models': the
-                             means over the draws, their range, and the number of refused fits, which the means
-                             leave out.
+                             means over the draws, their range, and the number of refused fits, which the means of
+                             the rhos leave out (mean_abs_error, a property of the labels, covers every draw).
 
 Noise. A task's label is shared by all its rows, so tasks are swapped. A task is swapped at most once and only with a
 task of another level, so p is the share of tasks whose label changes and every level keeps its size.
     adjacent   the partner comes from a neighbouring level
     decaying   the partner's level j != k is drawn with weight exp(-(|j - k| - 1) / tau) over the levels that
                still have unswapped tasks, then the partner uniformly within it
-The tasks in fit.ordinal.exclude_tasks are never swapped. A draw is seeded by (scheme, p, replicate) alone, so
+The tasks in fit.ordinal.exclude_tasks are never swapped and not counted in p. A draw is seeded by (scheme, p, replicate) alone, so
 every model sees the same noisy labels.
 
 Refit. The PCA does not read the labels, so the saved principal coordinates are reused. The between-class axes, the

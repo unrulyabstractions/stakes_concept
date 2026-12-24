@@ -35,3 +35,11 @@ def test_a_loss_that_is_not_finite_is_refused(monkeypatch):
     monkeypatch.setattr(ordinal.Ordinal, 'loss', lambda self, X, y: np.full(len(y), np.nan))
     with pytest.raises(ValueError, match='not finite'):
         _select(X, y, tasks)
+
+
+@pytest.mark.filterwarnings('ignore:divide by zero')
+@pytest.mark.parametrize('level', [1, 2, 3])
+def test_a_class_without_weight_is_refused(level):
+    X, y, _ = _data(rare_tasks=10)
+    with pytest.raises(ValueError, match=rf'without a row of positive weight: \[{level}\]'):
+        ordinal.path(X, y, (y != level).astype(float), [1.0], 3)

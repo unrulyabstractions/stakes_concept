@@ -7,10 +7,14 @@ temporal_horizon).
 
 selectivity      task-level Spearman rho of a score with stakes and with each confound, and its
                  partial rho with stakes given all four (ranks residualised on the confounds'
-                 ranks by least squares, then correlated)
+                 ranks by least squares, then the Spearman rho of the residuals, so the residuals
+                 are ranked again; the usual partial Spearman takes their Pearson correlation)
 erased           the paper's readout after LEACE erasure (Belrose et al. 2023) of the four
                  confounds from the principal coordinates: no linear function of the erased
-                 coordinates predicts a confound better than a constant on the training rows
+                 coordinates predicts a confound better than a constant on the training rows.
+                 The eraser is fitted once, on every training row, also for the held-out folds that
+                 choose lambda, and this makes the chosen lambda larger than an eraser fitted
+                 inside each fold does
 shuffled         the paper's readout on stakes labels permuted among tasks (each task keeps one
                  label, each class its task count): the baseline a real readout must beat
 """

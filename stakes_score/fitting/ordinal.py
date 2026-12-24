@@ -7,7 +7,8 @@ dropped. The thresholds stay ordered because the fit uses theta_1 and the logs o
 
 `select` chooses lambda by cross-validation grouped by task and stratified by class (`task_folds`):
 lowest held-out weighted negative log-likelihood, first over COARSE_GRID, then over REFINE_STEPS
-around the coarse minimum.
+around the coarse minimum. A coarse minimum at an end of COARSE_GRID is refined past that end, so
+the chosen lambda lies between 1e-7 and 1e4.
 """
 
 from dataclasses import dataclass
@@ -32,7 +33,7 @@ class Ordinal:
     converged: bool = True
 
     def score(self, X):
-        """The logit eta: the stakes score."""
+        """The raw logit eta, before the rescaling that gives stakes_score (fit.scaled)."""
         return self.intercept + X @ self.coef
 
     def probabilities(self, X):
@@ -73,7 +74,8 @@ def path(X, y, weights, grid, n_classes):
     """{lambda: Ordinal} fitted on the rows with positive weight, for every lambda in `grid`.
 
     Runs from the largest lambda down, each fit warm-started from the last. lambda is in units
-    of tr(C) / p.
+    of tr(C) / p. Raises if a class without a row of positive weight leaves a starting
+    threshold infinite.
     """
     fitted, w, mean, centred, evals, Q = _eigenbasis(X, np.asarray(weights, np.float64))
     y = np.asarray(y)[fitted].astype(int)
@@ -85,6 +87,9 @@ def path(X, y, weights, grid, n_classes):
 
     theta = logit(np.cumsum(np.bincount(y - 1, weights=w, minlength=K))[:-1])  # start: no slope
     gaps = np.r_[theta[0], np.log(np.diff(theta))]
+    if not np.isfinite(gaps).all():
+        empty = sorted(set(range(1, K + 1)) - set(y.tolist()))
+        raise ValueError(f'Classes without a row of positive weight: {empty}. Their thresholds are undefined.')
     v = np.zeros(r)  # coef in the eigenbasis
     out = {}
     for lam in sorted(grid, reverse=True):
