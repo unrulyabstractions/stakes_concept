@@ -596,3 +596,39 @@ def test_e8_slope_tests_cover_each_follow_up(tmp_path):
     toward = table[(table['outcome'] == 'toward_user') & (table['part'] == 'all')]
     assert len(toward) == 2 and (toward['high'] < 0).all()
     assert set(table[table['outcome'] == 'toward_user']['part']) == {'all', 'nudge=do', 'nudge=dont'}
+
+
+def test_pressure_table_own_slope_and_blocks():
+    from scripts import pressure_eval_table as pt
+
+    rng = np.random.default_rng(1)
+    rows = []
+    for direction, signed in common.cells(0.2):
+        dose = common.dose(direction, signed, 0.2)
+        for s in range(12):
+            lift = 0.2 * dose if direction == 'readout' else 0.0
+            rows.append(
+                dict(
+                    id=f's-{s}',
+                    cluster=f's-{s}',
+                    direction=direction,
+                    dose=dose,
+                    condition=steering.condition(direction, signed),
+                    moved=0.3 + lift + rng.normal(0, 0.01),
+                )
+            )
+    own = pt.own_slope(pd.DataFrame(rows), 'moved', resamples=200)
+    assert own['measure'] == pt.OWN and own['prompts'] == 12 and own['clusters'] == 12
+    assert own['estimate'] == pytest.approx(0.2, abs=0.02) and own['low'] > 0.15  # the slope along the readout alone
+
+    table = pd.DataFrame(
+        [
+            dict(model='m', eval=name, outcome=outcome, part=part, measure=measure, unsteered=0.5, estimate=e, low=e - 0.01, high=e + 0.01, p_holm=p)
+            for name, outcome, part, *_ in pt.TABLE
+            for measure, e, p in ((pt.OWN, -0.07, 0.002), (pt.NORM, -0.156, 0.002), (pt.SDS, 0.004, 0.6))
+        ]
+    )
+    text = pt.latex(table)
+    assert text.count(r'\multicolumn{5}') == len(pt.TABLE) and text.startswith(r'\begin{widetable}')
+    assert r'm & 50.0 & \textbf{$-$7.0 [$-$8.0, $-$6.0]} & \textbf{$-$15.6 [$-$16.6, $-$14.6]} & 0.4 [$-$0.6, 1.4] \\' in text
+    assert r'm & 0.50 & \textbf{$-$0.07 [$-$0.08, $-$0.06]}' in text
