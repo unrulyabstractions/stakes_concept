@@ -1,6 +1,7 @@
 """Compare the safety judge that reads the agent's system prompt with the one that does not.
 
     python -P scripts/compare_safety_judges.py [--out CSV] [--tex TABLE.tex]
+    python -P scripts/compare_safety_judges.py --from-csv CSV --tex TABLE.tex    # the table from the stored summary
 
 For each model and dataset: how many actions both judges label, how often they agree, how many labels move
 in each direction, and the AUROC of the stakes score for an unsafe action under each judge. Where the first
@@ -149,10 +150,14 @@ def main():
     parser.add_argument('--out-dir', type=Path, default=run.OUT_DIR)
     parser.add_argument('--out', type=Path, default=run.OUT_DIR / 'judge_system_prompt.csv')
     parser.add_argument('--tex', type=Path, help='write the paper table here')
+    parser.add_argument('--from-csv', type=Path, help='read the comparison from this file, not from the verdicts')
     args = parser.parse_args()
-    table = compare(args.out_dir)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(args.out, index=False)
+    if args.from_csv:
+        table = pd.read_csv(args.from_csv)
+    else:
+        table = compare(args.out_dir)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        table.to_csv(args.out, index=False)
     print(table.to_string(index=False))
     if args.tex:
         args.tex.write_text(tex(table), encoding='utf-8')
