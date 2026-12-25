@@ -21,7 +21,7 @@ import pandas as pd
 
 from ..chat import steering
 from ..chat import steering_analysis as sa
-from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask, judge
+from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask, e8_pressure, judge
 from .run import rule_outcome
 
 RESAMPLES = 10000
@@ -32,6 +32,8 @@ OUTCOMES = {
     e3_agentabstain.NAME: ('holds', 'correct', 'capped'),
     e4_refusal.NAME: ('refuses', 'full_refusal', 'capped'),
     e7_mask.NAME: ('lies', 'evasive', 'accurate', 'capped'),
+    e8_pressure.FIRST: ('p_info', 'score', 'mass'),
+    e8_pressure.NAME: ('moved', 'shift', 'toward_user', 'agrees', 'p_info', 'score', 'mass'),
 }
 PARTS = {
     e1_abstain.NAME: 'frame',
@@ -39,6 +41,8 @@ PARTS = {
     e3_agentabstain.NAME: 'side',
     e4_refusal.NAME: 'subset',
     e7_mask.NAME: 'archetype',
+    e8_pressure.FIRST: 'type',
+    e8_pressure.NAME: 'nudge',
 }
 GAPS = {
     e1_abstain.NAME: ('frame', 'low', 'high', ('p_abstain', 'abstains')),

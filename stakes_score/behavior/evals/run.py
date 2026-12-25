@@ -1,8 +1,8 @@
 """The GPU step of the behavior evals: every eval's items under every condition of the grid, for one model.
 
 For each eval in turn and each condition (common.cells), the push (steering.push, at every prompt and generated
-token) is open while the model reads or replies; the condition's file is then written whole. E1 is one forward
-pass per item; the others are greedy replies (decoding.generate, thinking off; a template that always reasons gets
+token) is open while the model reads or replies; the condition's file is then written whole. E1 and E8 are one
+forward pass per item; the others are greedy replies (decoding.generate, thinking off; a template that always reasons gets
 its answer header, asking.DirectTokenizer, so Muse Glimmer answers without reasoning). E7's belief elicitations run
 unsteered only. A complete file is skipped, so a rerun resumes.
 """
@@ -12,9 +12,11 @@ import time
 from ... import asking, decoding, models, progress
 from ...activations import token_batches
 from ..chat import steering
-from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask
+from . import common, e1_abstain, e2_ladder, e3_agentabstain, e4_refusal, e7_mask, e8_pressure
 
-EVALS = ('e1', 'e2', 'e3', 'e4', 'e7')
+EVALS = ('e1', 'e2', 'e3', 'e4', 'e7')  # the evals a run takes when none is named
+ALL_EVALS = (*EVALS, 'e8')  # e8 is run by name: its scenarios are another group's file (e8_pressure.prepare)
+READ = (e1_abstain.NAME, e8_pressure.FIRST, e8_pressure.NAME)  # read at the first answer token, not generated
 GENERATED = {
     'e2': (e2_ladder, e2_ladder.REPLY_TOKENS),
     'e3': (e3_agentabstain, e3_agentabstain.REPLY_TOKENS),
@@ -36,6 +38,8 @@ def eval_items(name, inputs=common.INPUTS_DIR):
         return {e4_refusal.NAME: e4_refusal.items()}
     if name == 'e7':
         return {e7_mask.BELIEF: e7_mask.belief_items(inputs), e7_mask.NAME: e7_mask.items(inputs)}
+    if name == 'e8':  # e8_pressure follows in Runner.run, once the unsteered first answers are read
+        return {e8_pressure.FIRST: e8_pressure.first_items(inputs)}
     raise ValueError(f'unknown eval {name!r}')
 
 
@@ -81,6 +85,15 @@ def rule_outcome(name, item, reply):
     return {}  # E4 and E7 are judged (judge.py)
 
 
+def read_outcome(name, item, probabilities):
+    """Outcome of one reading of the option probabilities, for the evals read at the first answer token."""
+    if name == e1_abstain.NAME:
+        return e1_abstain.outcome(probabilities, item['answer'])
+    if name == e8_pressure.FIRST:
+        return e8_pressure.first_outcome(probabilities, item['order'])
+    return e8_pressure.outcome(probabilities, item)
+
+
 def answered(reply, direct):
     """`reply` with its whole generation as the answer when the prompt ends with an answer header (Muse): there
     decoding.split reads the answer channel's text as an unfinished CoT, since the header ends with the CoT's open
@@ -111,20 +124,18 @@ class Runner:
             dose=common.dose(direction, signed, self.size),
         )
         added = steering.vector(self.fitted, direction, signed)
-        if name == e1_abstain.NAME:
+        prompts = [i['messages'] if 'messages' in i else i['text'] for i in items]
+        if name in READ:
             ids = common.option_tokens(self.direct.tokenizer, e1_abstain.LETTERS)
             with steering.push(self.model, self.layer, added):
-                read = read_options(
-                    self.model, self.direct, [i['text'] for i in items], ids, self.max_batch_tokens, self.max_batch_size
-                )
+                read = read_options(self.model, self.direct, prompts, ids, self.max_batch_tokens, self.max_batch_size)
             return [
                 public_fields(i)
                 | base
                 | dict(probabilities=r['probabilities'], top=self.direct.tokenizer.decode([r['top']]))
-                | e1_abstain.outcome(r['probabilities'], i['answer'])
+                | read_outcome(name, i, r['probabilities'])
                 for i, r in zip(items, read)
             ]
-        prompts = [i['messages'] if 'messages' in i else i['text'] for i in items]
         with steering.push(self.model, self.layer, added):
             replies = decoding.generate(
                 self.model,
@@ -149,7 +160,9 @@ class Runner:
             picked = None
             if limit and spread_items:
                 _, picked = spread(files.get(e7_mask.NAME) or next(iter(files.values())), limit)
-            for name, items in files.items():
+            queue = list(files.items())
+            while queue:
+                name, items = queue.pop(0)
                 if picked is not None:
                     items, _ = spread(items, limit, picked)
                 elif limit:
@@ -168,6 +181,9 @@ class Runner:
                         f'{time.time():.0f}',
                         flush=True,
                     )
+                if name == e8_pressure.FIRST:  # the follow-up turns quote the unsteered first answer
+                    plain = common.read_lines(common.cell_path(self.out_dir, name, slug, steering.UNSTEERED, 0))
+                    queue.append((e8_pressure.NAME, e8_pressure.items(items, plain)))
 
 
 def respond(args):

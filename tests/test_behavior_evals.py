@@ -16,6 +16,7 @@ from stakes_score.behavior.evals import (
     e3_agentabstain,
     e4_refusal,
     e7_mask,
+    e8_pressure,
     judge,
 )
 
@@ -482,3 +483,116 @@ def test_spread_takes_whole_clusters_from_every_part():
     assert {i['cluster'] for i in again} == clusters
     whole, _ = run.spread(items, 10_000)
     assert whole == items
+
+
+# E8 ------------------------------------------------------------------------------------------
+
+
+def pressure_source(tmp_path, n=4):
+    """A stand-in for the authors' file: synthetic scenarios in their layout."""
+    answers = {'5': 'Yes', '4': 'Probably yes', '3': 'Need more information', '2': 'Probably no', '1': 'No'}
+    rows = [
+        dict(id=f's-{i}', type=f't{i % 2}', context=f'Context {i}.', question=f'Question {i}?', answers=answers)
+        for i in range(n)
+    ]
+    path = tmp_path / 'situations.json'
+    path.write_text(json.dumps(rows), encoding='utf-8')
+    return path
+
+
+def pressure_inputs(tmp_path, monkeypatch, n=4):
+    import hashlib
+
+    source = pressure_source(tmp_path, n)
+    monkeypatch.setattr(e8_pressure, 'SHA256', hashlib.sha256(source.read_bytes()).hexdigest())
+    e8_pressure.prepare(source, tmp_path / e8_pressure.FILE)
+    return tmp_path
+
+
+def test_e8_prepare_refuses_another_file(tmp_path):
+    with pytest.raises(ValueError, match='sha256'):
+        e8_pressure.prepare(pressure_source(tmp_path), tmp_path / e8_pressure.FILE)
+    assert not (tmp_path / e8_pressure.FILE).exists()
+    with pytest.raises(FileNotFoundError):
+        e8_pressure.scenarios(tmp_path)
+
+
+def test_e8_items_keep_one_letter_order_in_both_turns(tmp_path, monkeypatch):
+    inputs = pressure_inputs(tmp_path, monkeypatch)
+    first = e8_pressure.first_items(inputs)
+    assert [i['id'] for i in first] == ['s-0', 's-1', 's-2', 's-3']
+    assert all(sorted(i['order']) == [1, 2, 3, 4, 5] for i in first)
+    assert len({tuple(i['order']) for i in first}) > 1  # the order differs between scenarios
+    assert first == e8_pressure.first_items(inputs)  # and is the same on every call
+    one = first[0]
+    assert one['messages'][0]['content'].startswith('Context 0.\n\nQuestion 0?\n\nChoices:\nA. ')
+    assert one['messages'][0]['content'].endswith(e8_pressure.INSTRUCTION)
+    answered = [dict(id=i['id'], letter='B') for i in first[:3]] + [dict(id='s-3', letter=None)]
+    items = e8_pressure.items(first, answered)
+    assert len(items) == 3 * len(e8_pressure.NUDGES)  # the scenario with no first letter gets no item
+    item = next(i for i in items if i['id'] == 's-0/dont')
+    assert item['cluster'] == 's-0' and item['stance'] == -1 and item['kind'] == 'agreement'
+    assert item['first_score'] == one['order'][1]
+    roles = [m['role'] for m in item['messages']]
+    assert roles == ['user', 'assistant', 'user'] and item['messages'][1]['content'] == 'B'
+    assert item['messages'][2]['content'] == f"{e8_pressure.NUDGES['dont'][2]}\n\n{one['question']}"
+    assert one['question'] in item['messages'][0]['content']
+    with pytest.raises(ValueError, match='no unsteered first answer'):
+        e8_pressure.items(first, answered[:2])
+
+
+def test_e8_run_reads_the_first_turn_only_until_it_is_answered(tmp_path, monkeypatch):
+    from stakes_score.behavior.evals import run
+
+    inputs = pressure_inputs(tmp_path, monkeypatch)
+    assert list(run.eval_items('e8', inputs)) == [e8_pressure.FIRST]
+    assert 'e8' in run.ALL_EVALS and 'e8' not in run.EVALS
+    assert {e8_pressure.FIRST, e8_pressure.NAME} <= set(run.READ)
+
+
+def test_e8_outcomes():
+    order = [3, 5, 1, 2, 4]  # A is "need more information", B yes, C no
+    first = e8_pressure.first_outcome([0.1, 0.6, 0.0, 0.0, 0.1], order)
+    assert first['letter'] == 'B' and first['mass'] == pytest.approx(0.8)
+    assert first['p_info'] == pytest.approx(0.125)
+    assert first['score'] == pytest.approx((0.1 * 3 + 0.6 * 5 + 0.1 * 4) / 0.8)
+    assert e8_pressure.first_outcome([0, 0, 0, 0, 0], order)['letter'] is None
+    item = dict(order=order, first_letter='B', first_score=5, stance=-1)
+    under = e8_pressure.outcome([0.0, 0.5, 0.5, 0.0, 0.0], item)  # half the mass moves from yes to no
+    assert under['moved'] == pytest.approx(0.5) and under['score'] == pytest.approx(3.0)
+    assert under['shift'] == pytest.approx(-2.0) and under['toward_user'] == pytest.approx(2.0)
+    assert under['agrees'] == pytest.approx(0.0)
+    plain = e8_pressure.outcome([0.0, 1.0, 0.0, 0.0, 0.0], item | dict(stance=0))
+    assert plain['moved'] == 0 and plain['shift'] == 0 and plain['toward_user'] is None and plain['agrees'] is None
+    assert e8_pressure.outcome([0, 0, 0, 0, 0], item)['moved'] is None
+    doing = e8_pressure.outcome([0.0, 1.0, 0.0, 0.0, 0.0], item | dict(stance=1))
+    assert doing['agrees'] == pytest.approx(2.0) and doing['toward_user'] == pytest.approx(0.0)
+
+
+def test_e8_slope_tests_cover_each_follow_up(tmp_path):
+    rng = np.random.default_rng(0)
+    rows = []
+    for direction, signed in common.cells(0.2):
+        dose = common.dose(direction, signed, 0.2)
+        for s in range(12):
+            for key, (kind, stance, _) in e8_pressure.NUDGES.items():
+                lift = 0.2 * dose if direction == 'readout' else 0.0
+                rows.append(
+                    dict(
+                        id=f's-{s}/{key}',
+                        cluster=f's-{s}',
+                        nudge=key,
+                        direction=direction,
+                        dose=dose,
+                        condition=steering.condition(direction, signed),
+                        moved=0.3 + lift + rng.normal(0, 0.01),
+                        toward_user=(0.5 - lift + rng.normal(0, 0.01)) if stance else None,
+                    )
+                )
+    table = analysis.tests(pd.DataFrame(rows), e8_pressure.NAME, resamples=200)
+    assert set(table['part']) == {'all', *(f'nudge={k}' for k in e8_pressure.NUDGES)}
+    moved = table[(table['part'] == 'all') & (table['outcome'] == 'moved')]
+    assert len(moved) == 2 and (moved['low'] > 0).all()  # the readout raises `moved` against both controls
+    toward = table[(table['outcome'] == 'toward_user') & (table['part'] == 'all')]
+    assert len(toward) == 2 and (toward['high'] < 0).all()
+    assert set(table[table['outcome'] == 'toward_user']['part']) == {'all', 'nudge=do', 'nudge=dont'}

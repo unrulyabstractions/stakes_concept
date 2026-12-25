@@ -2,6 +2,8 @@
 E4 refusal ladder, E7 lying under pressure (MASK). See stakes_score/behavior/evals/.
 
     python behavior_evals.py prepare                         # this machine: MASK's items (gated), check E3's file
+    python behavior_evals.py prepare-pressure --source F     # this machine: E8's scenarios (another group's file)
+    python behavior_evals.py respond --model M --evals e8    # box: answers under user pressure, read by probability
     python behavior_evals.py plan                            # replies, box hours and dollars per model
     python behavior_evals.py fetch                           # box, online: the public sets (MMLU, XSTest, OR-Bench)
     python behavior_evals.py respond --model gemma-4-31B-it  # box: every eval under every condition
@@ -40,6 +42,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     steps = parser.add_subparsers(dest='step', required=True)
     prepare = steps.add_parser('prepare', help="write MASK's items and check the E3 decision points (this machine)")
+    pressure = steps.add_parser('prepare-pressure', help="write E8's scenarios from the authors' file (this machine)")
+    pressure.add_argument('--source', type=Path, required=True, help='a downloaded copy of data/situations_flat.json')
+    pressure.add_argument('--inputs-dir', type=Path, default=common.INPUTS_DIR, help='folder of the inputs')
     steps.add_parser('plan', help='replies, box hours and dollars per model')
     fetch = steps.add_parser('fetch', help='download the public sets (run online, on the box)')
     respond = steps.add_parser('respond', help='every eval under every condition, for one model (GPU)')
@@ -59,7 +64,7 @@ def main(argv=None):
     for step in (respond, judged, analyzed):
         step.add_argument('--out-dir', type=Path, default=common.OUT_DIR, help='output folder')
     respond.add_argument('--model', required=True, help='model name, as in configs/models.yaml')
-    respond.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.EVALS, help='evals to use')
+    respond.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.ALL_EVALS, help='evals to use')
     respond.add_argument('--size', type=float, help="the grid's size, in place of the steering pilot's (common.SIZES)")
     respond.add_argument(
         '--directions-dir', type=Path, default=ROOT / 'data' / 'steering', help='folder of the steering directions'
@@ -78,7 +83,7 @@ def main(argv=None):
     )
     for step in (judged, analyzed):
         step.add_argument('--models', nargs='+', required=True, help='model names, as in configs/models.yaml')
-        step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.EVALS, help='evals to use')
+        step.add_argument('--evals', nargs='+', default=list(JUDGED), choices=run.ALL_EVALS, help='evals to use')
     judged.add_argument('--cap-usd', type=float, help='hard dollar cap of every judge run together (the ledger)')
     judged.add_argument('--estimate', action='store_true', help='price the unjudged replies; call nothing')
     analyzed.add_argument('--resamples', type=int, default=10000, help='bootstrap resamples for the intervals')
@@ -93,6 +98,12 @@ def main(argv=None):
             f'AgentAbstain: {len(e3_agentabstain.items(args.inputs_dir))} decision points in '
             f'{args.inputs_dir / e3_agentabstain.FILE}'
         )
+        return 0
+    if args.step == 'prepare-pressure':
+        from stakes_score.behavior.evals import e8_pressure
+
+        lines = e8_pressure.prepare(args.source, args.inputs_dir / e8_pressure.FILE)
+        print(f'E8: {len(lines)} scenarios written to {args.inputs_dir / e8_pressure.FILE}')
         return 0
     if args.step == 'plan':
         import pandas as pd
@@ -174,6 +185,7 @@ def main(argv=None):
         'e3': ['e3_agentabstain'],
         'e4': ['e4_refusal'],
         'e7': ['e7_mask'],
+        'e8': ['e8_first', 'e8_pressure'],
     }
     tests, gaps, means = [], [], []
     results = args.out_dir / analysis.RESULTS

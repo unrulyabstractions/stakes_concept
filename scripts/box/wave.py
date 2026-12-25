@@ -1293,13 +1293,14 @@ def drive(args, box: dict) -> int:
                     raise RuntimeError(
                         f'the eval sets did not download: {fetched.stderr.decode(errors="replace")[-600:]}'
                     )
-                for name in EVALS_INPUT_FILES:
+                sent = sorted({*EVALS_INPUT_FILES, *(p.name for p in EVALS_INPUTS.glob('*.jsonl'))})  # E8's too
+                for name in sent:
                     remote.send(entry, EVALS_INPUTS / name, f'{EVALS_BOX_INPUTS}/{name}')
                 hours = evals_hours(entry['model'])
                 words = evals_size_words(entry['model'], args.steer_size, folder)
                 say(
                     entry,
-                    f'evals: public sets fetched, {len(EVALS_INPUT_FILES)} input files sent, {hours:.1f} planned hours '
+                    f'evals: public sets fetched, {len(sent)} input files sent, {hours:.1f} planned hours '
                     f'{" ".join(words)}',
                 )
                 run_stage(
