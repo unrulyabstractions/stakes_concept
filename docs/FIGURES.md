@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 190 entries and 1733 files (334.6 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 191 entries and 1737 files (334.6 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
@@ -218,3 +218,4 @@ The manifest lists 190 entries and 1733 files (334.6 MB) in the folder `results/
 | `tab:prefix_context` | `tables/prefix_context/quality.tex` | script | `scripts/prefix_context_tables.py` | 22 (0.2 MB) |  |
 | `tab:prefix_context_transfer` | `tables/prefix_context/multi_turn.tex` | script | `scripts/prefix_context_tables.py` | 22 (0.2 MB) |  |
 | `tab:prefix_context_agents` | `tables/prefix_context/agents.tex` | script | `scripts/prefix_context_tables.py` | 22 (0.2 MB) |  |
+| `tab:judge_system_prompt` | `tables/results/judge_system_prompt.tex` | script | `scripts/compare_safety_judges.py` | 4 (23 kB) |  |

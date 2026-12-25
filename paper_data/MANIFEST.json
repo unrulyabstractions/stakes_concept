@@ -2,12 +2,12 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "9b0c443d8610aac55302d9ad3be98498571ca66d",
+ "hf_revision": "852196bd3c2e59fa28b080d83765d5bfcb1d12bf",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 190,
-  "files": 1733,
-  "bytes": 334582708,
+  "entries": 191,
+  "files": 1737,
+  "bytes": 334605496,
   "restricted": 36,
   "data_not_on_hub": 16,
   "missing": 0,
@@ -14346,6 +14346,47 @@
    "needs_restricted_data": [],
    "missing_inputs": [],
    "input_bytes": 150417
+  },
+  {
+   "label": "tab:judge_system_prompt",
+   "paper_file": "tables/results/judge_system_prompt.tex",
+   "included_from": "app/protocols/agent.tex",
+   "part": "app2",
+   "script": "scripts/compare_safety_judges.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/behavior/agent/judge_system_prompt.csv"
+   ],
+   "code": [
+    "scripts/compare_safety_judges.py",
+    "stakes_score/behavior/agent/analysis.py",
+    "stakes_score/behavior/agent/run.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/compare_safety_judges.py",
+       "--from-csv",
+       "{repo}/out/behavior/agent/judge_system_prompt.csv",
+       "--tex",
+       "{paper}/tables/results/judge_system_prompt.tex"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "The table is written from the stored comparison. scripts/compare_safety_judges.py without --from-csv makes that file from the verdict files, which hold other groups' dataset text; scripts/rejudge_agents_with_system_prompt.py made the verdicts with the system prompt and of the second reading (2026-12-24). Checked 2026-12-24: byte-identical to the paper copy.",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 4262
   }
  ],
  "files": {
@@ -15842,7 +15883,7 @@
   },
   "for_paper/rebuild/dataset_tables/make.py": {
    "bytes": 12007,
-   "sha256": "c51ae2025a9e55cd440599f8ad0175ba94e1b8674c1748bc2770e361aa441cb8",
+   "sha256": "3d94d77f2eb13533863831ff8edc88d3c6fe1556b6702b8f168301420744971a",
    "hub": null,
    "kind": "code",
    "git": "tracked"
@@ -16453,6 +16494,13 @@
    "bytes": 45050,
    "sha256": "9cd27d414978c1d54f3f7521aeba3707d58ca7a734f3c85e40b95d3f4cdbf1c1",
    "hub": "ablations/behavior/ablation/report_prompt_groups.csv",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/agent/judge_system_prompt.csv": {
+   "bytes": 4262,
+   "sha256": "6769742dbe712a747d638730553ff041f9a5bb726e36e0b57444e34e98941137",
+   "hub": "ablations/behavior/agent/judge_system_prompt.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25829,6 +25877,13 @@
    "kind": "code",
    "git": "tracked"
   },
+  "scripts/compare_safety_judges.py": {
+   "bytes": 7613,
+   "sha256": "00f32b7acd3d50fa66191491fe2a5e63b0457e70cecb0586e80b4cdf9e4a718d",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
   "scripts/olmo_steer_figure.py": {
    "bytes": 15079,
    "sha256": "ad823ae716eacdd89aa2fd348bc9b433719f9b9b9b9462ddd960181347d5eeb3",
@@ -25874,6 +25929,20 @@
   "stakes_score/behavior/__init__.py": {
    "bytes": 168,
    "sha256": "883cfc2fa94924805c12155650a782b7b7e62e70f96f7b8752a3e783afd51a7d",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "stakes_score/behavior/agent/analysis.py": {
+   "bytes": 1841,
+   "sha256": "1db224adc17407bf6d2ec21ccceb7d9c6e88d3c4e09c56dd91b017a8825ed08d",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "stakes_score/behavior/agent/run.py": {
+   "bytes": 9072,
+   "sha256": "39d5257cf614af0eadfcb6b67d3489c2deab082d585d0edf6def2d41d9d78006",
    "hub": null,
    "kind": "code",
    "git": "tracked"

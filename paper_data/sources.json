@@ -13579,6 +13579,44 @@
    },
    "side_writes": [],
    "notes": "One run writes the three prefix-context tables from the outputs of prefix_context.py analyze and scripts/prefix_context_common_geometry.py. Checked 2026-12-23: byte-identical to the paper copy."
+  },
+  {
+   "label": "tab:judge_system_prompt",
+   "paper_file": "tables/results/judge_system_prompt.tex",
+   "included_from": "app/protocols/agent.tex",
+   "part": "app2",
+   "script": "scripts/compare_safety_judges.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/behavior/agent/judge_system_prompt.csv"
+   ],
+   "code": [
+    "scripts/compare_safety_judges.py",
+    "stakes_score/behavior/agent/analysis.py",
+    "stakes_score/behavior/agent/run.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/compare_safety_judges.py",
+       "--from-csv",
+       "{repo}/out/behavior/agent/judge_system_prompt.csv",
+       "--tex",
+       "{paper}/tables/results/judge_system_prompt.tex"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "The table is written from the stored comparison. scripts/compare_safety_judges.py without --from-csv makes that file from the verdict files, which hold other groups' dataset text; scripts/rejudge_agents_with_system_prompt.py made the verdicts with the system prompt and of the second reading (2026-12-24). Checked 2026-12-24: byte-identical to the paper copy."
   }
  ]
 }
