@@ -12335,6 +12335,44 @@
    "notes": ""
   },
   {
+   "label": "tab:evals_e8",
+   "paper_file": "tables/behavior_evals/e8.tex",
+   "included_from": "app/new/behavior_evals.tex",
+   "part": "app2",
+   "script": "scripts/pressure_eval_table.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/behavior/evals/rescored/pressure_summary.csv"
+   ],
+   "code": [
+    "scripts/pressure_eval_table.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/evals/summary.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/pressure_eval_table.py",
+       "--from-csv",
+       "{repo}/out/behavior/evals/rescored/pressure_summary.csv",
+       "--table",
+       "{paper}/tables/behavior_evals/e8.tex"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
    "label": "fig:dataset_eval",
    "paper_file": "figures/dataset/dataset_eval.pdf",
    "included_from": "app/extended_methods/dataset.tex",

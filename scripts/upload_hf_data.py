@@ -143,7 +143,8 @@ BANNED_NAMES = re.compile(
 # text. They stay on this machine. Tables of numbers (.csv) and arrays are not row files.
 EXTERNAL_TEXT = re.compile(
     r'(^|[/_.-])(models_under_pressure|mup|anthropic_hh|aya|coconot|xstest|or_bench|safetybench|toolemu|rjudge'
-    r'|r_judge|wildchat|mask|agentabstain|abstention|mmlu|toolace|mts|mt_samples|e1_abstain|e4_refusal|e7_belief)([/_.-]|$)',
+    r'|r_judge|wildchat|mask|agentabstain|abstention|mmlu|toolace|mts|mt_samples|e1_abstain|e4_refusal|e7_belief'
+    r'|e8_first|pressure_items)([/_.-]|$)',
     re.IGNORECASE,
 )
 # Our own analyses with the name of such a set in their folder: scores and metrics. The content check still reads them.
