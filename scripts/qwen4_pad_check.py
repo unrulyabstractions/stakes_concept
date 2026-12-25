@@ -1,4 +1,5 @@
 """On a GPU box, from the repository root: python qwen4_pad_check.py SEQUENCES.json OUT_DIR
+scripts/qwen4_pad_check_sequences.py writes SEQUENCES.json on a machine that holds the stored agent runs.
 
 Does the padding width change Qwen4's activations on inputs longer than its indexer budget?
 Result of 2026-12-24 on 39 agent prompts: the activations change as much under padding as in a batch of two
