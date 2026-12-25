@@ -2,14 +2,14 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "852196bd3c2e59fa28b080d83765d5bfcb1d12bf",
+ "hf_revision": "546aa629d134ad0a974feb1a2e6de5c9d66359b3",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 191,
-  "files": 1737,
-  "bytes": 334605496,
+  "entries": 192,
+  "files": 1739,
+  "bytes": 334739442,
   "restricted": 36,
-  "data_not_on_hub": 16,
+  "data_not_on_hub": 17,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -13072,6 +13072,47 @@
    "input_bytes": 264842
   },
   {
+   "label": "tab:evals_e8",
+   "paper_file": "tables/behavior_evals/e8.tex",
+   "included_from": "app/new/behavior_evals.tex",
+   "part": "app2",
+   "script": "scripts/pressure_eval_table.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/behavior/evals/rescored/pressure_summary.csv"
+   ],
+   "code": [
+    "scripts/pressure_eval_table.py",
+    "stakes_score/behavior/chat/steering_analysis.py",
+    "stakes_score/behavior/evals/summary.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/pressure_eval_table.py",
+       "--from-csv",
+       "{repo}/out/behavior/evals/rescored/pressure_summary.csv",
+       "--table",
+       "{paper}/tables/behavior_evals/e8.tex"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 125262
+  },
+  {
    "label": "fig:dataset_eval",
    "paper_file": "figures/dataset/dataset_eval.pdf",
    "included_from": "app/extended_methods/dataset.tex",
@@ -16690,6 +16731,13 @@
    "bytes": 3906,
    "sha256": "7af5d9ca5eb640678f3288901291b3a85b40a942714e6abc63943bad4916bd9a",
    "hub": "ablations/behavior/chat/gemma-4-31B-it/gemma-4-31B-it__opus-5.5__opus-5.5__0.7__last__paper__haiku-5.5/table.csv",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/evals/rescored/pressure_summary.csv": {
+   "bytes": 125262,
+   "sha256": "96c227bcebc4bfda548205f997fc16d76ecf925619f5ab7fc2c9cfce0a7a0c55",
+   "hub": null,
    "kind": "data",
    "git": "ignored"
   },
@@ -25894,6 +25942,13 @@
   "scripts/prefix_context_tables.py": {
    "bytes": 8172,
    "sha256": "53919a226a027e7adf0a9981452c4164333b482783e29c0686ba23831a936a37",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "scripts/pressure_eval_table.py": {
+   "bytes": 8684,
+   "sha256": "72ce2f7395d72bbcf34141046172b85dbd0e09fe91808365a70fdf87a7850deb",
    "hub": null,
    "kind": "code",
    "git": "tracked"
