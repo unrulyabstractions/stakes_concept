@@ -20,7 +20,8 @@ the difference.
 The released weights, tested on a GPU on 2026-12-24 (scripts/qwen4_pad_check.py and
 scripts/qwen4_batch_shape_check.py, bfloat16): the stable sort changes nothing there. The activations at
 the site change by 0.1 to 0.3 of their norm with the shape of the batch, as much for two identical rows
-without padding as under padding, and as much below the budget as above it. Padding is not the cause.
+without padding as under padding, and as much below the budget as above it. Padding is not needed for
+the change; a contribution of padding is not excluded.
 """
 import sys, glob, json, copy
 import torch

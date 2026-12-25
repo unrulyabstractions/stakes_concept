@@ -3,7 +3,8 @@
 Does the padding width change Qwen4's activations on inputs longer than its indexer budget?
 Result of 2026-12-24 on 39 agent prompts: the activations change as much under padding as in a batch of two
 identical rows without padding (scripts/qwen4_batch_shape_check.py), below the budget as well as above it, and the
-stable sort changes nothing. The cause is the batch shape, not the padding and not the index selection.
+stable sort changes nothing. The change occurs without padding, so padding is not needed for it; a contribution of
+padding is not excluded, and no run in higher precision was made.
 
 For each stored token sequence: the paper's site (block 0.7, last token) run alone twice, then left-padded and
 masked with several widths, then in a batch with a longer partner; the same with the stable sort of the index
