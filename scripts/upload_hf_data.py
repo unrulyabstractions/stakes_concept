@@ -128,7 +128,7 @@ RESULTS = {
 SNAPSHOTS = ('out_with_deflation_20261221',)
 RESULT_SUFFIXES = ('.pdf', '.png', '.svg', '.html', '.yaml', '.tex', '.py', '.sh', '.txt')
 # Captures as they came: a file goes up only when its content is nowhere else on the Hub or in the plan.
-LEFTOVERS = {'out/pulled': 'pulled', 'out/broken': 'broken'}
+LEFTOVERS = {'out/pulled': 'pulled', 'out/broken': 'broken', 'out/qwen4_batch_shape': 'qwen4_batch_shape'}
 WHOLE_SUFFIXES = ('.csv', '.json', '.jsonl', '.md', '.parquet', '.npz', '.npy', '.pt', '.pkl', '.tsv')
 TASK_SET_SOURCES = ('main', 'agent-llm', 'antigravity')
 
