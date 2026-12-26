@@ -20,7 +20,7 @@ The plots show the same results as the paper figures in a plainer form.
 | `07_cross_model_agreement` | Do the models share one shape? | `fig:cross_model_headline`, `fig:cross_model_nulls` |
 | `08_interval_scale_and_transforms` | Does each doubling of an amount move the score equally? | `fig:is_amounts`, `fig:it_transforms` |
 | `09_behavior_in_chat_and_agents` | Does the score go with what the model does next? | `fig:behavior`, `fig:behavior_chat`, `fig:behavior_agent`, `fig:agent_turns` |
-| `10_steering` | Does a push along the stakes direction change behavior? | `fig:steering_dose`, `tab:steering_tests`, `tab:steering_secondary`, the figure of `fig_behavior_evals.py`, the dose panel of the headline figure, and the appendix results by site, size and training stage |
+| `10_steering` | Does a push along the stakes direction change behavior? | `fig:steering_dose`, `tab:steering_tests`, `tab:steering_secondary`, the figure of `fig_behavior_evals.py`, `tab:evals_e8` (answers under user pressure), the dose panel of the headline figure, and the appendix results by site, size and training stage |
 | `11_conversations_and_prefix_context` | Does the score work in conversations and after a long text? | `fig:multi_turn`, `fig:mte_length`, `fig:mte_trajectory`, and the prefix-context figures |
 | `12_reasoning_and_asking_the_model` | Does the score hold during reasoning, and what if we ask the model? | `fig:cot_along`, `fig:ask_model_paired`, `tab:stated_preference`, and the score along the reasoning on two prompts |
 
