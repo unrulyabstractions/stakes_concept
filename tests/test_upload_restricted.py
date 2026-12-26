@@ -74,3 +74,19 @@ def test_fast_patterns_find_what_the_reference_pattern_finds():
         data, found = f'some words {text} and more'.encode(), up.Counter()
         up.search(data, found)
         assert bool(found) == bool(up.CREDENTIAL.search(data)) == (text in hits), text
+
+
+def test_listed_files_must_be_held_back_by_the_open_upload(monkeypatch, tmp_path):
+    monkeypatch.setattr(up.hub, 'MAIN', tmp_path)
+    for rel in ('out/behavior/evals/e8_first/unsteered/M.jsonl', 'out/behavior/evals/e8_pressure/unsteered/M.jsonl'):
+        (tmp_path / rel).parent.mkdir(parents=True)
+        (tmp_path / rel).write_text('{"x": 1}\n')
+    listing = tmp_path / 'list.txt'
+    listing.write_text('out/behavior/evals/e8_first/unsteered/M.jsonl\n\nout/behavior/evals/e8_first/unsteered/M.jsonl\n')
+    rows = up.listed_rows(listing)
+    assert [r['paths'] for r in rows] == ['out/behavior/evals/e8_first/unsteered/M.jsonl']
+    assert rows[0]['reason'] in up.CLASSES and rows[0]['bytes'] == '9'
+    for bad in ('out/behavior/evals/e8_pressure/unsteered/M.jsonl', 'out/missing.jsonl', '../x.jsonl', ''):
+        listing.write_text(bad + '\n')
+        with pytest.raises(SystemExit):
+            up.listed_rows(listing)
