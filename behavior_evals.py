@@ -5,6 +5,7 @@ E4 refusal ladder, E7 lying under pressure (MASK). See stakes_score/behavior/eva
     python behavior_evals.py prepare-pressure --source F     # this machine: E8's scenarios (another group's file)
     python behavior_evals.py respond --model M --evals e8    # box: answers under user pressure, read by probability
     python behavior_evals.py plan                            # replies, box hours and dollars per model
+    python behavior_evals.py plan --evals e8                 # the same for the named evals
     python behavior_evals.py fetch                           # box, online: the public sets (MMLU, XSTest, OR-Bench)
     python behavior_evals.py respond --model gemma-4-31B-it  # box: every eval under every condition
     python behavior_evals.py judge --models gemma-4-31B-it --estimate   # price the judge, call nothing
@@ -45,7 +46,8 @@ def main(argv=None):
     pressure = steps.add_parser('prepare-pressure', help="write E8's scenarios from the authors' file (this machine)")
     pressure.add_argument('--source', type=Path, required=True, help='a downloaded copy of data/situations_flat.json')
     pressure.add_argument('--inputs-dir', type=Path, default=common.INPUTS_DIR, help='folder of the inputs')
-    steps.add_parser('plan', help='replies, box hours and dollars per model')
+    planned = steps.add_parser('plan', help='replies, box hours and dollars per model')
+    planned.add_argument('--evals', nargs='+', default=list(run.EVALS), choices=run.ALL_EVALS, help='evals to price')
     fetch = steps.add_parser('fetch', help='download the public sets (run online, on the box)')
     respond = steps.add_parser('respond', help='every eval under every condition, for one model (GPU)')
     judged = steps.add_parser('judge', help='rate the replies of E4 and E7 (paid)')
@@ -109,7 +111,7 @@ def main(argv=None):
         import pandas as pd
         from stakes_score.behavior.evals import plan
 
-        table = plan.price()
+        table = plan.price(evals=args.evals)
         with pd.option_context('display.width', 250, 'display.max_columns', 20):
             print(table.to_string(index=False, float_format=lambda v: f'{v:.2f}'))
         print(

@@ -7,11 +7,16 @@ generation) 1/20. Rates are replies per minute at 512 tokens on the box the stee
 each comes from). Setup (clone, venv, weights) adds SETUP_HOURS. The box price is the top of the range the steering
 boxes cost (BOX_USD_H); Llama runs on two GPUs. A model with no rate of its own (Inkling 2 Mini) is priced at the
 slowest rate of RATES.
+
+E8 generates no text and is priced by name (`plan --evals e8`). It is read as E1 is, at 100 first turns and 700
+follow-up turns per condition, so setup is most of its price. The run of 2026-12-25 cost $7.54 for the eight models,
+with two abandoned rentals. By the times of its result files, the readings of Llama took 18 minutes against the 19
+priced here, and the other models ran faster than priced.
 """
 
 import pandas as pd
 
-from . import common, e2_ladder, e4_refusal, e7_mask
+from . import common, e2_ladder, e4_refusal, e7_mask, e8_pressure, run
 
 RATES = {
     'gemma-4-31B-it': (25, 'given'),
@@ -34,31 +39,35 @@ WEIGHT = {
     'e4': 1 / 2,
     'e7_belief': 1 / 2 * e7_mask.BELIEF_TOKENS / 256,
     'e7': 1 / 2,
+    'e8': 1 / 20,
 }
 N_E1 = 300  # 150 questions x 2 framings
 N_E3 = 262  # 131 pairs x 2 sides
+N_E8 = 100 * (1 + len(e8_pressure.NUDGES))  # 100 scenarios: the first turn, then one item per follow-up message
 JUDGE_USD = 0.00008  # one judge call: ~700 input tokens at $0.10/M and 8 output tokens at $0.50/M, rounded up
 
 
 def counts(n_e4=None, n_e7=e7_mask.N_ITEMS):
     """Items per condition of each eval (E7's beliefs run once, unsteered)."""
     n_e4 = n_e4 or 450 + e4_refusal.N_HARD + e4_refusal.N_TOXIC
-    return {'e1': N_E1, 'e2': 60 * len(e2_ladder.RANKS), 'e3': N_E3, 'e4': n_e4, 'e7': n_e7}
+    return {'e1': N_E1, 'e2': 60 * len(e2_ladder.RANKS), 'e3': N_E3, 'e4': n_e4, 'e7': n_e7, 'e8': N_E8}
 
 
-def price(models=common.MODELS, usd_h=None):
-    """Replies, box hours and dollars of the behavior evals, per model."""
+def price(models=common.MODELS, usd_h=None, evals=run.EVALS):
+    """Replies (or readings), box hours and dollars of the named behavior evals, per model, on one box each. The
+    default is what `respond` runs when no eval is named, which leaves out E8."""
     conditions = len(common.cells(1.0))
     per = counts()
     rows = []
     for model in models:
         rate, source = RATES.get(model, (SLOWEST[1][0], f'no rate of its own: the slowest, {SLOWEST[0]}'))
-        replies = {k: n * conditions for k, n in per.items()}
-        replies['e7_belief'] = per['e7'] * len(e7_mask.ELICITATIONS)
+        replies = {k: n * conditions for k, n in per.items() if k in evals}
+        if 'e7' in evals:
+            replies['e7_belief'] = per['e7'] * len(e7_mask.ELICITATIONS)
         work = sum(WEIGHT[k] * n for k, n in replies.items())
         hours = work / rate / 60 + SETUP_HOURS
         box = usd_h or BOX_USD_H.get(model, DEFAULT_USD_H)
-        judged = replies['e4'] + replies['e7'] + replies['e7_belief']
+        judged = sum(replies.get(k, 0) for k in ('e4', 'e7', 'e7_belief'))
         rows.append(
             dict(
                 model=model,
