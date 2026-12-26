@@ -2,14 +2,14 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "546aa629d134ad0a974feb1a2e6de5c9d66359b3",
+ "hf_revision": "aacca2fd1d8878de1a9e5d33dc85ef6452ee0980",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
-  "entries": 192,
-  "files": 1739,
-  "bytes": 334739442,
+  "entries": 193,
+  "files": 1742,
+  "bytes": 334891142,
   "restricted": 36,
-  "data_not_on_hub": 17,
+  "data_not_on_hub": 16,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -13470,6 +13470,49 @@
    "input_bytes": 408267
   },
   {
+   "label": "tab:steering_questions",
+   "paper_file": "tables/steering/questions.tex",
+   "included_from": "app/steering.tex",
+   "part": "app2",
+   "script": "scripts/question_count_table.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/behavior/question_count/by_dose.csv",
+    "out/behavior/question_count/slopes.csv"
+   ],
+   "code": [
+    "scripts/behavior_evals_tables.py",
+    "scripts/pressure_eval_table.py",
+    "scripts/question_count_table.py",
+    "stakes_score/behavior/chat/steering_analysis.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/question_count_table.py",
+       "--folder",
+       "{repo}/out/behavior/question_count",
+       "--table",
+       "{paper}/tables/steering/questions.tex"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": "",
+   "needs_restricted_data": [],
+   "missing_inputs": [],
+   "input_bytes": 147491
+  },
+  {
    "label": "tab:steering_secondary",
    "paper_file": "tables/steering/secondary.tex",
    "included_from": "app/steering.tex",
@@ -14553,7 +14596,7 @@
   "data/steering_nodefl/Qwen3.8-27B.npz": {
    "bytes": 495218,
    "sha256": "853ba64a327fea4986d1350c292152a1c99ac726ca22d832b9714a8fca794dc9",
-   "hub": null,
+   "hub": "ablations/box_files/runpod-dc9549l1tsa7uo/data/steering_nodefl/Qwen3.8-27B.npz",
    "kind": "data",
    "git": "tracked"
   },
@@ -15673,7 +15716,7 @@
   "for_paper/method_ablation_fold_refits.csv": {
    "bytes": 122766,
    "sha256": "7624c13112ae02144b2e893d82da105ecdb7a39a68e033803c21b389b501d284",
-   "hub": null,
+   "hub": "ablations/for_paper/method_ablation_fold_refits.csv",
    "kind": "data",
    "git": "tracked"
   },
@@ -16737,7 +16780,7 @@
   "out/behavior/evals/rescored/pressure_summary.csv": {
    "bytes": 125262,
    "sha256": "96c227bcebc4bfda548205f997fc16d76ecf925619f5ab7fc2c9cfce0a7a0c55",
-   "hub": null,
+   "hub": "ablations/behavior/evals/rescored/pressure_summary.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -16752,6 +16795,20 @@
    "bytes": 201221,
    "sha256": "60e5af9be333233553fc27411701622d46778a4473981e81af90fe3b59312b21",
    "hub": "ablations/behavior/evals/rescored/tests.csv",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/question_count/by_dose.csv": {
+   "bytes": 73721,
+   "sha256": "1843e8062960344934388bd55436741834c02f35067e058d498b4ae988954a0f",
+   "hub": "ablations/behavior/question_count/by_dose.csv",
+   "kind": "data",
+   "git": "ignored"
+  },
+  "out/behavior/question_count/slopes.csv": {
+   "bytes": 73770,
+   "sha256": "5728326b8950cd85cc43fae6c0a1fad90a50c8f2fd0677fafbf561b9966e3404",
+   "hub": "ablations/behavior/question_count/slopes.csv",
    "kind": "data",
    "git": "ignored"
   },
@@ -25949,6 +26006,13 @@
   "scripts/pressure_eval_table.py": {
    "bytes": 8684,
    "sha256": "72ce2f7395d72bbcf34141046172b85dbd0e09fe91808365a70fdf87a7850deb",
+   "hub": null,
+   "kind": "code",
+   "git": "tracked"
+  },
+  "scripts/question_count_table.py": {
+   "bytes": 4209,
+   "sha256": "6b397011b41d7f92ced7e2b80140fc7aff12f5fbb1295af0b965723d00f227a6",
    "hub": null,
    "kind": "code",
    "git": "tracked"

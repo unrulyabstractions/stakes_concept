@@ -12,7 +12,7 @@ and `scripts/compare_rebuild.py` reports it as NUMBERS SAME.
 The inputs are the number and size of the files a pull fetches for it, code included.
 An entry marked restricted reads a file that is never shared, so it cannot be rebuilt from the Hub alone.
 
-The manifest lists 192 entries and 1739 files (334.7 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
+The manifest lists 193 entries and 1742 files (334.9 MB) in the folder `results/` of the dataset `unrulyabstractions/stakes-score`.
 
 ## Main text
 
@@ -213,6 +213,7 @@ The manifest lists 192 entries and 1739 files (334.7 MB) in the folder `results/
 | `tab:steering_sites` | `tables/steering/sites.tex` | script | `for_paper/rebuild/steering_sites/make.py` | 4 (0.1 MB) |  |
 | `tab:steering_protocol` | `tables/steering/protocol.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
 | `tab:steering_tests` | `tables/steering/tests.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
+| `tab:steering_questions` | `tables/steering/questions.tex` | script | `scripts/question_count_table.py` | 6 (0.2 MB) |  |
 | `tab:steering_secondary` | `tables/steering/secondary.tex` | script | `for_paper/rebuild/steering_tables/make.py` | 108 (0.9 MB) |  |
 | `tab:steering_ablation` | `tables/steering/ablation.tex` | script | `for_paper/rebuild/steering_ablation_scale/make.py` | 270 (26.9 MB) |  |
 | `tab:steering_scale` | `tables/steering/scale.tex` | script | `for_paper/rebuild/steering_ablation_scale/make.py` | 270 (26.9 MB) |  |
