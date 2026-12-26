@@ -12718,6 +12718,46 @@
    "notes": "One run writes the three steering tables from the two folders that for_paper/steering_runs.py names. Stops unless all eight steered models are in. The inputs listed here come from a trace with --partial --without-probe, so trace the entry again when every model and the probe on the replies are in."
   },
   {
+   "label": "tab:steering_questions",
+   "paper_file": "tables/steering/questions.tex",
+   "included_from": "app/steering.tex",
+   "part": "app2",
+   "script": "scripts/question_count_table.py",
+   "function": null,
+   "status": "script",
+   "inputs": [
+    "out/behavior/question_count/by_dose.csv",
+    "out/behavior/question_count/slopes.csv"
+   ],
+   "code": [
+    "scripts/behavior_evals_tables.py",
+    "scripts/pressure_eval_table.py",
+    "scripts/question_count_table.py",
+    "stakes_score/behavior/chat/steering_analysis.py"
+   ],
+   "run": {
+    "relocate": [],
+    "steps": [
+     {
+      "argv": [
+       "{py}",
+       "-P",
+       "{repo}/scripts/question_count_table.py",
+       "--folder",
+       "{repo}/out/behavior/question_count",
+       "--table",
+       "{paper}/tables/steering/questions.tex"
+      ],
+      "env": {
+       "PYTHONPATH": "{repo}"
+      }
+     }
+    ]
+   },
+   "side_writes": [],
+   "notes": ""
+  },
+  {
    "label": "tab:steering_secondary",
    "paper_file": "tables/steering/secondary.tex",
    "included_from": "app/steering.tex",
