@@ -19,6 +19,7 @@ match_sha256	kind	length	found_in	reviewed
 94263579a9860a35857af7afb396ba79dea4fc196c997aa22071e762fcf879f8	sk-	32	text of another group's dataset	2026-12-26
 a3f238866ba51a1e7364a3f019e702b574f97042129fcfe7bfacff2960868301	AIza	39	text of another group's dataset	2026-12-26
 a8555b935d6b50b6798d24e953b3201380e911d9356ec63288b27349a31cce83	key, token, secret or password with a value	75	text of another group's dataset	2026-12-26
+b8216a0180c46f7c9b15fcd809c30aa713d665f6f172c257227405ce796077fb	infura.io	45	text of another group's dataset	2026-12-26
 bcc134fcf7e1ec81939f3f47b5b2c68bc9315d818846c058c70acf9c0407f73d	AIza	39	text of another group's dataset	2026-12-26
 c0161aa18946a1a9426c2a0f99ee79e5527a56c8ef73272d5e15385e8a1159f3	key, token, secret or password with a value	219	text of another group's dataset	2026-12-26
 cdbeafec20bbf2989f433964b186234db144aa59bde81b1cf793acc0cd6db2d0	AIza	39	text of another group's dataset	2026-12-26

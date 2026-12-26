@@ -69,7 +69,8 @@ Each file sits at its path in the project's repository.
 CREDENTIAL = re.compile(
     rb'hf_[A-Za-z0-9]{30,}|sk-(?:ant-|proj-|or-)?[A-Za-z0-9_-]{24,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}'
     rb'|github_pat_[A-Za-z0-9_]{30,}|rpa_[A-Z0-9]{30,}|AIza[0-9A-Za-z_-]{33,}|xox[baprs]-[A-Za-z0-9-]{20,}'
-    rb'|-----BEGIN [A-Z ]*PRIVATE KEY|(?i:(?:api_?key|token|secret|password)["\']?\s*[=:]\s*["\']?'
+    rb'|-----BEGIN [A-Z ]*PRIVATE KEY|infura\.io/v3/[0-9a-fA-F]{32}'
+    rb'|(?i:(?:api_?key|token|secret|password)["\']?\s*[=:]\s*["\']?'
     rb'(?=[A-Za-z0-9_-]*[0-9])(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{32,})'
 )
 # The same patterns one by one. Each starts with fixed letters, which makes the search many times faster on large files.
@@ -79,14 +80,14 @@ EXACT = [re.compile(p) for p in (
     rb'hf_[A-Za-z0-9]{30,}', rb'sk-(?:ant-|proj-|or-)?[A-Za-z0-9_-]{24,}', rb'AKIA[0-9A-Z]{16}',
     *(b'gh' + c + rb'_[A-Za-z0-9]{30,}' for c in (b'p', b'o', b'u', b's', b'r')),
     rb'github_pat_[A-Za-z0-9_]{30,}', rb'rpa_[A-Z0-9]{30,}', rb'AIza[0-9A-Za-z_-]{33,}',
-    rb'xox[baprs]-[A-Za-z0-9-]{20,}', rb'-----BEGIN [A-Z ]*PRIVATE KEY',
+    rb'xox[baprs]-[A-Za-z0-9-]{20,}', rb'-----BEGIN [A-Z ]*PRIVATE KEY', rb'infura\.io/v3/[0-9a-fA-F]{32}',
 )]  # fmt: skip
 NAMED = [re.compile(w + VALUE) for w in (b'api_key', b'apikey', b'token', b'secret', b'password')]
 # sha256 of each matched string that a person read in its context and found to be text of another group's dataset.
 REVIEWED_TABLE = Path(__file__).with_name('upload_restricted_reviewed.tsv')
 REVIEWED: frozenset[str] = frozenset()
 SEEN: dict[str, tuple[str, int, str]] | None = None  # filled by the matches step
-KINDS = ('hf_', 'sk-', 'AKIA', 'gh', 'github_pat_', 'rpa_', 'AIza', 'xox', '-----BEGIN')
+KINDS = ('hf_', 'sk-', 'AKIA', 'gh', 'github_pat_', 'rpa_', 'AIza', 'xox', '-----BEGIN', 'infura.io')
 # Never uploaded, whatever the audit says. prep.pkl is the one name of hub.BANNED_NAMES that this class allows.
 NEVER_NAME = re.compile(
     r'(^|/)\.env[^/]*(/|$)|(^|/)(llm_cache|logs|[^/]*_logs|human_ratings|\.ssh)(/|$)|\.log$|\.tmp$', re.I
