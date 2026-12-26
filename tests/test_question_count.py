@@ -142,7 +142,7 @@ def test_paper_table_marks_holm_within_each_control(tmp_path):
     for model, p in zip(models, (0.0002, 0.04)):
         for control, shift in (('equal norm', 0.0), ('equal sds', 0.1)):
             rows.append(
-                dict(dataset='tests', outcome='questions', control=control, model=model, slope=-0.356,
+                dict(dataset='tests', outcome='questions', control=control, model=model, slope=-0.356, prompts=240,
                      difference=-0.444 - shift, low=-0.677, high=-0.002, p=p)
             )  # fmt: skip
             rows.append(dict(rows[-1], outcome='asks', p=1.0))
@@ -154,8 +154,8 @@ def test_paper_table_marks_holm_within_each_control(tmp_path):
     built = table.build(tmp_path)
     assert len(built) == 4 and set(built['p_holm'].round(4)) == {0.0004, 0.04}
     text = table.latex(built)
-    assert r'Qwen3.8 & 1.04 & $-$0.36 & \textbf{$-$0.44 [$-$0.68, 0.00]} & \textbf{$-$0.54 [$-$0.68, 0.00]} \\' in text
-    assert r'Gemma & 1.04 & $-$0.36 & \textbf{$-$0.44' in text  # 0.04 stays below 0.05 as the largest of two
+    assert r'Qwen3.8 & 240 & 1.04 & $-$0.36 & \textbf{$-$0.44 [$-$0.68, 0.00]} & \textbf{$-$0.54 [$-$0.68, 0.00]} \\' in text
+    assert r'Gemma & 240 & 1.04 & $-$0.36 & \textbf{$-$0.44' in text  # 0.04 stays below 0.05 as the largest of two
     pd.DataFrame(doses[:1] + [dict(doses[1], dose=0.0, questions=2.0)] + doses[2:]).to_csv(tmp_path / 'by_dose.csv')
     with pytest.raises(SystemExit):
         table.build(tmp_path)

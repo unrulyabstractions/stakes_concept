@@ -23,11 +23,12 @@ CONTROLS = ('equal norm', 'equal sds')
 CAPTION = [
     r'    \textbf{Questions per reply under steering along the stakes direction.}',
     r'    We count the question marks in each reply of the primary steering test (Table~\ref{tab:steering_tests}).',
+    r'    \emph{$n$:} the number of prompts for which we keep a slope.',
     r'    \emph{Unsteered:} the mean count without steering.',
     r'    \emph{Slope:} the slope of the count over the steering dose along the stakes direction, per unit dose.',
     r'    \emph{Minus equal norm} and \emph{Minus equal SD:} this slope minus the mean slope under the random '
     r'controls of that kind, with its 95\% bootstrap interval over prompt groups.',
-    r'    The slope is that of the equal-norm test.',
+    r'    The prompts and the slope are those of the equal-norm test.',
     r'    Bold marks a Holm-adjusted $p$ below 0.05, where the correction covers the eight models.%',
 ]
 
@@ -62,14 +63,15 @@ def latex(table):
         r'\label{tab:steering_questions}',
         r'\small',
         r'\setlength{\tabcolsep}{5pt}',
-        r'\begin{tabular}{@{}lcccc@{}}',
+        r'\begin{tabular}{@{}lccccc@{}}',
         r'\toprule',
-        r'Model & Unsteered & Slope & Minus equal norm & Minus equal SD \\',
+        r'Model & $n$ & Unsteered & Slope & Minus equal norm & Minus equal SD \\',
         r'\midrule',
     ]
     for model in models:
         norm, sds = (table[(table['model'] == model) & (table['control'] == c)].iloc[0] for c in CONTROLS)
-        cells = [num(norm.unsteered, DIGITS), num(norm.slope, DIGITS), cell(norm, 1, DIGITS), cell(sds, 1, DIGITS)]
+        cells = [str(int(norm.prompts)), num(norm.unsteered, DIGITS), num(norm.slope, DIGITS)]
+        cells += [cell(norm, 1, DIGITS), cell(sds, 1, DIGITS)]
         lines.append(f'{SHORT.get(model, model)} & ' + ' & '.join(cells) + r' \\')
     lines += [r'\bottomrule', r'\end{tabular}', r'\end{widetable}']
     return '\n'.join(lines) + '\n'
