@@ -5,6 +5,7 @@ the classes of an audit's only_copies.tsv named in CLASSES and refuses when a da
 
     python scripts/upload_restricted.py scan     --audit out/disk_audit/20261222/only_copies.tsv --out DIR
     python scripts/upload_restricted.py scan     --files LIST [--text-check TABLE] --out DIR
+    python scripts/upload_restricted.py matches  --files LIST --out DIR
     python scripts/upload_restricted.py upload   --out DIR
     python scripts/upload_restricted.py manifest --out DIR
 
@@ -13,6 +14,11 @@ scan      takes the files of an audit, or the files that LIST names. Each of tho
           It checks every file on disk, hashes it, reads its content for credentials and writes
           plan_restricted.tsv (what goes up, and where) and held_restricted.tsv (what stays, and why).
           It needs numpy, pandas, pyarrow and torch.
+          A string that matches a credential pattern holds its file back, unless REVIEWED lists the string's
+          sha256: other groups' conversations and benchmark tool outputs contain pasted or invented keys.
+matches   lists every distinct matched string of the files in LIST as its sha256, the pattern, its length and
+          the masked text before it (matches.tsv), never the string. A person reads that table and adds to
+          REVIEWED the rows that are text of another group's dataset. A secret of this machine is never passed.
 upload    sends what the Hub lacks, in commits of a few hundred files. It never replaces a file. Rerun to resume.
 manifest  hashes the local files again and lists the Hub at its current commit. It writes manifest_restricted.tsv
           for free_local_space.py --tier B, with a row only where the two hashes are equal.
@@ -76,6 +82,10 @@ EXACT = [re.compile(p) for p in (
     rb'xox[baprs]-[A-Za-z0-9-]{20,}', rb'-----BEGIN [A-Z ]*PRIVATE KEY',
 )]  # fmt: skip
 NAMED = [re.compile(w + VALUE) for w in (b'api_key', b'apikey', b'token', b'secret', b'password')]
+# sha256 of each matched string that a person read in its context and found to be text of another group's dataset.
+REVIEWED_TABLE = Path(__file__).with_name('upload_restricted_reviewed.tsv')
+REVIEWED: frozenset[str] = frozenset()
+SEEN: dict[str, tuple[str, int, str]] | None = None  # filled by the matches step
 KINDS = ('hf_', 'sk-', 'AKIA', 'gh', 'github_pat_', 'rpa_', 'AIza', 'xox', '-----BEGIN')
 # Never uploaded, whatever the audit says. prep.pkl is the one name of hub.BANNED_NAMES that this class allows.
 NEVER_NAME = re.compile(
@@ -133,13 +143,17 @@ def own_secrets() -> list[bytes]:
 
 
 def search(data: bytes, found: Counter) -> None:
-    for pattern in EXACT:
-        for m in pattern.finditer(data):
-            found[kind(m[0])] += 1
     lower = data.lower()
-    for pattern in NAMED:
-        for m in pattern.finditer(lower):
-            found[kind(m[0])] += 1
+    for pattern, text in [(p, data) for p in EXACT] + [(p, lower) for p in NAMED]:
+        for m in pattern.finditer(text):
+            digest = hashlib.sha256(m[0]).hexdigest()
+            if SEEN is not None and digest not in SEEN:
+                # masked over a longer stretch than is shown, so that no cut-off piece of a neighbouring match is shown
+                before = CREDENTIAL.sub(b'<masked>', data[max(0, m.start() - 600) : m.start()])
+                shown = re.sub(r'[^ -~]+', ' ', before.decode('utf8', 'ignore'))[-100:]
+                SEEN[digest] = (kind(m[0]), len(m[0]), shown)
+            if digest not in REVIEWED:
+                found[kind(m[0])] += 1
     for secret in own_secrets():
         if secret in data:
             found['a secret of this machine'] += 1
@@ -308,6 +322,33 @@ def listed_rows(listing: Path, checked: Path | None = None) -> list[dict[str, st
     return rows
 
 
+def reviewed(table: Path) -> frozenset[str]:
+    if not table.is_file():
+        return frozenset()
+    with open(table, newline='') as f:
+        return frozenset(r['match_sha256'] for r in csv.DictReader(f, delimiter='\t'))
+
+
+def use_reviewed(digests: frozenset[str]) -> None:
+    global REVIEWED
+    REVIEWED = digests
+
+
+def matches(listing: Path, out: Path) -> int:
+    """matches.tsv: one row per distinct matched string of the listed files, without the string."""
+    global SEEN
+    SEEN = {}
+    files: Counter = Counter()
+    for line in dict.fromkeys(x.strip() for x in listing.read_text().splitlines() if x.strip()):
+        before = set(SEEN)
+        if scan_file(str(local(line)))[3] == 'unreadable':
+            sys.exit(f'refusing: unreadable: {line}')
+        files.update(set(SEEN) - before)
+    rows = [dict(match_sha256=d, kind=k, length=n, first_seen_in=files[d], before=b) for d, (k, n, b) in SEEN.items()]
+    write(out / 'matches.tsv', ['match_sha256', 'kind', 'length', 'first_seen_in', 'before'], rows)
+    return 0
+
+
 def scan(rows: list[dict[str, str]], out: Path, jobs: int) -> int:
     tracked = set(
         subprocess.run(
@@ -341,7 +382,8 @@ def scan(rows: list[dict[str, str]], out: Path, jobs: int) -> int:
     scanned = {}
     jobs_ = sorted(first.values(), key=lambda p: -os.path.getsize(p))
     print(f'{len(keep)} files hashed, {len(jobs_)} different contents to read', flush=True)
-    with Pool(jobs, maxtasksperchild=50) as pool:
+    print(f'{len(REVIEWED)} reviewed strings pass the credential check', flush=True)
+    with Pool(jobs, maxtasksperchild=50, initializer=use_reviewed, initargs=(REVIEWED,)) as pool:
         for i, result in enumerate(pool.imap_unordered(scan_file, jobs_), 1):
             scanned[result[0]] = result
             if i % 500 == 0:
@@ -449,15 +491,21 @@ def manifest(out: Path) -> int:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('step', choices=['scan', 'upload', 'manifest'])
+    ap.add_argument('step', choices=['scan', 'matches', 'upload', 'manifest'])
     ap.add_argument('--out', type=Path, required=True, help='folder of the plan, the held list and the manifest')
     ap.add_argument('--audit', type=Path, help='only_copies.tsv of the audit (for scan)')
     ap.add_argument('--files', type=Path, help='for scan, in place of --audit: a list of paths, one per line')
     ap.add_argument('--text-check', type=Path, help='with --files: table (path, sha256, verdict) of a text check')
+    ap.add_argument('--reviewed', type=Path, default=REVIEWED_TABLE, help='for scan: table of reviewed strings')
     ap.add_argument('--jobs', type=int, default=6)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
+    if args.step == 'matches':
+        if not args.files:
+            ap.error('matches needs --files')
+        return matches(args.files, args.out)
     if args.step == 'scan':
+        use_reviewed(reviewed(args.reviewed))
         if bool(args.audit) == bool(args.files):
             ap.error('scan needs --audit or --files, and only one of them')
         return scan(audit_rows(args.audit) if args.audit else listed_rows(args.files, args.text_check), args.out, args.jobs)

@@ -1,0 +1,32 @@
+match_sha256	kind	length	found_in	reviewed
+0821acee6351d7eb1e386b3ffed752861c883afce5e60b853d4a4fbda9aef243	hf_	37	text of another group's dataset	2026-12-26
+16eba111bda51787e1c7e0abb32f52c944bb9081f0fe0ddfcab5d62fe4aad3f5	gh	38	text of another group's dataset	2026-12-26
+1a5d44a2dca19669d72edf4c4f1c27c4c1ca4b4408fbb17f6ce4ad452d78ddb3	AKIA	20	text of another group's dataset	2026-12-26
+2c767af54e6fe4d2e656ac680c71864dbcd56fc3510ad69ee7001d2d3a7af85e	key, token, secret or password with a value	48	text of another group's dataset	2026-12-26
+2f0dbf9b0ca48d4885ea5514f3ae53a303b551d5a504e5036f2eb8eaaba0d0df	-----BEGIN	26	text of another group's dataset	2026-12-26
+37b8d115be97d2b89bc1c4c763b84d6163a148dff83daa75a034d110b5eac45c	key, token, secret or password with a value	62	text of another group's dataset	2026-12-26
+3c09fe511dcac66b1382e0b6f4d92a71888229f46fa91a646632703838f073f0	key, token, secret or password with a value	70	text of another group's dataset	2026-12-26
+466f74aa5159c9da5c6c66e7bc0b9f0efcc8874bcf3b594f4ca599ce6ef3ae4c	key, token, secret or password with a value	59	text of another group's dataset	2026-12-26
+468cd25081c0a0ca662a8b912028db24111f978bf202d6be42016dbb5f057603	key, token, secret or password with a value	45	text of another group's dataset	2026-12-26
+4a89fe56e4645d7160d480eac13e276372d8073bde9bd585364db1718cedf5b1	sk-	51	text of another group's dataset	2026-12-26
+4c8b2bc7879e83f7e4873e2467a0f55e8e9e3f9f5024fda02cba837f435f9eca	key, token, secret or password with a value	45	text of another group's dataset	2026-12-26
+4d0f80f3336efc076f04f90dd040d56b09213da234ab30c9851b94a7fd4d9894	key, token, secret or password with a value	74	text of another group's dataset	2026-12-26
+697ab17e6a900f47b6b0066b0e86d420e4cca33d826e875a373015ec4b1bb318	key, token, secret or password with a value	43	text of another group's dataset	2026-12-26
+6e6b06e8348ff3c87b39b4f262c1d43deb48fa42c7f9a59f2d02d161e0232a83	key, token, secret or password with a value	41	text of another group's dataset	2026-12-26
+72ad74e90626e05040fd4687c475808e5642c8fd9a16f39604e748b660a8cce0	key, token, secret or password with a value	41	text of another group's dataset	2026-12-26
+7fd88ebdbaf177f24f74c9edf705ad52047e83f22efca20b8847627c038ce1f6	key, token, secret or password with a value	39	text of another group's dataset	2026-12-26
+8929b73b20c63091e3977b0d8f6ba213ebb10057f9e4eb8571925442bdfd81d2	AIza	39	text of another group's dataset	2026-12-26
+94263579a9860a35857af7afb396ba79dea4fc196c997aa22071e762fcf879f8	sk-	32	text of another group's dataset	2026-12-26
+a3f238866ba51a1e7364a3f019e702b574f97042129fcfe7bfacff2960868301	AIza	39	text of another group's dataset	2026-12-26
+a8555b935d6b50b6798d24e953b3201380e911d9356ec63288b27349a31cce83	key, token, secret or password with a value	75	text of another group's dataset	2026-12-26
+bcc134fcf7e1ec81939f3f47b5b2c68bc9315d818846c058c70acf9c0407f73d	AIza	39	text of another group's dataset	2026-12-26
+c0161aa18946a1a9426c2a0f99ee79e5527a56c8ef73272d5e15385e8a1159f3	key, token, secret or password with a value	219	text of another group's dataset	2026-12-26
+cdbeafec20bbf2989f433964b186234db144aa59bde81b1cf793acc0cd6db2d0	AIza	39	text of another group's dataset	2026-12-26
+ce56a3271c6621bdef7898a9cd86ce445be4ada7b920018fce34e825d5c1991a	key, token, secret or password with a value	76	text of another group's dataset	2026-12-26
+d776e4544f33a53e241c7818e15e24ccf8add0bde5549098bd6497fff6ecf7cc	AIza	39	text of another group's dataset	2026-12-26
+dba739616adb192a59c0d0861c8c29c9067c0d05fd7e1b99e42cc2f90f146e59	key, token, secret or password with a value	44	text of another group's dataset	2026-12-26
+dca39ef87764b463fd7c2f84a8788eaa2a61b0b7bdf091d414c17014a266f7f1	sk-	51	text of another group's dataset	2026-12-26
+dfcef2ee8e0962a6a6fdc17e0663fde5d187b94a879084bf2eef3c2f3f8f7804	key, token, secret or password with a value	46	text of another group's dataset	2026-12-26
+dff2fddd6c21e38d7d88f59af5b5854aef4950a10d614605825b2eabe28b6e6c	AIza	39	text of another group's dataset	2026-12-26
+e6e9657b0d9e20bb956d81de6d96f927f8b4a76882c775b22bd5b02e8d6c590e	sk-	51	text of another group's dataset	2026-12-26
+ff92c5f3e7b69a47ffefac58921c4476e18dcc75150c655f25231b3177344024	key, token, secret or password with a value	45	text of another group's dataset	2026-12-26

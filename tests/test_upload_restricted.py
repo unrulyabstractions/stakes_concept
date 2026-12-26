@@ -101,3 +101,38 @@ def test_listed_files_must_be_held_back_by_the_open_upload(monkeypatch, tmp_path
         else:
             with pytest.raises(SystemExit):
                 up.listed_rows(listing, table)
+
+
+def test_a_reviewed_string_passes_and_every_other_string_still_holds_the_file(monkeypatch, tmp_path):
+    listing = tmp_path / 'list.txt'
+    quoted = tmp_path / 'quoted.jsonl'
+    quoted.write_text('{"text": "a user pasted: api_key = %s into the chat"}' % ('a1' * 20))
+    listing.write_text(f'{quoted}\n')
+    assert up.scan_file(str(quoted))[3] == 'credential'
+    monkeypatch.setattr(up, 'SEEN', None)
+    assert up.matches(listing, tmp_path) == 0
+    rows = up.read(tmp_path / 'matches.tsv')
+    assert len(rows) == 1 and rows[0]['kind'].startswith('key, token') and 'a user pasted' in rows[0]['before']
+    assert 'a1a1' not in (tmp_path / 'matches.tsv').read_text()  # the string itself is never written
+    monkeypatch.setattr(up, 'SEEN', None)
+    table = tmp_path / 'reviewed.tsv'
+    table.write_text('match_sha256\tkind\n%s\t%s\n' % (rows[0]['match_sha256'], rows[0]['kind']))
+    monkeypatch.setattr(up, 'REVIEWED', up.reviewed(table))
+    assert up.scan_file(str(quoted))[3] == 'clear'
+    other = tmp_path / 'other.jsonl'
+    other.write_text(quoted.read_text() + FAKE)  # one reviewed string and one that nobody read
+    assert up.scan_file(str(other))[3] == 'credential'
+    monkeypatch.setenv('SOME_API_KEY', 'b2' * 20)
+    up.own_secrets.cache_clear()
+    mine = tmp_path / 'mine.jsonl'
+    mine.write_text('api_key = ' + 'b2' * 20)
+    monkeypatch.setattr(up, 'SEEN', None)
+    listing.write_text(f'{mine}\n')
+    assert up.matches(listing, tmp_path) == 0
+    digests = frozenset(r['match_sha256'] for r in up.read(tmp_path / 'matches.tsv'))
+    monkeypatch.setattr(up, 'SEEN', None)
+    monkeypatch.setattr(up, 'REVIEWED', digests)
+    verdict, detail = up.scan_file(str(mine))[3:]
+    up.own_secrets.cache_clear()
+    assert verdict == 'credential' and 'a secret of this machine' in detail  # never passed, even when listed
+    assert up.reviewed(tmp_path / 'absent.tsv') == frozenset()

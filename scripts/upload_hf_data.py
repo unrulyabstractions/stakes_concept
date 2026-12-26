@@ -58,12 +58,14 @@ BATCH_FILES = 1000
 BATCH_BYTES = 2 * 10**9
 MIN_AGE_S = 1800  # a file modified in the last 30 minutes may still be written
 
-# Sources of labels and task sets: (name used on the Hub, checkout root).
+# Sources of labels and task sets: (name used on the Hub, root). The three worktrees are removed:
+# scripts/retire_worktree.py moved the files that only they held to out/worktree_archive/<name>.
+ARCHIVE = MAIN / 'out/worktree_archive'
 CHECKOUTS = [
     ('main', MAIN),
-    ('run-judging', MAIN / 'worktree/run-judging'),
-    ('agent-llm', MAIN / 'worktree/agent-llm'),
-    ('antigravity', MAIN / 'worktree/antigravity'),
+    ('run-judging', ARCHIVE / 'run-judging'),
+    ('agent-llm', ARCHIVE / 'agent-llm'),
+    ('antigravity', ARCHIVE / 'antigravity'),
 ]
 JOINED = (
     'out/behavior/chat',
