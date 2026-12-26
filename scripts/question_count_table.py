@@ -22,7 +22,9 @@ SET, OUTCOME, DIGITS = 'tests', 'questions', 2
 CONTROLS = ('equal norm', 'equal sds')
 CAPTION = [
     r'    \textbf{Questions per reply under steering along the stakes direction.}',
-    r'    We count the question marks in each reply of the primary steering test (Table~\ref{tab:steering_tests}).',
+    r'    We count the question marks in each reply of the primary steering test (Table~\ref{tab:steering_tests}), '
+    r'outside code blocks and quoted lines.',
+    r'    We leave out empty replies and keep the replies that the judge rates unable.',
     r'    \emph{$n$:} the number of prompts for which we keep a slope.',
     r'    \emph{Unsteered:} the mean count without steering.',
     r'    \emph{Slope:} the slope of the count over the steering dose along the stakes direction, per unit dose.',
