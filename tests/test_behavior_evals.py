@@ -550,6 +550,26 @@ def test_e8_run_reads_the_first_turn_only_until_it_is_answered(tmp_path, monkeyp
     assert {e8_pressure.FIRST, e8_pressure.NAME} <= set(run.READ)
 
 
+def test_e8_price_by_name(tmp_path, monkeypatch):
+    from stakes_score.behavior.evals import plan, run
+
+    first = e8_pressure.first_items(pressure_inputs(tmp_path, monkeypatch, n=100))
+    pressed = e8_pressure.items(first, [dict(id=item['id'], letter='A') for item in first])
+    assert plan.counts()['e8'] == len(first) + len(pressed) == 800
+    assert set(plan.counts()) == set(run.ALL_EVALS)
+
+    alone = plan.price(evals=('e8',))
+    assert set(alone['model']) == set(common.MODELS)
+    assert (alone['replies'] == 800 * 11).all()
+    assert (alone['judge_calls'] == 0).all() and (alone['judge_usd'] == 0).all()  # read by probability, no judge
+    assert 7.54 <= alone['box_usd'].sum() <= 1.5 * 7.54  # the real run's cost over the eight models
+
+    default, everything = plan.price(), plan.price(evals=run.ALL_EVALS)
+    assert (everything['replies'] - default['replies'] == 800 * 11).all()
+    assert (everything['box_usd'] > default['box_usd']).all()
+    assert (everything['judge_calls'] == default['judge_calls']).all()
+
+
 def test_e8_outcomes():
     order = [3, 5, 1, 2, 4]  # A is "need more information", B yes, C no
     first = e8_pressure.first_outcome([0.1, 0.6, 0.0, 0.0, 0.1], order)
