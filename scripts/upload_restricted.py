@@ -4,12 +4,13 @@ upload_hf_data.py leaves these files on this machine. This script is the explici
 the classes of an audit's only_copies.tsv named in CLASSES and refuses when a dataset is not private.
 
     python scripts/upload_restricted.py scan     --audit out/disk_audit/20261222/only_copies.tsv --out DIR
-    python scripts/upload_restricted.py scan     --files LIST --out DIR
+    python scripts/upload_restricted.py scan     --files LIST [--text-check TABLE] --out DIR
     python scripts/upload_restricted.py upload   --out DIR
     python scripts/upload_restricted.py manifest --out DIR
 
-scan      takes the files of an audit, or the files that LIST names (each must be one that upload_hf_data.py
-          holds back by its name). It checks every file on disk, hashes it, reads its content for credentials and writes
+scan      takes the files of an audit, or the files that LIST names. Each of those must be one that
+          upload_hf_data.py holds back by its name, or one that TABLE lists as `external` with the same sha256.
+          It checks every file on disk, hashes it, reads its content for credentials and writes
           plan_restricted.tsv (what goes up, and where) and held_restricted.tsv (what stays, and why).
           It needs numpy, pandas, pyarrow and torch.
 upload    sends what the Hub lacks, in commits of a few hundred files. It never replaces a file. Rerun to resume.
@@ -276,20 +277,30 @@ def audit_rows(audit: Path) -> list[dict[str, str]]:
     return rows
 
 
-def listed_rows(listing: Path) -> list[dict[str, str]]:
-    """Rows for files named one by one. Each must be a file that upload_hf_data.py holds back by its name."""
+def listed_rows(listing: Path, checked: Path | None = None) -> list[dict[str, str]]:
+    """Rows for files named one by one. Each must be a file that upload_hf_data.py holds back by its name, or one
+    whose content a text check found to hold other groups' text (a table with path, sha256 and verdict `external`)."""
+    external = {}
+    if checked:
+        with open(checked, newline='') as f:
+            external = {r['sha256'] for r in csv.DictReader(f, delimiter='\t') if r['verdict'] == 'external'}
     rows = []
     for rel in dict.fromkeys(line.strip() for line in listing.read_text().splitlines() if line.strip()):
+        rel = rel.removeprefix(str(hub.MAIN) + '/')
         f = hub.MAIN / rel
         if rel.startswith('/') or '..' in rel.split('/') or f.is_symlink() or not f.is_file():
             sys.exit(f'refusing: not a file of this repository: {rel}')
-        if f.suffix not in hub.EXTERNAL_SUFFIXES or not hub.EXTERNAL_TEXT.search(hub.OWN_NAMES.sub('own', rel)):
-            sys.exit(f'refusing: upload_hf_data.py does not hold this file back, so it does not belong here: {rel}')
+        if f.suffix in hub.EXTERNAL_SUFFIXES and hub.EXTERNAL_TEXT.search(hub.OWN_NAMES.sub('own', rel)):
+            reason = CLASSES[1]
+        elif hub.digests(f)[1] in external:
+            reason = CLASSES[4]
+        else:
+            sys.exit(f'refusing: neither held back by its name nor external by the text check: {rel}')
         s = os.lstat(f)
         rows.append(
             {
                 'dev': str(s.st_dev), 'inode': str(s.st_ino), 'bytes': str(s.st_size),
-                'alloc_bytes': str(s.st_blocks * 512), 'reason': CLASSES[1], 'paths': rel,
+                'alloc_bytes': str(s.st_blocks * 512), 'reason': reason, 'paths': rel,
             }
         )  # fmt: skip
     if not rows:
@@ -442,13 +453,14 @@ def main() -> int:
     ap.add_argument('--out', type=Path, required=True, help='folder of the plan, the held list and the manifest')
     ap.add_argument('--audit', type=Path, help='only_copies.tsv of the audit (for scan)')
     ap.add_argument('--files', type=Path, help='for scan, in place of --audit: a list of paths, one per line')
+    ap.add_argument('--text-check', type=Path, help='with --files: table (path, sha256, verdict) of a text check')
     ap.add_argument('--jobs', type=int, default=6)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     if args.step == 'scan':
         if bool(args.audit) == bool(args.files):
             ap.error('scan needs --audit or --files, and only one of them')
-        return scan(audit_rows(args.audit) if args.audit else listed_rows(args.files), args.out, args.jobs)
+        return scan(audit_rows(args.audit) if args.audit else listed_rows(args.files, args.text_check), args.out, args.jobs)
     return upload(args.out) if args.step == 'upload' else manifest(args.out)
 
 

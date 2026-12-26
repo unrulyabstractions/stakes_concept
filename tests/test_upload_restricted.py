@@ -90,3 +90,14 @@ def test_listed_files_must_be_held_back_by_the_open_upload(monkeypatch, tmp_path
         listing.write_text(bad + '\n')
         with pytest.raises(SystemExit):
             up.listed_rows(listing)
+    other = 'out/behavior/evals/e8_pressure/unsteered/M.jsonl'
+    table = tmp_path / 'check.tsv'
+    sha = up.hub.digests(tmp_path / other)[1]
+    listing.write_text(str(tmp_path / other) + '\n')
+    for verdict, digest, accepted in (('external', sha, True), ('clear', sha, False), ('external', 'f' * 64, False)):
+        table.write_text(f'path\tsha256\tverdict\n{other}\t{digest}\t{verdict}\n')
+        if accepted:
+            assert [(r['paths'], r['reason']) for r in up.listed_rows(listing, table)] == [(other, up.CLASSES[4])]
+        else:
+            with pytest.raises(SystemExit):
+                up.listed_rows(listing, table)
