@@ -19,7 +19,9 @@ scan      takes the files of an audit, or the files that LIST names. Each of tho
 matches   lists every distinct matched string of the files in LIST as its sha256, the pattern, its length and
           the masked text before it (matches.tsv), never the string. A person reads that table and adds to
           REVIEWED the rows that are text of another group's dataset. A secret of this machine is never passed.
-upload    sends what the Hub lacks, in commits of a few hundred files. It never replaces a file. Rerun to resume.
+upload    sends what the Hub lacks, in commits of a few hundred files. It never replaces an activation file. In the
+          results dataset a changed result file replaces its older version, as in upload_hf_data.py, and the
+          dataset's history keeps the older one. Rerun to resume.
 manifest  hashes the local files again and lists the Hub at its current commit. It writes manifest_restricted.tsv
           for free_local_space.py --tier B, with a row only where the two hashes are equal.
 
@@ -440,7 +442,10 @@ def upload(out: Path) -> int:
             sys.exit(f'refusing: content changed since the scan: {bad[:5]}')
         files = {k: local(r['_paths'][0]) for k, r in places.items()}
         new = {k: f for k, f in files.items() if not hub.same(digests[f], remotes[repo].get(k))}
-        hub.refuse_replacements(new, remotes[repo])
+        if repo == hub.ACT_REPO:
+            hub.refuse_replacements(new, remotes[repo])
+        elif changed := sorted(k for k in new if k in remotes[repo]):
+            print(f'{repo}: {len(changed)} changed files replace their older version: {changed[:10]}', flush=True)
         print(
             f'{repo}: {len(files)} files planned, {len(new)} to send, {sum(f.stat().st_size for f in new.values())} bytes',
             flush=True,

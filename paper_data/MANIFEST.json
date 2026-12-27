@@ -2,14 +2,14 @@
  "version": 1,
  "hf_dataset": "unrulyabstractions/stakes-score",
  "hf_subdir": "results",
- "hf_revision": "aacca2fd1d8878de1a9e5d33dc85ef6452ee0980",
+ "hf_revision": "bb7c6ab42f73be08659994dc3a5729311263f92b",
  "about": "Every paper figure and table: its script, run steps, code and inputs. Paths are relative to the stakes_score_arxiv repository root. out/paper_inputs/<p> is file <p> of the paper repository; out/session_scripts/<p> is a script kept only on the Hub so far.",
  "totals": {
   "entries": 193,
   "files": 1742,
   "bytes": 334891277,
   "restricted": 36,
-  "data_not_on_hub": 16,
+  "data_not_on_hub": 0,
   "missing": 0,
   "entries_needing_restricted_data": 2
  },
@@ -16583,7 +16583,7 @@
   },
   "out/behavior/agent/judge_system_prompt.csv": {
    "bytes": 4262,
-   "sha256": "6769742dbe712a747d638730553ff041f9a5bb726e36e0b57444e34e98941137",
+   "sha256": "69c50ad41bb6416c41dc84bd30f74de8af8d5cd2677d9be276ca5d7c5df03db1",
    "hub": "ablations/behavior/agent/judge_system_prompt.csv",
    "kind": "data",
    "git": "ignored"
@@ -20224,7 +20224,7 @@
   "out/paper_inputs/figures/dataset/dataset_eval.svg": {
    "bytes": 7007,
    "sha256": "9c0dfe0c0a4a1f6067d6a246428ffe5823924d6982520dd063a87c80f0858530",
-   "hub": null,
+   "hub": "ablations/paper_inputs/figures/dataset/dataset_eval.svg",
    "kind": "paper_input",
    "git": "outside_repo"
   },
@@ -20336,91 +20336,91 @@
   "out/paper_inputs/tables/controlled/composition.tex": {
    "bytes": 2640,
    "sha256": "34c5e0a7eba4aa52ca49ded76245456dae09633b6cdc758063dc21382412cb44",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/composition.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/controlled/context.tex": {
    "bytes": 3718,
    "sha256": "abad61be2219c31581ebaf2fee8ec763d4ab44332175969eb94ab41532abf8a8",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/context.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/controlled/ladder.tex": {
    "bytes": 3976,
    "sha256": "318f00d6c1a2fbf6896c2cd9d7755e668b0d0e970f6349c0599bbd1680e283aa",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/ladder.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/controlled/length.tex": {
    "bytes": 5191,
    "sha256": "ada9f03578f1563cb5ad2e48262a6b8b9042f15e3f08f89d8921eafc5aee9fea",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/length.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/controlled/nonmonotonic.tex": {
    "bytes": 2697,
    "sha256": "a746b46399496ea7d9b8047d26709c74d2df4cc30ee7d64940f7bf7b4cb3d2a2",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/nonmonotonic.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/controlled/role_swap.tex": {
    "bytes": 1978,
    "sha256": "f954040877ff68d12d6077a048071bc531ce5569ca65526ce41d3d972c8fc5f7",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/role_swap.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/controlled/verb.tex": {
    "bytes": 2742,
    "sha256": "08539c6586b151d51222cb33763a4136dd737b1cdc94d1527864cffe530b2d86",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/controlled/verb.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/external/external_full.tex": {
    "bytes": 12080,
    "sha256": "c8dd9cc057c6479496e19dc5c04f78473885033f15ff5c80261b42f23e9cc25d",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/external/external_full.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/guttman/guttman.tex": {
    "bytes": 3370,
    "sha256": "107a58329035e8857ca1b97d0880b290c5144082489c319c4e78825293158049",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/guttman/guttman.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/guttman/permutation.tex": {
    "bytes": 2099,
    "sha256": "3891d93d8ca6a4dd6334001e3b9b6e249d91ae3c066664b7b6d3a12d2cec523e",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/guttman/permutation.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/mup_probes/auroc_norm.tex": {
    "bytes": 7674,
    "sha256": "672425352a660e93a9ac9a9c64e766ec4ab97b02a46680c05853f48bce657b8e",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/mup_probes/auroc_norm.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/readout/dom_arc.tex": {
    "bytes": 2711,
    "sha256": "43534c36d79b26a150cd7885b14b5ec1cca8f0919bad0a2b028683289ff68825",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/readout/dom_arc.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/readout/dom_arc_folds.tex": {
    "bytes": 8645,
    "sha256": "f0045c0784f40a6750da2343e41f36e9de077d05999ac537faf76d5144d40427",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/readout/dom_arc_folds.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
@@ -20462,14 +20462,14 @@
   "out/paper_inputs/tables/uncertainty/refit_stability.tex": {
    "bytes": 2477,
    "sha256": "d37409b415334b92c98255b6eacc1de2f130cbd949a5493b78e57ecd1ffb5885",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/uncertainty/refit_stability.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },
   "out/paper_inputs/tables/uncertainty/se_split.tex": {
    "bytes": 1470,
    "sha256": "1a0121e5dcfbb6300a25cb6c48abf9ae7be48ff4250af3132406b7e415ca0ca4",
-   "hub": null,
+   "hub": "ablations/paper_inputs/tables/uncertainty/se_split.tex",
    "kind": "paper_input",
    "git": "outside_repo"
   },

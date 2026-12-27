@@ -60,6 +60,10 @@ RESTRICTED = [
         'external dataset text: holds the Models Under Pressure prompts (another group\'s dataset)',
     ),
     (
+        'for_paper/cache/*/ordinal/inference/mup_*.parquet',
+        'external dataset text: holds the prompts of the other test sets of Models Under Pressure (other groups\' datasets)',
+    ),
+    (
         'out/behavior/agent/*/actions.csv',
         'external benchmark text: the action column holds tool-call text from SafetyBench, ToolEmu and R-Judge cases',
     ),

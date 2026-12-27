@@ -136,3 +136,28 @@ def test_a_reviewed_string_passes_and_every_other_string_still_holds_the_file(mo
     up.own_secrets.cache_clear()
     assert verdict == 'credential' and 'a secret of this machine' in detail  # never passed, even when listed
     assert up.reviewed(tmp_path / 'absent.tsv') == frozenset()
+
+
+def test_upload_replaces_a_changed_result_file_but_never_an_activation_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(up.hub, 'MAIN', tmp_path)
+    sent = {}
+    monkeypatch.setattr(up.hub, 'upload', lambda repo, new, *a: sent.setdefault(repo, sorted(new)) is not None)
+    monkeypatch.setattr(up.hub, 'verify', lambda *a: True)
+    readme = {'restricted/README.md': (1, 'x')}
+
+    def plan(repo, name):
+        f = tmp_path / 'out' / name
+        f.parent.mkdir(exist_ok=True)
+        f.write_text('new content')
+        s, key = f.lstat(), f'restricted/out/{name}'
+        row = dict(inode=s.st_ino, bytes=s.st_size, mtime_ns=s.st_mtime_ns, sha256=up.hub.digests(f)[1], repo=repo)
+        up.write(tmp_path / 'plan_restricted.tsv', up.PLAN, [row | {'hub_path': key, 'paths': f'out/{name}'}])
+        monkeypatch.setattr(up.hub, 'remote_files', lambda r: readme | ({key: (3, 'old')} if r == repo else {}))
+        return key
+
+    key = plan(up.hub.SMALL_REPO, 'verdicts.jsonl')
+    assert up.upload(tmp_path) == 0 and sent == {up.hub.SMALL_REPO: [key]}
+    plan(up.hub.ACT_REPO, 'x.pt')
+    with pytest.raises(SystemExit, match='would be replaced'):
+        up.upload(tmp_path)
+    assert up.hub.ACT_REPO not in sent
