@@ -125,7 +125,7 @@ def tex(table):
             r'the system prompt (\emph{Prompt}), and when it reads the same input a second time (\emph{Again}). '
             r'$^{\ast}$ In the ' + repeated + r' models where the judge reads the same input a second time. '
             r'\emph{AUROC:} the median over the models on all cases that we ran, without (\emph{First}) and with '
-            r'the system prompt. We compute no AUROC for Agentic Abstention.%',
+            r'the system prompt. We report no AUROC for Agentic Abstention.%',
             r'}',
             r'\label{tab:judge_system_prompt}',
             r'\footnotesize',
